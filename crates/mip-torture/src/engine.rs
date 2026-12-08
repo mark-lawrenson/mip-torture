@@ -266,6 +266,36 @@ struct Run {
     certificates: Certificates,
 }
 
+/// The turns of a benchmark of corpus files alone, which the jobs of one run take
+/// from one queue: with a share each, the job that drew the long files was left
+/// with them while the others had finished. A turn belongs to the job that creates
+/// the file of its number in `claims`, a directory made for the run.
+pub struct Queue {
+    claims: std::path::PathBuf,
+    next: usize,
+    end: usize,
+}
+
+impl Queue {
+    pub fn new(claims: std::path::PathBuf, end: usize) -> Queue {
+        Queue { claims, next: 0, end }
+    }
+
+    /// The next turn that no job has taken, which is then this one's; `None` when all are taken.
+    pub fn take(&mut self) -> Result<Option<usize>, String> {
+        while self.next < self.end {
+            let turn = self.next;
+            self.next += 1;
+            match std::fs::OpenOptions::new().write(true).create_new(true).open(self.claims.join(turn.to_string())) {
+                Ok(_) => return Ok(Some(turn)),
+                Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+                Err(error) => return Err(format!("the queue {}: {error}", self.claims.display())),
+            }
+        }
+        Ok(None)
+    }
+}
+
 pub struct Engine {
     battery: Battery,
     families: Vec<(&'static str, Family)>,
@@ -290,6 +320,10 @@ pub struct Engine {
     pinned: usize,
     /// The turns this job's share of the corpus begins and ends at.
     share: [usize; 2],
+    /// The queue a benchmark's jobs take their turns from, and whether the turn in
+    /// `pinned` was taken from it and is still to be timed.
+    queue: Option<Queue>,
+    held: bool,
     /// How long each run of the case being judged took; `None` if its worker died or hung.
     clock: Vec<Option<f64>>,
     measured: Vec<Measured>,
@@ -394,6 +428,8 @@ impl Engine {
             turn: 0,
             pinned: 0,
             share: [0, usize::MAX],
+            queue: None,
+            held: false,
             corpus,
             refused,
             clock: Vec::new(),
@@ -414,9 +450,30 @@ impl Engine {
         self.share = [self.turn, self.turn + share * self.battery.passes as usize];
     }
 
-    /// Whether a battery of corpus files alone has taken every file of its share.
+    /// Puts the corpus in the order of `seed`, for a benchmark whose jobs take the
+    /// files from one queue: see `Queue`. Every job is given the same seed and directory.
+    pub fn queue(&mut self, seed: u64, claims: std::path::PathBuf) {
+        self.deal(seed, 0, 1);
+        self.queue = Some(Queue::new(claims, self.share[1]));
+    }
+
+    /// For a battery of corpus files alone with a queue: takes the next turn of it,
+    /// which the next case measured is then of. `None` when there is none to take.
+    pub fn take(&mut self) -> Result<Option<usize>, String> {
+        let taken = match &mut self.queue {
+            Some(queue) if self.families.is_empty() => queue.take()?,
+            _ => None,
+        };
+        if let Some(turn) = taken {
+            (self.pinned, self.held) = (turn, true);
+        }
+        Ok(taken)
+    }
+
+    /// Whether a battery of corpus files alone has taken every file of its share, or,
+    /// with a queue, has no turn that it took and has not timed.
     pub fn dealt(&self) -> bool {
-        self.families.is_empty() && self.turn >= self.share[1]
+        self.families.is_empty() && !self.held && (self.queue.is_some() || self.turn >= self.share[1])
     }
 
     /// The files of the corpus, how many have a proven bound on their optimum, how
@@ -648,7 +705,8 @@ impl Engine {
     /// rewrite and options shrink.
     fn draw_case(&mut self, draw: &Draw) -> Result<Case, String> {
         if self.families.is_empty() {
-            if self.target.is_none() {
+            // A turn taken from a queue is already in `pinned`.
+            if self.target.is_none() && !std::mem::take(&mut self.held) {
                 self.pinned = self.turn;
                 self.turn += 1;
             }
@@ -1104,4 +1162,29 @@ fn learn(instance: &Instance, facts: &mut Facts, offer: Offer) -> Result<(), Fin
         None => {}
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_jobs_of_a_run_take_every_turn_of_its_queue_once_between_them() {
+        let claims = std::env::temp_dir().join(format!("mip-torture-queue-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&claims);
+        std::fs::create_dir_all(&claims).unwrap();
+        let mut jobs = [Queue::new(claims.clone(), 7), Queue::new(claims.clone(), 7), Queue::new(claims.clone(), 7)];
+        // The first job takes three turns before the others start; then they take turns in turn.
+        let mut took: Vec<Vec<usize>> = vec![(0..3).map(|_| jobs[0].take().unwrap().unwrap()).collect(), Vec::new(), Vec::new()];
+        for step in 1..13 {
+            if let Some(turn) = jobs[step % 3].take().unwrap() {
+                took[step % 3].push(turn);
+            }
+        }
+        assert_eq!(took, [vec![0, 1, 2, 5], vec![3, 6], vec![4]]);
+        assert!(jobs.iter_mut().all(|job| job.take().unwrap().is_none()));
+        // A queue that cannot be written to is an error, not a queue that is used up.
+        std::fs::remove_dir_all(&claims).unwrap();
+        assert!(Queue::new(claims, 7).take().is_err());
+    }
 }

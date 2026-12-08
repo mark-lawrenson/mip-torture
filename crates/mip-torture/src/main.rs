@@ -424,14 +424,23 @@ fn benchmark(context: &Context, name: &str, unseeded: Option<u64>) -> Result<(bo
     }
 
     if context.flags.contains_key("job") {
-        let (job, of) = context.job()?;
+        let (job, _) = context.job()?;
         let mut engine = Engine::new(battery.clone(), &context.solvers, &context.sandbox)?;
-        engine.deal(seed, job, of);
+        let claims = context.flags.get("queue").ok_or("a job of a benchmark needs the --queue of its run")?;
+        engine.queue(seed, PathBuf::from(claims));
         let until = Instant::now() + Duration::from_secs(seconds);
         let (mut round, mut done) = (0, 0);
-        while Instant::now() < until && !engine.dealt() && cases.is_none_or(|cases| done < cases) {
-            let wanted = cases.map_or(battery.cases_per_round, |cases| (cases - done).min(battery.cases_per_round));
-            for case in engine.measure(mix(seed, [0, job, round]), wanted, Some(until))? {
+        while Instant::now() < until && cases.is_none_or(|cases| done < cases) {
+            let rest = cases.map_or(battery.cases_per_round, |cases| (cases - done).min(battery.cases_per_round));
+            // A battery of corpus files alone takes one file a round: the next that no job
+            // of this run has taken. What is drawn for it follows from the seed and its
+            // turn, so the same seed times the same instances whatever the number of jobs.
+            let (drawn, wanted) = match engine.take()? {
+                Some(turn) => (mix(seed, [1, turn as u64, 0]), 1),
+                None if engine.dealt() => break,
+                None => (mix(seed, [0, job, round]), rest),
+            };
+            for case in engine.measure(drawn, wanted, Some(until))? {
                 println!("{}", bench::line(&battery, &case));
                 done += 1;
             }
@@ -447,8 +456,14 @@ fn benchmark(context: &Context, name: &str, unseeded: Option<u64>) -> Result<(bo
     if let Some(cases) = cases {
         args.extend(["--cases".to_string(), cases.div_ceil(jobs).to_string()]);
     }
+    // The jobs take the files of a corpus from one queue: see `engine::Queue`.
+    let queue = std::env::temp_dir().join(format!("mip-torture-queue-{}-{seed:016x}", std::process::id()));
+    std::fs::create_dir_all(&queue).map_err(|error| format!("{}: {error}", queue.display()))?;
+    args.extend(["--queue".to_string(), queue.to_string_lossy().into_owned()]);
     let started = Instant::now();
-    let timings: Vec<Value> = spawn_jobs(context, &args, jobs, &["timing"])?.into_iter().flatten().collect();
+    let reports = spawn_jobs(context, &args, jobs, &["timing"]);
+    let _ = std::fs::remove_dir_all(&queue);
+    let timings: Vec<Value> = reports?.into_iter().flatten().collect();
     // The raw measurements come first, so that anyone can redo the arithmetic.
     for timing in &timings {
         println!("{timing}");

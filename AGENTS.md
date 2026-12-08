@@ -160,6 +160,10 @@ draws come from the seed. Read any failure, replay it and fix it.
   an order the seed decides, shared out between the jobs. `corpus_taken` in the
   summary says how many it got through before `seconds` ran out. The shares are
   rounded up, so a few files can be taken twice.
+- The jobs of a benchmark take the files from one queue instead (`engine::Queue`),
+  each file exactly `passes` times: with a share each, the job that drew the long
+  models was left with them. What is drawn for a file follows from the seed and its
+  place in the queue, so a seed times the same instances whatever `--jobs` is.
 - `shrink_seconds = 0` turns shrinking off. Hegel's shrinker costs minutes of a core
   on a rewrite of a file with thousands of names, before it runs a single solve.
 - Its failures are stored in `$MT_CORPUS/bank`, not in `bank/`, and replayed first by
