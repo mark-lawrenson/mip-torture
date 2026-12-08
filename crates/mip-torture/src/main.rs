@@ -40,7 +40,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const USAGE: &str =
     "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--allow-unsandboxed]
        mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N] [--seconds S] [--jobs J] [--shift SECONDS]
-       mip-torture speedup [<battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
+       mip-torture speedup [fast | long | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
        mip-torture selftest [--allow-unsandboxed]
@@ -417,7 +417,7 @@ fn benchmark(context: &Context, name: &str, unseeded: Option<u64>) -> Result<(bo
     let jobs = context.number("jobs")?.unwrap_or((cores / 2).max(1));
     let shift = match context.flags.get("shift") {
         Some(text) => text.parse::<f64>().ok().filter(|shift| *shift >= 0.0).ok_or("--shift needs seconds")?,
-        None => 0.01,
+        None => 0.001,
     };
     if battery.solvers.len() < 2 {
         return Err("a benchmark compares the solvers of its battery with the first, so it needs at least two".into());
@@ -453,7 +453,7 @@ fn benchmark(context: &Context, name: &str, unseeded: Option<u64>) -> Result<(bo
     for timing in &timings {
         println!("{timing}");
     }
-    let comparisons = bench::report(&battery.solvers, &timings, shift, seed);
+    let comparisons = bench::report(&battery.solvers, &timings, shift, battery.at_least, seed);
     let mut clean = !comparisons.is_empty();
     for comparison in &comparisons {
         clean &= comparison["failed"]["baseline"] == 0 && comparison["failed"]["candidate"] == 0;
@@ -468,20 +468,37 @@ fn benchmark(context: &Context, name: &str, unseeded: Option<u64>) -> Result<(bo
     Ok((clean, comparisons))
 }
 
-/// One verdict on a claimed speedup: the candidate must be faster on every battery
-/// named, by default on generated instances and on neighbours of the corpus files.
-/// A speedup that one of them does not show is fitted to the other, and fails.
+/// The batteries of the fast mode: instances that take milliseconds to seconds.
+const FAST: [&str; 2] = ["bench", "corpus-bench"];
+/// The battery of the long mode: neighbours of files that take upstream 20 seconds to minutes.
+const LONG: &str = "long-bench";
+
+/// One verdict on a claimed speedup. `fast` asks for "faster" on generated instances
+/// and on neighbours of the corpus both; `long` asks for it on neighbours of the long
+/// corpus; batteries named ask for it on each. Without any, it must show on the long
+/// models and must not be a slowdown on the fast ones, which are timed first: they
+/// take minutes, and a verdict that is lost is not worth the batteries that are left.
 /// Without a seed the instances follow from the bytes of the candidate, so that no
 /// build is timed on instances that existed before it did.
 fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
-    let names = if names.is_empty() { &["bench", "corpus-bench"][..] } else { names };
+    let plan: Vec<(&str, bool)> = match names {
+        [] => FAST.iter().map(|name| (*name, false)).chain([(LONG, true)]).collect(),
+        ["fast"] => FAST.iter().map(|name| (*name, true)).collect(),
+        ["long"] => vec![(LONG, true)],
+        named => named.iter().map(|name| (*name, true)).collect(),
+    };
     let seed = mix(0, [fingerprint(&context.candidate.to_string_lossy())?, 0, 0]);
-    let mut parts = Vec::new();
-    for name in names {
+    let mut parts: Vec<bench::Part> = Vec::new();
+    for (name, must_show) in &plan {
+        if parts.last().is_some_and(|part| !part.passed()) {
+            break;
+        }
         let (clean, comparisons) = benchmark(context, name, Some(seed))?;
-        parts.push((name.to_string(), clean, comparisons));
+        parts.push(bench::Part { battery: name.to_string(), clean, comparisons, must_show: *must_show });
     }
-    let line = bench::speedup(&parts);
+    let mut line = bench::speedup(&parts);
+    line["not_run"] = json!(plan[parts.len()..].iter().map(|(name, _)| name).collect::<Vec<_>>());
+    line["held"] = json!(line["held"] == true && parts.len() == plan.len());
     println!("{line}");
     Ok(line["held"] == true)
 }

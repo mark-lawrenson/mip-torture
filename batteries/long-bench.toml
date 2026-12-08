@@ -1,0 +1,43 @@
+# The benchmark on long models: `mip-torture speedup long` times the candidate
+# against upstream HiGHS on a drawn neighbour of every file of $MT_CORPUS/long and
+# reports the ratio of their times with a 95% interval.
+#
+#   toolchain/build.sh corpus-long     # the long models, into $MT_CORPUS/long
+#
+# These are the files upstream takes 20 seconds to five minutes for, on one thread.
+# No generator here draws a model that takes that long, and what a solver does in a
+# millisecond says little about what it does in a minute: other code runs. This is
+# the battery a speedup has to show on. It takes tens of minutes.
+#
+# As in `corpus-bench.toml`, neither solver is given a file as it is: the costs of
+# a quarter or more of its columns are changed, and half the time some of its rows
+# are left out, all by draws from the seed. No column is fixed: that takes a stored
+# point, and it makes of a long model a short one. A file with a cost on fewer than
+# 20 columns is refused, since repricing would leave it as it is.
+#
+# A neighbour of a long model is often a short one: `neos5` takes upstream 111
+# seconds and, with other costs, a fifth of a second. Another is one that neither
+# solver concludes on. So only the pairs in the bracket are compared: those that at
+# least one solver concluded on in five minutes, and of which at least one took
+# `at_least` 30 seconds. The comparison counts the others as `outside`. The longer
+# time of a pair decides, so the choice favours neither solver.
+#
+# Both solvers answer the identical text and every answer is judged, outside the
+# bracket too: each point is audited, and two answers to one text must not contradict
+# each other.
+solvers = ["highs", "candidate"]
+reference = "scip-exact"
+corpus = "{corpus}/long"
+neighbours = ["reprice", "drop-rows"]
+time_limit = 300
+at_least = 30
+reference_time_limit = 60
+reference_audit = 0
+search = 0
+seconds = 28800
+cases_per_round = 1
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"
+"reference.unavailable" = "record"

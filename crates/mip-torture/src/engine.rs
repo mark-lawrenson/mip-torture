@@ -84,6 +84,13 @@ pub struct Battery {
     /// with a cost for repricing to change it.
     #[serde(default = "Battery::all_neighbours")]
     pub neighbours: Vec<String>,
+    /// The bracket of a benchmark: a pair of times is compared only if one of the two
+    /// solvers took at least this many seconds. A neighbour of a long model is often a
+    /// short one, and a verdict on long models must not be made of those. Which of
+    /// the two took long does not matter, so identical solvers still come out even.
+    /// With or without it, a pair that neither solver concluded on is not compared.
+    #[serde(default)]
+    pub at_least: f64,
     /// How often a battery of corpus files alone takes each file before it is done.
     #[serde(default = "Battery::default_passes")]
     pub passes: u64,

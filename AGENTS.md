@@ -12,6 +12,7 @@ passes here, its answers were checked, not believed.
 toolchain/build.sh                 # pinned HiGHS 1.16.0, SCIP 10.1.0 exact, the worker shim (idempotent)
 toolchain/build.sh highs-old       # eight older HiGHS releases, for the history battery
 toolchain/build.sh corpus          # a starting corpus of 50 MIPLIB files, into $MT_CORPUS
+toolchain/build.sh corpus-long     # 29 MIPLIB files of 20 seconds to minutes, into $MT_CORPUS/long
 ./ci                               # the harness's own checks, about six minutes
 ./ci quick                         # format, lint, tests and the saboteur self-tests only
 cargo test --workspace             # unit and property tests only
@@ -19,8 +20,8 @@ target/release/mip-torture selftest
 target/release/mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR]
 target/release/mip-torture bench <battery> [--seed N | --seed-from FILES] [--cases N] [--seconds S] [--jobs J]
                                    # each `timing` line has `instance`, a hash of the text that was timed
-target/release/mip-torture speedup [<battery>...] [--seed N | --seed-from FILES] [--jobs J] [--shift SECONDS]
-                                   # exit 0 only if the candidate is faster on every battery
+target/release/mip-torture speedup [fast | long | <battery>...] [--seed N | --seed-from FILES] [--jobs J] [--shift SECONDS]
+                                   # exit 0 only if the candidate is faster: see "Benchmarking"
 target/release/mip-torture replay bank/<id> [--solver NAME]
 target/release/mip-torture certify <battery>      # store an exact point next to each file of its corpus
 target/release/mip-torture import <file.mps>      # a file from the wild, restated in the strict subset
@@ -40,12 +41,17 @@ eval "$(CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"   # builds
 target/release/mip-torture run light      # every change: 2 minutes, no reference solver
 target/release/mip-torture run gate       # before accepting: 30 minutes, reference and must-solve
 target/release/mip-torture run corpus     # real instances, each once: see "The corpus"
-target/release/mip-torture speedup        # is it faster than upstream? six minutes
+target/release/mip-torture speedup fast   # is it faster on small models? six minutes
+target/release/mip-torture speedup long   # is it faster on models of 30 seconds to minutes? about 45 minutes
+target/release/mip-torture speedup        # the verdict: faster on the long ones, not slower on the small
 ```
 
-`speedup` is the one verdict on speed: `bench bench` (random instances) and then
-`bench corpus-bench` (perturbed corpus files), seeded from the bytes of the candidate.
-It exits 0 only if both say "faster" and every timed answer passed.
+`speedup` is the one verdict on speed, seeded from the bytes of the candidate. `fast`
+is `bench bench` (random instances) and then `bench corpus-bench` (perturbed corpus
+files), and both must say "faster". `long` is `bench long-bench` (perturbed files of
+the long corpus), which must say "faster". Without a mode it runs all three: the two
+fast ones must not say "slower" and the long one must say "faster". Every timed answer
+must pass in each, and it stops at the first battery that does not let the verdict stand.
 
 Exit code 0 means nothing failed, 1 that something did, 2 that the harness could not
 do its job. A failure is stored under `bank/` and replayed first by every later run.
@@ -71,8 +77,9 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   the harness, `history` runs old HiGHS releases, `scip` runs floating-point SCIP,
   `bench-selftest` checks the benchmark and `speedup-selftest` the verdict on a
   speedup. `corpus` and `corpus-bench` gate and time it on neighbours of the files of
-  `$MT_CORPUS`, `bench-fitted` checks that fitting a solver to those files wins
-  nothing; `selftest-corpus/` is the one-file corpus of two trials.
+  `$MT_CORPUS`, `long-bench` times it on neighbours of the files of `$MT_CORPUS/long`,
+  `bench-fitted` checks that fitting a solver to those files wins nothing;
+  `selftest-corpus/` is the one-file corpus of two trials.
 - `bank/<id>/`: one stored failure: `instance.mps`, `verdict.json`, `repro.sh`.
   `replay` gives the reference, the search and the baseline the limits of the battery
   that found it.
@@ -137,6 +144,10 @@ draws come from the seed. Read any failure, replay it and fix it.
   that is faster only on models it has seen must get "no difference shown".
 - Any `.mps` file can be added. One outside the strict subset is restated by `import`
   on load; one that cannot be is listed under `corpus.refused` in the summary.
+- `$MT_CORPUS/long` is a corpus of its own, for `long-bench` alone: the files upstream
+  does not solve in 20 seconds and solves in five minutes. It has no stored points,
+  and needs none: `long-bench` fixes no column, since that makes of a long model a
+  short one.
 - `mip-torture certify <battery>` gives each file to the battery's baseline, makes its
   point exact (the reference solves the linear program left when the integers are
   fixed) and stores it when the kernel accepts it. Every load checks it again, so a
@@ -199,12 +210,32 @@ are listed in `rules::kind`; engine kinds at the top of `engine.rs`.
 
 ## Benchmarking
 
-A speedup is accepted by `speedup` and by nothing else. It must show on generated
-instances and on neighbours of the corpus files, each timed as a pair with upstream
-on the identical text. One that only the corpus shows is fitted to the kinds of
-model the corpus holds; one that only the generator shows, to what it draws; one
-that shows only on files as they are, to the files. All three fail. To ask about
-one kind of instance alone, name the battery: `speedup corpus-bench`.
+A speedup is accepted by `speedup` and by nothing else, in one of two modes. Every
+instance is timed as a pair with upstream on the identical text.
+
+- `speedup fast` is for what a solver does in milliseconds to seconds. It must show
+  on generated instances and on neighbours of the corpus files. One that only the
+  corpus shows is fitted to the kinds of model the corpus holds; one that only the
+  generator shows, to what it draws; one that shows only on files as they are, to
+  the files. All three fail.
+- `speedup long` is for models that take 30 seconds to minutes, where other code runs
+  than on small ones: the tree, the cuts, restarts. It must show on neighbours of the
+  files of `$MT_CORPUS/long`. No generator here draws such a model, so there is no
+  random half, and what stands against fitting is the neighbours alone and the fast
+  batteries of `speedup`.
+- A neighbour of a long model is often a short one, or one that nobody solves.
+  `long-bench` therefore has a bracket, `at_least = 30`, under a limit of 300 seconds:
+  a pair is compared only if one of the two solvers took 30 seconds or more, and the
+  comparison counts the rest as `outside`. The longer time of the pair decides.
+  Choosing by upstream's time alone would keep the pairs upstream was slow on, and
+  call identical solvers "faster".
+- In every benchmark, a pair that neither solver concluded on is not compared: it
+  says nothing about which is faster, and counted as equal it hides a difference.
+  It is `outside` too. An answer that failed counts wherever it was given.
+- `speedup` without a mode is the verdict to climb on: "faster" on the long models,
+  and not "slower" on either fast battery. A speedup on large models alone holds; one
+  bought with a slowdown on small ones fails.
+- To ask about one kind of instance alone, name the battery: `speedup corpus-bench`.
 
 `bench` times every solver of a battery against its first on the same drawn
 instances and prints the ratio of times with a 95% interval; `bench.rs` states the
@@ -224,11 +255,11 @@ rules. What keeps the answer from being fitted to:
   A difference under 1% is not called one: a verdict asked for after every change
   must not be won by asking often. Run it on a quiet machine; the default is half
   the cores.
-- Both times of a pair get `--shift` seconds added (default 0.01), so that noise far
+- Both times of a pair get `--shift` seconds added (default 0.001), so that noise far
   below it does not count. Most generated instances solve in a millisecond or two, so
-  a difference shows there at about a sixth of its size: a solver that answers a
-  fifth sooner measured 0.9625 on them and 0.835 on the corpus. A small speedup
-  therefore fails `speedup`; `--shift 0.001` shows more of it.
+  a difference shows there at about four fifths of its size: a solver that answers a
+  fifth sooner measured 0.84 on them and 0.83 on the corpus. Identical solvers still
+  measured 1.000, between 0.995 and 1.005.
 - `corpus-bench` is the same comparison on neighbours of the corpus files. It can be
   run after every change: no two builds are timed on the same instances. What it
   cannot rule out is a solver fitted to the kinds of model the corpus holds, so a
@@ -268,7 +299,9 @@ rules. What keeps the answer from being fitted to:
 - A pass is evidence, not a proof: the solver was right on every instance it was
   shown. Generated instances have up to about 70 columns in the gate and 100 in the
   benchmark. The starting corpus is 50 MIPLIB files that upstream solves in 20
-  seconds; nothing here runs models for hours.
+  seconds, and the gates run nothing longer. The long corpus is timed, not gated:
+  its answers are audited and held against upstream's, with no stored point.
+  Nothing here runs models for hours.
 - On the corpus no optimum is proven, only a point: see "The corpus". In the
   benchmark the proof against a candidate is upstream's own answer to the same text.
 - About 2% of heavy-mode cases stay open: no proof of the optimum was found. Their

@@ -23,9 +23,16 @@
 //!   the file, or its optimum, by heart is worth nothing. The neighbours of one file
 //!   are alike, so their ratios are averaged into one before anything is resampled:
 //!   the interval is over files, and a file cannot count twice.
-//! - `speedup` is one verdict over the generated instances and the neighbours of
-//!   the corpus: a candidate is faster only if both say so. What only one of them
-//!   shows is fitted to it.
+//! - `speedup` is one verdict over several benchmarks, in two modes. `fast` asks for
+//!   "faster" on the generated instances and on neighbours of the corpus both: what
+//!   only one of them shows is fitted to it. `long` asks for it on neighbours of the
+//!   files that take upstream 20 seconds to minutes, which no generator reaches. The
+//!   default asks for it there and for no slowdown on the fast ones.
+//! - Only the pairs in the bracket are compared, as in the time brackets of
+//!   Achterberg and Wunderling: those that at least one of the two solvers concluded
+//!   on, and of which at least one took `at_least` seconds. A neighbour of a long
+//!   model is often a short one, and a pair that neither concludes on says nothing
+//!   about which is faster. Both conditions treat the two sides alike.
 //! - The verdict is the interval, not the point: "faster" only if the whole 95%
 //!   interval of the ratio is below 0.99. A difference under 1% is not called one:
 //!   with thousands of instances the interval gets narrower than what the order of
@@ -135,10 +142,25 @@ fn rounded(value: f64) -> Value {
 }
 
 /// The report: every solver after the first against the first, overall and per family.
-pub fn report(solvers: &[String], timings: &[Value], shift: f64, seed: u64) -> Vec<Value> {
+/// Only the pairs in the bracket are compared: those that one side at least concluded
+/// on, and of which one side took `at_least` seconds.
+pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, seed: u64) -> Vec<Value> {
     let times = |timing: &Value, solver: usize| timing["seconds"][solver].as_f64().unwrap_or(f64::NAN);
     let mut out = Vec::new();
     for candidate in 1..solvers.len() {
+        // An answer that failed counts wherever it was given, in the bracket or outside it.
+        let failed = |solver: usize| timings.iter().filter(|timing| timing["states"][solver] == "failed").count();
+        let failed = [failed(0), failed(candidate)];
+        let every = timings.len();
+        // The longer of the two times decides, whichever side it is on: choosing by the
+        // baseline's time alone would keep the pairs it was slow on and call that a speedup.
+        // A pair that neither concluded on says nothing about which of them is faster.
+        let inside = |timing: &&Value| {
+            let unsolved = |solver: usize| timing["states"][solver] == "unsolved";
+            let longer = times(timing, 0).max(times(timing, candidate));
+            longer >= at_least && !(unsolved(0) && unsolved(candidate))
+        };
+        let timings: Vec<&Value> = timings.iter().filter(inside).collect();
         let compared = |cases: &[&Value]| {
             let logs: Vec<(&str, f64)> = cases
                 .iter()
@@ -148,12 +170,11 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, seed: u64) -> V
                 .collect();
             compare(&per_instance(&logs), seed)
         };
-        let all: Vec<&Value> = timings.iter().collect();
-        let Some(overall) = compared(&all) else {
+        let Some(overall) = compared(&timings) else {
             continue;
         };
         let mut families: BTreeMap<String, Vec<&Value>> = BTreeMap::new();
-        for timing in timings {
+        for timing in timings.iter().copied() {
             // Corpus instances are one family each; they are reported together.
             let family = timing["family"].as_str().unwrap_or_default();
             families.entry(family.split(':').next().unwrap_or(family).to_string()).or_default().push(timing);
@@ -177,6 +198,9 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, seed: u64) -> V
             "baseline": solvers[0],
             "candidate": solvers[candidate],
             "pairs": timings.len(),
+            // The bracket, and the pairs that were timed and are outside it.
+            "at_least": at_least,
+            "outside": every - timings.len(),
             "instances": overall.instances,
             "ratio": rounded(overall.ratio),
             "low": rounded(overall.low),
@@ -186,7 +210,7 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, seed: u64) -> V
             "seconds": {"baseline": total(0), "candidate": total(candidate)},
             "solved": {"baseline": states(0, "solved"), "candidate": states(candidate, "solved")},
             "unsolved": {"baseline": states(0, "unsolved"), "candidate": states(candidate, "unsolved")},
-            "failed": {"baseline": states(0, "failed"), "candidate": states(candidate, "failed")},
+            "failed": {"baseline": failed[0], "candidate": failed[1]},
             // Cases one side won by more than a tenth.
             "wins": {"baseline": wins(0, candidate), "candidate": wins(candidate, 0)},
             "by_family": by_family,
@@ -195,19 +219,45 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, seed: u64) -> V
     out
 }
 
-/// One verdict over several benchmarks. `parts` holds, for each battery, its name,
-/// whether every timed answer passed, and its comparisons. A speedup holds only if
-/// every comparison of every battery says "faster". One that neighbours of the corpus
-/// show and generated instances do not is fitted to the kinds of model the corpus
-/// holds; the other way round, to what the generator draws.
-pub fn speedup(parts: &[(String, bool, Vec<Value>)]) -> Value {
-    let shows = |clean: bool, comparisons: &[Value]| {
-        clean && !comparisons.is_empty() && comparisons.iter().all(|comparison| comparison["verdict"] == "faster")
-    };
+/// One benchmark of a verdict on a speedup.
+pub struct Part {
+    pub battery: String,
+    /// Whether every timed answer passed.
+    pub clean: bool,
+    pub comparisons: Vec<Value>,
+    /// Whether the speedup must show here. Where it need not, it must not be a slowdown.
+    pub must_show: bool,
+}
+
+impl Part {
+    fn every(&self, holds: impl Fn(&Value) -> bool) -> bool {
+        self.clean && !self.comparisons.is_empty() && self.comparisons.iter().all(|comparison| holds(&comparison["verdict"]))
+    }
+
+    /// Whether every comparison says "faster" and no timed answer failed.
+    pub fn shown(&self) -> bool {
+        self.every(|verdict| verdict == "faster")
+    }
+
+    /// Whether this benchmark leaves the verdict standing.
+    pub fn passed(&self) -> bool {
+        if self.must_show {
+            self.shown()
+        } else {
+            self.every(|verdict| verdict != "slower")
+        }
+    }
+}
+
+/// One verdict over several benchmarks. A speedup holds only if it shows on every
+/// benchmark that asks for it, and is not a slowdown on any of the others: what one
+/// kind of instance shows and another takes back is fitted to the first.
+pub fn speedup(parts: &[Part]) -> Value {
     let listed: Vec<Value> = parts
         .iter()
-        .map(|(battery, clean, comparisons)| {
-            let seen: Vec<Value> = comparisons
+        .map(|part| {
+            let seen: Vec<Value> = part
+                .comparisons
                 .iter()
                 .map(|comparison| {
                     let of = |key: &str| comparison[key].clone();
@@ -215,10 +265,12 @@ pub fn speedup(parts: &[(String, bool, Vec<Value>)]) -> Value {
                            "verdict": of("verdict")})
                 })
                 .collect();
-            json!({"battery": battery, "ok": clean, "shown": shows(*clean, comparisons), "comparisons": seen})
+            let asked = if part.must_show { "faster" } else { "not slower" };
+            json!({"battery": part.battery, "ok": part.clean, "asked": asked, "shown": part.shown(),
+                   "passed": part.passed(), "comparisons": seen})
         })
         .collect();
-    let held = !parts.is_empty() && parts.iter().all(|(_, clean, comparisons)| shows(*clean, comparisons));
+    let held = parts.iter().any(|part| part.must_show) && parts.iter().all(Part::passed);
     json!({"event": "speedup", "held": held, "parts": listed})
 }
 
@@ -229,10 +281,13 @@ mod tests {
 
     #[test]
     fn a_speedup_holds_only_if_every_benchmark_shows_it_and_no_answer_failed() {
-        let part = |name: &str, clean: bool, verdicts: &[&str]| {
-            (name.to_string(), clean, verdicts.iter().map(|verdict| json!({"verdict": verdict})).collect::<Vec<Value>>())
+        let part = |name: &str, clean: bool, verdicts: &[&str]| Part {
+            battery: name.to_string(),
+            clean,
+            comparisons: verdicts.iter().map(|verdict| json!({"verdict": verdict})).collect(),
+            must_show: true,
         };
-        let held = |parts: &[(String, bool, Vec<Value>)]| speedup(parts)["held"].clone();
+        let held = |parts: &[Part]| speedup(parts)["held"].clone();
         assert_eq!(held(&[part("random", true, &["faster"]), part("perturbed", true, &["faster"])]), true);
         // Fitted to the kinds of model the corpus holds, or to what the generator draws.
         assert_eq!(held(&[part("random", true, &["no difference shown"]), part("perturbed", true, &["faster"])]), false);
@@ -248,10 +303,81 @@ mod tests {
         let line = speedup(&[part("random", true, &["faster"]), part("perturbed", true, &["slower"])]);
         assert_eq!(
             line["parts"][0],
-            json!({"battery": "random", "ok": true, "shown": true, "comparisons": [
+            json!({"battery": "random", "ok": true, "asked": "faster", "shown": true, "passed": true, "comparisons": [
             {"candidate": null, "ratio": null, "low": null, "high": null, "verdict": "faster"}]})
         );
         assert_eq!(line["parts"][1]["shown"], false);
+    }
+
+    #[test]
+    fn where_a_speedup_need_not_show_it_must_not_be_a_slowdown() {
+        let part = |must_show: bool, clean: bool, verdicts: &[&str]| Part {
+            battery: "any".to_string(),
+            clean,
+            comparisons: verdicts.iter().map(|verdict| json!({"verdict": verdict})).collect(),
+            must_show,
+        };
+        let held = |parts: &[Part]| speedup(parts)["held"].clone();
+        // Faster on the long models, and on the small ones no difference or faster too.
+        assert_eq!(held(&[part(false, true, &["no difference shown"]), part(true, true, &["faster"])]), true);
+        assert_eq!(held(&[part(false, true, &["faster"]), part(true, true, &["faster"])]), true);
+        // Bought with a slowdown on the small ones.
+        assert_eq!(held(&[part(false, true, &["slower"]), part(true, true, &["faster"])]), false);
+        // Not shown where it was asked for, however fast it is elsewhere.
+        assert_eq!(held(&[part(false, true, &["faster"]), part(true, true, &["no difference shown"])]), false);
+        // An answer that failed where nothing was asked for still fails, and so does timing nothing there.
+        assert_eq!(held(&[part(false, false, &["no difference shown"]), part(true, true, &["faster"])]), false);
+        assert_eq!(held(&[part(false, true, &[]), part(true, true, &["faster"])]), false);
+        // Not being slower anywhere is not a speedup.
+        assert_eq!(held(&[part(false, true, &["faster"]), part(false, true, &["faster"])]), false);
+        let line = speedup(&[part(false, true, &["no difference shown"]), part(true, true, &["faster"])]);
+        let guard = &line["parts"][0];
+        assert_eq!((&guard["asked"], &guard["shown"], &guard["passed"]), (&json!("not slower"), &json!(false), &json!(true)));
+    }
+
+    #[test]
+    fn only_the_pairs_in_the_bracket_are_compared() {
+        let solvers = ["old".to_string(), "new".to_string()];
+        let state = |seconds: f64| if seconds < 300.0 { "solved" } else { "unsolved" };
+        let pair = |family: &str, old: f64, new: f64| json!({"family": family, "seconds": [old, new], "states": [state(old), state(new)]});
+        let of = |line: &Value, key: &str| line[key].clone();
+        // Two short pairs on which the new solver is ten times slower, and two long ones on which it takes half the time.
+        let timings = [
+            pair("corpus:a", 1.0, 10.0),
+            pair("corpus:b", 2.0, 20.0),
+            pair("corpus:c", 100.0, 50.0),
+            pair("corpus:d", 60.0, 30.0),
+        ];
+        let all = &report(&solvers, &timings, 0.0, 0.0, 1)[0];
+        assert_eq!(
+            (of(all, "pairs"), of(all, "outside"), of(all, "verdict")),
+            (json!(4), json!(0), json!("no difference shown"))
+        );
+        assert!((all["ratio"].as_f64().unwrap() - 5.0_f64.sqrt()).abs() < 1e-3);
+        let long = &report(&solvers, &timings, 0.0, 30.0, 1)[0];
+        assert_eq!((of(long, "pairs"), of(long, "outside"), of(long, "instances")), (json!(2), json!(2), json!(2)));
+        assert_eq!((of(long, "ratio"), of(long, "verdict"), of(long, "at_least")), (json!(0.5), json!("faster"), json!(30.0)));
+        assert_eq!((&long["seconds"]["baseline"], &long["solved"]["candidate"]), (&json!(160.0), &json!(2)));
+        // Either side can put a pair in the bracket: 20 and 40 seconds count whichever solver took the 40.
+        let either = [pair("corpus:a", 20.0, 40.0), pair("corpus:b", 40.0, 20.0), pair("corpus:c", 20.0, 29.0)];
+        let even = &report(&solvers, &either, 0.0, 30.0, 1)[0];
+        assert_eq!((of(even, "pairs"), of(even, "outside"), of(even, "ratio")), (json!(2), json!(1), json!(1.0)));
+        // A pair that neither concluded on is left out, with or without a bracket; one that only one did is not.
+        let limits = [pair("corpus:a", 300.0, 300.0), pair("corpus:b", 300.0, 100.0), pair("corpus:c", 75.0, 300.0)];
+        for at_least in [0.0, 30.0] {
+            let line = &report(&solvers, &limits, 0.0, at_least, 1)[0];
+            assert_eq!((of(line, "pairs"), of(line, "outside")), (json!(2), json!(1)));
+            assert_eq!((of(line, "ratio"), &line["unsolved"]), (json!(1.1547), &json!({"baseline": 1, "candidate": 1})));
+        }
+        // An answer that failed outside the bracket is still counted as one.
+        let mut wrong = pair("corpus:e", 1.0, 2.0);
+        wrong["states"] = json!(["solved", "failed"]);
+        let failed = &report(&solvers, &[timings[2].clone(), wrong], 0.0, 30.0, 1)[0];
+        assert_eq!((of(failed, "pairs"), of(failed, "outside")), (json!(1), json!(1)));
+        assert_eq!(failed["failed"], json!({"baseline": 0, "candidate": 1}));
+        // Nothing in the bracket, nothing compared.
+        assert!(report(&solvers, &timings, 0.0, 1000.0, 1).is_empty());
+        assert!(report(&solvers, &limits[..1], 0.0, 0.0, 1).is_empty());
     }
 
     fn logs(baseline: &[f64], candidate: &[f64], shift: f64) -> Vec<f64> {

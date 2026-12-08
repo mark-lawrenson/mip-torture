@@ -67,22 +67,34 @@ control and passes.
 ## Is it faster?
 
 ```sh
+target/release/mip-torture speedup fast  # on small models: six minutes
+target/release/mip-torture speedup long  # on models of 30 seconds to minutes: about 45 minutes
 target/release/mip-torture speedup       # exit 0 only if the candidate is faster
 ```
 
-`speedup` times the candidate against upstream as pairs on the identical text, first
-on random generated instances (`bench bench`) and then on perturbed corpus files
-(`bench corpus-bench`), and prints the ratio of their times with a 95% interval for
-each. A speedup is accepted only if both show it. Nothing about it is secret, and it
-is built so that fitting a solver to it wins nothing:
+`speedup` times the candidate against upstream as pairs on the identical text and
+prints the ratio of their times with a 95% interval. It has two modes:
+
+- `fast` asks for "faster" on random generated instances (`bench bench`) and on
+  perturbed corpus files (`bench corpus-bench`), both.
+- `long` asks for "faster" on perturbed files of the long corpus (`bench long-bench`):
+  29 MIPLIB files that upstream takes 20 seconds to five minutes for. A perturbed
+  file is often solved in a second or not in five minutes, so only the pairs that
+  one solver at least solved, and that one took 30 seconds or more for, are compared.
+
+Without a mode it asks for "faster" on the long models and "not slower" on the fast
+ones. Nothing about it is secret, and it is built so that fitting a solver to it wins
+nothing:
 
 - The instances come from a seed, and `--seed-from` takes the seed from the bytes of
   the build, so every build is timed on instances that did not exist before it did.
 - A corpus file is never timed as it is, only as a drawn neighbour: other costs, some
-  integers fixed, some rows left out.
+  rows left out and, on the small ones, some integers fixed. A file with a cost on
+  fewer than 20 columns is not timed at all, since other costs would not change it.
 - Every timed answer is judged like any other, and a wrong one scores ten time limits.
-- "Faster" needs the whole interval below 0.99, on both kinds of instance. A speedup
-  that shows only on the corpus, or only on what the generator draws, fails.
+- "Faster" needs the whole interval below 0.99. In fast mode a speedup that shows
+  only on the corpus, or only on what the generator draws, fails. A speedup on long
+  models that is paid for with a slowdown on small ones fails too.
 
 ## Why believe it
 
@@ -106,9 +118,11 @@ Each of these can be rerun from a checkout.
   seconds. Nothing runs models for hours, so a bug that needs a long search or a very
   large model can pass.
 - On corpus instances a feasible point is proven and the optimum is not.
-- Generated instances solve in a millisecond or two, where the benchmark flattens
-  differences on purpose: a speedup shows there at about a sixth of its size, so a
-  small one fails `speedup`.
+- No generator draws a model that takes minutes, so the long mode has no random
+  half: its instances are neighbours of 29 public files, and a speedup fitted to
+  the kinds of model among them would pass it.
+- The long corpus is timed and not gated. Its answers are audited and held against
+  upstream's on the same text, but no gate runs a model for longer than 20 seconds.
 - The exact reference (SCIP in exact mode) is trusted but not proven, and cannot
   certify unbounded instances.
 - The harness is itself written by AI. Its defence is the small kernel, the mutation

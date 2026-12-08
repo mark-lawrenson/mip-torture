@@ -2,13 +2,15 @@
 # Builds the pinned solver toolchain mip-torture runs against.
 #
 #   toolchain/build.sh [target...]     targets: deps highs highs-cli soplex scip shim (default: all these),
-#                                               highs-old, candidate, corpus
+#                                               highs-old, candidate, corpus, corpus-long
 #
 # `CANDIDATE_SRC=<a HiGHS source tree> toolchain/build.sh candidate` builds that tree and
 # the worker shim against it, and prints the MT_CANDIDATE to export.
 #
 # `toolchain/build.sh corpus` fetches a starting corpus of MIPLIB files into $MT_CORPUS
-# (default ~/.local/share/mip-torture/corpus), for batteries/corpus.toml.
+# (default ~/.local/share/mip-torture/corpus), for batteries/corpus.toml, and
+# `toolchain/build.sh corpus-long` the long models into $MT_CORPUS/long, for
+# batteries/long-bench.toml.
 #
 # Everything else lands in $MT_TOOLCHAIN (default ~/.cache/mip-torture). Each target is
 # skipped when its stamp file is present, so the script is cheap to re-run.
@@ -212,16 +214,55 @@ sp150x300d 47051527397e27d1a62d0462ded35042d5eb5f4c4a3b5e3257c82279b97f1e42
 swath1 05b713125dfdea88f22c1d028a4a4ab081e1d03c31401b302b41025f8b0f844d
 "
 
+# BEGIN long corpus
+# The long corpus: of the 112 MIPLIB 2017 collection files under 4 MB that HiGHS 1.16.0 does not
+# conclude on in 20 seconds, the 43 it solves in five minutes on one thread, less
+# the 14 with a cost on fewer than 20 columns, which repricing does not change. Each line is a
+# name and the sha256 of its archive. It goes into $MT_CORPUS/long, for batteries/long-bench.toml.
+CORPUS_LONG="
+aflow40b a02d2c9222b3de7c7c7b3416694b1cfea6646363a61fbd61b39c8ab64dbb48c3
+air04 54f5958f9d3395c45b7dfe70507117777ad914f42f4cd07d50d291bdb6a324a6
+air05 8e03d2b90834dc1fe15c908247fdd8baf76e208aa310508caa0734e5245692cc
+binkar10_1 94282c38edd6c83bb6c2d788d823fd82f218218e8e07c98d1d1ab42c1e91039e
+cod105 f0007f47d356d70d1843e371ac75c7dbfdef4a2947785d47059e61821097e15a
+eil33-2 2d349f8ba12aaf170c9f8bf85327d6592cc0f4d89d300dfb77197acd34a7ffb1
+g200x740 6ce1bdbf921fc8dc561d5f6e720c9ce2fabc5ea09559d3a76c82528d3a8c1a1d
+mas76 91f624659e181538020e0c627910f02ffa6b355d6df708ef324e697a69485a74
+mc11 55f4d9c9d2022cffeb3e07cd7398753f5aab720f16fa49ab17223375bab83874
+mine-166-5 5c02fc60f58acb8b5d5242c7aadd276bd2d5eb42b9b9341c304aaa43b0f78a6e
+mine-90-10 917855ca305ab7f9ec6c3c89d0bd903dee91c67e2d8f736147b69d6bda73b6a8
+mod011 73ab054b046a80b84201b156884d888d08cf3d896edbf75c4121efbf883ab6c3
+n5-3 48efedf21c4057851a4ef7efc79fbbcbd292b68ee5f6b6a16e904d11ab11bacc
+neos-1445765 195639d1186c8f70b6cf563b0f67f6090b55b3936ade34a32ed40e5dbb67d6fe
+neos-1456979 546c4066daa234fe8191830b9b96be88691fbe5915132fdc779206e04261c22b
+neos-1582420 39f3bdab0bf6f68d8ff403f30d071e29bbf52bbf3decabf6711069d9ae49d458
+neos-3216931-puriri c16b3b767bd5ad71da47d9c2d22dda4bc4d1ea5887b38200659f66d35697bb55
+neos5 2888e9aeb10a4cf16d3b9ad221302fd3de815ce1454b31e660ebd060589c1072
+nexp-150-20-8-5 f416735f6e85f3e90f40c7cda1ceca6657dd2d800ac70dc5f325a2e3e4d1f7c7
+noswot f4ac4805801d06bd12e7f67204101928413f7df27fa347bfca1c918e29bca86b
+ns1830653 a4e3c130f7ff6ebab4d6781a7e95fadc6c4c043e3e65d95b90f3e2e5e46f1017
+pg b4344d7361aca3d0ff039e5de05d2ad38cfe7c9b9b8300fab4573b35821457b2
+qiu 2670e7e9f5d1d29a4d1dc4a4c188a3dd71f28cfcf33a6bf4b6622e65395f9254
+ran12x21 15ad9b8724f5ba4f6ac958e442040a68abab37943e6a0a4cdf59f8a24e03e2b6
+ran13x13 ddf6f7b055f8cc7442c39a5f3853c3813a8b1f18ae66378d752938337b9cc579
+rmatr100-p10 86e4b03e3db2298c29e3ce5863e76b319e95252da2a834d7441d9346dfa4a423
+rmatr100-p5 f26d3dd6fdecd9794d9574fc7516f010e03a9815b52da5a36303170caff60c32
+seymour1 fbcef8581c27234abf5816cbd1ddd5b6b6fdc3764b57d36d85c517d9fd3e9bac
+timtab1 5867d1a9c1067a849211c1a61bdb8839fb0025255dde09989d0ed333e0674d7a
+"
+# END long corpus
+
+# corpus <list> <directory under $MT_CORPUS, or nothing>
 corpus() {
-    local dir=${MT_CORPUS:-$HOME/.local/share/mip-torture/corpus} name sha
+    local dir=${MT_CORPUS:-$HOME/.local/share/mip-torture/corpus}${2:+/$2} name sha
     mkdir -p "$dir"
     while read -r name sha; do
         [ -n "$name" ] || continue
         [ -e "$dir/$name.mps" ] && continue
-        curl -sSfL -o "$dir/$name.mps.gz" "https://miplib.zib.de/WebData/instances/$name.mps.gz"
+        curl -sSfL --retry 3 -o "$dir/$name.mps.gz" "https://miplib.zib.de/WebData/instances/$name.mps.gz"
         echo "$sha  $dir/$name.mps.gz" | sha256sum --check --quiet
         gunzip "$dir/$name.mps.gz"
-    done <<<"$CORPUS"
+    done <<<"$1"
     log "corpus of $(find "$dir" -maxdepth 1 -name '*.mps' | wc -l) files in $dir"
 }
 
@@ -274,7 +315,8 @@ for target in "$@"; do
         shim) shim ;;
         highs-old) highs_old ;;
         candidate) candidate ;;
-        corpus) corpus ;;
+        corpus) corpus "$CORPUS" ;;
+        corpus-long) corpus "$CORPUS_LONG" long ;;
         *) echo "unknown target: $target" >&2; exit 2 ;;
     esac
 done
