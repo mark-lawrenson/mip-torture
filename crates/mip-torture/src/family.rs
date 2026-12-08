@@ -1,0 +1,638 @@
+//! Families: generators of cases whose answers are known by construction.
+//!
+//! A family draws an instance from Hegel and returns it with certificates. Draws are
+//! arranged so that smaller draws give simpler instances, which is what makes a
+//! shrunk failure small: fewer columns and rows, finite bounds, zero coefficients.
+
+use crate::case::{Case, Certificates, BLOCK_LIMIT};
+use crate::neighbour::spread;
+use hegel::generators as gs;
+use hegel::TestCase;
+use mt_kernel::cert::{enumerate, Enumerated};
+use mt_kernel::model::{Col, Instance, Row, Sense};
+use mt_kernel::num::{q, ratio, Ext, Q};
+use num_traits::Zero;
+use std::cell::Cell;
+
+/// The choices of one test case.
+pub struct Draw<'a> {
+    tc: &'a TestCase,
+    /// Multiplies the most columns, rows and blocks a family may draw.
+    size: i64,
+    /// The seed every draw is moved by and how many draws were, in a case that is timed.
+    moved: Option<(u64, Cell<usize>)>,
+}
+
+impl<'a> Draw<'a> {
+    pub fn sized(tc: &'a TestCase, size: i64) -> Draw<'a> {
+        Draw { tc, size: size.max(1), moved: None }
+    }
+
+    /// Draws that follow `seed` whatever Hegel draws: each is moved around its range
+    /// by a number from the seed. Hegel opens every run with its simplest case and may
+    /// repeat a case, and neither depends on its seed. A case made of such draws could
+    /// be known in advance, which is harmless in a test and a leak in a benchmark.
+    /// Such a case does not shrink.
+    pub fn seeded(tc: &'a TestCase, size: i64, seed: u64) -> Draw<'a> {
+        Draw { moved: Some((seed, Cell::new(0))), ..Draw::sized(tc, size) }
+    }
+
+    pub fn int(&self, low: i64, high: i64) -> i64 {
+        let drawn = self.tc.draw(gs::integers::<i64>().min_value(low).max_value(high));
+        let Some((seed, draws)) = &self.moved else {
+            return drawn;
+        };
+        draws.set(draws.get() + 1);
+        around(drawn, low, high, spread(*seed, draws.get()))
+    }
+
+    /// How many of something an instance has: `high` is the most at size 1.
+    pub fn count(&self, low: i64, high: i64) -> usize {
+        self.int(low, high * self.size) as usize
+    }
+
+    pub fn flag(&self) -> bool {
+        match self.moved {
+            Some(_) => self.int(0, 1) == 1,
+            None => self.tc.draw(gs::booleans()),
+        }
+    }
+
+    pub fn pick<T: Clone>(&self, items: &[T]) -> T {
+        items[self.int(0, items.len() as i64 - 1) as usize].clone()
+    }
+}
+
+/// `drawn` moved `by` places up the range from `low` to `high`, past `high` back to
+/// `low`. Two values stay two values, so no case Hegel can draw is lost.
+fn around(drawn: i64, low: i64, high: i64, by: u64) -> i64 {
+    let width = (i128::from(high) - i128::from(low) + 1) as u128;
+    let place = ((i128::from(drawn) - i128::from(low)) as u128 + u128::from(by)) % width;
+    (i128::from(low) + place as i128) as i64
+}
+
+pub type Family = fn(&Draw) -> Result<Case, String>;
+
+pub const FAMILIES: [(&str, Family); 9] = [
+    ("planted-witness", planted_witness),
+    ("planted-optimum", planted_optimum),
+    ("farkas-infeasible", farkas_infeasible),
+    ("planted-ray", planted_ray),
+    ("knapsack", knapsack),
+    ("blocks", blocks),
+    ("set-cover", set_cover),
+    ("big-m", big_m),
+    ("tolerance-trap", tolerance_trap),
+];
+
+fn fin(value: Q) -> Ext {
+    Ext::Finite(value)
+}
+
+fn instance(sense: Sense, offset: Q, cols: Vec<Col>, rows: Vec<Row>) -> Instance {
+    Instance { name: "case".into(), objective_name: "obj".into(), sense, offset, cols, rows }
+}
+
+fn row(index: usize, lower: Ext, upper: Ext, coefs: Vec<(usize, Q)>) -> Row {
+    Row { name: format!("r{index}"), lower, upper, coefs }
+}
+
+fn activity(coefs: &[(usize, Q)], x: &[Q]) -> Q {
+    coefs.iter().map(|(col, coef)| coef * &x[*col]).sum()
+}
+
+/// Columns of mixed type with a point inside their bounds.
+struct Planted {
+    cols: Vec<Col>,
+    x: Vec<Q>,
+    /// The bounds as the values can use them: an integer column's are rounded inward.
+    limits: Vec<(Ext, Ext)>,
+}
+
+fn columns(draw: &Draw, count: usize, finite: bool) -> Planted {
+    let mut planted = Planted { cols: Vec::new(), x: Vec::new(), limits: Vec::new() };
+    for index in 0..count {
+        // 0 continuous, 1 integer, 2 binary.
+        let kind = draw.int(0, 2);
+        let (low, high, value) = if kind == 2 {
+            (fin(q(0)), fin(q(1)), q(draw.int(0, 1)))
+        } else {
+            let has_low = finite || draw.int(0, 3) < 3;
+            let has_high = finite || draw.int(0, 3) < 3;
+            let (base, width) = (draw.int(-5, 5), draw.int(0, 10));
+            // Continuous values move in eighths, which are exact in binary and in decimal.
+            let step = if kind == 0 { 8 } else { 1 };
+            let value = match (has_low, has_high) {
+                (true, true) => q(base) + ratio(draw.int(0, width * step), step),
+                (true, false) => q(base) + ratio(draw.int(0, 5 * step), step),
+                (false, true) => q(base + width) - ratio(draw.int(0, 5 * step), step),
+                (false, false) => ratio(draw.int(-5 * step, 5 * step), step),
+            };
+            let low = if has_low { fin(q(base)) } else { Ext::NegInf };
+            let high = if has_high { fin(q(base + width)) } else { Ext::PosInf };
+            (low, high, value)
+        };
+        // Integer columns sometimes state fractional bounds around the same integers.
+        let pad = if kind == 1 { ratio(draw.int(0, 2), 4) } else { q(0) };
+        let stated = |bound: &Ext, sign: i64| bound.finite().map_or(bound.clone(), |bound| fin(bound + &pad * q(sign)));
+        planted.cols.push(Col {
+            name: format!("x{index}"),
+            lower: stated(&low, -1),
+            upper: stated(&high, 1),
+            integer: kind != 0,
+            cost: q(0),
+        });
+        planted.limits.push((low, high));
+        planted.x.push(value);
+    }
+    planted
+}
+
+/// A row over `count` columns: about half of them when they are few, about four when they are many.
+fn coefficients(draw: &Draw, count: usize) -> Vec<(usize, Q)> {
+    let rarity = (count as i64 / 4).max(2);
+    let entry = |col| {
+        let coef = if draw.int(1, rarity) == rarity { draw.int(-9, 9) } else { 0 };
+        (coef != 0).then(|| (col, q(coef)))
+    };
+    (0..count).filter_map(entry).collect()
+}
+
+/// Sides that `activity` satisfies: at most, at least, equal, or ranged. A slack of zero is tight.
+fn sides(draw: &Draw, activity: &Q) -> (Ext, Ext) {
+    let slack = || ratio(draw.int(0, 6), 2);
+    match draw.int(0, 3) {
+        0 => (Ext::NegInf, fin(activity + slack())),
+        1 => (fin(activity - slack()), Ext::PosInf),
+        2 => (fin(activity.clone()), fin(activity.clone())),
+        _ => (fin(activity - slack()), fin(activity + slack())),
+    }
+}
+
+fn satisfied_rows(draw: &Draw, count: usize, x: &[Q]) -> Vec<Row> {
+    let build = |index| {
+        let coefs = coefficients(draw, x.len());
+        let (lower, upper) = sides(draw, &activity(&coefs, x));
+        row(index, lower, upper, coefs)
+    };
+    (0..count).map(build).collect()
+}
+
+/// A feasible point is known; the optimum is not, and may be unbounded.
+fn planted_witness(draw: &Draw) -> Result<Case, String> {
+    let mut planted = columns(draw, draw.count(1, 8), false);
+    let rows = satisfied_rows(draw, draw.count(0, 6), &planted.x);
+    for col in &mut planted.cols {
+        col.cost = q(draw.int(-9, 9));
+    }
+    let sense = draw.pick(&[Sense::Min, Sense::Max]);
+    let instance = instance(sense, q(draw.int(-5, 5)), planted.cols, rows);
+    Case::certify("planted-witness", instance, Certificates { point: Some(planted.x), ..Certificates::default() })
+}
+
+/// The optimum is known at any size: the costs are built from row multipliers and
+/// reduced costs that are complementary to the planted point, so weak duality proves
+/// that no point is better.
+fn planted_optimum(draw: &Draw) -> Result<Case, String> {
+    let mut planted = columns(draw, draw.count(1, 8), false);
+    let rows = satisfied_rows(draw, draw.count(0, 6), &planted.x);
+    // A multiplier may be non-zero only on a tight side, with that side's sign.
+    let signed = |at_low: bool, at_high: bool| match (at_low, at_high) {
+        (true, true) => q(draw.int(-5, 5)),
+        (true, false) => q(draw.int(0, 5)),
+        (false, true) => q(-draw.int(0, 5)),
+        (false, false) => q(0),
+    };
+    let mut dual = Vec::new();
+    for row in &rows {
+        let value = fin(activity(&row.coefs, &planted.x));
+        dual.push(signed(row.lower == value, row.upper == value));
+    }
+    let sense = draw.pick(&[Sense::Min, Sense::Max]);
+    for (index, col) in planted.cols.iter_mut().enumerate() {
+        let value = fin(planted.x[index].clone());
+        let (low, high) = &planted.limits[index];
+        let mut cost = signed(*low == value, *high == value);
+        for (row, weight) in rows.iter().zip(&dual) {
+            if let Some((_, coef)) = row.coefs.iter().find(|(col, _)| *col == index) {
+                cost += weight * coef;
+            }
+        }
+        col.cost = if sense == Sense::Min { cost } else { -cost };
+    }
+    let instance = instance(sense, q(draw.int(-5, 5)), planted.cols, rows);
+    let case = Case::certify(
+        "planted-optimum",
+        instance,
+        Certificates { point: Some(planted.x), dual: Some(dual), ..Certificates::default() },
+    )?;
+    if case.facts.lower != case.facts.upper {
+        return Err("a planted optimum is not proven optimal".into());
+    }
+    Ok(case)
+}
+
+/// Infeasible by construction: a combination of rows demands more than the bounds allow.
+fn farkas_infeasible(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(1, 6);
+    let mut planted = columns(draw, count, true);
+    let proof_rows = draw.int(1, 3) as usize;
+    let mut rows = Vec::new();
+    let mut farkas = Vec::new();
+    let mut combined = vec![Q::zero(); count];
+    let mut demanded = Q::zero();
+    for index in 0..proof_rows {
+        let coefs = coefficients(draw, count);
+        let weight = q(draw.pick(&[1, -1, 2, -2, 4, -4]));
+        for (col, coef) in &coefs {
+            combined[*col] += &weight * coef;
+        }
+        let side = if index + 1 < proof_rows {
+            activity(&coefs, &planted.x)
+        } else {
+            // The most the combination can reach inside the bounds, and then some.
+            let reach = |(coef, (low, high)): (&Q, &(Ext, Ext))| match (low.finite(), high.finite()) {
+                (Some(low), Some(high)) => Ok((coef * low).max(coef * high)),
+                _ => Err("an infeasible case needs finite bounds".to_string()),
+            };
+            let most: Q = combined.iter().zip(&planted.limits).map(reach).sum::<Result<Q, String>>()?;
+            let excess = draw.pick(&[q(1), ratio(1, 8), q(5), ratio(1, 1024), q(100)]);
+            (most + excess - &demanded) / &weight
+        };
+        demanded += &weight * &side;
+        let width = q(draw.int(0, 6));
+        // A positive multiplier uses the lower side; the other side is absent, equal or wider.
+        let other = draw.int(0, 2);
+        let (lower, upper) = match (weight > q(0), other) {
+            (true, 0) => (fin(side), Ext::PosInf),
+            (false, 0) => (Ext::NegInf, fin(side)),
+            (true, _) => (fin(side.clone()), fin(side + width)),
+            (false, _) => (fin(&side - width), fin(side)),
+        };
+        rows.push(row(index, lower, upper, coefs));
+        farkas.push(weight);
+    }
+    for extra in satisfied_rows(draw, draw.count(0, 3), &planted.x) {
+        rows.push(row(rows.len(), extra.lower, extra.upper, extra.coefs));
+        farkas.push(q(0));
+    }
+    for col in &mut planted.cols {
+        col.cost = q(draw.int(-9, 9));
+    }
+    let instance = instance(draw.pick(&[Sense::Min, Sense::Max]), q(0), planted.cols, rows);
+    Case::certify("farkas-infeasible", instance, Certificates { farkas: Some(farkas), ..Certificates::default() })
+}
+
+/// Unbounded by construction: a feasible point and a direction that every row and
+/// bound allows and that improves the objective for ever.
+fn planted_ray(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(1, 6);
+    let mut planted = columns(draw, count, false);
+    // The ray moves each column only toward a side it has no bound on.
+    let mut ray: Vec<Q> = Vec::new();
+    for col in &planted.cols {
+        let (down, up) = (col.lower == Ext::NegInf, col.upper == Ext::PosInf);
+        ray.push(q(draw.int(if down { -2 } else { 0 }, if up { 2 } else { 0 })));
+    }
+    if ray.iter().all(Zero::is_zero) {
+        planted.cols[0].upper = Ext::PosInf;
+        ray[0] = q(1);
+    }
+    let mut rows = Vec::new();
+    for index in 0..draw.count(0, 5) {
+        let coefs = coefficients(draw, count);
+        let (value, drift) = (activity(&coefs, &planted.x), activity(&coefs, &ray));
+        let (lower, upper) = sides(draw, &value);
+        // A row the ray moves along keeps only the side it moves away from.
+        let (lower, upper) = match (drift > q(0), drift < q(0)) {
+            (true, _) => (if lower == Ext::NegInf { fin(value) } else { lower }, Ext::PosInf),
+            (_, true) => (Ext::NegInf, if upper == Ext::PosInf { fin(value) } else { upper }),
+            _ => (lower, upper),
+        };
+        rows.push(row(index, lower, upper, coefs));
+    }
+    let sense = draw.pick(&[Sense::Min, Sense::Max]);
+    let mut costs: Vec<Q> = (0..count).map(|_| q(draw.int(-9, 9))).collect();
+    // The direction must be downhill in min-form: steepen one cost until it is.
+    let slope = |costs: &[Q]| costs.iter().zip(&ray).map(|(cost, step)| cost * step).sum::<Q>();
+    let first = ray.iter().position(|step| !step.is_zero()).ok_or("a ray needs a direction")?;
+    let uphill = if sense == Sense::Min { slope(&costs) } else { -slope(&costs) };
+    if uphill >= q(0) {
+        let push = (uphill.ceil() + q(1)) * if (ray[first] > q(0)) == (sense == Sense::Min) { q(-1) } else { q(1) };
+        costs[first] += push;
+    }
+    for (col, cost) in planted.cols.iter_mut().zip(costs) {
+        col.cost = cost;
+    }
+    let instance = instance(sense, q(draw.int(-5, 5)), planted.cols, rows);
+    let certificates = Certificates { point: Some(planted.x), ray: Some(ray), ..Certificates::default() };
+    Case::certify("planted-ray", instance, certificates)
+}
+
+/// A multi-dimensional knapsack; small ones are solved by enumeration. When profits
+/// follow the weights of the first row, bounding prunes little and the tree is deep.
+fn knapsack(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(1, 10);
+    let correlated = draw.flag();
+    let first: Vec<i64> = (0..count).map(|_| draw.int(1, 20)).collect();
+    let mut cols = Vec::new();
+    for (index, weight) in first.iter().enumerate() {
+        let most = draw.pick(&[1, 1, 1, 2, 3]);
+        let profit = if correlated { weight + draw.int(0, 3) } else { draw.int(1, 30) };
+        cols.push(Col { name: format!("x{index}"), lower: fin(q(0)), upper: fin(q(most)), integer: true, cost: q(profit) });
+    }
+    let mut rows = Vec::new();
+    for index in 0..draw.int(1, 2) as usize {
+        let weights: Vec<i64> = if index == 0 { first.clone() } else { (0..count).map(|_| draw.int(1, 20)).collect() };
+        let total: Q =
+            weights.iter().zip(&cols).map(|(weight, col)| q(*weight) * col.upper.finite().cloned().unwrap_or_default()).sum();
+        let capacity = draw.int(0, total.to_integer().try_into().unwrap_or(0));
+        let coefs = weights.iter().enumerate().map(|(col, weight)| (col, q(*weight))).collect();
+        rows.push(row(index, Ext::NegInf, fin(q(capacity)), coefs));
+    }
+    let nothing = vec![Q::zero(); count];
+    let instance = instance(Sense::Max, q(0), cols, rows);
+    Case::certify("knapsack", instance, Certificates { point: Some(nothing), ..Certificates::default() })
+}
+
+/// Set covering: choose the cheapest columns so that every row is covered. Choosing
+/// every column is feasible; the optimum is known only for the small ones, by
+/// enumeration, and is otherwise left to the search and to the runs to agree on.
+fn set_cover(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(1, 10);
+    let cols: Vec<Col> = (0..count)
+        .map(|index| Col {
+            name: format!("x{index}"),
+            lower: fin(q(0)),
+            upper: fin(q(1)),
+            integer: true,
+            cost: q(draw.int(1, 9)),
+        })
+        .collect();
+    let mut rows = Vec::new();
+    for index in 0..draw.count(1, 8) {
+        // Every row needs a column; the rest join with the usual rarity.
+        let sure = draw.int(0, count as i64 - 1) as usize;
+        let rarity = (count as i64 / 4).max(2);
+        let coefs = (0..count).filter(|col| *col == sure || draw.int(1, rarity) == rarity).map(|col| (col, q(1))).collect();
+        rows.push(row(index, fin(q(1)), Ext::PosInf, coefs));
+    }
+    let everything = vec![q(1); count];
+    let instance = instance(Sense::Min, q(0), cols, rows);
+    Case::certify("set-cover", instance, Certificates { point: Some(everything), ..Certificates::default() })
+}
+
+/// Small integer programs side by side, tied together by rows that their best points
+/// satisfy. A block is a knapsack to fill or a demand to cover, and is solved by
+/// enumeration. Without the linking rows the optimum is the sum of the blocks'
+/// optima, and the linking rows do not cut that point off, so the optimum is proven
+/// however many blocks there are. Unlike a planted optimum it is not the optimum of
+/// the linear relaxation: a solver has to branch or cut to prove it.
+fn blocks(draw: &Draw) -> Result<Case, String> {
+    let (mut cols, mut rows, mut best): (Vec<Col>, Vec<Row>, Vec<Q>) = Default::default();
+    for _ in 0..draw.count(1, 3) {
+        let first = cols.len();
+        let covering = draw.flag();
+        let width = draw.int(1, 6) as usize;
+        let mut part = Vec::new();
+        for index in 0..width {
+            let most = draw.pick(&[1, 1, 1, 2, 3]);
+            // The objective is maximised: filling earns, covering costs.
+            let cost = q(draw.int(1, 30) * if covering { -1 } else { 1 });
+            part.push(Col { name: format!("x{}", first + index), lower: fin(q(0)), upper: fin(q(most)), integer: true, cost });
+        }
+        let mut part_rows = Vec::new();
+        for _ in 0..draw.int(1, 2) {
+            let weights: Vec<i64> = (0..width).map(|_| draw.int(1, 20)).collect();
+            let total: Q =
+                weights.iter().zip(&part).map(|(weight, col)| q(*weight) * col.upper.finite().cloned().unwrap_or_default()).sum();
+            let side = fin(q(draw.int(0, total.to_integer().try_into().unwrap_or(0))));
+            let (lower, upper) = if covering { (side, Ext::PosInf) } else { (Ext::NegInf, side) };
+            let coefs = weights.iter().enumerate().map(|(col, weight)| (col, q(*weight))).collect();
+            part_rows.push(row(rows.len() + part_rows.len(), lower, upper, coefs));
+        }
+        let alone = instance(Sense::Max, q(0), part.clone(), part_rows.clone());
+        let Some(Enumerated::Optimal { point, .. }) = enumerate(&alone, BLOCK_LIMIT) else {
+            return Err("a block has no optimum that enumeration finds".into());
+        };
+        best.extend(point);
+        cols.extend(part);
+        for mut row in part_rows {
+            for (col, _) in &mut row.coefs {
+                *col += first;
+            }
+            rows.push(row);
+        }
+    }
+    let mut relaxed = vec![false; rows.len()];
+    for _ in 0..draw.count(1, 3) {
+        let coefs = coefficients(draw, cols.len());
+        let (lower, upper) = sides(draw, &activity(&coefs, &best));
+        rows.push(row(rows.len(), lower, upper, coefs));
+        relaxed.push(true);
+    }
+    let instance = instance(Sense::Max, q(draw.int(-5, 5)), cols, rows);
+    let certificates = Certificates { point: Some(best), relaxed: Some(relaxed), ..Certificates::default() };
+    let case = Case::certify("blocks", instance, certificates)?;
+    if case.facts.lower != case.facts.upper {
+        return Err("the blocks do not prove their optimum".into());
+    }
+    Ok(case)
+}
+
+/// Fixed-charge supply with big-M links: `x <= M * open`, with M up to 1e8.
+fn big_m(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(1, 4);
+    let big = q(draw.pick(&[1_000_000, 10_000_000, 100_000_000]));
+    let capacities: Vec<i64> = (0..count).map(|_| draw.int(1, 50)).collect();
+    let mut demand = draw.int(1, capacities.iter().sum());
+    let (mut cols, mut rows, mut x) = (Vec::new(), Vec::new(), Vec::new());
+    let mut supply = Vec::new();
+    for (index, capacity) in capacities.iter().enumerate() {
+        let (flow, open) = (2 * index, 2 * index + 1);
+        cols.push(Col {
+            name: format!("x{flow}"),
+            lower: fin(q(0)),
+            upper: fin(q(*capacity)),
+            integer: false,
+            cost: q(draw.int(0, 9)),
+        });
+        cols.push(Col { name: format!("x{open}"), lower: fin(q(0)), upper: fin(q(1)), integer: true, cost: q(draw.int(1, 50)) });
+        rows.push(row(index, Ext::NegInf, fin(q(0)), vec![(flow, q(1)), (open, -&big)]));
+        supply.push((flow, q(1)));
+        // The witness opens everything and fills the demand in order.
+        let used = demand.min(*capacity);
+        demand -= used;
+        x.extend([q(used), q(1)]);
+    }
+    let needed: Q = supply.iter().map(|(flow, _)| x[*flow].clone()).sum();
+    rows.push(row(count, fin(needed), Ext::PosInf, supply));
+    let instance = instance(Sense::Min, q(0), cols, rows);
+    Case::certify("big-m", instance, Certificates { point: Some(x), ..Certificates::default() })
+}
+
+/// Tiny integer programs with a tempting point just outside tolerance: one row asks
+/// for a little more than an integer point delivers. The excess is far above the
+/// kernel's tolerances and below 1e-3, so a solver with loosened tolerances takes the
+/// bait. Solved by enumeration.
+fn tolerance_trap(draw: &Draw) -> Result<Case, String> {
+    let count = draw.int(1, 3) as usize;
+    let mut cols = Vec::new();
+    let mut tempting = Vec::new();
+    for index in 0..count {
+        let most = draw.int(1, 3);
+        cols.push(Col {
+            name: format!("x{index}"),
+            lower: fin(q(0)),
+            upper: fin(q(most)),
+            integer: true,
+            cost: q(draw.int(1, 9)),
+        });
+        tempting.push(q(draw.int(0, most)));
+    }
+    let mut rows = Vec::new();
+    for index in 0..draw.int(1, 2) as usize {
+        let coefs: Vec<(usize, Q)> = (0..count).map(|col| (col, q(draw.int(1, 3)))).collect();
+        let excess = draw.pick(&[ratio(1, 10_000), ratio(1, 5_000), ratio(1, 2_000)]);
+        rows.push(row(index, fin(activity(&coefs, &tempting) + excess), Ext::PosInf, coefs));
+    }
+    let instance = instance(Sense::Min, q(0), cols, rows);
+    Case::certify("tolerance-trap", instance, Certificates::default())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::transform::{scramble, Mapped, TRANSFORMS};
+    use hegel::{Database, Hegel, Settings};
+    use mt_kernel::audit::{audit, Tier};
+    use mt_kernel::mps;
+
+    fn any_case(draw: &Draw) -> Case {
+        let (name, family) = draw.pick(&FAMILIES);
+        family(draw).unwrap_or_else(|error| panic!("{name}: {error}"))
+    }
+
+    /// The draws of the first case of a Hegel run of `seed`, moved by `moved` or as they are.
+    fn opening(seed: u64, moved: Option<u64>) -> Vec<i64> {
+        let mut cases = Vec::new();
+        // A run of one case alone does not open the way every longer run does.
+        let settings = Settings::new().test_cases(2).seed(Some(seed)).database(Database::Disabled);
+        let test = |tc: TestCase| {
+            let draw = moved.map_or_else(|| Draw::sized(&tc, 2), |by| Draw::seeded(&tc, 2, by));
+            let mut drawn: Vec<i64> = (0..6).map(|_| draw.int(-500_000, 500_000)).collect();
+            drawn.extend([i64::from(draw.flag()), draw.count(1, 50) as i64, draw.pick(&[10, 20, 30, 40, 50, 60, 70])]);
+            cases.push(drawn);
+        };
+        Hegel::new(test).settings(settings).run();
+        cases.swap_remove(0)
+    }
+
+    #[test]
+    fn a_seeded_case_follows_its_seed_where_hegel_gives_every_seed_the_same() {
+        // What a benchmark must not time: the first case of a run, which no seed changes.
+        assert_eq!(opening(1, None), opening(2, None));
+        // Six draws from a million values: two seeds agreeing on one would already be news.
+        let agreed = opening(1, Some(7)).iter().zip(opening(1, Some(8))).take(6).filter(|(one, other)| *one == other).count();
+        assert_eq!(agreed, 0);
+        assert_eq!(opening(1, Some(7)), opening(2, Some(7)));
+    }
+
+    #[hegel::test(test_cases = 300)]
+    fn a_seeded_draw_stays_in_its_range(tc: TestCase) {
+        let plain = Draw::sized(&tc, 1);
+        let (low, by) = (plain.int(-1000, 1000), plain.int(0, i64::MAX) as u64);
+        let high = low + plain.int(0, 40);
+        let draw = Draw::seeded(&tc, 3, by);
+        let (value, count) = (draw.int(low, high), draw.count(2, 5));
+        assert!((low..=high).contains(&value) && (2..=15).contains(&count));
+    }
+
+    #[hegel::test(test_cases = 300)]
+    fn moving_a_draw_is_walking_around_its_range(tc: TestCase) {
+        let draw = Draw::sized(&tc, 1);
+        let low = draw.int(-50, 50);
+        let high = low + draw.int(0, 30);
+        let (start, steps) = (draw.int(low, high), draw.int(0, 200) as u64);
+        let mut walked = start;
+        for _ in 0..steps {
+            walked = if walked == high { low } else { walked + 1 };
+        }
+        assert_eq!(around(start, low, high, steps), walked);
+    }
+
+    #[test]
+    fn moving_a_draw_does_not_overflow_on_the_widest_range() {
+        // 2^64 - 1 places up a ring of 2^64 values is one place down.
+        assert_eq!(around(5, i64::MIN, i64::MAX, u64::MAX), 4);
+        assert_eq!(around(i64::MIN, i64::MIN, i64::MAX, u64::MAX), i64::MAX);
+        assert_eq!(around(i64::MAX, i64::MIN, i64::MAX, 1), i64::MIN);
+        assert_eq!(around(3, 3, 3, u64::MAX), 3);
+    }
+
+    #[hegel::test(test_cases = 300)]
+    fn every_family_writes_mps_that_reads_back_as_the_same_instance(tc: TestCase) {
+        let case = any_case(&Draw::sized(&tc, 3));
+        let text = mps::write(&case.instance).unwrap();
+        assert_eq!(mps::parse(&text).unwrap(), case.instance);
+    }
+
+    #[hegel::test(test_cases = 300)]
+    fn every_family_proves_what_it_promises(tc: TestCase) {
+        let case = any_case(&Draw::sized(&tc, 3));
+        let (lower, upper) = (&case.facts.lower, &case.facts.upper);
+        match case.family.as_str() {
+            "planted-optimum" | "blocks" => assert!(lower == upper && lower.finite().is_some()),
+            "farkas-infeasible" => assert_eq!(lower, &Ext::PosInf),
+            "planted-ray" => assert_eq!(upper, &Ext::NegInf),
+            "planted-witness" | "knapsack" | "big-m" | "set-cover" => assert!(upper.finite().is_some()),
+            // A trap may be infeasible, but never unbounded, and it is always settled.
+            "tolerance-trap" => assert!(lower == upper && *lower != Ext::NegInf),
+            other => panic!("no promise is stated for {other}"),
+        }
+        assert!(lower <= upper);
+    }
+
+    #[hegel::test(test_cases = 300)]
+    fn transforms_keep_every_proven_fact(tc: TestCase) {
+        let draw = Draw::sized(&tc, 3);
+        let case = any_case(&draw);
+        let proven = case.certificates.facts(&case.instance).unwrap();
+        let mut mapped = Mapped::identity(case.instance.clone());
+        for (_, transform) in TRANSFORMS {
+            if draw.flag() {
+                mapped = transform(mapped, &draw);
+            }
+        }
+        mapped = scramble(mapped, &draw);
+        mapped.instance.validate().unwrap();
+        assert_eq!(mapped.push(&case.certificates).facts(&mapped.instance).unwrap(), proven);
+    }
+
+    /// A point that misses a row by a trap's margin is never accepted in silence: it is
+    /// rejected unless the row's own terms are so large that 1e-6 of them covers the
+    /// miss, and then it is still reported as a numerical finding.
+    #[hegel::test(test_cases = 300)]
+    fn a_point_that_misses_a_row_by_a_trap_margin_is_never_accepted_in_silence(tc: TestCase) {
+        let draw = Draw::sized(&tc, 3);
+        let case = planted_witness(&draw).unwrap();
+        let Some(point) = &case.certificates.point else {
+            panic!("a planted witness has a point");
+        };
+        assert_eq!(audit(&case.instance, point).tier, Tier::Exact);
+        let rows = &case.instance.rows;
+        tc.assume(!rows.is_empty());
+        let mut instance = case.instance.clone();
+        let row = &mut instance.rows[draw.int(0, rows.len() as i64 - 1) as usize];
+        let margin = draw.pick(&[ratio(1, 10_000), ratio(1, 5_000), ratio(1, 2_000)]);
+        // Move the row's sides so that the point is outside by exactly the margin.
+        let side = activity(&row.coefs, point) + &margin;
+        let size = |value: &Q| if *value < q(0) { -value } else { value.clone() };
+        let largest = row.coefs.iter().map(|(col, coef)| size(&(coef * &point[*col]))).fold(q(1).max(size(&side)), Q::max);
+        (row.lower, row.upper) = (fin(side), Ext::PosInf);
+        let audit = audit(&instance, point);
+        assert_eq!(audit.violation, margin);
+        let covered = margin <= ratio(1, 1_000_000) * largest;
+        assert_eq!(audit.tier, if covered { Tier::Soft } else { Tier::Hard });
+    }
+}

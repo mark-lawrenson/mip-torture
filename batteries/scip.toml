@@ -1,0 +1,12 @@
+# Floating-point SCIP 10.1.0 through the command-line adapter: the proof that the
+# harness is not tied to HiGHS. It is not part of `./ci`, because SCIP fails it:
+# on big-M instances it scales a row by 1e-6 before checking it and returns points
+# that break the row as written by 1 (bank/wrong-infeasible-point-7aedc8b5).
+solvers = ["scip"]
+reference = "scip-exact"
+seconds = 60
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"
+"reference.unavailable" = "record"

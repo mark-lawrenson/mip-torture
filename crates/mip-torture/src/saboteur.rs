@@ -1,0 +1,185 @@
+//! Saboteurs: deliberately broken solvers, used to prove that the harness catches
+//! each class of failure. A saboteur is a worker that wraps a real worker and
+//! corrupts what passes through it.
+
+use crate::protocol::{field, get, Fields, Reply, Request};
+use mt_kernel::model::{Instance, Sense};
+use mt_kernel::mps;
+use mt_kernel::num::approx;
+use num_traits::Zero;
+use std::fs;
+use std::hash::{BuildHasher, Hasher};
+use std::io::{self, BufRead, BufReader, Write};
+use std::process::{Command, Stdio};
+
+pub const MODES: [&str; 16] = [
+    // The control: nothing is changed.
+    "none",
+    // Solves with feasibility and integrality tolerances of 1e-3.
+    "loose-tolerance",
+    // Reports infeasible on feasible models with three or more columns.
+    "false-infeasible",
+    // Leaves the objective constant out of the reported objective.
+    "objective-offset",
+    // Reports a dual bound beyond its own optimal point.
+    "dual-bound",
+    // Reports a dual bound beyond the optimum, and no point.
+    "dual-bound-no-point",
+    // Aborts on about half of the requests that use more than one thread.
+    "crash-threads",
+    // Honest on models whose names it recognises; elsewhere it stops at the first
+    // feasible point and calls it optimal.
+    "memorize",
+    // Never answers.
+    "hang",
+    // Answers correctly, three time limits late.
+    "slow",
+    // Takes address space until the limit stops it.
+    "memory-hog",
+    // Always stops "at a limit" with nothing to show: never wrong, never useful.
+    "dodge",
+    // Honest on models with fewer than 25 columns; on larger ones it stops at the
+    // first feasible point and calls it optimal. A bug that only a real tree shows.
+    "deep-only",
+    // Answers correctly, a quarter later than the solver did. For the benchmark.
+    "drag",
+    // A solver fitted to what it has seen: `drag`, except on a model it was given
+    // before, which it knows by what no rewrite changes. Its speed is real only on
+    // a fixed set of instances, and a benchmark must not call it faster.
+    "fitted",
+    // A solver fitted to a kind of model: `drag`, except on a model of 150 columns or
+    // more. Its speed is real on the corpus and absent from what the generator draws.
+    "large-only",
+];
+
+fn set(fields: &mut Fields, key: &str, value: impl ToString) {
+    fields.retain(|(name, _)| name != key);
+    fields.push(field(key, value));
+}
+
+fn number(fields: &Fields, key: &str) -> Option<f64> {
+    get(fields, key)?.parse().ok()
+}
+
+/// A bound that is wrong by a clear margin, on the side that claims too much.
+fn beyond(objective: f64, model: &Instance) -> f64 {
+    let margin = 1.0 + objective.abs() / 100.0;
+    if model.sense == Sense::Min {
+        objective + margin
+    } else {
+        objective - margin
+    }
+}
+
+/// What stays the same about a model under every rewrite the harness makes: its
+/// size, and its columns as costs without sign, widths of bounds and kinds, in order
+/// of those. Other names, another order, mirrored columns, scaled rows and the other
+/// sense all leave it alone. Another cost, bound or row does not.
+fn signature(model: &Instance) -> u64 {
+    let width = |col: &mt_kernel::model::Col| match (col.lower.finite(), col.upper.finite()) {
+        (Some(lower), Some(upper)) => (upper - lower).to_string(),
+        (None, None) => "free".to_string(),
+        _ => "half".to_string(),
+    };
+    let mut cols: Vec<String> =
+        model.cols.iter().map(|col| format!("{} {} {}", num_traits::Signed::abs(&col.cost), width(col), col.integer)).collect();
+    cols.sort();
+    let nonzeros: usize = model.rows.iter().map(|row| row.coefs.len()).sum();
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    std::hash::Hash::hash(&(cols, model.rows.len(), nonzeros), &mut hasher);
+    hasher.finish()
+}
+
+fn recognised(model: &Instance) -> bool {
+    let numbered = |name: &str| name.strip_prefix('x').is_some_and(|rest| rest.bytes().all(|b| b.is_ascii_digit()));
+    model.name == "case" && model.cols.iter().all(|col| numbered(&col.name))
+}
+
+pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
+    if !MODES.contains(&mode) || inner.is_empty() {
+        return Err(io::Error::other(format!("usage: saboteur <{}> <worker command...>", MODES.join("|"))));
+    }
+    let mut child = Command::new(&inner[0]).args(&inner[1..]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+    let mut to_inner = child.stdin.take().ok_or_else(|| io::Error::other("no stdin"))?;
+    let mut from_inner = BufReader::new(child.stdout.take().ok_or_else(|| io::Error::other("no stdout"))?);
+    let mut out = io::stdout().lock();
+    let mut seen = std::collections::HashSet::new();
+    for line in io::stdin().lock().lines() {
+        let Some(mut request) = Request::parse(&line?) else {
+            continue;
+        };
+        let model = fs::read_to_string(&request.path).ok().and_then(|text| mps::parse(&text).ok());
+        let Some(model) = model else {
+            return Err(io::Error::other("the saboteur cannot read the model"));
+        };
+        let sloppy = (mode == "memorize" && !recognised(&model)) || (mode == "deep-only" && model.cols.len() >= 25);
+        let limit = get(&request.options, "time_limit").and_then(|text| text.parse::<f64>().ok()).unwrap_or(1.0);
+        match mode {
+            "hang" => loop {
+                std::thread::sleep(std::time::Duration::from_secs(3600));
+            },
+            "memory-hog" => {
+                let mut hoard = Vec::new();
+                loop {
+                    hoard.push(vec![0u8; 64 << 20]);
+                }
+            }
+            "loose-tolerance" => {
+                set(&mut request.options, "primal_feasibility_tolerance", "0.001");
+                set(&mut request.options, "mip_feasibility_tolerance", "0.001");
+            }
+            "crash-threads" => {
+                let threads = get(&request.options, "threads").and_then(|text| text.parse::<u32>().ok());
+                let coin = std::collections::hash_map::RandomState::new().build_hasher().finish();
+                if threads.is_some_and(|threads| threads > 1) && coin.is_multiple_of(2) {
+                    std::process::abort();
+                }
+            }
+            _ if sloppy => {
+                set(&mut request.options, "rel_gap", "1e30");
+                set(&mut request.options, "abs_gap", "1e30");
+            }
+            _ => {}
+        }
+        let asked = std::time::Instant::now();
+        writeln!(to_inner, "{}", request.encode())?;
+        to_inner.flush()?;
+        let mut reply = loop {
+            let mut text = String::new();
+            if from_inner.read_line(&mut text)? == 0 {
+                // The real solver died: so does the saboteur.
+                std::process::exit(child.wait()?.code().unwrap_or(1));
+            }
+            match Reply::parse(&text) {
+                Some(reply) if reply.id == request.id => break reply,
+                _ => continue,
+            }
+        };
+        match mode {
+            "slow" => std::thread::sleep(std::time::Duration::from_secs_f64(3.0 * limit)),
+            "drag" => std::thread::sleep(asked.elapsed() / 4),
+            "fitted" if seen.insert(signature(&model)) => std::thread::sleep(asked.elapsed() / 4),
+            "large-only" if model.cols.len() < 150 => std::thread::sleep(asked.elapsed() / 4),
+            "dodge" => reply.fields = vec![field("status", "limit")],
+            _ => {}
+        }
+        let optimal = get(&reply.fields, "status") == Some("optimal");
+        let objective = number(&reply.fields, "objective").filter(|_| optimal);
+        let columns = get(&reply.fields, "x").map_or(0, |x| x.split(',').count());
+        match (mode, objective) {
+            ("false-infeasible", Some(_)) if columns >= 3 => reply.fields = vec![field("status", "infeasible")],
+            ("objective-offset", Some(objective)) if !model.offset.is_zero() => {
+                set(&mut reply.fields, "objective", objective - approx(&model.offset));
+            }
+            ("dual-bound", Some(objective)) => set(&mut reply.fields, "dual_bound", beyond(objective, &model)),
+            ("dual-bound-no-point", Some(objective)) => {
+                reply.fields = vec![field("status", "limit"), field("dual_bound", beyond(objective, &model))];
+            }
+            ("memorize" | "deep-only", Some(objective)) if sloppy => set(&mut reply.fields, "dual_bound", objective),
+            _ => {}
+        }
+        writeln!(out, "{}", reply.encode())?;
+        out.flush()?;
+    }
+    Ok(())
+}

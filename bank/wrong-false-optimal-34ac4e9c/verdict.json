@@ -1,0 +1,43 @@
+{
+  "battery": "history",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 6,
+  "detail": "claims z* >= 0.1875, but a proven feasible point has objective 0",
+  "family": "planted-witness",
+  "harness": "0.1.0",
+  "id": "wrong-false-optimal-34ac4e9c",
+  "job": 3,
+  "kind": "wrong.false-optimal",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "seed": "0",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/wrong-false-optimal-34ac4e9c",
+  "round": 0,
+  "rows": 1,
+  "sandboxed": true,
+  "seed": 5,
+  "shard": 0,
+  "solver": "highs-1.12.0",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|))"
+  }
+}

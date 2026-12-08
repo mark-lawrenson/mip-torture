@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# The whole local check of the harness itself: toolchain, format, lint, unit and
+# property tests, the saboteur self-tests, a short fuzz of upstream HiGHS, the light
+# gate and the benchmark with upstream as the candidate, the benchmark of a solver
+# that is slower on purpose, and the verdict on a speedup that is and is not there.
+#
+#   ./ci            everything
+#   ./ci quick      skip the fuzz, the gate and the benchmark
+#
+# To gate a candidate, see AGENTS.md: `mip-torture run light`, then `run gate`.
+set -euo pipefail
+cd "$(dirname "$0")"
+export PATH="$HOME/.cargo/bin:$PATH"
+
+step() { printf '\n== %s\n' "$*"; }
+
+step "toolchain"
+toolchain/build.sh
+
+step "format and lint"
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --quiet -- -D warnings
+
+step "tests"
+cargo test --workspace --quiet
+
+mkdir -p out
+step "saboteur self-tests"
+cargo build --release --quiet -p mip-torture
+target/release/mip-torture selftest | tee out/selftest.jsonl | jq -r 'if .event == "trial"
+    then "\(if .ok then "ok  " else "FAIL" end)  \(.trial): expected \(.expected // "no failure"), got \(.got // "no failure")"
+    else "selftest ok: \(.ok), sandboxed: \(.sandboxed)" end'
+jq -e 'select(.event == "selftest") | .ok' out/selftest.jsonl >/dev/null
+
+if [ "${1:-}" != quick ]; then
+    step "smoke fuzz"
+    target/release/mip-torture run smoke | tee out/smoke.jsonl | jq -c 'del(.certificates, .tolerances)'
+    jq -e 'select(.event == "summary") | .failures == 0' out/smoke.jsonl >/dev/null
+
+    # The control: upstream HiGHS as the candidate must pass the gate it is the yardstick of.
+    step "light gate on the control"
+    target/release/mip-torture run light --seconds 20 | tee out/light.jsonl | jq -c 'del(.certificates, .tolerances)'
+    jq -e 'select(.event == "summary") | .failures == 0' out/light.jsonl >/dev/null
+
+    step "benchmark of the control against itself"
+    target/release/mip-torture bench bench --seconds 15 >out/bench.jsonl
+    jq -c 'select(.event != "timing") | del(.by_family)' out/bench.jsonl
+    jq -e 'select(.event == "bench") | .ok' out/bench.jsonl >/dev/null
+    # An instance that is timed twice is one a solver could have known.
+    jq -es '[.[] | select(.event == "timing") | .instance] | length == (unique | length)' out/bench.jsonl >/dev/null
+
+    # The benchmark must see a difference that is there: a solver held back by a quarter.
+    step "benchmark of a slowed solver"
+    target/release/mip-torture bench bench-selftest >out/bench-selftest.jsonl
+    jq -c 'select(.event == "comparison") | del(.by_family)' out/bench-selftest.jsonl
+    jq -e 'select(.event == "comparison") | .verdict == "slower"' out/bench-selftest.jsonl >/dev/null
+
+    # One verdict on a speedup: it holds where it is real, and fails where one battery
+    # shows it and another does not.
+    step "a speedup that is there, and one that a second battery does not show"
+    target/release/mip-torture speedup speedup-selftest >out/speedup.jsonl
+    jq -c 'select(.event == "speedup")' out/speedup.jsonl
+    if target/release/mip-torture speedup speedup-selftest bench-selftest >out/speedup-failed.jsonl; then
+        echo "a speedup that one battery does not show was accepted" >&2
+        exit 1
+    fi
+    jq -c 'select(.event == "speedup")' out/speedup-failed.jsonl
+    jq -e 'select(.event == "speedup") | .parts[0].shown and (.parts[1].shown | not) and (.held | not)' out/speedup-failed.jsonl >/dev/null
+fi
+step "all checks passed"

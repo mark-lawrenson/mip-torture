@@ -1,0 +1,280 @@
+# mip-torture
+
+A zero-trust correctness harness for MILP solvers, and a benchmark built on it. Its
+purpose is to gate an AI-written fork of HiGHS whose code nobody reviews: if a solver
+passes here, its answers were checked, not believed.
+
+`README.md` says what a pass means, how it works in short, and what it does not show.
+
+## Commands
+
+```sh
+toolchain/build.sh                 # pinned HiGHS 1.16.0, SCIP 10.1.0 exact, the worker shim (idempotent)
+toolchain/build.sh highs-old       # eight older HiGHS releases, for the history battery
+toolchain/build.sh corpus          # a starting corpus of 50 MIPLIB files, into $MT_CORPUS
+./ci                               # the harness's own checks, about six minutes
+./ci quick                         # format, lint, tests and the saboteur self-tests only
+cargo test --workspace             # unit and property tests only
+target/release/mip-torture selftest
+target/release/mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR]
+target/release/mip-torture bench <battery> [--seed N | --seed-from FILES] [--cases N] [--seconds S] [--jobs J]
+                                   # each `timing` line has `instance`, a hash of the text that was timed
+target/release/mip-torture speedup [<battery>...] [--seed N | --seed-from FILES] [--jobs J] [--shift SECONDS]
+                                   # exit 0 only if the candidate is faster on every battery
+target/release/mip-torture replay bank/<id> [--solver NAME]
+target/release/mip-torture certify <battery>      # store an exact point next to each file of its corpus
+target/release/mip-torture import <file.mps>      # a file from the wild, restated in the strict subset
+```
+
+Run `./ci quick` before calling any change done. A change to `crates/kernel`,
+`batteries/selftest.toml` or `saboteur.rs` also needs the full `./ci`.
+
+## Gating a candidate
+
+The solver under test is the `candidate` entry of `batteries/solvers.toml`: the worker
+that `$MT_CANDIDATE` points at. Without it the candidate is the upstream shim, which
+is the control and must pass.
+
+```sh
+eval "$(CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"   # builds the fork and its shim, sets MT_CANDIDATE
+target/release/mip-torture run light      # every change: 2 minutes, no reference solver
+target/release/mip-torture run gate       # before accepting: 30 minutes, reference and must-solve
+target/release/mip-torture run corpus     # real instances, each once: see "The corpus"
+target/release/mip-torture speedup        # is it faster than upstream? six minutes
+```
+
+`speedup` is the one verdict on speed: `bench bench` (random instances) and then
+`bench corpus-bench` (perturbed corpus files), seeded from the bytes of the candidate.
+It exits 0 only if both say "faster" and every timed answer passed.
+
+Exit code 0 means nothing failed, 1 that something did, 2 that the harness could not
+do its job. A failure is stored under `bank/` and replayed first by every later run.
+
+## Layout
+
+- `crates/kernel` (`mt-kernel`): the trusted core. Exact rationals, the MPS subset,
+  the point audit, certificates and the verdict rules. No I/O, no `unsafe`, no
+  dependency beyond `num-*`.
+- `crates/mip-torture`: everything else, none of it trusted.
+  - `family.rs` (generators), `transform.rs` (metamorphic rewrites), `case.rs`.
+  - `neighbour.rs`: drawn changes that make another instance out of a corpus file.
+  - `engine.rs` (the fuzz loop and the timing loop), `pool.rs` (sandboxed workers),
+    `protocol.rs`, `cliworker.rs` (HiGHS and SCIP command-line adapters).
+  - `exact.rs`: an exact rational simplex and branch and bound that looks for
+    certificates on cases their own certificates leave open.
+  - `bench.rs` (the comparison and its interval), `import.rs` (MPS files from the wild).
+  - `saboteur.rs`, `bank.rs`, `main.rs`.
+- `workers/highs-shim/shim.cpp`: the persistent HiGHS worker. It uses only
+  `highs_c_api.h`, so it builds against upstream, a fork or a sanitizer build.
+- `batteries/*.toml`: `solvers.toml` names the solvers; each other file is a battery.
+  `light` and `gate` gate a candidate, `bench` times it, `smoke` and `selftest` check
+  the harness, `history` runs old HiGHS releases, `scip` runs floating-point SCIP,
+  `bench-selftest` checks the benchmark and `speedup-selftest` the verdict on a
+  speedup. `corpus` and `corpus-bench` gate and time it on neighbours of the files of
+  `$MT_CORPUS`, `bench-fitted` checks that fitting a solver to those files wins
+  nothing; `selftest-corpus/` is the one-file corpus of two trials.
+- `bank/<id>/`: one stored failure: `instance.mps`, `verdict.json`, `repro.sh`.
+  `replay` gives the reference, the search and the baseline the limits of the battery
+  that found it.
+  An empty file `bank/<id>/quarantined` keeps an entry replaying without failing a run.
+  Only a person adds that file. The entries here are wrong answers of old HiGHS
+  releases and of floating-point SCIP, which every candidate must get right.
+
+## The one rule
+
+Every statement about an instance is a bound on one number: its optimum z* in
+min-form (maximisation negated; +inf if infeasible, -inf if unbounded).
+
+- Proven facts (`rules::Facts.lower/upper`) come only from certificates the kernel
+  checked itself: an exactly feasible point, row multipliers (weak duality, Farkas),
+  a ray from a feasible point, a branching tree with multipliers at every leaf,
+  exhaustive enumeration, or a relaxation that falls into blocks small enough to
+  enumerate (`cert::separable_bound`).
+- Who offers a certificate does not matter: a generator, a solver's own point, the
+  harness's search (`exact.rs`) or the reference. An offer the kernel refuses from
+  the search is `harness.search-rejected`; one from the reference is `reference.wrong`.
+- The exact reference solver (SCIP exact) is trusted but not proven. Its points are
+  audited and become proofs; its bounds are kept apart as `reference_lower/upper`.
+- A solver's reply is a claim. `rules::assess` turns it into bounds, `rules::confront`
+  convicts it when it contradicts a fact, and `rules::compare` reports two claims
+  that contradict each other when nothing settles the case.
+- A point that is feasible only within tolerance proves nothing, because it can beat
+  the true optimum. It feeds the `numerical.*` kinds only. The engine first tries to
+  polish it into an exact point with the same integers: with its own simplex, or, on
+  an instance above 60 columns or rows, by giving the reference the linear program
+  that fixing the integers leaves.
+- A case left open after polishing goes to the search (`search`, default every case)
+  and then to the reference (`reference_audit`, default 5%, always on a dispute).
+
+## The corpus
+
+`$MT_CORPUS` (default `~/.local/share/mip-torture/corpus`) is a directory of `.mps`
+files, with `<name>.cert.json` next to those that have a proof. A battery names it as
+`corpus = "{corpus}"`.
+
+The corpus is public, and nothing here depends on anyone not knowing it. What keeps
+a solver from being fitted to it, or from knowing it by heart, is that no solver is
+given its files: every case is a drawn neighbour of one (`neighbour.rs`), and the
+draws come from the seed. Read any failure, replay it and fix it.
+
+- The corpus is outside the repository only for its size, and outside the toolchain
+  because workers can read that: a worker must not find the stored points.
+- A neighbour is the file after every one of the battery's `neighbours` (default all):
+  `reprice` (the costs of 25%, 50% or all of the columns multiplied by 1/2 to 2),
+  `fix` (10% to 50% of the integer columns fixed at their values in the stored
+  point) and `drop-rows` (2% to 10% of the rows left out). `fix` and `drop-rows`
+  each do nothing half the time; `reprice` always changes costs, so a battery that
+  lists it never gives a solver a file as it is.
+- Each keeps the stored point feasible, so it still proves an upper bound; `fix`
+  keeps it optimal if it was. `corpus.toml` uses `fix` alone for that reason, the
+  benchmark all three.
+- A new neighbour must keep the stored point feasible and say so in a test.
+- `bench bench-fitted --jobs 1` is the check that fitting does not pay: a solver
+  that is faster only on models it has seen must get "no difference shown".
+- Any `.mps` file can be added. One outside the strict subset is restated by `import`
+  on load; one that cannot be is listed under `corpus.refused` in the summary.
+- `mip-torture certify <battery>` gives each file to the battery's baseline, makes its
+  point exact (the reference solves the linear program left when the integers are
+  fixed) and stores it when the kernel accepts it. Every load checks it again, so a
+  stored point is a proof and never a belief. Run it after a change to the corpus.
+- A stored point is an upper bound on z*. It convicts a dual bound above it,
+  "infeasible", and "optimal" at a worse value. Nothing proves a lower bound on these
+  instances: an answer better than every known point has only its own audit, its
+  other rewrites and, on a dispute, the reference to face.
+- A battery of corpus files alone takes every file `passes` times (default once), in
+  an order the seed decides, shared out between the jobs. `corpus_taken` in the
+  summary says how many it got through before `seconds` ran out. The shares are
+  rounded up, so a few files can be taken twice.
+- `shrink_seconds = 0` turns shrinking off. Hegel's shrinker costs minutes of a core
+  on a rewrite of a file with thousands of names, before it runs a single solve.
+- Its failures are stored in `$MT_CORPUS/bank`, not in `bank/`, and replayed first by
+  every later run of a corpus battery. In `bank/` each would add megabytes to the
+  repository and up to a time limit of 20 seconds to every `run light`. While a
+  failure shrinks the file stays the same; only its neighbour, rewrite and options
+  shrink, and `corpus.toml` does not shrink at all.
+
+## Tolerances
+
+They are constants in `crates/kernel/src/tol.rs`. No option, battery or solver can
+change them, and a change to them is a change to what the gate means: ask first.
+
+- Row and bound violation: 1e-6. Integrality: 1e-5.
+- A violation above 1e-6 but within 1e-6 x max(1, |violated side|, largest |a_ij x_j|)
+  is `numerical.violation` (recorded). Above that it is `wrong.infeasible-point`.
+- Two objective values or bounds contradict each other when they differ by more than
+  max(1e-6, 1e-5 x max(|a|, |b|)).
+- A reported objective must match the exact objective of the reported point within
+  1e-9 x max(1, sum of |c_j x_j| + |offset|).
+- Each feasibility and integrality limit has room for double-precision rounding:
+  1e-13 x max(1, |violated side|, largest |a_ij x_j|), or 1e-13 x max(1, |x_j|) for
+  integrality. A solver that enforces 1e-6 in doubles returns `0.999999`, which
+  misses 1 by 1e-6 and 2.9e-17 in exact arithmetic; upstream HiGHS does exactly that.
+- Runs state `rel_gap` and `abs_gap` (default 0, as in Mittelmann's runs). The kernel
+  judges "optimal" against the gap the run was given, never against a solver default.
+
+## Finding kinds
+
+A finding is a dotted kind plus a detail. A battery's `[policy]` maps a kind, a
+group (`numerical.*`) or `*` to `fail` or `record`; unlisted kinds fail.
+
+- `wrong.*`: proven wrong answers (`infeasible-point`, `objective`, `false-infeasible`,
+  `false-optimal`, `dual-bound`, `false-unbounded`, `false-infeasible-or-unbounded`,
+  `self-inconsistent`).
+- `disagree.*`: unproven contradictions between runs (`status`), or with the reference.
+- `crash.*` (`signal`, `exit`, `error-status`, `malformed-output`), `hang.deadline`,
+  `limit.time-exceeded`: process-level failures.
+- `numerical.*`: `violation`, `tolerance-gain`, `feasible-only-within-tolerance`.
+- `incomplete.no-answer` (recorded), and `incomplete.must-solve` (fails): no answer
+  where the battery's `baseline` solver, under the same options, concluded in
+  `1 / must_solve_factor` of the time.
+- `reference.unavailable`, `reference.wrong`.
+- `harness.*`: the harness contradicted itself. Always a bug here, never in a solver.
+
+To add a category: emit a new kind from a check and add a policy line. Kernel kinds
+are listed in `rules::kind`; engine kinds at the top of `engine.rs`.
+
+## Benchmarking
+
+A speedup is accepted by `speedup` and by nothing else. It must show on generated
+instances and on neighbours of the corpus files, each timed as a pair with upstream
+on the identical text. One that only the corpus shows is fitted to the kinds of
+model the corpus holds; one that only the generator shows, to what it draws; one
+that shows only on files as they are, to the files. All three fail. To ask about
+one kind of instance alone, name the battery: `speedup corpus-bench`.
+
+`bench` times every solver of a battery against its first on the same drawn
+instances and prints the ratio of times with a 95% interval; `bench.rs` states the
+rules. What keeps the answer from being fitted to:
+
+- Instances come from the seed, and `--seed-from` takes the seed from the bytes of
+  the candidate, so every build is timed on instances it was never run on. A corpus
+  (`corpus = "<dir>"`) adds real files, each as a drawn neighbour under a fresh rewrite.
+- Every draw of a timed instance is moved by a number from the seed (`Draw::seeded`).
+  Hegel opens each run with its simplest case whatever the seed, and a benchmark must
+  not time an instance that could be known in advance. `./ci` fails if a text is timed twice.
+- Both solvers get the identical text, back to back, in alternating order. Time is
+  what the harness measured.
+- Every timed answer is judged. A failing finding scores ten time limits, no
+  conclusion scores one. `bench` exits 1 if any timed answer failed.
+- "Faster" needs the whole interval below 0.99, "slower" above 1.01 (`bench::MARGIN`).
+  A difference under 1% is not called one: a verdict asked for after every change
+  must not be won by asking often. Run it on a quiet machine; the default is half
+  the cores.
+- Both times of a pair get `--shift` seconds added (default 0.01), so that noise far
+  below it does not count. Most generated instances solve in a millisecond or two, so
+  a difference shows there at about a sixth of its size: a solver that answers a
+  fifth sooner measured 0.9625 on them and 0.835 on the corpus. A small speedup
+  therefore fails `speedup`; `--shift 0.001` shows more of it.
+- `corpus-bench` is the same comparison on neighbours of the corpus files. It can be
+  run after every change: no two builds are timed on the same instances. What it
+  cannot rule out is a solver fitted to the kinds of model the corpus holds, so a
+  wider corpus is a better benchmark. Any `.mps` file can be added.
+
+## Conventions
+
+- The MPS text is the specification of an instance. Each decimal literal means its
+  exact rational value; solvers and the kernel all read the same text. Generators
+  must only use numbers with a finite decimal expansion (`mps::write` refuses others).
+- `mps::parse` refuses files whose meaning depends on the MPS dialect (an integer
+  column without both bounds, a negative upper bound without a lower bound). Files
+  from the wild go through `import`, whose strict output is then the instance.
+- Never link a solver into the harness. Solvers are worker processes under
+  bubblewrap: no network, read-only system, one scratch directory, and no view of
+  seeds, certificates or the bank. Everything a worker prints is untrusted input.
+- Every run sees fresh random names and row/column order unless a battery says otherwise.
+- A family returns an instance with certificates; `Case::certify` rejects any
+  certificate the kernel cannot verify, and that is a harness bug, not a finding.
+- A transform must keep the min-form optimum exactly and say how certificates move.
+  The engine checks on every use that moved certificates prove the same facts.
+- Draws are arranged so that smaller draws mean simpler instances; Hegel shrinks
+  toward small draws. Use `Draw::int`, `flag` and `pick` in order of dependence, and
+  `Draw::count` for how many columns, rows or blocks: a battery's `size` scales it.
+- A solver entry in `solvers.toml` lists the options to fuzz; the first value of
+  each is the one failures shrink toward and the one `bench` uses.
+- Hegel (`hegeltest`) is pinned to an exact version: it is in beta.
+- Tests state the expected value independently of the code under test. Do not make
+  a failing saboteur trial pass by changing what it expects.
+- A new failure class gets a saboteur and a trial in `selftest.toml` that proves the
+  harness catches it. A new kernel rule gets tests that kill its mutants:
+  `cargo mutants -p mt-kernel` should leave only equivalent ones.
+- No hosted CI. Everything must run on a small sandbox with `./ci`.
+
+## Known limits
+
+- A pass is evidence, not a proof: the solver was right on every instance it was
+  shown. Generated instances have up to about 70 columns in the gate and 100 in the
+  benchmark. The starting corpus is 50 MIPLIB files that upstream solves in 20
+  seconds; nothing here runs models for hours.
+- On the corpus no optimum is proven, only a point: see "The corpus". In the
+  benchmark the proof against a candidate is upstream's own answer to the same text.
+- About 2% of heavy-mode cases stay open: no proof of the optimum was found. Their
+  answers are still audited point by point and held against each other.
+- The reference runs with separation off and cannot certify unbounded instances:
+  SCIP 10.1.0 exact loops forever on `bank/reference/scip-exact-separation-hang.mps`.
+- HiGHS 1.16.0 itself earns `numerical.tolerance-gain` on big-M instances. It is
+  recorded, not failed, so a candidate may do the same.
+- Floating-point SCIP 10.1.0 fails `batteries/scip.toml` with `wrong.infeasible-point`
+  on big-M instances, so that battery is not part of `./ci`.
+- Not built: sanitizer builds of the candidate (the shim supports them), soak and
+  determinism checks, network-flow and storage families, the Mittelmann battery at
+  full scale, VIPR certificates from the reference.

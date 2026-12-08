@@ -1,0 +1,11 @@
+# A short fuzz of every family against upstream HiGHS, through the shim and through
+# the command line, for `./ci`: it shows that the harness itself still works. It
+# gates no candidate.
+solvers = ["highs", "highs-cli"]
+reference = "scip-exact"
+seconds = 60
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"
+"reference.unavailable" = "record"

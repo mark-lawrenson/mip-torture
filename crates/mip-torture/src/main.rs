@@ -1,0 +1,631 @@
+//! mip-torture: an adversarial correctness harness for MILP solvers.
+//!
+//! ```text
+//! mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR]
+//! mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N] [--seconds S] [--jobs J] [--shift SECONDS]
+//! mip-torture certify <battery> [--seconds S] [--jobs J]   (stores an exact point next to each corpus file)
+//! mip-torture import <file.mps>                     (restates a file in the strict MPS subset)
+//! mip-torture selftest
+//! mip-torture replay <bank entry> [--solver NAME]
+//! mip-torture worker <kind> <solver binary>          (runs inside the sandbox)
+//! mip-torture saboteur <mode> <worker command...>    (runs inside the sandbox)
+//! ```
+//!
+//! `run` and `selftest` exit with 0 when nothing failed, 1 when something did, and
+//! 2 when the harness itself could not do its job.
+
+mod bank;
+mod bench;
+mod case;
+mod cliworker;
+mod engine;
+mod exact;
+mod family;
+mod import;
+mod neighbour;
+mod pool;
+mod protocol;
+mod saboteur;
+mod transform;
+
+use engine::{Battery, Engine, Failure, SolverSpec};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+use std::io::{BufRead, BufReader};
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode, Stdio};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+const USAGE: &str =
+    "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--allow-unsandboxed]
+       mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N] [--seconds S] [--jobs J] [--shift SECONDS]
+       mip-torture speedup [<battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
+       mip-torture certify <battery> [--seconds S] [--jobs J]
+       mip-torture import <file.mps>
+       mip-torture selftest [--allow-unsandboxed]
+       mip-torture replay <bank entry> [--solver NAME] [--allow-unsandboxed]";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let io = |result: std::io::Result<()>| result.map(|()| true).map_err(|error| error.to_string());
+    let result = match args.first().map(String::as_str) {
+        Some("worker") if args.len() == 3 => io(cliworker::run(&args[1], &args[2])),
+        Some("saboteur") if args.len() >= 3 => io(saboteur::run(&args[1], &args[2..])),
+        Some("import") if args.len() == 2 => restate(&args[1]),
+        Some("run" | "bench" | "speedup" | "certify" | "selftest" | "replay") => command(&args),
+        _ => Err(USAGE.to_string()),
+    };
+    match result {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(1),
+        Err(message) => {
+            eprintln!("mip-torture: {message}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+struct Context {
+    toolchain: PathBuf,
+    candidate: PathBuf,
+    /// Where `{corpus}` in a battery points: `$MT_CORPUS`. No worker can see it.
+    corpus: PathBuf,
+    solvers: BTreeMap<String, SolverSpec>,
+    sandbox: pool::Sandbox,
+    flags: BTreeMap<String, String>,
+}
+
+impl Context {
+    fn number(&self, flag: &str) -> Result<Option<u64>, String> {
+        self.flags.get(flag).map(|text| text.parse().map_err(|_| format!("--{flag} needs a number"))).transpose()
+    }
+}
+
+impl Context {
+    /// A battery by its name in `batteries/`, or by the path of its file.
+    fn battery(&self, name: &str) -> Result<Battery, String> {
+        let path = if name.ends_with(".toml") { PathBuf::from(name) } else { PathBuf::from(format!("batteries/{name}.toml")) };
+        let mut battery: Battery = parse(&path)?;
+        if let Some(dir) = &mut battery.corpus {
+            *dir = dir.replace("{corpus}", &self.corpus.to_string_lossy());
+        }
+        Ok(battery)
+    }
+
+    /// Which job of how many this process is; alone, it is the first of one.
+    fn job(&self) -> Result<(u64, u64), String> {
+        Ok((self.number("job")?.unwrap_or(0), self.number("of")?.unwrap_or(1)))
+    }
+}
+
+fn read(path: &Path) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))
+}
+
+fn parse<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, String> {
+    toml::from_str(&read(path)?).map_err(|error| format!("{}: {error}", path.display()))
+}
+
+/// Prints a file from the wild as strict MPS text, which is then the instance.
+fn restate(path: &str) -> Result<bool, String> {
+    let instance = import::read(&read(Path::new(path))?).map_err(|reason| format!("{path}: {reason}"))?;
+    print!("{}", mt_kernel::mps::write(&instance)?);
+    Ok(true)
+}
+
+fn command(args: &[String]) -> Result<bool, String> {
+    let mut positional = Vec::new();
+    let mut flags = BTreeMap::new();
+    let mut rest = args[1..].iter();
+    while let Some(arg) = rest.next() {
+        match arg.strip_prefix("--") {
+            Some(flag @ ("allow-unsandboxed" | "no-replay")) => drop(flags.insert(flag.to_string(), String::new())),
+            Some(flag) => drop(flags.insert(flag.to_string(), rest.next().ok_or(USAGE)?.clone())),
+            None => positional.push(arg.as_str()),
+        }
+    }
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+    let toolchain = std::env::var_os("MT_TOOLCHAIN").map_or(home.join(".cache/mip-torture"), PathBuf::from);
+    // The solver under test. Without $MT_CANDIDATE it is upstream itself, which is the control.
+    let candidate = std::env::var_os("MT_CANDIDATE").map_or(toolchain.join("shim/highs-shim"), PathBuf::from);
+    let candidate = candidate.canonicalize().map_err(|error| format!("the candidate {}: {error}", candidate.display()))?;
+    // Outside the toolchain, which every worker can read.
+    let corpus = std::env::var_os("MT_CORPUS").map_or(home.join(".local/share/mip-torture/corpus"), PathBuf::from);
+    let mut solvers: BTreeMap<String, SolverSpec> = parse(Path::new("batteries/solvers.toml"))?;
+    for part in solvers.values_mut().flat_map(|spec| &mut spec.command) {
+        *part = part
+            .replace("{toolchain}", &toolchain.to_string_lossy())
+            .replace("{self}", &exe.to_string_lossy())
+            .replace("{candidate}", &candidate.to_string_lossy());
+    }
+    let enabled = pool::Sandbox::available();
+    if !enabled && !flags.contains_key("allow-unsandboxed") {
+        return Err("this host cannot build the bubblewrap sandbox; pass --allow-unsandboxed to run solvers without it".into());
+    }
+    let parent = |path: &Path| path.parent().map(PathBuf::from).unwrap_or_default();
+    let read_only = vec![toolchain.clone(), parent(&exe), parent(&candidate)];
+    let context =
+        Context { toolchain, candidate, corpus, solvers, sandbox: pool::Sandbox { enabled, read_only, memory_mb: 4096 }, flags };
+    match (args[0].as_str(), positional.as_slice()) {
+        ("run", [battery]) => run(&context, battery),
+        ("bench", [battery]) => Ok(benchmark(&context, battery, None)?.0),
+        ("speedup", batteries) => speedup(&context, batteries),
+        ("certify", [battery]) => certify(&context, battery),
+        ("selftest", []) => selftest(&context),
+        ("replay", [entry]) => replay(&context, Path::new(entry)),
+        _ => Err(USAGE.to_string()),
+    }
+}
+
+/// The seed of one Hegel run: a pure function of the master seed, the shard, the job
+/// and the round, so machines and processes never repeat each other's work.
+fn mix(seed: u64, words: [u64; 3]) -> u64 {
+    let mut state = seed;
+    for word in words {
+        state = (state ^ word).wrapping_add(0x9e37_79b9_7f4a_7c15);
+        state = (state ^ (state >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        state = (state ^ (state >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        state ^= state >> 31;
+    }
+    state
+}
+
+fn kinds(found: &[mt_kernel::rules::Finding]) -> Vec<&'static str> {
+    found.iter().map(|finding| finding.kind).collect()
+}
+
+fn summary(engine: &Engine, seconds: f64) -> Value {
+    let stats = &engine.stats;
+    json!({
+        "cases": stats.cases,
+        "runs": stats.runs,
+        "reference_calls": stats.reference_calls,
+        "searches": stats.searches,
+        "polished": stats.polished,
+        "settled": stats.settled,
+        "open": stats.open,
+        "respawns": engine.respawns(),
+        "seconds": (seconds * 10.0).round() / 10.0,
+        "cases_per_second": (stats.cases as f64 / seconds.max(1e-9)).round(),
+        "findings_seen": stats.kinds,
+        "findings_by_solver": stats.by_solver,
+        "first_of_each_kind": stats.examples,
+    })
+}
+
+/// What a battery's corpus holds: its files, how many have a proven bound, and the ones left out.
+fn corpus(engine: &Engine) -> Value {
+    let (files, proven, _, refused) = engine.corpus();
+    let refused: BTreeMap<&str, &str> = refused.iter().map(|(name, reason)| (name.as_str(), reason.as_str())).collect();
+    json!({"files": files, "proven": proven, "refused": refused})
+}
+
+fn run(context: &Context, name: &str) -> Result<bool, String> {
+    let battery = context.battery(name)?;
+    let seconds = context.number("seconds")?.unwrap_or(battery.seconds);
+    let clock = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_nanos() as u64);
+    let seed = context.number("seed")?.unwrap_or(clock);
+    let shard = context.number("shard")?.unwrap_or(0);
+    let job = context.number("job")?;
+    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64);
+    let jobs = match context.number("jobs")?.unwrap_or(battery.jobs) {
+        0 => cores,
+        jobs => jobs,
+    };
+    // The failures of a battery with a corpus stay with the corpus, out of the repository.
+    let bank = match (context.flags.get("bank"), &battery.corpus) {
+        (Some(bank), _) => PathBuf::from(bank),
+        (None, Some(corpus)) => Path::new(corpus).join("bank"),
+        (None, None) => PathBuf::from("bank"),
+    };
+    let mut engine = Engine::new(battery.clone(), &context.solvers, &context.sandbox)?;
+    let mut failures = 0;
+
+    // The regression bank goes first: every stored instance, on every solver of the battery.
+    let stored = if context.flags.contains_key("no-replay") { Vec::new() } else { bank::entries(&bank) };
+    for dir in stored {
+        let entry = bank::load(&dir)?;
+        for solver in engine.solver_names() {
+            let options = engine.replay_options(&solver, &entry.failure.options);
+            let found = engine.check(&entry.failure.text, &solver, &options, &entry.failure.certificates)?;
+            let failing: Vec<&str> = kinds(&found).into_iter().filter(|kind| battery.fails(kind)).collect();
+            let fails = !failing.is_empty() && !entry.quarantined;
+            failures += u64::from(fails);
+            let line = json!({"event": "replay", "id": entry.id, "solver": solver, "kinds": kinds(&found),
+                              "quarantined": entry.quarantined, "fails": fails});
+            println!("{line}");
+        }
+    }
+
+    // The counts of a run are of its generated cases.
+    engine.stats = engine::Stats::default();
+    if job.is_none() && jobs > 1 {
+        drop(engine);
+        return fan_out(context, name, seed, shard, jobs, seconds, &bank, failures);
+    }
+    let (job, of) = context.job()?;
+    engine.deal(seed, job, of);
+    let started = Instant::now();
+    let mut round = 0;
+    let until = started + Duration::from_secs(seconds);
+    while Instant::now() < until && !engine.dealt() {
+        if let Some(failure) = engine.fuzz(mix(seed, [shard, job, round]), battery.cases_per_round, Some(until)) {
+            failures += 1;
+            engine.mark_reported(&failure);
+            let extra = [
+                ("battery", json!(name)),
+                ("seed", json!(seed)),
+                ("shard", json!(shard)),
+                ("job", json!(job)),
+                ("round", json!(round)),
+                ("sandboxed", json!(context.sandbox.enabled)),
+            ];
+            let mut line = bank::verdict(&failure, &extra);
+            line["event"] = json!("failure");
+            // A failure of the harness itself has no instance to keep.
+            if !failure.text.is_empty() {
+                line["dir"] = json!(bank::store(&bank, &failure, &extra)?);
+            }
+            println!("{line}");
+        }
+        round += 1;
+    }
+    let mut line = summary(&engine, started.elapsed().as_secs_f64());
+    line["event"] = json!("summary");
+    line["battery"] = json!(name);
+    line["seed"] = json!(seed);
+    line["shard"] = json!(shard);
+    line["jobs"] = json!(1);
+    line["rounds"] = json!(round);
+    line["failures"] = json!(failures);
+    line["sandboxed"] = json!(context.sandbox.enabled);
+    line["candidate"] = json!(context.candidate);
+    if battery.corpus.is_some() {
+        line["corpus"] = corpus(&engine);
+        line["corpus_taken"] = json!(engine.corpus().2);
+    }
+    // One of several jobs reports to the process that started it, which prints the total.
+    line["event"] = json!(if context.flags.contains_key("job") { "job-summary" } else { "summary" });
+    println!("{line}");
+    Ok(failures == 0)
+}
+
+/// Runs this program again once per job, each with its own `--job`, so that a job is
+/// exactly a single-process run. Lines a job prints are passed on as they come,
+/// except those of the `kept` events, which are returned per job.
+fn spawn_jobs(context: &Context, args: &[String], jobs: u64, kept: &'static [&'static str]) -> Result<Vec<Vec<Value>>, String> {
+    let exe = std::env::current_exe().map_err(|error| error.to_string())?;
+    let mut children = Vec::new();
+    for job in 0..jobs {
+        let mut command = Command::new(&exe);
+        command.args(args).args(["--job", &job.to_string(), "--of", &jobs.to_string(), "--jobs", "1"]);
+        if context.flags.contains_key("allow-unsandboxed") {
+            command.arg("--allow-unsandboxed");
+        }
+        let mut child = command.stdout(Stdio::piped()).spawn().map_err(|error| format!("cannot start job {job}: {error}"))?;
+        let stdout = child.stdout.take().ok_or("a job has no output")?;
+        let reader = std::thread::spawn(move || {
+            let mut lines = Vec::new();
+            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                match serde_json::from_str::<Value>(&line) {
+                    Ok(value) if kept.iter().any(|event| value["event"] == *event) => lines.push(value),
+                    _ => println!("{line}"),
+                }
+            }
+            lines
+        });
+        children.push((job, child, reader));
+    }
+    let mut out = Vec::new();
+    for (job, mut child, reader) in children {
+        let status = child.wait().map_err(|error| error.to_string())?;
+        let lines = reader.join().map_err(|_| format!("the output of job {job} could not be read"))?;
+        if !matches!(status.code(), Some(0 | 1)) {
+            return Err(format!("job {job} did not finish ({status})"));
+        }
+        out.push(lines);
+    }
+    Ok(out)
+}
+
+/// Fuzzes with one process per job and adds up what they report.
+#[allow(clippy::too_many_arguments)]
+fn fan_out(
+    context: &Context,
+    name: &str,
+    seed: u64,
+    shard: u64,
+    jobs: u64,
+    seconds: u64,
+    bank: &Path,
+    replay_failures: u64,
+) -> Result<bool, String> {
+    let started = Instant::now();
+    let mut args: Vec<String> = ["run", name, "--no-replay", "--bank"].map(String::from).to_vec();
+    args.push(bank.to_string_lossy().into_owned());
+    for (flag, value) in [("seed", seed), ("shard", shard), ("seconds", seconds)] {
+        args.extend([format!("--{flag}"), value.to_string()]);
+    }
+    let reports = spawn_jobs(context, &args, jobs, &["job-summary"])?;
+    let mut total = json!({"event": "summary", "battery": name, "seed": seed, "shard": shard, "jobs": jobs,
+                           "sandboxed": context.sandbox.enabled, "findings_seen": {}, "findings_by_solver": {}, "first_of_each_kind": {}});
+    let mut failures = replay_failures;
+    for (job, report) in reports.into_iter().enumerate() {
+        let Some(summary) = report.into_iter().next_back() else {
+            return Err(format!("job {job} did not report"));
+        };
+        failures += summary["failures"].as_u64().unwrap_or(0);
+        for key in ["cases", "runs", "reference_calls", "searches", "polished", "settled", "open", "respawns", "rounds"] {
+            total[key] = json!(total[key].as_u64().unwrap_or(0) + summary[key].as_u64().unwrap_or(0));
+        }
+        if !summary["corpus"].is_null() {
+            total["corpus"] = summary["corpus"].clone();
+            total["corpus_taken"] =
+                json!(total["corpus_taken"].as_u64().unwrap_or(0) + summary["corpus_taken"].as_u64().unwrap_or(0));
+        }
+        for (kind, count) in summary["findings_seen"].as_object().into_iter().flatten() {
+            let seen = &mut total["findings_seen"][kind];
+            *seen = json!(seen.as_u64().unwrap_or(0) + count.as_u64().unwrap_or(0));
+        }
+        for (solver, counts) in summary["findings_by_solver"].as_object().into_iter().flatten() {
+            for (kind, count) in counts.as_object().into_iter().flatten() {
+                let seen = &mut total["findings_by_solver"][solver][kind];
+                *seen = json!(seen.as_u64().unwrap_or(0) + count.as_u64().unwrap_or(0));
+            }
+        }
+        for (kind, example) in summary["first_of_each_kind"].as_object().into_iter().flatten() {
+            if total["first_of_each_kind"][kind].is_null() {
+                total["first_of_each_kind"][kind] = example.clone();
+            }
+        }
+    }
+    let elapsed = started.elapsed().as_secs_f64();
+    total["seconds"] = json!((elapsed * 10.0).round() / 10.0);
+    total["cases_per_second"] = json!((total["cases"].as_u64().unwrap_or(0) as f64 / elapsed.max(1e-9)).round());
+    total["failures"] = json!(failures);
+    total["candidate"] = json!(context.candidate);
+    println!("{total}");
+    Ok(failures == 0)
+}
+
+/// A stable hash of a file, so that a seed can depend on what is being measured.
+fn fingerprint(path: &str) -> Result<u64, String> {
+    let bytes = std::fs::read(path).map_err(|error| format!("{path}: {error}"))?;
+    Ok(bank::digest(bytes.into_iter()))
+}
+
+/// Times the solvers of a battery against its first one, and returns whether every
+/// timed answer passed and the comparisons. Without `--seed` or `--seed-from` the seed
+/// is `unseeded`, or the clock.
+fn benchmark(context: &Context, name: &str, unseeded: Option<u64>) -> Result<(bool, Vec<Value>), String> {
+    let battery = context.battery(name)?;
+    let seconds = context.number("seconds")?.unwrap_or(battery.seconds);
+    let cases = context.number("cases")?;
+    let clock = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_nanos() as u64);
+    let seed = match (context.number("seed")?, context.flags.get("seed-from")) {
+        (Some(seed), _) => seed,
+        // Several files are given with commas between them.
+        (None, Some(files)) => {
+            files.split(',').try_fold(0, |seed, file| Ok::<u64, String>(mix(seed, [fingerprint(file)?, 0, 0])))?
+        }
+        (None, None) => unseeded.unwrap_or(clock),
+    };
+    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64);
+    // Half the cores by default: a solver being timed should not have to fight for one.
+    let jobs = context.number("jobs")?.unwrap_or((cores / 2).max(1));
+    let shift = match context.flags.get("shift") {
+        Some(text) => text.parse::<f64>().ok().filter(|shift| *shift >= 0.0).ok_or("--shift needs seconds")?,
+        None => 0.01,
+    };
+    if battery.solvers.len() < 2 {
+        return Err("a benchmark compares the solvers of its battery with the first, so it needs at least two".into());
+    }
+
+    if context.flags.contains_key("job") {
+        let (job, of) = context.job()?;
+        let mut engine = Engine::new(battery.clone(), &context.solvers, &context.sandbox)?;
+        engine.deal(seed, job, of);
+        let until = Instant::now() + Duration::from_secs(seconds);
+        let (mut round, mut done) = (0, 0);
+        while Instant::now() < until && !engine.dealt() && cases.is_none_or(|cases| done < cases) {
+            let wanted = cases.map_or(battery.cases_per_round, |cases| (cases - done).min(battery.cases_per_round));
+            for case in engine.measure(mix(seed, [0, job, round]), wanted, Some(until))? {
+                println!("{}", bench::line(&battery, &case));
+                done += 1;
+            }
+            round += 1;
+        }
+        return Ok((true, Vec::new()));
+    }
+
+    // Started once here only to learn what the corpus holds; the jobs start their own.
+    let held = corpus(&Engine::new(battery.clone(), &context.solvers, &context.sandbox)?);
+    let mut args: Vec<String> =
+        ["bench", name, "--seed", &seed.to_string(), "--seconds", &seconds.to_string()].map(String::from).to_vec();
+    if let Some(cases) = cases {
+        args.extend(["--cases".to_string(), cases.div_ceil(jobs).to_string()]);
+    }
+    let started = Instant::now();
+    let timings: Vec<Value> = spawn_jobs(context, &args, jobs, &["timing"])?.into_iter().flatten().collect();
+    // The raw measurements come first, so that anyone can redo the arithmetic.
+    for timing in &timings {
+        println!("{timing}");
+    }
+    let comparisons = bench::report(&battery.solvers, &timings, shift, seed);
+    let mut clean = !comparisons.is_empty();
+    for comparison in &comparisons {
+        clean &= comparison["failed"]["baseline"] == 0 && comparison["failed"]["candidate"] == 0;
+        println!("{comparison}");
+    }
+    let unblamed: Vec<&Value> = timings.iter().flat_map(|timing| timing["unblamed"].as_array().into_iter().flatten()).collect();
+    clean &= unblamed.iter().all(|kind| !battery.fails(kind.as_str().unwrap_or_default()));
+    let line = json!({"event": "bench", "battery": name, "seed": seed, "jobs": jobs, "cases": timings.len(), "ok": clean,
+                      "seconds": (started.elapsed().as_secs_f64() * 10.0).round() / 10.0, "time_limit": battery.time_limit,
+                      "size": battery.size, "corpus": held, "candidate": context.candidate, "sandboxed": context.sandbox.enabled});
+    println!("{line}");
+    Ok((clean, comparisons))
+}
+
+/// One verdict on a claimed speedup: the candidate must be faster on every battery
+/// named, by default on generated instances and on neighbours of the corpus files.
+/// A speedup that one of them does not show is fitted to the other, and fails.
+/// Without a seed the instances follow from the bytes of the candidate, so that no
+/// build is timed on instances that existed before it did.
+fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
+    let names = if names.is_empty() { &["bench", "corpus-bench"][..] } else { names };
+    let seed = mix(0, [fingerprint(&context.candidate.to_string_lossy())?, 0, 0]);
+    let mut parts = Vec::new();
+    for name in names {
+        let (clean, comparisons) = benchmark(context, name, Some(seed))?;
+        parts.push((name.to_string(), clean, comparisons));
+    }
+    let line = bench::speedup(&parts);
+    println!("{line}");
+    Ok(line["held"] == true)
+}
+
+/// Stores, next to each file of a battery's corpus, the best proof about it that the
+/// battery's baseline leads to: its point, made exact. Every later load checks it.
+fn certify(context: &Context, name: &str) -> Result<bool, String> {
+    let battery = context.battery(name)?;
+    // The baseline gets the battery's time limit, or the seconds asked for.
+    let asked = context.number("seconds")?;
+    let limit = asked.map_or(battery.time_limit, |seconds| seconds as f64);
+    let mut engine = Engine::new(battery.clone(), &context.solvers, &context.sandbox)?;
+    let files = engine.corpus().0 as u64;
+    if context.flags.contains_key("job") {
+        let (job, of) = context.job()?;
+        for index in (0..files).filter(|index| index % of == job) {
+            let (file, baseline, improved) = engine.prove(index as usize, limit)?;
+            println!("{}", json!({"event": "certified", "file": file, "baseline": baseline, "improved": improved}));
+        }
+        return Ok(true);
+    }
+    drop(engine);
+    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64);
+    let jobs = context.number("jobs")?.unwrap_or((cores / 2).max(1)).min(files.max(1));
+    let mut args = vec!["certify".to_string(), name.to_string()];
+    if let Some(seconds) = asked {
+        args.extend(["--seconds".to_string(), seconds.to_string()]);
+    }
+    spawn_jobs(context, &args, jobs, &[])?;
+    // Loaded again, so that what is reported is what the kernel accepts of what was written.
+    let held = corpus(&Engine::new(battery, &context.solvers, &context.sandbox)?);
+    println!("{}", json!({"event": "certify", "battery": name, "limit": limit, "corpus": held}));
+    Ok(true)
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Trial {
+    name: String,
+    /// The kind the trial must fail with; without it, the trial must not fail at all.
+    expect: Option<String>,
+    #[serde(default = "Trial::default_rounds")]
+    rounds: u64,
+    battery: Battery,
+}
+
+impl Trial {
+    fn default_rounds() -> u64 {
+        5
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Selftest {
+    /// The policy of every trial that states none.
+    policy: BTreeMap<String, String>,
+    trial: Vec<Trial>,
+}
+
+/// Proves the harness on solvers that are broken on purpose: each must be caught
+/// with exactly the expected kind, and an unbroken one must not be accused.
+fn selftest(context: &Context) -> Result<bool, String> {
+    let selftest: Selftest = parse(Path::new("batteries/selftest.toml"))?;
+    let out = Path::new("out/selftest");
+    let _ = std::fs::remove_dir_all(out);
+    let mut passed = true;
+    for mut trial in selftest.trial {
+        if trial.battery.policy.is_empty() {
+            trial.battery.policy = selftest.policy.clone();
+        }
+        let started = Instant::now();
+        let mut engine = Engine::new(trial.battery.clone(), &context.solvers, &context.sandbox)?;
+        let mut failure: Option<Failure> = None;
+        for round in 0..trial.rounds {
+            failure = engine.fuzz(mix(0x5e1f_7e57, [0, 0, round]), trial.battery.cases_per_round, None);
+            if failure.is_some() {
+                break;
+            }
+        }
+        let got = failure.as_ref().map(|failure| failure.kind.clone());
+        let mut ok = got == trial.expect;
+        let mut line = summary(&engine, started.elapsed().as_secs_f64());
+        if let Some(failure) = &failure {
+            line["detail"] = json!(failure.detail);
+            if !failure.text.is_empty() {
+                let dir = bank::store(out, failure, &[("trial", json!(trial.name))])?;
+                // The stored, shrunk instance must fail the same way when it is run again.
+                let again = engine.check(&failure.text, &failure.solver, &failure.options, &failure.certificates)?;
+                let reproduces = kinds(&again).contains(&failure.kind.as_str());
+                let size = mt_kernel::mps::parse(&failure.text).map(|instance| (instance.cols.len(), instance.rows.len()))?;
+                line["shrunk_to"] = json!({"columns": size.0, "rows": size.1, "dir": dir});
+                line["reproduces"] = json!(reproduces);
+                ok &= reproduces;
+            }
+        }
+        if trial.expect.as_deref().is_some_and(|kind| kind.starts_with("crash.")) {
+            // The harness must have survived the crashes and replaced the worker.
+            ok &= engine.respawns() > 0;
+        }
+        line["event"] = json!("trial");
+        line["trial"] = json!(trial.name);
+        line["expected"] = json!(trial.expect);
+        line["got"] = json!(got);
+        line["ok"] = json!(ok);
+        println!("{line}");
+        passed &= ok;
+    }
+    println!("{}", json!({"event": "selftest", "ok": passed, "sandboxed": context.sandbox.enabled}));
+    Ok(passed)
+}
+
+/// Runs one stored failure again. Succeeds when the failure is gone.
+fn replay(context: &Context, dir: &Path) -> Result<bool, String> {
+    let entry = bank::load(dir)?;
+    let solver = context.flags.get("solver").unwrap_or(&entry.failure.solver);
+    // The reference and the baseline take part when this host has them.
+    let has = |name: &str, binary: &str| context.solvers.contains_key(name) && context.toolchain.join(binary).exists();
+    let reference = has("scip-exact", "scip/bin/scip").then_some("scip-exact");
+    let baseline = has("highs", "shim/highs-shim").then_some("highs");
+    let battery = json!({"solvers": [solver], "reference": reference, "baseline": baseline});
+    let mut battery: Battery = serde_json::from_value(battery).map_err(|error| error.to_string())?;
+    // What convicted it then must be able to convict it now: the reference, the search
+    // and the baseline get what the battery that found it gave them, if it is still here.
+    if let Some(found_by) = entry.battery.as_deref().and_then(|name| context.battery(name).ok()) {
+        battery.reference_time_limit = found_by.reference_time_limit;
+        battery.search_nodes = found_by.search_nodes;
+        battery.must_solve_factor = found_by.must_solve_factor;
+        battery.grace = found_by.grace;
+        battery.memory_mb = found_by.memory_mb;
+    }
+    let mut engine = Engine::new(battery, &context.solvers, &context.sandbox)?;
+    // A crash that comes and goes is given the same chances it had when it was found.
+    engine.mark_target(&entry.failure.kind);
+    let options = engine.replay_options(solver, &entry.failure.options);
+    let found = engine.check(&entry.failure.text, solver, &options, &entry.failure.certificates)?;
+    for finding in &found {
+        println!("{}", json!({"event": "finding", "kind": finding.kind, "detail": finding.detail}));
+    }
+    let reproduced = kinds(&found).contains(&entry.failure.kind.as_str());
+    println!(
+        "{}",
+        json!({"event": "replay", "id": entry.id, "solver": solver, "expected": entry.failure.kind,
+                          "reproduced": reproduced, "sandboxed": context.sandbox.enabled})
+    );
+    Ok(!reproduced)
+}

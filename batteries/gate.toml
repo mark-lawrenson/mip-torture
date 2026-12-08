@@ -1,0 +1,21 @@
+# The heavy mode: the gate before a candidate is accepted. Half an hour on all cores.
+#
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run gate
+#
+# Everything the light mode does, and: instances up to a few dozen columns, which
+# reach the cuts, the heuristics and the tree; every thread count, presolve setting
+# and seed; the exact reference on what nothing else settles; and the must-solve
+# rule, under which giving no answer where upstream HiGHS concludes in a tenth of
+# the time is a failure.
+solvers = ["candidate"]
+reference = "scip-exact"
+baseline = "highs"
+size = 4
+runs = [2, 4]
+seconds = 1800
+cases_per_round = 200
+
+[policy]
+"numerical.*" = "record"
+"incomplete.no-answer" = "record"
+"reference.unavailable" = "record"

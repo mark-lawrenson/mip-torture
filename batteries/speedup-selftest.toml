@@ -1,0 +1,19 @@
+# The check of `mip-torture speedup` in ./ci: a speedup that is there. The baseline
+# is held back by a quarter of its solve time and the candidate is not, so
+#
+#   mip-torture speedup speedup-selftest                   must exit 0, and
+#   mip-torture speedup speedup-selftest bench-selftest    must exit 1:
+#
+# the second battery is the same pair the other way round, and a speedup that one
+# battery shows and another does not is not one.
+solvers = ["saboteur-drag", "saboteur-none"]
+families = ["knapsack", "set-cover", "blocks", "big-m"]
+size = 30
+time_limit = 10
+seconds = 20
+cases_per_round = 100
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

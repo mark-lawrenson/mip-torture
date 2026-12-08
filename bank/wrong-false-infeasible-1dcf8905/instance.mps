@@ -1,0 +1,28 @@
+NAME a0
+OBJSENSE
+    MAX
+ROWS
+ N a1
+COLUMNS
+ a2 a1 0
+ a3 a1 0
+ a4 a1 0
+ MARKER 'MARKER' 'INTORG'
+ a5 a1 0
+ a6 a1 0
+ a7 a1 1
+ MARKER 'MARKER' 'INTEND'
+ a8 a1 0
+RHS
+BOUNDS
+ FX BND a2 0
+ FX BND a3 0
+ FX BND a4 0
+ LO BND a5 0
+ UP BND a5 1
+ LO BND a6 0
+ UP BND a6 1
+ MI BND a7
+ UP BND a7 0.5
+ FX BND a8 0
+ENDATA

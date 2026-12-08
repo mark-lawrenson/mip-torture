@@ -1,0 +1,44 @@
+# The corpus gate: the candidate on real instances.
+#
+#   toolchain/build.sh corpus          # a starting corpus of MIPLIB files, into $MT_CORPUS
+#   mip-torture certify corpus         # once, and after a change to the corpus
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run corpus
+#
+# {corpus} is $MT_CORPUS (default ~/.local/share/mip-torture/corpus): a directory of
+# `.mps` files. The corpus is public. The candidate is given a drawn neighbour of
+# each file, as two or three rewrites with fresh names, orders and options: half the
+# time the file as it is, and half the time with a tenth to a half of its integer
+# columns fixed at their values in the stored point, another choice on every run.
+#
+# Nothing is planted in these instances, so what convicts a wrong answer is:
+# - the audit of every point it returns, exact or not;
+# - `<name>.cert.json`, the exact point `certify` made of upstream's answer: a
+#   dual bound above it, "infeasible", or "optimal" at a worse value is proven wrong.
+#   Fixing columns at that point keeps it feasible, and optimal if it was;
+# - its own answers on the other rewrites, which must not contradict each other;
+# - the reference, which makes a better point of the candidate's exact, and is
+#   asked about the whole instance when two runs disagree;
+# - the must-solve rule: no answer where upstream concludes in a tenth of the time.
+# What stays unproven is a lower bound: an "optimal" that is better than every
+# point anyone found has only its own point to answer for.
+solvers = ["candidate"]
+reference = "scip-exact"
+baseline = "highs"
+corpus = "{corpus}"
+# The other neighbours move the optimum away from the stored point, which then
+# convicts less. They are for the benchmark, where upstream's own answer convicts.
+neighbours = ["fix"]
+runs = [2, 3]
+time_limit = 20
+reference_time_limit = 60
+reference_audit = 0
+search = 0
+# A failure is kept as it was found: every step of shrinking would cost a solve.
+shrink_seconds = 0
+seconds = 7200
+cases_per_round = 10
+
+[policy]
+"numerical.*" = "record"
+"incomplete.no-answer" = "record"
+"reference.unavailable" = "record"

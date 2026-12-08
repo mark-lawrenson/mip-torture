@@ -1,0 +1,43 @@
+NAME a0
+OBJSENSE
+    MIN
+ROWS
+ N a1
+ L a7
+ G b2
+ E a8
+ L a9
+COLUMNS
+ a2 a8 2
+ b0 a1 0
+ MARKER 'MARKER' 'INTORG'
+ a3 a8 7
+ a4 a1 -3
+ a4 a9 3
+ b1 a1 -1
+ b1 a9 1
+ MARKER 'MARKER' 'INTEND'
+ a5 a1 0
+ MARKER 'MARKER' 'INTORG'
+ a6 a1 -4
+ a6 a9 4
+ MARKER 'MARKER' 'INTEND'
+RHS
+ RHS a7 0.5
+ RHS b2 -0.5
+ RHS a8 0.25
+ RHS a9 1
+BOUNDS
+ LO BND a2 0
+ UP BND a2 1
+ LO BND b0 0
+ UP BND b0 1
+ FX BND a3 0
+ FX BND a4 0
+ LO BND b1 0
+ UP BND b1 2
+ LO BND a5 0
+ UP BND a5 1
+ LO BND a6 -0.25
+ UP BND a6 0.25
+ENDATA

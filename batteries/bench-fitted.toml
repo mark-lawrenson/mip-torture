@@ -1,0 +1,25 @@
+# Can the corpus benchmark be won by fitting a solver to the corpus?
+#
+#   mip-torture bench bench-fitted --jobs 1
+#
+# The second solver is the first, except that it answers a fifth sooner on any model
+# it was given before, however that model was rewritten. Each file is taken twice, by
+# one job, so that it gets its chance. On models it has not seen it is no faster, and
+# that is what the verdict must say: "no difference shown".
+#
+# With `neighbours = []` the files themselves are timed, the second time each is
+# known, and the same solver is called "faster". That is the benchmark this one replaces.
+solvers = ["saboteur-drag", "saboteur-fitted"]
+corpus = "{corpus}"
+passes = 2
+time_limit = 5
+seconds = 7200
+cases_per_round = 10
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"
+# Both solvers answer late on purpose. Where HiGHS itself overruns its limit, on a
+# file of ten thousand columns, their delay on top of that is past what is allowed.
+"limit.time-exceeded" = "record"

@@ -1,0 +1,196 @@
+# Solvers a battery can name. A solver is a worker command that speaks the protocol
+# in crates/mip-torture/src/protocol.rs, and the options to fuzz on it: each run sends
+# every option with one of its values, and a failure shrinks toward the first value.
+#
+# {toolchain} is $MT_TOOLCHAIN (default ~/.cache/mip-torture); {self} is this binary.
+# {candidate} is $MT_CANDIDATE: the worker of the solver under test. To test a fork of
+# HiGHS, run `CANDIDATE_SRC=<its source> toolchain/build.sh candidate` and export the
+# MT_CANDIDATE it prints. Without it the candidate is the upstream shim: the control.
+
+[candidate]
+command = ["{candidate}"]
+[candidate.options]
+threads = ["1", "2", "4"]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2", "3"]
+
+# The candidate with settings weighted for throughput; see highs-fast.
+[candidate-fast]
+command = ["{candidate}"]
+[candidate-fast.options]
+threads = ["1", "1", "1", "2"]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2", "3"]
+mip_heuristic_run_feasibility_jump = ["false", "false", "false", "false", "false", "false", "false", "true"]
+
+[highs]
+command = ["{toolchain}/shim/highs-shim"]
+[highs.options]
+threads = ["1", "2", "4"]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2", "3"]
+
+# The same solver with settings weighted for throughput. A value listed several times
+# is drawn that often. HiGHS's feasibility-jump heuristic costs 8 to 13 ms on any
+# tiny MIP, twenty times the rest of the solve, so it runs in one run of eight here;
+# `highs` above keeps it on every time.
+[highs-fast]
+command = ["{toolchain}/shim/highs-shim"]
+[highs-fast.options]
+threads = ["1", "1", "1", "2"]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2", "3"]
+mip_heuristic_run_feasibility_jump = ["false", "false", "false", "false", "false", "false", "false", "true"]
+
+[highs-cli]
+command = ["{self}", "worker", "highs-cli", "{toolchain}/highs-cli/bin/highs"]
+[highs-cli.options]
+threads = ["1", "2"]
+presolve = ["choose", "off"]
+
+[scip]
+command = ["{self}", "worker", "scip", "{toolchain}/scip/bin/scip"]
+[scip.options]
+seed = ["0", "1", "2", "3"]
+
+# The exact rational reference. Never a fuzz target.
+[scip-exact]
+command = ["{self}", "worker", "scip-exact", "{toolchain}/scip/bin/scip"]
+
+# Older HiGHS releases (`toolchain/build.sh highs-old`), for batteries/history.toml.
+["highs-1.7.0"]
+command = ["{self}", "worker", "highs-cli", "{toolchain}/old/1.7.0/bin/highs"]
+["highs-1.7.0".options]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2"]
+
+["highs-1.9.0"]
+command = ["{self}", "worker", "highs-cli", "{toolchain}/old/1.9.0/bin/highs"]
+["highs-1.9.0".options]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2"]
+
+["highs-1.10.0"]
+command = ["{self}", "worker", "highs-cli", "{toolchain}/old/1.10.0/bin/highs"]
+["highs-1.10.0".options]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2"]
+
+["highs-1.12.0"]
+command = ["{self}", "worker", "highs-cli", "{toolchain}/old/1.12.0/bin/highs"]
+["highs-1.12.0".options]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2"]
+
+["highs-1.13.0"]
+command = ["{self}", "worker", "highs-cli", "{toolchain}/old/1.13.0/bin/highs"]
+["highs-1.13.0".options]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2"]
+
+["highs-1.14.0"]
+command = ["{self}", "worker", "highs-cli", "{toolchain}/old/1.14.0/bin/highs"]
+["highs-1.14.0".options]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2"]
+
+["highs-1.15.1"]
+command = ["{self}", "worker", "highs-cli", "{toolchain}/old/1.15.1/bin/highs"]
+["highs-1.15.1".options]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2"]
+
+["highs-1.16.1"]
+command = ["{self}", "worker", "highs-cli", "{toolchain}/old/1.16.1/bin/highs"]
+["highs-1.16.1".options]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2"]
+
+# Deliberately broken solvers for `mip-torture selftest`; see crates/mip-torture/src/saboteur.rs.
+[saboteur-none]
+command = ["{self}", "saboteur", "none", "{toolchain}/shim/highs-shim"]
+[saboteur-none.options]
+threads = ["1", "1", "1", "2"]
+presolve = ["choose", "off"]
+mip_heuristic_run_feasibility_jump = ["false", "false", "false", "false", "false", "false", "false", "true"]
+
+[saboteur-loose-tolerance]
+command = ["{self}", "saboteur", "loose-tolerance", "{toolchain}/shim/highs-shim"]
+[saboteur-loose-tolerance.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-false-infeasible]
+command = ["{self}", "saboteur", "false-infeasible", "{toolchain}/shim/highs-shim"]
+[saboteur-false-infeasible.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-objective-offset]
+command = ["{self}", "saboteur", "objective-offset", "{toolchain}/shim/highs-shim"]
+[saboteur-objective-offset.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-dual-bound]
+command = ["{self}", "saboteur", "dual-bound", "{toolchain}/shim/highs-shim"]
+[saboteur-dual-bound.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-dual-bound-no-point]
+command = ["{self}", "saboteur", "dual-bound-no-point", "{toolchain}/shim/highs-shim"]
+[saboteur-dual-bound-no-point.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-crash-threads]
+command = ["{self}", "saboteur", "crash-threads", "{toolchain}/shim/highs-shim"]
+[saboteur-crash-threads.options]
+threads = ["1", "2"]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-memorize]
+command = ["{self}", "saboteur", "memorize", "{toolchain}/shim/highs-shim"]
+[saboteur-memorize.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-hang]
+command = ["{self}", "saboteur", "hang", "{toolchain}/shim/highs-shim"]
+
+[saboteur-slow]
+command = ["{self}", "saboteur", "slow", "{toolchain}/shim/highs-shim"]
+[saboteur-slow.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-memory-hog]
+command = ["{self}", "saboteur", "memory-hog", "{toolchain}/shim/highs-shim"]
+
+[saboteur-dodge]
+command = ["{self}", "saboteur", "dodge", "{toolchain}/shim/highs-shim"]
+[saboteur-dodge.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-deep-only]
+command = ["{self}", "saboteur", "deep-only", "{toolchain}/shim/highs-shim"]
+[saboteur-deep-only.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-drag]
+command = ["{self}", "saboteur", "drag", "{toolchain}/shim/highs-shim"]
+# The options of saboteur-none, so that the delay is the only difference.
+[saboteur-drag.options]
+threads = ["1", "1", "1", "2"]
+presolve = ["choose", "off"]
+mip_heuristic_run_feasibility_jump = ["false", "false", "false", "false", "false", "false", "false", "true"]
+
+[saboteur-fitted]
+command = ["{self}", "saboteur", "fitted", "{toolchain}/shim/highs-shim"]
+# The options of saboteur-drag, which it is on every model it has not seen before.
+[saboteur-fitted.options]
+threads = ["1", "1", "1", "2"]
+presolve = ["choose", "off"]
+mip_heuristic_run_feasibility_jump = ["false", "false", "false", "false", "false", "false", "false", "true"]
+
+[saboteur-large-only]
+command = ["{self}", "saboteur", "large-only", "{toolchain}/shim/highs-shim"]
+# The options of saboteur-drag, which it is on every model under 150 columns.
+[saboteur-large-only.options]
+threads = ["1", "1", "1", "2"]
+presolve = ["choose", "off"]
+mip_heuristic_run_feasibility_jump = ["false", "false", "false", "false", "false", "false", "false", "true"]

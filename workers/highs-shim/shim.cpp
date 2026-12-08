@@ -1,0 +1,158 @@
+// mip-torture worker for HiGHS: a persistent process that solves one MPS file per
+// request line through the public C API (highs_c_api.h) and nothing else, so it
+// builds unchanged against upstream HiGHS, a fork, or a sanitizer build.
+//
+// Protocol (one line each way, see docs in crates/mip-torture/src/worker.rs):
+//   -> solve <id> <mps-path> [option=value ...]
+//   <- done <id> status=<s> [objective=<g>] [dual_bound=<g>] [x=<g>,<g>,...]
+// Options are time_limit, threads, seed, rel_gap, abs_gap, or any HiGHS option name.
+//
+// Everything this process prints is untrusted input to the harness.
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "interfaces/highs_c_api.h"
+
+namespace {
+
+// The protocol's solver-independent option names, in HiGHS terms.
+std::string nativeName(const std::string& name) {
+  if (name == "seed") return "random_seed";
+  if (name == "rel_gap") return "mip_rel_gap";
+  if (name == "abs_gap") return "mip_abs_gap";
+  return name;
+}
+
+bool setOption(void* highs, const std::string& protocol_name, const std::string& value) {
+  const std::string name = nativeName(protocol_name);
+  HighsInt type = 0;
+  if (Highs_getOptionType(highs, name.c_str(), &type) != kHighsStatusOk) return false;
+  HighsInt status = kHighsStatusError;
+  if (type == kHighsOptionTypeBool) {
+    status = Highs_setBoolOptionValue(highs, name.c_str(), value == "true" || value == "on" || value == "1");
+  } else if (type == kHighsOptionTypeInt) {
+    status = Highs_setIntOptionValue(highs, name.c_str(), static_cast<HighsInt>(std::strtoll(value.c_str(), nullptr, 10)));
+  } else if (type == kHighsOptionTypeDouble) {
+    status = Highs_setDoubleOptionValue(highs, name.c_str(), std::strtod(value.c_str(), nullptr));
+  } else {
+    status = Highs_setStringOptionValue(highs, name.c_str(), value.c_str());
+  }
+  return status == kHighsStatusOk;
+}
+
+bool isMip(void* highs, HighsInt num_col) {
+  for (HighsInt col = 0; col < num_col; col++) {
+    HighsInt integrality = kHighsVarTypeContinuous;
+    if (Highs_getColIntegrality(highs, col, &integrality) == kHighsStatusOk &&
+        integrality != kHighsVarTypeContinuous)
+      return true;
+  }
+  return false;
+}
+
+std::string solve(const std::string& path, const std::vector<std::pair<std::string, std::string>>& options) {
+  static HighsInt scheduler_threads = -1;
+  void* highs = Highs_create();
+  Highs_setBoolOptionValue(highs, "output_flag", 0);
+  // The thread pool is process-wide and fixed once started: HiGHS refuses to run with
+  // another thread count until it is reset. A request without the option leaves the
+  // choice to HiGHS, which is a size of its own.
+  HighsInt threads = 0;
+  for (const auto& option : options) {
+    if (option.first == "threads") threads = static_cast<HighsInt>(std::strtoll(option.second.c_str(), nullptr, 10));
+  }
+  if (scheduler_threads != -1 && scheduler_threads != threads) Highs_resetGlobalScheduler(1);
+  scheduler_threads = threads;
+  for (const auto& option : options) {
+    if (!setOption(highs, option.first, option.second)) {
+      Highs_destroy(highs);
+      return "status=error reason=bad-option:" + option.first;
+    }
+  }
+  if (Highs_readModel(highs, path.c_str()) == kHighsStatusError) {
+    Highs_destroy(highs);
+    return "status=error reason=read-model";
+  }
+  const HighsInt run_status = Highs_run(highs);
+  const HighsInt model_status = Highs_getModelStatus(highs);
+  const HighsInt num_col = Highs_getNumCol(highs);
+
+  std::string status;
+  switch (model_status) {
+    case kHighsModelStatusOptimal: status = "optimal"; break;
+    case kHighsModelStatusInfeasible: status = "infeasible"; break;
+    case kHighsModelStatusUnboundedOrInfeasible: status = "infeasible_or_unbounded"; break;
+    case kHighsModelStatusUnbounded: status = "unbounded"; break;
+    case kHighsModelStatusObjectiveBound:
+    case kHighsModelStatusObjectiveTarget:
+    case kHighsModelStatusTimeLimit:
+    case kHighsModelStatusIterationLimit:
+    case kHighsModelStatusSolutionLimit:
+    case kHighsModelStatusInterrupt:
+    case kHighsModelStatusMemoryLimit:
+    case kHighsModelStatusUnknown: status = "limit"; break;
+    default: status = "error"; break;
+  }
+  std::ostringstream out;
+  out.precision(17);
+  out << "status=" << status;
+  if (status == "error") out << " reason=model-status-" << model_status << "-run-" << run_status;
+
+  HighsInt primal_status = kHighsSolutionStatusNone;
+  Highs_getIntInfoValue(highs, "primal_solution_status", &primal_status);
+  std::vector<double> x(static_cast<size_t>(num_col));
+  const bool has_point =
+      (status == "optimal" || status == "limit") && primal_status == kHighsSolutionStatusFeasible &&
+      Highs_getSolution(highs, x.data(), nullptr, nullptr, nullptr) == kHighsStatusOk;
+  if (has_point) {
+    double objective = 0;
+    if (Highs_getDoubleInfoValue(highs, "objective_function_value", &objective) == kHighsStatusOk)
+      out << " objective=" << objective;
+  }
+  if (status == "optimal" || status == "limit") {
+    double bound = 0;
+    if (isMip(highs, num_col)) {
+      if (Highs_getDoubleInfoValue(highs, "mip_dual_bound", &bound) == kHighsStatusOk)
+        out << " dual_bound=" << bound;
+    } else if (status == "optimal" && has_point &&
+               Highs_getDoubleInfoValue(highs, "objective_function_value", &bound) == kHighsStatusOk) {
+      // An LP solved to optimality claims its objective as the bound.
+      out << " dual_bound=" << bound;
+    }
+  }
+  if (has_point) {
+    out << " x=";
+    for (HighsInt col = 0; col < num_col; col++) out << (col ? "," : "") << x[static_cast<size_t>(col)];
+  }
+  Highs_destroy(highs);
+  return out.str();
+}
+
+}  // namespace
+
+int main() {
+  std::ios::sync_with_stdio(false);
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    std::istringstream in(line);
+    std::string verb, id, path, token;
+    in >> verb >> id >> path;
+    if (verb != "solve" || path.empty()) {
+      std::cout << "done " << (id.empty() ? "?" : id) << " status=error reason=bad-request" << std::endl;
+      continue;
+    }
+    std::vector<std::pair<std::string, std::string>> options;
+    while (in >> token) {
+      const size_t eq = token.find('=');
+      if (eq == std::string::npos) continue;
+      options.emplace_back(token.substr(0, eq), token.substr(eq + 1));
+    }
+    std::cout << "done " << id << ' ' << solve(path, options) << std::endl;
+  }
+  return 0;
+}

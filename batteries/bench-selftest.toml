@@ -1,0 +1,14 @@
+# Does the benchmark see a difference that is there? The second solver is the first
+# with every answer held back by a quarter of the time it took, so the verdict must
+# be "slower". Both run behind the same proxy, so nothing else differs.
+solvers = ["saboteur-none", "saboteur-drag"]
+families = ["knapsack", "set-cover", "blocks", "big-m"]
+size = 30
+time_limit = 10
+seconds = 30
+cases_per_round = 100
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

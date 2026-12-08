@@ -1,0 +1,1092 @@
+//! The fuzz loop: draw a case, run solvers on rewrites of it, and judge what they claim.
+//!
+//! The engine holds no mathematics. It moves instances to workers, hands their
+//! replies to the kernel, and applies the battery's policy to the kernel's findings.
+
+use crate::case::{Case, Certificates};
+use crate::exact::{self, Lp};
+use crate::family::{Draw, Family, FAMILIES};
+use crate::import;
+use crate::neighbour::{neighbour, spread, Change, NEIGHBOURS};
+use crate::pool::{Raw, Sandbox, Worker};
+use crate::protocol::{self, field, get, Fields};
+use crate::transform::{scramble, Mapped, Transform, TRANSFORMS};
+use hegel::{Database, HealthCheck, Hegel, Phase, Settings, TestCase, Verbosity};
+use mt_kernel::audit::{audit, exact_point, Tier};
+use mt_kernel::cert::{proves_unbounded, tree_bound};
+use mt_kernel::model::{Instance, Sense};
+use mt_kernel::mps;
+use mt_kernel::num::{parse_decimal, q, Ext, Q};
+use mt_kernel::rules::{assess, compare, exceeds, kind, verdict, Assessment, Basis, Claim, Facts, Finding, Gap, Status, Upper};
+use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
+use std::time::{Duration, Instant};
+
+// The kinds of finding the engine adds to the kernel's.
+pub const CRASH_SIGNAL: &str = "crash.signal";
+pub const CRASH_EXIT: &str = "crash.exit";
+pub const HANG: &str = "hang.deadline";
+pub const TIME_EXCEEDED: &str = "limit.time-exceeded";
+pub const NO_ANSWER: &str = "incomplete.no-answer";
+pub const MUST_SOLVE: &str = "incomplete.must-solve";
+pub const REFERENCE_UNAVAILABLE: &str = "reference.unavailable";
+pub const HARNESS_ERROR: &str = "harness.error";
+/// The name findings are counted under when they blame no run.
+const HARNESS: &str = "harness";
+pub const SEARCH_REJECTED: &str = "harness.search-rejected";
+/// What the stored certificates of a corpus file `<name>.mps` are called: `<name>.cert.json`.
+const CERTIFICATE: &str = "cert.json";
+
+/// A worker command and the options to fuzz on it. Each option is sent with one of
+/// its values, drawn per run; a failure shrinks toward the first value.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SolverSpec {
+    pub command: Vec<String>,
+    #[serde(default)]
+    pub options: BTreeMap<String, Vec<String>>,
+}
+
+/// A battery: what to generate, what to run it on, for how long, and what fails.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Battery {
+    pub solvers: Vec<String>,
+    /// The exact solver consulted when the certificates of a case leave its optimum open.
+    pub reference: Option<String>,
+    /// The solver that says what must be solved: when a run stops without a
+    /// conclusion and this solver reaches one on the same text in a fraction of the
+    /// time, the run fails with `incomplete.must-solve`. Normally pinned upstream.
+    pub baseline: Option<String>,
+    /// The fraction: the baseline gets `time_limit / must_solve_factor` seconds.
+    #[serde(default = "Battery::default_must_solve_factor")]
+    pub must_solve_factor: f64,
+    /// Seconds a solver may take beyond its limit before that is a finding.
+    #[serde(default = "Battery::default_grace")]
+    pub grace: f64,
+    /// The address space, in megabytes, a worker and its solver may use.
+    #[serde(default = "Battery::default_memory_mb")]
+    pub memory_mb: u64,
+    /// Empty means every family, or none if the battery has a corpus.
+    #[serde(default)]
+    pub families: Vec<String>,
+    /// A directory of `.mps` files to take instances from as well; `{corpus}` is
+    /// `$MT_CORPUS`. Files outside the strict subset are restated by `import`. What is
+    /// proven about a file is what `<name>.cert.json` next to it proves, which
+    /// `mip-torture certify` writes and the kernel checks on every load. A battery of
+    /// corpus files alone takes them in turn, in an order the seed decides.
+    #[serde(default)]
+    pub corpus: Option<String>,
+    /// The changes that make a neighbour of a corpus file, each applied to a case with
+    /// probability one half: see `neighbour.rs`. A corpus is public, and what keeps a
+    /// solver from being fitted to it is that it is never given the files themselves.
+    #[serde(default = "Battery::all_neighbours")]
+    pub neighbours: Vec<String>,
+    /// How often a battery of corpus files alone takes each file before it is done.
+    #[serde(default = "Battery::default_passes")]
+    pub passes: u64,
+    /// Multiplies the most columns, rows and blocks a family may draw. At 1 an instance
+    /// has at most a dozen columns and most are solved in presolve; larger sizes reach
+    /// the cuts, the heuristics and the tree.
+    #[serde(default = "Battery::default_size")]
+    pub size: i64,
+    #[serde(default = "Battery::all_transforms")]
+    pub transforms: Vec<String>,
+    /// Whether every run sees fresh random names. Off only to demonstrate what it defeats.
+    #[serde(default = "Battery::yes")]
+    pub scramble: bool,
+    /// The least and the most runs per case.
+    #[serde(default = "Battery::default_runs")]
+    pub runs: [i64; 2],
+    /// The time limit, in seconds, given to a solver for one run.
+    #[serde(default = "Battery::default_time_limit")]
+    pub time_limit: f64,
+    /// The time limit, in seconds, given to the reference. Small cases take it
+    /// milliseconds; the ones it cannot settle, such as unbounded ones, take it all.
+    #[serde(default = "Battery::default_reference_time_limit")]
+    pub reference_time_limit: f64,
+    /// How many of every hundred cases that their certificates leave open are searched
+    /// for a proof by the harness's own exact branch and bound. A case on which two
+    /// runs contradict each other is always searched.
+    #[serde(default = "Battery::default_search")]
+    pub search: i64,
+    /// The most parts one search explores.
+    #[serde(default = "Battery::default_search_nodes")]
+    pub search_nodes: u64,
+    /// How many of every hundred cases that are still open after that go to the
+    /// reference. A case on which two runs contradict each other always goes.
+    #[serde(default = "Battery::default_reference_audit")]
+    pub reference_audit: i64,
+    /// Processes to fuzz with, each on its own shard of the seed. Zero means one per core.
+    #[serde(default)]
+    pub jobs: u64,
+    /// The longest a failure is shrunk for, in seconds. What is kept is the smallest
+    /// failing instance found by then.
+    #[serde(default = "Battery::default_shrink_seconds")]
+    pub shrink_seconds: f64,
+    /// The fuzzing budget in seconds.
+    #[serde(default = "Battery::default_seconds")]
+    pub seconds: u64,
+    #[serde(default = "Battery::default_cases")]
+    pub cases_per_round: u64,
+    /// `fail` or `record` per kind, or per group as `group.*`. Unlisted kinds fail.
+    #[serde(default)]
+    pub policy: BTreeMap<String, String>,
+}
+
+impl Battery {
+    fn all_neighbours() -> Vec<String> {
+        NEIGHBOURS.iter().map(|(name, _)| name.to_string()).collect()
+    }
+    fn all_transforms() -> Vec<String> {
+        TRANSFORMS.iter().map(|(name, _)| name.to_string()).collect()
+    }
+    fn yes() -> bool {
+        true
+    }
+    fn default_size() -> i64 {
+        1
+    }
+    fn default_passes() -> u64 {
+        1
+    }
+    fn default_runs() -> [i64; 2] {
+        [1, 3]
+    }
+    fn default_time_limit() -> f64 {
+        5.0
+    }
+    fn default_reference_time_limit() -> f64 {
+        1.0
+    }
+    fn default_must_solve_factor() -> f64 {
+        10.0
+    }
+    fn default_grace() -> f64 {
+        2.0
+    }
+    fn default_memory_mb() -> u64 {
+        4096
+    }
+    fn default_search() -> i64 {
+        100
+    }
+    fn default_search_nodes() -> u64 {
+        300
+    }
+    fn default_reference_audit() -> i64 {
+        5
+    }
+    fn default_shrink_seconds() -> f64 {
+        60.0
+    }
+    fn default_seconds() -> u64 {
+        60
+    }
+    fn default_cases() -> u64 {
+        200
+    }
+
+    pub fn fails(&self, kind: &str) -> bool {
+        let group = format!("{}.*", kind.split('.').next().unwrap_or(kind));
+        let action = self.policy.get(kind).or_else(|| self.policy.get(&group)).or_else(|| self.policy.get("*"));
+        action.is_none_or(|action| action != "record")
+    }
+}
+
+/// A finding that fails the battery, with everything needed to reproduce it.
+#[derive(Clone, Debug)]
+pub struct Failure {
+    pub kind: String,
+    pub detail: String,
+    pub family: String,
+    pub solver: String,
+    pub options: Fields,
+    /// The MPS text the solver was given.
+    pub text: String,
+    pub certificates: Certificates,
+}
+
+#[derive(Debug, Default)]
+pub struct Stats {
+    pub cases: u64,
+    pub runs: u64,
+    pub reference_calls: u64,
+    /// Exact searches for a proof, and points that were polished into exact ones.
+    pub searches: u64,
+    pub polished: u64,
+    /// Cases that ended with their optimum proven, and cases that did not.
+    pub settled: u64,
+    pub open: u64,
+    /// How often each kind of finding was seen, replays during shrinking included.
+    pub kinds: BTreeMap<&'static str, u64>,
+    /// The first finding of each kind, so that recorded kinds are not just a count.
+    pub examples: BTreeMap<&'static str, String>,
+    /// The same counts per solver; findings that blame no run are under "harness".
+    pub by_solver: BTreeMap<String, BTreeMap<&'static str, u64>>,
+}
+
+/// One instance as every solver of the battery answered it, for `bench`.
+#[derive(Clone, Debug)]
+pub struct Measured {
+    pub family: String,
+    /// A hash of the text every solver was given.
+    pub text: u64,
+    pub cols: usize,
+    pub rows: usize,
+    /// In the order of the battery's solvers.
+    pub runs: Vec<Timed>,
+    /// Findings that blame no run.
+    pub unblamed: Vec<&'static str>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Timed {
+    /// From the request to the reply, as the harness saw it.
+    pub seconds: Option<f64>,
+    /// Whether the solver reached a conclusion.
+    pub concluded: bool,
+    pub kinds: Vec<&'static str>,
+}
+
+struct Run {
+    solver: usize,
+    options: Fields,
+    instance: Instance,
+    text: String,
+    certificates: Certificates,
+}
+
+pub struct Engine {
+    battery: Battery,
+    families: Vec<(&'static str, Family)>,
+    transforms: Vec<Transform>,
+    neighbours: Vec<Change>,
+    solvers: Vec<(String, SolverSpec, Worker)>,
+    reference: Option<Worker>,
+    baseline: Option<(String, SolverSpec, Worker)>,
+    pub stats: Stats,
+    /// The kind being shrunk: once a failure is found, only this kind counts.
+    target: Option<&'static str>,
+    /// The solver being shrunk against, so that a failure cannot shrink into another solver's.
+    culprit: Option<String>,
+    last: Option<Failure>,
+    corpus: Vec<Case>,
+    /// Corpus files that were left out, each with the reason.
+    pub refused: Vec<(String, String)>,
+    /// The order a battery of corpus files alone takes them in, how many it has
+    /// taken, and the turn of the last one that was not a step of shrinking.
+    order: Vec<usize>,
+    turn: usize,
+    pinned: usize,
+    /// The turns this job's share of the corpus begins and ends at.
+    share: [usize; 2],
+    /// How long each run of the case being judged took; `None` if its worker died or hung.
+    clock: Vec<Option<f64>>,
+    measured: Vec<Measured>,
+    /// When to stop generating cases. Shrinking a failure already found goes on past it,
+    until: Option<Instant>,
+    /// but only until here.
+    shrink_until: Option<Instant>,
+    /// Solver and kind of what this session has reported, which later rounds only count.
+    reported: BTreeSet<(String, String)>,
+}
+
+fn named<T: Copy>(wanted: &[String], all: &[(&'static str, T)], what: &str) -> Result<Vec<(&'static str, T)>, String> {
+    let find =
+        |name: &String| all.iter().find(|(known, _)| known == name).copied().ok_or_else(|| format!("unknown {what} {name:?}"));
+    wanted.iter().map(find).collect()
+}
+
+fn finding(kind: &'static str, detail: String) -> Finding {
+    Finding { kind, detail }
+}
+
+impl Engine {
+    pub fn new(battery: Battery, specs: &BTreeMap<String, SolverSpec>, sandbox: &Sandbox) -> Result<Engine, String> {
+        let sandbox = &Sandbox { memory_mb: battery.memory_mb, ..sandbox.clone() };
+        let spawn = |name: &String| {
+            let spec = specs.get(name).ok_or_else(|| format!("unknown solver {name:?}"))?;
+            let worker = Worker::spawn(&spec.command, sandbox).map_err(|error| format!("cannot start {name}: {error}"))?;
+            Ok::<_, String>((name.clone(), spec.clone(), worker))
+        };
+        let solvers = battery.solvers.iter().map(spawn).collect::<Result<Vec<_>, _>>()?;
+        if solvers.is_empty() || battery.runs[0] < 1 || battery.runs[1] < battery.runs[0] {
+            return Err("a battery needs at least one solver and at least one run per case".into());
+        }
+        let reference = battery.reference.as_ref().map(spawn).transpose()?.map(|(_, _, worker)| worker);
+        let baseline = battery.baseline.as_ref().map(spawn).transpose()?;
+        let (mut corpus, mut refused) = (Vec::new(), Vec::new());
+        if let Some(dir) = &battery.corpus {
+            let mut files: Vec<_> = std::fs::read_dir(dir)
+                .map_err(|error| format!("corpus {dir}: {error}"))?
+                .filter_map(|entry| Some(entry.ok()?.path()))
+                .filter(|path| path.extension().is_some_and(|extension| extension == "mps"))
+                .collect();
+            files.sort();
+            for path in files {
+                let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+                let loaded = std::fs::read_to_string(&path)
+                    .map_err(|error| error.to_string())
+                    // A file the kernel refuses is restated under the conventions of `import`.
+                    .and_then(|text| {
+                        mps::parse(&text).or_else(|strict| import::read(&text).map_err(|loose| format!("{strict}; {loose}")))
+                    })
+                    .and_then(|instance| {
+                        let stored = match std::fs::read_to_string(path.with_extension(CERTIFICATE)) {
+                            Ok(text) => {
+                                let value = serde_json::from_str(&text).map_err(|error| format!("its certificates: {error}"))?;
+                                Certificates::from_json(&value)?
+                            }
+                            Err(_) => Certificates::default(),
+                        };
+                        // A stored proof the kernel refuses is of another version of the file.
+                        Case::certify(&format!("corpus:{name}"), instance, stored).map_err(|reason| {
+                            format!("{reason}; if the file changed, delete its .{CERTIFICATE} and certify again")
+                        })
+                    });
+                match loaded {
+                    Ok(case) => corpus.push(case),
+                    Err(reason) => refused.push((name, reason)),
+                }
+            }
+            if corpus.is_empty() {
+                let reasons: Vec<String> = refused.iter().map(|(name, reason)| format!("{name}: {reason}")).collect();
+                return Err(format!("corpus {dir} has no instance that can be used\n{}", reasons.join("\n")));
+            }
+        }
+        let families = match (battery.families.is_empty(), corpus.is_empty()) {
+            (true, true) => FAMILIES.to_vec(),
+            (true, false) => Vec::new(),
+            (false, _) => named(&battery.families, &FAMILIES, "family")?,
+        };
+        let transforms =
+            named(&battery.transforms, &TRANSFORMS, "transform")?.into_iter().map(|(_, transform)| transform).collect();
+        let neighbours = named(&battery.neighbours, &NEIGHBOURS, "neighbour")?.into_iter().map(|(_, change)| change).collect();
+        Ok(Engine {
+            battery,
+            families,
+            transforms,
+            neighbours,
+            solvers,
+            reference,
+            baseline,
+            stats: Stats::default(),
+            target: None,
+            culprit: None,
+            last: None,
+            order: (0..corpus.len()).collect(),
+            turn: 0,
+            pinned: 0,
+            share: [0, usize::MAX],
+            corpus,
+            refused,
+            clock: Vec::new(),
+            measured: Vec::new(),
+            until: None,
+            shrink_until: None,
+            reported: BTreeSet::new(),
+        })
+    }
+
+    /// Puts the corpus in the order of `seed` and starts this job of `jobs` at its own
+    /// place in it, so that the jobs of one run share out the files between them.
+    pub fn deal(&mut self, seed: u64, job: u64, jobs: u64) {
+        self.order.sort();
+        self.order.sort_by_key(|index| spread(seed, *index));
+        let share = self.corpus.len().div_ceil(jobs.max(1) as usize);
+        self.turn = job as usize * share;
+        self.share = [self.turn, self.turn + share * self.battery.passes as usize];
+    }
+
+    /// Whether a battery of corpus files alone has taken every file of its share.
+    pub fn dealt(&self) -> bool {
+        self.families.is_empty() && self.turn >= self.share[1]
+    }
+
+    /// The files of the corpus, how many have a proven bound on their optimum, how
+    /// many this job has taken, and the files that were left out with the reason.
+    pub fn corpus(&self) -> (usize, usize, usize, &[(String, String)]) {
+        let proven = self.corpus.iter().filter(|case| case.facts.upper != Ext::PosInf || case.facts.lower == Ext::PosInf);
+        (self.corpus.len(), proven.count(), self.turn - self.share[0], &self.refused)
+    }
+
+    /// Looks for a better proof about one corpus file than the stored one: the
+    /// baseline is given the file as it is and `limit` seconds, and its point is made
+    /// exact. A point the kernel accepts that beats what is proven is stored next to
+    /// the file. Returns the file's name, what the baseline said and whether the proof
+    /// got better.
+    pub fn prove(&mut self, index: usize, limit: f64) -> Result<(String, String, bool), String> {
+        let case = self.corpus[index].clone();
+        let name = case.family.trim_start_matches("corpus:").to_string();
+        let deadline = self.patience(limit).1;
+        let Some((_, _, worker)) = &mut self.baseline else {
+            return Err("a battery needs a baseline to certify its corpus with".into());
+        };
+        let options = vec![field("time_limit", limit), field("rel_gap", 0), field("abs_gap", 0)];
+        let raw = worker.solve(&mps::write(&case.instance)?, &options, deadline);
+        let Raw::Reply { fields, .. } = raw.map_err(|error| format!("cannot run the baseline: {error}"))? else {
+            return Ok((name, "no reply".into(), false));
+        };
+        let status = get(&fields, "status").unwrap_or_default().to_string();
+        let claimed = protocol::claim(&fields).ok().and_then(|claim| claim.point);
+        let Some(point) = claimed.and_then(|point| exact_point(&case.instance, &point)) else {
+            return Ok((name, status, false));
+        };
+        let offer = match audit(&case.instance, &point).tier {
+            Tier::Exact => Offer { point: Some(point), ..Offer::none() },
+            _ => self.polish(&case.instance, &point)?,
+        };
+        let (point, ray) = (offer.point.clone(), offer.ray.clone());
+        let mut facts = case.facts.clone();
+        let better = learn(&case.instance, &mut facts, offer).is_ok() && facts.upper < case.facts.upper;
+        if better {
+            let ray = ray.filter(|_| facts.upper == Ext::NegInf);
+            let certificates = Certificates { point, ray, ..case.certificates };
+            self.corpus[index] = Case::certify(&case.family, case.instance, certificates.clone())?;
+            let dir = self.battery.corpus.clone().unwrap_or_default();
+            let path = std::path::Path::new(&dir).join(format!("{name}.{CERTIFICATE}"));
+            std::fs::write(&path, format!("{:#}\n", certificates.to_json()))
+                .map_err(|error| format!("{}: {error}", path.display()))?;
+        }
+        Ok((name, status, better))
+    }
+
+    /// Treats `kind` as the failure being looked for, as it is during shrinking.
+    pub fn mark_target(&mut self, kind: &str) {
+        self.target = [CRASH_SIGNAL, CRASH_EXIT].into_iter().find(|known| *known == kind);
+    }
+
+    /// Stops later rounds from failing on what has been reported: one failure per solver and kind.
+    pub fn mark_reported(&mut self, failure: &Failure) {
+        self.reported.insert((failure.solver.clone(), failure.kind.clone()));
+        if failure.kind.starts_with("harness.") || failure.kind.starts_with("reference.") {
+            self.reported.insert((HARNESS.to_string(), failure.kind.clone()));
+        }
+    }
+
+    pub fn solver_names(&self) -> Vec<String> {
+        self.solvers.iter().map(|(name, _, _)| name.clone()).collect()
+    }
+
+    /// The options to replay a stored failure with on `solver`: the recorded ones if
+    /// the solver declares them all, and the solver-independent ones otherwise.
+    pub fn replay_options(&self, solver: &str, recorded: &Fields) -> Fields {
+        const STANDARD: [&str; 3] = ["time_limit", "rel_gap", "abs_gap"];
+        let declared = self.solvers.iter().find(|(name, _, _)| name == solver).map(|(_, spec, _)| &spec.options);
+        let known = |key: &String| STANDARD.contains(&key.as_str()) || declared.is_some_and(|options| options.contains_key(key));
+        let mut options: Fields = if recorded.iter().all(|(key, _)| known(key)) {
+            recorded.clone()
+        } else {
+            recorded.iter().filter(|(key, _)| STANDARD.contains(&key.as_str())).cloned().collect()
+        };
+        for (key, value) in [("time_limit", self.battery.time_limit), ("rel_gap", 0.0), ("abs_gap", 0.0)] {
+            if get(&options, key).is_none() {
+                options.push(field(key, value));
+            }
+        }
+        options
+    }
+
+    pub fn respawns(&self) -> u64 {
+        self.solvers.iter().map(|(_, _, worker)| worker.respawns).sum()
+    }
+
+    /// One Hegel run of at most `cases` test cases, none started after `until`.
+    /// Returns the first failure, shrunk.
+    pub fn fuzz(&mut self, seed: u64, cases: u64, until: Option<Instant>) -> Option<Failure> {
+        self.target = None;
+        self.culprit = None;
+        self.last = None;
+        self.until = until;
+        self.shrink_until = None;
+        let budget = Duration::from_secs_f64(self.battery.shrink_seconds);
+        // Without a budget there is no shrinking phase at all. Hegel's shrinker does work
+        // of its own between steps that grows with the square of the choices a case
+        // took, which on a rewrite of a large corpus file is minutes of a core.
+        let phases = if budget.is_zero() { vec![Phase::Generate] } else { vec![Phase::Generate, Phase::Shrink] };
+        let settings = Settings::new()
+            .test_cases(cases)
+            .seed(Some(seed))
+            .phases(phases)
+            .database(Database::Disabled)
+            .verbosity(Verbosity::Quiet)
+            .print_blob(false)
+            .suppress_health_check(HealthCheck::all());
+        let run = std::panic::AssertUnwindSafe(|| {
+            let test = |tc: TestCase| {
+                // Once the shrinking budget is spent, every further step is called a failure
+                // without being run. The shrinker then takes whatever it tries and is done in
+                // a few steps; refused, it would go through every choice of a large instance.
+                // What is kept is the last failure that was real.
+                let spent = self.shrink_until.is_some_and(|limit| Instant::now() >= limit);
+                let outcome = if spent { Ok(self.last.take()) } else { self.examine(&Draw::sized(&tc, self.battery.size)) };
+                match outcome {
+                    Ok(None) => {}
+                    Ok(Some(failure)) => {
+                        let kind = failure.kind.clone();
+                        self.last = Some(failure);
+                        self.shrink_until.get_or_insert_with(|| Instant::now() + budget);
+                        panic!("{kind}");
+                    }
+                    Err(message) => {
+                        self.target = Some(HARNESS_ERROR);
+                        self.shrink_until.get_or_insert_with(|| Instant::now() + budget);
+                        self.last = Some(Failure {
+                            kind: HARNESS_ERROR.into(),
+                            detail: message,
+                            family: String::new(),
+                            solver: String::new(),
+                            options: Fields::new(),
+                            text: String::new(),
+                            certificates: Certificates::default(),
+                        });
+                        panic!("{HARNESS_ERROR}");
+                    }
+                }
+            };
+            Hegel::new(test).settings(settings).run();
+        });
+        let outcome = std::panic::catch_unwind(run);
+        // The last failure that was run is of the smallest failing test case found: Hegel's
+        // replay of it, or, if the shrinking budget ran out, the last step that got smaller.
+        match (self.last.take(), outcome) {
+            (Some(failure), _) => Some(failure),
+            (None, Ok(())) => None,
+            (None, Err(payload)) => Some(Failure {
+                kind: HARNESS_ERROR.into(),
+                detail: hegel::run_lifecycle::panic_message(&payload),
+                family: String::new(),
+                solver: String::new(),
+                options: Fields::new(),
+                text: String::new(),
+                certificates: Certificates::default(),
+            }),
+        }
+    }
+
+    /// One test case. An error is a bug in the harness, never in a solver.
+    fn examine(&mut self, draw: &Draw) -> Result<Option<Failure>, String> {
+        // No new case after the deadline, or once every file of a corpus was taken.
+        if self.target.is_none() && (self.until.is_some_and(|until| Instant::now() >= until) || self.dealt()) {
+            return Ok(None);
+        }
+        let case = self.draw_case(draw)?;
+        let proven = case.certificates.facts(&case.instance)?;
+        let mut runs = Vec::new();
+        for _ in 0..draw.int(self.battery.runs[0], self.battery.runs[1]) {
+            let solver = draw.int(0, self.solvers.len() as i64 - 1) as usize;
+            let options = self.options(solver, Some(draw));
+            runs.push(self.rewrite(&case, &proven, draw, solver, options)?);
+        }
+        // Small draws look deeper, so a failure that needs a proof keeps it while it shrinks.
+        let depth = draw.int(0, 99);
+        let effort = Effort { searched: depth < self.battery.search, audited: depth < self.battery.reference_audit };
+        self.stats.cases += 1;
+        let found = self.judge(&case.instance, &case.facts, &runs, effort)?;
+        // Counted only while nothing is being shrunk, so the counts are of generated cases.
+        let counting = self.target.is_none();
+        let blame = |blamed: &Option<usize>| blamed.map_or(HARNESS, |index| &self.solvers[runs[index].solver].0).to_string();
+        for (blamed, finding) in &found {
+            let solver = blame(blamed);
+            self.stats
+                .examples
+                .entry(finding.kind)
+                .or_insert_with(|| format!("{solver} on a {} case: {}", case.family, finding.detail));
+            if counting {
+                *self.stats.kinds.entry(finding.kind).or_default() += 1;
+                *self.stats.by_solver.entry(solver).or_default().entry(finding.kind).or_default() += 1;
+            }
+        }
+        let mut failing = found.iter().filter(|(blamed, finding)| {
+            self.battery.fails(finding.kind) && !self.reported.contains(&(blame(blamed), finding.kind.to_string()))
+        });
+        let chosen = match self.target {
+            Some(target) => failing.find(|(blamed, finding)| {
+                finding.kind == target && self.culprit.as_ref().is_none_or(|culprit| *culprit == blame(blamed))
+            }),
+            None => failing.next(),
+        };
+        let Some((blamed, finding)) = chosen else {
+            return Ok(None);
+        };
+        self.target = Some(finding.kind);
+        self.culprit = Some(blame(blamed));
+        // A finding that blames no run is kept with the first one, so that it can be replayed.
+        let run = &runs[blamed.unwrap_or(0)];
+        let (solver, options, text, certificates) =
+            (self.solvers[run.solver].0.clone(), run.options.clone(), run.text.clone(), run.certificates.clone());
+        Ok(Some(Failure {
+            kind: finding.kind.to_string(),
+            detail: finding.detail.clone(),
+            family: case.family.clone(),
+            solver,
+            options,
+            text,
+            certificates,
+        }))
+    }
+
+    /// A generated case, or a drawn neighbour of a corpus file. A battery of corpus
+    /// files alone takes them in turn, so that none is left out, and stays on the file
+    /// a failure was found on while that failure is shrunk: only its neighbour,
+    /// rewrite and options shrink.
+    fn draw_case(&mut self, draw: &Draw) -> Result<Case, String> {
+        if self.families.is_empty() {
+            if self.target.is_none() {
+                self.pinned = self.turn;
+                self.turn += 1;
+            }
+            return neighbour(&self.corpus[self.order[self.pinned % self.order.len()]], &self.neighbours, draw);
+        }
+        let pick = draw.int(0, (self.families.len() + self.corpus.len()) as i64 - 1) as usize;
+        match self.families.get(pick) {
+            Some((_, family)) => family(draw),
+            None => neighbour(&self.corpus[pick - self.families.len()], &self.neighbours, draw),
+        }
+    }
+
+    /// The options of one run: a drawn value of everything the solver lets vary, or
+    /// the first value of each, which is the one failures shrink toward.
+    fn options(&self, solver: usize, draw: Option<&Draw>) -> Fields {
+        let mut options = vec![field("time_limit", self.battery.time_limit)];
+        for (key, choices) in &self.solvers[solver].1.options {
+            options.push(field(key, draw.map_or_else(|| choices[0].clone(), |draw| draw.pick(choices))));
+        }
+        // The gap a solver may stop at is always stated, so the kernel knows what "optimal" claims.
+        for gap in ["rel_gap", "abs_gap"] {
+            if get(&options, gap).is_none() {
+                options.push(field(gap, 0));
+            }
+        }
+        options
+    }
+
+    /// One run on a drawn rewrite of the case.
+    fn rewrite(&self, case: &Case, proven: &Facts, draw: &Draw, solver: usize, options: Fields) -> Result<Run, String> {
+        let mut mapped = Mapped::identity(case.instance.clone());
+        for transform in &self.transforms {
+            if draw.flag() {
+                mapped = transform(mapped, draw);
+            }
+        }
+        if self.battery.scramble {
+            mapped = scramble(mapped, draw);
+        }
+        // A transform must leave what is proven exactly as it was.
+        let certificates = mapped.push(&case.certificates);
+        if certificates.facts(&mapped.instance)? != *proven {
+            return Err(format!("a transform changed what is proven about a {} case", case.family));
+        }
+        let text = mps::write(&mapped.instance)?;
+        Ok(Run { solver, options, instance: mapped.instance, text, certificates })
+    }
+
+    /// Times every solver of the battery on the same `cases` drawn instances: each
+    /// gets the identical text of one rewrite and the first value of each of its
+    /// options, in an order that rotates from case to case. Every answer is judged
+    /// as in a fuzz run.
+    pub fn measure(&mut self, seed: u64, cases: u64, until: Option<Instant>) -> Result<Vec<Measured>, String> {
+        self.measured.clear();
+        self.until = until;
+        self.target = None;
+        let mut error = None;
+        let settings = Settings::new()
+            .test_cases(cases)
+            .seed(Some(seed))
+            .database(Database::Disabled)
+            .verbosity(Verbosity::Quiet)
+            .print_blob(false)
+            .suppress_health_check(HealthCheck::all());
+        let run = std::panic::AssertUnwindSafe(|| {
+            let test = |tc: TestCase| {
+                if error.is_none() {
+                    // No timed instance may be one that could be known before the seed was.
+                    let draw = Draw::seeded(&tc, self.battery.size, spread(seed, self.measured.len()));
+                    error = self.time(&draw).err();
+                }
+            };
+            Hegel::new(test).settings(settings).run();
+        });
+        std::panic::catch_unwind(run).map_err(|payload| hegel::run_lifecycle::panic_message(&payload))?;
+        error.map_or(Ok(std::mem::take(&mut self.measured)), Err)
+    }
+
+    fn time(&mut self, draw: &Draw) -> Result<(), String> {
+        if self.until.is_some_and(|until| Instant::now() >= until) || self.dealt() {
+            return Ok(());
+        }
+        let case = self.draw_case(draw)?;
+        let proven = case.certificates.facts(&case.instance)?;
+        let first = self.rewrite(&case, &proven, draw, 0, Fields::new())?;
+        let count = self.solvers.len();
+        let order: Vec<usize> = (0..count).map(|turn| (turn + self.measured.len()) % count).collect();
+        let runs: Vec<Run> = order
+            .iter()
+            .map(|solver| Run {
+                solver: *solver,
+                options: self.options(*solver, None),
+                instance: first.instance.clone(),
+                text: first.text.clone(),
+                certificates: first.certificates.clone(),
+            })
+            .collect();
+        let depth = draw.int(0, 99);
+        let effort = Effort { searched: depth < self.battery.search, audited: depth < self.battery.reference_audit };
+        self.stats.cases += 1;
+        let found = self.judge(&case.instance, &case.facts, &runs, effort)?;
+        let mut timed = vec![Timed { seconds: None, concluded: true, kinds: Vec::new() }; count];
+        for (turn, solver) in order.iter().enumerate() {
+            timed[*solver].seconds = self.clock.get(turn).copied().flatten();
+        }
+        let mut unblamed = Vec::new();
+        for (blamed, finding) in &found {
+            *self.stats.kinds.entry(finding.kind).or_default() += 1;
+            match blamed {
+                Some(turn) => {
+                    let run = &mut timed[order[*turn]];
+                    run.concluded &= finding.kind != NO_ANSWER;
+                    run.kinds.push(finding.kind);
+                }
+                None => unblamed.push(finding.kind),
+            }
+        }
+        let (cols, rows) = (case.instance.cols.len(), case.instance.rows.len());
+        let text = crate::bank::digest(first.text.bytes());
+        self.measured.push(Measured { family: case.family, text, cols, rows, runs: timed, unblamed });
+        Ok(())
+    }
+
+    /// Runs one stored instance on one solver and returns everything found.
+    pub fn check(
+        &mut self,
+        text: &str,
+        solver: &str,
+        options: &Fields,
+        certificates: &Certificates,
+    ) -> Result<Vec<Finding>, String> {
+        let solver =
+            self.solvers.iter().position(|(name, _, _)| name == solver).ok_or_else(|| format!("unknown solver {solver:?}"))?;
+        let case = Case::certify("replay", mps::parse(text)?, certificates.clone())?;
+        let run = Run {
+            solver,
+            options: options.clone(),
+            instance: case.instance.clone(),
+            text: text.to_string(),
+            certificates: case.certificates.clone(),
+        };
+        let found = self.judge(&case.instance, &case.facts, &[run], Effort { searched: true, audited: true })?;
+        Ok(found.into_iter().map(|(_, finding)| finding).collect())
+    }
+
+    /// The findings of a set of runs on rewrites of one instance, each with the run it
+    /// blames. A case that its certificates leave open is worked on in three steps,
+    /// each only if the one before left it open: points that are feasible only within
+    /// tolerance are polished into exact ones, the harness searches for a proof itself,
+    /// and the reference is asked.
+    fn judge(
+        &mut self,
+        base: &Instance,
+        proven: &Facts,
+        runs: &[Run],
+        effort: Effort,
+    ) -> Result<Vec<(Option<usize>, Finding)>, String> {
+        let mut found = Vec::new();
+        let mut facts = proven.clone();
+        self.clock.clear();
+        let mut assessments: Vec<(usize, Assessment)> = Vec::new();
+        let mut points: Vec<(usize, Vec<f64>)> = Vec::new();
+        // A wrong answer outranks no answer.
+        let mut silent = Vec::new();
+        for (index, run) in runs.iter().enumerate() {
+            let (findings, claim) = self.ask(run)?;
+            found.extend(findings.into_iter().map(|finding| (Some(index), finding)));
+            let Some(claim) = claim else {
+                continue;
+            };
+            let number =
+                |key: &str| get(&run.options, key).and_then(parse_decimal).ok_or_else(|| format!("option {key} is not a number"));
+            let gap = Gap { relative: number("rel_gap")?, absolute: number("abs_gap")? };
+            let assessment = assess(&run.instance, &claim, &gap);
+            if claim.status == Status::Limit {
+                silent.push((Some(index), finding(NO_ANSWER, "the solver stopped without a conclusion".into())));
+                found.extend(self.must_solve(run)?.map(|finding| (Some(index), finding)));
+            }
+            // A rewrite has the same optimum, so an exact point of any run is a proof for all.
+            facts.learn(&assessment);
+            if let (Some(Upper { basis: Basis::TolerancePoint, .. }), Some(point)) = (&assessment.upper, claim.point) {
+                points.push((index, point));
+            }
+            assessments.push((index, assessment));
+        }
+        // A point that is feasible only within tolerance proves nothing, but the exact
+        // point with the same integers does, if there is one.
+        for (index, point) in &points {
+            let run = &runs[*index];
+            let value = assessments.iter().find(|(run, _)| run == index).and_then(|(_, assessment)| assessment.upper.as_ref());
+            let improves = value.is_some_and(|upper| exceeds(&facts.upper, &upper.value));
+            if facts.lower == facts.upper || !improves {
+                continue;
+            }
+            let Some(point) = exact_point(&run.instance, point) else {
+                continue;
+            };
+            let offer = self.polish(&run.instance, &point)?;
+            found.extend(learn(&run.instance, &mut facts, offer).err().map(|finding| (None, finding)));
+        }
+        // Claims that nothing settles can only be held against each other.
+        let mut disputes = Vec::new();
+        if facts.lower != facts.upper {
+            for (position, (index, one)) in assessments.iter().enumerate() {
+                if let Some(finding) = assessments[..position].iter().find_map(|(_, other)| compare(one, other)) {
+                    disputes.push((Some(*index), finding));
+                }
+            }
+        }
+        let wanted = |sampled: bool| sampled || !disputes.is_empty();
+        if facts.lower != facts.upper && wanted(effort.searched) && self.battery.search_nodes > 0 && exact::tractable(base) {
+            self.stats.searches += 1;
+            let search = exact::solve(base, self.battery.search_nodes);
+            let offer = Offer { point: search.point, ray: search.ray, refused: SEARCH_REJECTED };
+            found.extend(learn(base, &mut facts, offer).err().map(|finding| (None, finding)));
+            if let Some(tree) = &search.tree {
+                facts.learn_lower(tree_bound(base, tree));
+            }
+            if search.complete && facts.lower != facts.upper {
+                let detail = format!("a finished search left {} <= z* <= {}", facts.lower, facts.upper);
+                found.push((None, finding(SEARCH_REJECTED, detail)));
+            }
+        }
+        if facts.lower != facts.upper && wanted(effort.audited) && self.reference.is_some() {
+            self.consult(base, &mut facts, &mut found)?;
+        }
+        // The reference settles a case too, though by its word and not by a proof.
+        let resolved =
+            facts.lower.clone().max(facts.reference_lower.clone()) == facts.upper.clone().min(facts.reference_upper.clone());
+        *(if resolved { &mut self.stats.settled } else { &mut self.stats.open }) += 1;
+        found.extend(facts.defects().into_iter().map(|finding| (None, finding)));
+        for (index, assessment) in &assessments {
+            found.extend(verdict(&facts, assessment).into_iter().map(|finding| (Some(*index), finding)));
+        }
+        if !resolved {
+            found.extend(disputes);
+        }
+        found.extend(silent);
+        Ok(found)
+    }
+
+    /// The latest a solver given `limit` seconds may answer, and the latest before it is killed.
+    fn patience(&self, limit: f64) -> (f64, Duration) {
+        (1.5 * limit + self.battery.grace / 2.0, Duration::from_secs_f64(4.0 * limit + self.battery.grace))
+    }
+
+    /// Whether a run that gave no answer had to give one: the baseline solver is given
+    /// the same text, the same settings and a fraction of the time, and a conclusion
+    /// from it is the proof.
+    fn must_solve(&mut self, run: &Run) -> Result<Option<Finding>, String> {
+        let given = get(&run.options, "time_limit").and_then(|text| text.parse::<f64>().ok()).unwrap_or(self.battery.time_limit);
+        let budget = given / self.battery.must_solve_factor;
+        let deadline = self.patience(budget).1;
+        let Some((name, spec, worker)) = &mut self.baseline else {
+            return Ok(None);
+        };
+        // Under the settings of the run, as far as the baseline has them: without
+        // presolve, say, it needs longer too, and that is no fault of the run.
+        let shared = |key: &str| key == "rel_gap" || key == "abs_gap" || spec.options.contains_key(key);
+        let mut options = vec![field("time_limit", budget)];
+        options.extend(run.options.iter().filter(|(key, _)| shared(key)).cloned());
+        let raw = worker.solve(&run.text, &options, deadline).map_err(|error| format!("cannot run the baseline: {error}"))?;
+        let Raw::Reply { fields, seconds } = raw else {
+            return Ok(None);
+        };
+        let concluded =
+            matches!(get(&fields, "status"), Some("optimal" | "infeasible" | "unbounded" | "infeasible_or_unbounded"));
+        let detail = format!(
+            "no conclusion in {given} s, but {name} concluded \"{}\" in {seconds:.3} s with a limit of {budget} s",
+            get(&fields, "status").unwrap_or_default()
+        );
+        Ok((concluded && seconds <= budget).then(|| finding(MUST_SOLVE, detail)))
+    }
+
+    /// Sends one run to its worker. Process-level failures are findings; a claim is returned for the kernel.
+    fn ask(&mut self, run: &Run) -> Result<(Vec<Finding>, Option<Claim>), String> {
+        // The limit the solver was actually given, which for a replay is the recorded one.
+        let limit = get(&run.options, "time_limit").and_then(|text| text.parse::<f64>().ok()).unwrap_or(self.battery.time_limit);
+        let (latest, deadline) = self.patience(limit);
+        // An intermittent crash is given several chances to show itself while it is being shrunk.
+        let attempts = if self.target == Some(CRASH_SIGNAL) || self.target == Some(CRASH_EXIT) { 8 } else { 1 };
+        let died = |signal: Option<i32>, code: Option<i32>, context: &str| match signal {
+            Some(signal) => finding(CRASH_SIGNAL, format!("the solver died from signal {signal}{context}")),
+            None => finding(CRASH_EXIT, format!("the solver exited with code {code:?}{context}")),
+        };
+        let mut outcome = (Vec::new(), None);
+        for _ in 0..attempts {
+            let worker = &mut self.solvers[run.solver].2;
+            let raw = worker.solve(&run.text, &run.options, deadline).map_err(|error| format!("cannot run a worker: {error}"))?;
+            self.stats.runs += 1;
+            self.clock.push(match &raw {
+                Raw::Reply { seconds, .. } => Some(*seconds),
+                _ => None,
+            });
+            outcome = match raw {
+                Raw::Hung { seconds } => {
+                    (vec![finding(HANG, format!("no answer after {seconds:.1} s; the limit was {limit} s"))], None)
+                }
+                Raw::Died { signal, code, stderr } => {
+                    let context =
+                        if stderr.trim().is_empty() { String::new() } else { format!("; stderr ends: {}", stderr.trim()) };
+                    return Ok((vec![died(signal, code, &context)], None));
+                }
+                Raw::Reply { fields, .. } if get(&fields, "status") == Some("crashed") => {
+                    let number = |key: &str| get(&fields, key).and_then(|text| text.parse::<i32>().ok());
+                    return Ok((vec![died(number("signal"), number("code"), "")], None));
+                }
+                Raw::Reply { fields, .. } if get(&fields, "status") == Some("error") => {
+                    let reason = get(&fields, "reason").unwrap_or("no reason given");
+                    (vec![finding(kind::ERROR_STATUS, format!("the solver reported an error: {reason}"))], None)
+                }
+                Raw::Reply { fields, seconds } => {
+                    let mut findings = Vec::new();
+                    if seconds > latest {
+                        findings.push(finding(TIME_EXCEEDED, format!("answered after {seconds:.1} s; the limit was {limit} s")));
+                    }
+                    match protocol::claim(&fields) {
+                        Ok(claim) => (findings, Some(claim)),
+                        Err(reason) => {
+                            findings.push(finding(kind::MALFORMED, reason));
+                            (findings, None)
+                        }
+                    }
+                }
+            };
+        }
+        Ok(outcome)
+    }
+
+    /// The best exactly feasible point with the integer values that `x` rounds to, and
+    /// a ray if there is no best one: what a point that is feasible only within
+    /// tolerance was trying to be. The harness's own simplex looks for it, or, on an
+    /// instance too large for that, the reference, which is given the instance with
+    /// those integers fixed. Either way what comes back is an offer for the kernel to
+    /// check, so the reference is not trusted here.
+    fn polish(&mut self, instance: &Instance, x: &[Q]) -> Result<Offer, String> {
+        if exact::tractable(instance) {
+            self.stats.polished += 1;
+            let (point, ray) = match exact::polish(instance, x) {
+                Lp::Optimal { x, .. } => (Some(x), None),
+                Lp::Unbounded { x, ray } => (Some(x), Some(ray)),
+                Lp::Infeasible { .. } | Lp::GaveUp => (None, None),
+            };
+            return Ok(Offer { point, ray, refused: SEARCH_REJECTED });
+        }
+        let Some(worker) = &mut self.reference else {
+            return Ok(Offer::none());
+        };
+        let mut fixed = instance.clone();
+        for (col, value) in fixed.cols.iter_mut().zip(x).filter(|(col, _)| col.integer) {
+            let value = Ext::Finite(value.round());
+            if value < col.lower || value > col.upper {
+                return Ok(Offer::none());
+            }
+            (col.lower, col.upper) = (value.clone(), value);
+        }
+        self.stats.polished += 1;
+        self.stats.reference_calls += 1;
+        let limit = self.battery.reference_time_limit;
+        let options = vec![field("time_limit", limit)];
+        let raw = worker.solve(&mps::write(&fixed)?, &options, Duration::from_secs_f64(2.0 * limit + 2.0));
+        let point = match raw.map_err(|error| format!("cannot run the reference: {error}"))? {
+            Raw::Reply { fields, .. } => protocol::exact_claim(&fields).ok().and_then(|claim| claim.point),
+            _ => None,
+        };
+        Ok(Offer { point, ray: None, refused: kind::REFERENCE_WRONG })
+    }
+
+    /// Asks the exact reference solver about the base instance. Its point is checked
+    /// and becomes a proof; its bound is trusted.
+    fn consult(&mut self, base: &Instance, facts: &mut Facts, found: &mut Vec<(Option<usize>, Finding)>) -> Result<(), String> {
+        let Some(worker) = &mut self.reference else {
+            return Ok(());
+        };
+        let limit = self.battery.reference_time_limit;
+        let options = vec![field("time_limit", limit)];
+        let raw = worker.solve(&mps::write(base)?, &options, Duration::from_secs_f64(2.0 * limit + 2.0));
+        self.stats.reference_calls += 1;
+        let mut unavailable = |reason: String| {
+            found.push((None, finding(REFERENCE_UNAVAILABLE, reason)));
+            Ok(())
+        };
+        let fields = match raw.map_err(|error| format!("cannot run the reference: {error}"))? {
+            Raw::Reply { fields, .. } => fields,
+            other => return unavailable(format!("the reference did not answer: {other:?}")),
+        };
+        let claim = match protocol::exact_claim(&fields) {
+            Ok(claim) => claim,
+            Err(reason) => return unavailable(format!("the reference's answer was not understood: {reason}")),
+        };
+        let to_min = |value: Ext| if base.sense == Sense::Min { value } else { value.affine(&q(-1), &q(0)) };
+        let mut objective: Option<Q> = None;
+        if let Some(point) = claim.point.filter(|point| point.len() == base.cols.len()) {
+            let audit = audit(base, &point);
+            if audit.tier != Tier::Exact {
+                let detail = format!("the reference's point is not exactly feasible (worst at {:?})", audit.worst);
+                found.push((None, finding(kind::REFERENCE_WRONG, detail)));
+                return Ok(());
+            }
+            let value = base.min_form(&audit.objective);
+            facts.learn_upper(Ext::Finite(value.clone()));
+            objective = Some(value);
+        }
+        match (claim.status, objective) {
+            (Status::Optimal, Some(objective)) => {
+                facts.reference_lower = claim.dual_bound.map(to_min).unwrap_or(Ext::Finite(objective));
+            }
+            (Status::Infeasible, None) => facts.reference_lower = Ext::PosInf,
+            (Status::Unbounded, _) => facts.reference_upper = Ext::NegInf,
+            (status, _) => return unavailable(format!("the reference reached no conclusion ({status:?})")),
+        }
+        Ok(())
+    }
+}
+
+/// How far to go for a case that its certificates leave open.
+#[derive(Clone, Copy)]
+struct Effort {
+    searched: bool,
+    audited: bool,
+}
+
+/// A point and a ray that someone offers as certificates.
+struct Offer {
+    point: Option<Vec<Q>>,
+    ray: Option<Vec<Q>>,
+    /// The kind of finding it is when the kernel refuses them: whoever offers only
+    /// what should be exactly feasible is at fault.
+    refused: &'static str,
+}
+
+impl Offer {
+    fn none() -> Offer {
+        Offer { point: None, ray: None, refused: SEARCH_REJECTED }
+    }
+}
+
+/// Takes an offered point and ray as certificates, if the kernel accepts them. One it
+/// refuses is a fault of the harness's search or of the reference, and is reported.
+fn learn(instance: &Instance, facts: &mut Facts, offer: Offer) -> Result<(), Finding> {
+    let Offer { point: Some(point), ray, refused } = offer else {
+        return Ok(());
+    };
+    let audit = audit(instance, &point);
+    if point.len() != instance.cols.len() || audit.tier != Tier::Exact {
+        let detail = format!("an offered point is not exactly feasible (worst at {:?})", audit.worst);
+        return Err(finding(refused, detail));
+    }
+    facts.learn_upper(Ext::Finite(instance.min_form(&audit.objective)));
+    match ray {
+        Some(ray) if proves_unbounded(instance, &ray) => facts.learn_upper(Ext::NegInf),
+        Some(_) => return Err(finding(refused, "an offered ray proves nothing".into())),
+        None => {}
+    }
+    Ok(())
+}

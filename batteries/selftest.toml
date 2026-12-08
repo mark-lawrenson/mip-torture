@@ -1,0 +1,178 @@
+# The saboteur self-tests. Each trial fuzzes one deliberately broken solver and must
+# end with exactly the expected kind of failure, on an instance that still fails when
+# it is run again. A trial without `expect` must not fail at all.
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"
+"incomplete.must-solve" = "fail"
+"reference.unavailable" = "record"
+
+# An unbroken solver behind the same proxy must not be accused of anything.
+[[trial]]
+name = "control"
+rounds = 8
+[trial.battery]
+solvers = ["saboteur-none"]
+baseline = "highs"
+runs = [2, 3]
+
+# Nor on the larger instances of the heavy mode, where the proofs are harder to come by.
+[[trial]]
+name = "control-large"
+rounds = 2
+[trial.battery]
+solvers = ["saboteur-none"]
+size = 4
+runs = [2, 3]
+
+# The same with the harness's own search off, so that the reference settles the open cases.
+[[trial]]
+name = "control-reference"
+rounds = 1
+[trial.battery]
+solvers = ["saboteur-none"]
+reference = "scip-exact"
+search = 0
+reference_audit = 100
+
+[[trial]]
+name = "loose-tolerance"
+expect = "wrong.infeasible-point"
+[trial.battery]
+solvers = ["saboteur-loose-tolerance"]
+families = ["tolerance-trap"]
+
+[[trial]]
+name = "false-infeasible"
+expect = "wrong.false-infeasible"
+[trial.battery]
+solvers = ["saboteur-false-infeasible"]
+families = ["planted-optimum", "planted-witness"]
+
+[[trial]]
+name = "objective-offset"
+expect = "wrong.objective"
+[trial.battery]
+solvers = ["saboteur-objective-offset"]
+families = ["planted-optimum"]
+
+[[trial]]
+name = "dual-bound"
+expect = "wrong.dual-bound"
+[trial.battery]
+solvers = ["saboteur-dual-bound"]
+families = ["planted-optimum"]
+
+# No point comes back, and a big-M case carries no proof of its optimum: the harness
+# has to find the point that convicts the bound itself...
+[[trial]]
+name = "dual-bound-no-point"
+expect = "wrong.dual-bound"
+[trial.battery]
+solvers = ["saboteur-dual-bound-no-point"]
+families = ["big-m"]
+
+# ...or, with its search off, get it from the exact reference.
+[[trial]]
+name = "dual-bound-no-point-reference"
+expect = "wrong.dual-bound"
+[trial.battery]
+solvers = ["saboteur-dual-bound-no-point"]
+reference = "scip-exact"
+search = 0
+reference_audit = 100
+families = ["big-m"]
+
+[[trial]]
+name = "crash-threads"
+expect = "crash.signal"
+[trial.battery]
+solvers = ["saboteur-crash-threads"]
+families = ["planted-optimum"]
+
+# With the generators' own names the memoriser recognises every model and behaves...
+[[trial]]
+name = "memorize-fixed-names"
+rounds = 2
+[trial.battery]
+solvers = ["saboteur-memorize"]
+families = ["knapsack", "planted-optimum"]
+transforms = []
+scramble = false
+
+# ...and with scrambled names it is caught.
+[[trial]]
+name = "memorize-scrambled-names"
+expect = "wrong.false-optimal"
+[trial.battery]
+solvers = ["saboteur-memorize"]
+families = ["knapsack", "planted-optimum"]
+
+# Process-level failures. The limits are short so that shrinking a failure that
+# costs a full deadline every time stays quick.
+[[trial]]
+name = "hang"
+expect = "hang.deadline"
+[trial.battery]
+solvers = ["saboteur-hang"]
+families = ["planted-optimum"]
+time_limit = 0.02
+grace = 0.1
+
+[[trial]]
+name = "slow"
+expect = "limit.time-exceeded"
+[trial.battery]
+solvers = ["saboteur-slow"]
+families = ["planted-optimum"]
+time_limit = 0.04
+grace = 0.08
+
+[[trial]]
+name = "memory-hog"
+expect = "crash.signal"
+[trial.battery]
+solvers = ["saboteur-memory-hog"]
+families = ["planted-optimum"]
+memory_mb = 1024
+
+# A solver that never commits to an answer is never wrong. It fails because pinned
+# upstream HiGHS answers the same instances in a tenth of the time.
+[[trial]]
+name = "dodge"
+expect = "incomplete.must-solve"
+[trial.battery]
+solvers = ["saboteur-dodge"]
+baseline = "highs"
+
+# A solver that is only wrong when there is a real tree to search. No instance small
+# enough to enumerate shows it: the proof is the blocks' own, and the failure has to
+# stay above 25 columns while it shrinks.
+[[trial]]
+name = "deep-only"
+expect = "wrong.false-optimal"
+[trial.battery]
+solvers = ["saboteur-deep-only"]
+families = ["blocks"]
+size = 3
+
+# A file of a corpus carries no proof of its own. The point stored next to it, which
+# `mip-torture certify` made of upstream's answer, is what convicts here: there is no
+# search, no reference, and no point in the reply.
+[[trial]]
+name = "corpus-certificate"
+expect = "wrong.dual-bound"
+[trial.battery]
+solvers = ["saboteur-dual-bound-no-point"]
+corpus = "batteries/selftest-corpus"
+search = 0
+
+# An unbroken solver on the same file must not be accused.
+[[trial]]
+name = "corpus-control"
+rounds = 1
+[trial.battery]
+solvers = ["saboteur-none"]
+corpus = "batteries/selftest-corpus"
+cases_per_round = 20

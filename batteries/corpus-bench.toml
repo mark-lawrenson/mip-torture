@@ -1,0 +1,29 @@
+# The benchmark on real instances: `mip-torture bench corpus-bench` times the
+# candidate against upstream HiGHS on a drawn neighbour of every file of $MT_CORPUS
+# and reports the ratio of their times with a 95% interval.
+#
+# The corpus is public, and a solver could be fitted to it or know it by heart. So
+# neither solver is ever given a file as it is: the costs of a quarter or more of its
+# columns are changed, and half the time each some of its integer columns are fixed
+# and some of its rows left out, all by draws from the seed.
+# `--seed-from "$MT_CANDIDATE"` takes the seed from the bytes of the build, so every
+# build is timed on instances that did not exist before it did. `bench-fitted.toml`
+# checks that this works.
+#
+# Both solvers answer the identical text and every answer is judged. Upstream's
+# point, made exact by the reference, is what convicts a candidate that stops early
+# and calls it optimal. `passes = 2` times two neighbours of each file.
+solvers = ["highs", "candidate"]
+reference = "scip-exact"
+corpus = "{corpus}"
+time_limit = 20
+reference_time_limit = 30
+reference_audit = 0
+search = 0
+seconds = 7200
+cases_per_round = 10
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"
+"reference.unavailable" = "record"

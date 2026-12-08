@@ -1,0 +1,11 @@
+[package]
+name = "mt-kernel"
+description = "The trusted core of mip-torture: exact arithmetic, MPS, point audit, certificates and verdict rules."
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+num-bigint = "0.4"
+num-rational = "0.4"
+num-traits = "0.2"
