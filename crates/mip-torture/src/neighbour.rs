@@ -13,6 +13,7 @@ use crate::case::{Case, Certificates};
 use crate::family::Draw;
 use mt_kernel::model::Instance;
 use mt_kernel::num::{ratio, Ext, Q};
+use num_traits::Zero;
 
 /// Changes an instance; the point, if there is one, is feasible before and after.
 pub type Change = fn(&mut Instance, Option<&[Q]>, &Draw);
@@ -22,6 +23,17 @@ pub type Change = fn(&mut Instance, Option<&[Q]>, &Draw);
 /// half the time; `reprice` always changes costs, so a battery that lists it never
 /// gives a solver a file as it is.
 pub const NEIGHBOURS: [(&str, Change); 3] = [("reprice", reprice), ("fix", fix), ("drop-rows", drop_rows)];
+
+/// The fewest columns with a cost that `reprice` needs to make another instance of a
+/// file. With one such column it only scales the objective, and with a few a draw
+/// often touches none: the neighbour would be the file itself, which a solver could
+/// know by heart. At twenty, three draws in a thousand at the least share touch none.
+pub const REPRICED: usize = 20;
+
+/// Whether `reprice` makes another instance of this one: see `REPRICED`.
+pub fn repriced(instance: &Instance) -> bool {
+    instance.cols.iter().filter(|col| !col.cost.is_zero()).count() >= REPRICED
+}
 
 /// A neighbour of `case` under the drawn changes, with what its point still proves.
 pub fn neighbour(case: &Case, changes: &[Change], draw: &Draw) -> Result<Case, String> {
@@ -162,6 +174,33 @@ mod tests {
         if costs(&case.instance).iter().all(|cost| cost == &Q::from_integer(0.into())) {
             assert_eq!(costs(&near.instance), costs(&case.instance));
         }
+    }
+
+    /// min sum (k + 1) x_k over `costed` columns between 0 and 1, and five more columns without a cost.
+    fn costed(costed: usize) -> Instance {
+        let cost = |index: usize| if index < costed { format!(" x{index} obj {}\n", index + 1) } else { String::new() };
+        let cols: String = (0..costed + 5).map(|index| format!("{} x{index} r 1\n", cost(index))).collect();
+        let bounds: String = (0..costed + 5).map(|index| format!(" UP BND x{index} 1\n")).collect();
+        mps::parse(&format!("NAME costed\nROWS\n N obj\n G r\nCOLUMNS\n{cols}RHS\n RHS r 1\nBOUNDS\n{bounds}ENDATA\n")).unwrap()
+    }
+
+    #[test]
+    fn a_file_with_too_few_costs_to_reprice_is_told_apart() {
+        assert!(!repriced(&costed(0)) && !repriced(&costed(1)) && !repriced(&costed(19)));
+        assert!(repriced(&costed(20)) && repriced(&costed(500)));
+        // Why twenty: at the least share a draw leaves 0.75^20 of such files as they are, 3 in 1000.
+        // With four columns that have a cost it is 0.75^4, 316 in 1000.
+        let unchanged = |instance: &Instance| {
+            let left = |seed: &u64| {
+                let mut near = instance.clone();
+                reprice_share(&mut near, 25, spread(*seed, 0));
+                near == *instance
+            };
+            (0..1000).filter(left).count()
+        };
+        let (twenty, four) = (unchanged(&costed(20)), unchanged(&costed(4)));
+        assert!(twenty <= 10, "{twenty} of 1000 draws left twenty costs as they were");
+        assert!((250..=380).contains(&four), "{four} of 1000 draws left four costs as they were");
     }
 
     /// min sum (k + 1) x_k  s.t.  sum x_k >= 5,  twelve binaries: 15 at x_0..x_4 = 1.

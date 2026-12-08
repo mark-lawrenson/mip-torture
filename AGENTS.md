@@ -125,6 +125,10 @@ draws come from the seed. Read any failure, replay it and fix it.
   point) and `drop-rows` (2% to 10% of the rows left out). `fix` and `drop-rows`
   each do nothing half the time; `reprice` always changes costs, so a battery that
   lists it never gives a solver a file as it is.
+- A battery that lists `reprice` refuses a file with a cost on fewer than 20 columns
+  (`neighbour::REPRICED`) and lists it under `corpus.refused`: with one such column
+  repricing only scales the objective, and with a few a draw often touches none.
+  That leaves 44 of the 50 files to `corpus-bench`. `corpus.toml` takes all 50.
 - Each keeps the stored point feasible, so it still proves an upper bound; `fix`
   keeps it optimal if it was. `corpus.toml` uses `fix` alone for that reason, the
   benchmark all three.

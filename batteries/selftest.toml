@@ -166,6 +166,8 @@ expect = "wrong.dual-bound"
 [trial.battery]
 solvers = ["saboteur-dual-bound-no-point"]
 corpus = "batteries/selftest-corpus"
+# As in corpus.toml. The file has costs on too few columns for a battery that reprices.
+neighbours = ["fix"]
 search = 0
 
 # An unbroken solver on the same file must not be accused.
@@ -175,4 +177,5 @@ rounds = 1
 [trial.battery]
 solvers = ["saboteur-none"]
 corpus = "batteries/selftest-corpus"
+neighbours = ["fix"]
 cases_per_round = 20

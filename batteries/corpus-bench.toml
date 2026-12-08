@@ -5,7 +5,8 @@
 # The corpus is public, and a solver could be fitted to it or know it by heart. So
 # neither solver is ever given a file as it is: the costs of a quarter or more of its
 # columns are changed, and half the time each some of its integer columns are fixed
-# and some of its rows left out, all by draws from the seed.
+# and some of its rows left out, all by draws from the seed. A file with a cost on
+# fewer than 20 columns is refused: repricing would leave it as it is.
 # `--seed-from "$MT_CANDIDATE"` takes the seed from the bytes of the build, so every
 # build is timed on instances that did not exist before it did. `bench-fitted.toml`
 # checks that this works.

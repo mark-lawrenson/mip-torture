@@ -7,7 +7,7 @@ use crate::case::{Case, Certificates};
 use crate::exact::{self, Lp};
 use crate::family::{Draw, Family, FAMILIES};
 use crate::import;
-use crate::neighbour::{neighbour, spread, Change, NEIGHBOURS};
+use crate::neighbour::{neighbour, repriced, spread, Change, NEIGHBOURS, REPRICED};
 use crate::pool::{Raw, Sandbox, Worker};
 use crate::protocol::{self, field, get, Fields};
 use crate::transform::{scramble, Mapped, Transform, TRANSFORMS};
@@ -80,6 +80,8 @@ pub struct Battery {
     /// The changes that make a neighbour of a corpus file, each applied to a case with
     /// probability one half: see `neighbour.rs`. A corpus is public, and what keeps a
     /// solver from being fitted to it is that it is never given the files themselves.
+    /// A battery that lists `reprice` therefore refuses a file that has too few columns
+    /// with a cost for repricing to change it.
     #[serde(default = "Battery::all_neighbours")]
     pub neighbours: Vec<String>,
     /// How often a battery of corpus files alone takes each file before it is done.
@@ -318,6 +320,7 @@ impl Engine {
         let baseline = battery.baseline.as_ref().map(spawn).transpose()?;
         let (mut corpus, mut refused) = (Vec::new(), Vec::new());
         if let Some(dir) = &battery.corpus {
+            let reprices = battery.neighbours.iter().any(|name| name == "reprice");
             let mut files: Vec<_> = std::fs::read_dir(dir)
                 .map_err(|error| format!("corpus {dir}: {error}"))?
                 .filter_map(|entry| Some(entry.ok()?.path()))
@@ -331,6 +334,11 @@ impl Engine {
                     // A file the kernel refuses is restated under the conventions of `import`.
                     .and_then(|text| {
                         mps::parse(&text).or_else(|strict| import::read(&text).map_err(|loose| format!("{strict}; {loose}")))
+                    })
+                    // A battery that reprices takes only the files that repricing changes.
+                    .and_then(|instance| match reprices && !repriced(&instance) {
+                        true => Err(format!("fewer than {REPRICED} of its columns have a cost, so repricing leaves it as it is")),
+                        false => Ok(instance),
                     })
                     .and_then(|instance| {
                         let stored = match std::fs::read_to_string(path.with_extension(CERTIFICATE)) {
