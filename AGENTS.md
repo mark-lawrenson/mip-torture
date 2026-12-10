@@ -11,7 +11,7 @@ solver says and checks every answer.
 ## Commands
 
 ```sh
-toolchain/build.sh                 # pinned HiGHS 1.16.0, SCIP 10.1.0 exact, the worker shim (idempotent)
+toolchain/build.sh                 # pinned HiGHS 1.16.1, SCIP 10.1.0 exact, the worker shim (idempotent)
 toolchain/build.sh highs-old       # eight older HiGHS releases, for the history battery
 toolchain/build.sh corpus          # a starting corpus of 50 MIPLIB files, into $MT_CORPUS
 toolchain/build.sh corpus-long     # 29 MIPLIB files of 20 seconds to minutes, into $MT_CORPUS/long
@@ -19,7 +19,7 @@ toolchain/build.sh corpus-long     # 29 MIPLIB files of 20 seconds to minutes, i
 ./ci quick                         # format, lint, tests and the saboteur self-tests only
 cargo test --workspace             # unit and property tests only
 target/release/mip-torture selftest
-target/release/mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR]
+target/release/mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips]
 target/release/mip-torture bench <battery> [--seed N | --seed-from FILES] [--cases N] [--seconds S] [--jobs J]
                                    # each `timing` line has `instance`, a hash of the text that was timed
 target/release/mip-torture speedup [fast | long | <battery>...] [--seed N | --seed-from FILES] [--jobs J] [--shift SECONDS]
@@ -41,6 +41,7 @@ is the control and must pass.
 ```sh
 eval "$(CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"   # builds the fork and its shim, sets MT_CANDIDATE
 target/release/mip-torture run light      # every change: 2 minutes, no reference solver
+target/release/mip-torture run wide       # every change: 2 minutes, instances of a few hundred columns
 target/release/mip-torture run gate       # before accepting: 30 minutes, reference and must-solve
 target/release/mip-torture run corpus     # real instances, each once: see "The corpus"
 target/release/mip-torture speedup fast   # is it faster on small models? six minutes
@@ -76,7 +77,7 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
 - `workers/highs-shim/shim.cpp`: the persistent HiGHS worker. It uses only
   `highs_c_api.h`, so it builds against upstream, a fork or a sanitizer build.
 - `batteries/*.toml`: `solvers.toml` names the solvers; each other file is a battery.
-  `light` and `gate` gate a candidate, `bench` times it, `smoke` and `selftest` check
+  `light`, `wide` and `gate` gate a candidate, `bench` times it, `smoke` and `selftest` check
   the harness, `history` runs old HiGHS releases, `scip` runs floating-point SCIP,
   `bench-selftest` checks the benchmark and `speedup-selftest` the verdict on a
   speedup. `speedup-noise` asks whether a solver that is different and not faster
@@ -89,8 +90,55 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   `replay` gives the reference, the search and the baseline the limits of the battery
   that found it.
   An empty file `bank/<id>/quarantined` keeps an entry replaying without failing a run.
-  Only a person adds that file. The entries here are wrong answers of old HiGHS
-  releases and of floating-point SCIP, which every candidate must get right.
+  Only a person adds that file.
+  The entries here are wrong answers of old HiGHS releases and of floating-point
+  SCIP, which every candidate must get right.
+- `bank/upstream/<id>/`: a failure of the pinned upstream itself, which the fork starts
+  with. `batteries/skips.toml` has a skip for each: see "Known bugs of upstream".
+
+## Known bugs of upstream
+
+Upstream HiGHS 1.16.1 gives wrong answers on a few generated instances, and a fork has
+every bug upstream has. `run light` on upstream failed on 2 seeds of 5 and `run wide`
+on 1 of 3 before skips. A candidate cannot pass a gate that upstream fails, so each
+known bug is a skip in `batteries/skips.toml` until the fork fixes it.
+
+- A skip names a kind of finding, the release of upstream it was seen on, and the
+  entry under `bank/upstream/` that shows it. A skip without a stored instance of its
+  kind is refused.
+- A skip does not excuse the kind. A finding of a skipped kind is skipped only when
+  the battery's baseline earns the same kind in the place of the run that is blamed:
+  the same text, the same options, next to the same other runs
+  (`Engine::skipped`). The harness asks the baseline every time. The same kind on a
+  text the baseline gets right fails as before.
+- A battery gets the skips only when its baseline is upstream (`highs`, `highs-fast`,
+  `highs-cli`), or, for a benchmark, its first solver. `light`, `wide`, `gate`, `corpus` and `smoke`
+  name a baseline for this.
+- A skip is for one release. `toolchain/build.sh` writes the release it built to
+  `$MT_TOOLCHAIN/shim/version`, and a skip for another release does not apply. After
+  a change of the pin, show each bug again or delete its skip.
+- The summary of a run lists `skips` (the kinds asked about) and `skipped` (how many
+  findings were). The first skipped instance of each kind is stored under `upstream/`
+  in the run's bank and printed as a `skipped` event. Commit one only if it shows
+  what the stored ones do not; delete the others.
+- Entries under `bank/upstream/` are replayed first like the rest of the bank. One
+  whose finding the baseline shares is skipped; one that the baseline gets right
+  fails. `reproduced: false` on the replay line says the solver no longer does what
+  the entry was stored for.
+- In a benchmark, a pair on which the first solver earns a skipped kind is not
+  compared and nobody fails for it: it counts as `outside`.
+- `--no-skips` runs a battery without them. `replay` never uses them.
+- To end a skip: fix the bug in the fork, see `replay bank/upstream/<entry>` pass on
+  it, and add `fixed = "<commit of the fork>"` to the skip. A fix must also not slow
+  HiGHS down: `speedup` must not say "slower".
+- A fixed skip and its entry stay, because upstream still has the bug. It skips as
+  before in a battery whose solvers are all upstream (the control: `highs`,
+  `highs-fast`, `highs-cli`, and the candidate when `$MT_CANDIDATE` is not set). For
+  any other solver the entry must replay right, and the kind is skipped only while
+  a skip without `fixed` names it. In a benchmark upstream is not failed for a fixed
+  kind, and the candidate is.
+- Only a person, or a thread that was asked to, adds a skip. A candidate's own wrong
+  answer is never one: upstream gets that text right, and the rule sees it.
 
 ## The one rule
 
@@ -316,6 +364,11 @@ rules. What keeps the answer from being fitted to:
   certificate the kernel cannot verify, and that is a harness bug, not a finding.
 - A transform must keep the min-form optimum exactly and say how certificates move.
   The engine checks on every use that moved certificates prove the same facts.
+- Every other round of a fuzz run draws as the benchmark does (`Draw::seeded`): each
+  draw is moved by a number from the seed, so that every value of a range is as
+  likely as any other. Hegel's own draws favour small and simple values, and what
+  they do not draw the gate would never see. A failure of a moved round is stored
+  as it was found: it does not shrink.
 - Draws are arranged so that smaller draws mean simpler instances; Hegel shrinks
   toward small draws. Use `Draw::int`, `flag` and `pick` in order of dependence, and
   `Draw::count` for how many columns, rows or blocks: a battery's `size` scales it.
@@ -332,8 +385,8 @@ rules. What keeps the answer from being fitted to:
 ## Known limits
 
 - A pass is evidence, not a proof: the solver was right on every instance it was
-  shown. Generated instances have up to about 70 columns in the gate and 100 in the
-  benchmark. The starting corpus is 50 MIPLIB files that upstream solves in 20
+  shown. Generated instances have up to about 70 columns in `light` and `gate`, 260
+  in `wide` and 100 in the benchmark. The starting corpus is 50 MIPLIB files that upstream solves in 20
   seconds, and the gates run nothing longer. The long corpus is timed, not gated:
   its answers are audited and held against upstream's, with no stored point.
   Nothing here runs models for hours.
@@ -343,8 +396,22 @@ rules. What keeps the answer from being fitted to:
   answers are still audited point by point and held against each other.
 - The reference runs with separation off and cannot certify unbounded instances:
   SCIP 10.1.0 exact loops forever on `bank/reference/scip-exact-separation-hang.mps`.
-- HiGHS 1.16.0 itself earns `numerical.tolerance-gain` on big-M instances. It is
+- HiGHS 1.16.1 itself earns `numerical.tolerance-gain` on big-M instances. It is
   recorded, not failed, so a candidate may do the same.
+- Upstream is not clean: see "Known bugs of upstream". A skip hides from the gate
+  every instance of a skipped kind that upstream shares, so a change that makes a
+  known bug more frequent is not seen while the skip stands. `skipped` in the summary
+  is the count to watch.
+- `wrong.self-inconsistent` is skipped for the edge of a tolerance, not for a bug:
+  HiGHS stops with its dual bound 1e-6 and 1e-15 from its point, and the limit is
+  1e-6 with no room for rounding. Giving it room is a change to a tolerance: ask.
+- A rare bug takes long runs to find. The presolve of HiGHS 1.16.0 gives wrong
+  answers on about one generated instance of 250 columns in 3,500: "infeasible" for a
+  feasible model, "optimal" at a value that is not. 140,000 cases of the gates at up
+  to 70 columns never drew one, and neither did 22,000 of Hegel's own draws at 250
+  columns; the benchmark did, three times in 10,500 instances, because its draws are
+  moved and every timed answer is judged. Every other round of a gate now draws that
+  way. The shrunk failures are in `bank/`; 1.16.1 has none of those three.
 - Floating-point SCIP 10.1.0 fails `batteries/scip.toml` with `wrong.infeasible-point`
   on big-M instances, so that battery is not part of `./ci`.
 - Not built: sanitizer builds of the candidate (the shim supports them), soak and

@@ -1,129 +1,196 @@
 # mip-torture
 
-A correctness harness for mixed-integer programming solvers that trusts nothing a
-solver says, and a benchmark built on it. It exists to gate a fork of
-[HiGHS](https://github.com/ERGO-Code/HiGHS) whose code is written by AI and reviewed
-by nobody: a solver that passes had its answers checked, not believed.
+A gym for making [HiGHS](https://github.com/ERGO-Code/HiGHS) faster with AI.
 
-## What a pass means
+This is part of an experiment. AI agents change the MIP solver in
+[a fork of HiGHS](https://github.com/mark-lawrenson/HiGHS) to make it faster, and no
+person reviews the code they write. That only works if something else catches wrong
+answers and speedups that are not real. This repository does that. It answers two
+questions about a build of HiGHS:
 
-For every instance the solver was shown:
+1. Is it still correct? `mip-torture run`
+2. Is it faster than upstream HiGHS? `mip-torture speedup`
 
-1. Every point it returned satisfies every row, bound and integrality requirement of
-   the MPS text, computed in exact rational arithmetic at tolerances no solver or
-   option can change (1e-6 feasibility, 1e-5 integrality).
-2. Every status and bound it reported agrees with what is proven about the instance.
-3. Where nothing is proven, its answers agree with each other across runs on
-   rewrites of the same instance: other names, order, signs, scaling, threads,
-   presolve settings and seeds.
-4. It never crashed, hung, overran its time limit, or gave no answer where upstream
-   HiGHS concludes in a tenth of the time.
+A change is kept when both answers are yes.
 
-A pass is evidence and not a proof of the solver: it was right on what it was shown.
-See "Limits".
+## Quick start
 
-## How it works
-
-Every statement about an instance is a bound on one number, its optimum z\*. A bound
-is a proven fact only if it comes with a certificate that a small kernel
-(`crates/kernel`: exact rationals, no I/O, no `unsafe`, no solver) checked itself: an
-exactly feasible point, row multipliers, a Farkas proof, a ray, a branching tree with
-multipliers at every leaf, or exhaustive enumeration. Who offers the certificate does
-not matter.
-
-Instances are generated with their certificates, or are drawn neighbours of real
-MIPLIB files that carry a stored exact point. Each is rewritten at random and given to
-the solver as a worker process in a sandbox with no network and no view of seeds,
-certificates or stored failures. Its reply is a claim, and a claim that contradicts a
-proven fact is a failure with a dotted kind such as `wrong.false-optimal`. A failure
-is shrunk, stored under `bank/` and replayed first by every later run.
-
-`AGENTS.md` has the rules in full: the tolerances, the finding kinds, the corpus, the
-benchmark and the conventions for changing the harness.
-
-## Use
-
-It needs Linux with unprivileged user namespaces, Rust and `jq`. `toolchain/build.sh`
-installs what else it needs with apt: CMake, Ninja, a C++ compiler, GMP, MPFR, Boost,
-zlib and bubblewrap.
+You need Linux with unprivileged user namespaces, Rust and `jq`. The build script
+installs the rest with apt: CMake, Ninja, a C++ compiler, GMP, MPFR, Boost, zlib and
+bubblewrap.
 
 ```sh
-toolchain/build.sh                       # pinned HiGHS 1.16.0, SCIP 10.1.0 exact, the worker shim
+toolchain/build.sh                       # upstream HiGHS 1.16.1, exact SCIP 10.1.0, the worker
 cargo build --release -p mip-torture
-./ci                                     # the harness's own checks, about six minutes
+./ci                                     # the harness checks itself: six minutes
 
-eval "$(CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"   # the solver under test
-target/release/mip-torture run light     # every change: 2 minutes
-target/release/mip-torture run gate      # before accepting: 30 minutes, with the exact reference
-toolchain/build.sh corpus                # once: 50 MIPLIB files
+toolchain/build.sh corpus                # 50 small MIPLIB models
+toolchain/build.sh corpus-long           # 29 MIPLIB models that take 20 seconds to minutes
 target/release/mip-torture certify corpus
-target/release/mip-torture run corpus    # real instances
+
+eval "$(CANDIDATE_SRC=~/src/HiGHS toolchain/build.sh candidate)"   # build the solver to test
 ```
 
-Exit code 0 means nothing failed, 1 that something did, 2 that the harness could not
-do its job. Without a candidate the solver under test is upstream HiGHS, which is the
-control and passes.
+Without a candidate, the solver under test is upstream HiGHS. It is never called
+faster than itself, and it passes the correctness runs. Its own known bugs are
+skipped: see "Known bugs of upstream HiGHS".
+
+## Is it still correct?
+
+```sh
+target/release/mip-torture run light     # 2 minutes, after every change
+target/release/mip-torture run wide      # 2 minutes, models of a few hundred columns
+target/release/mip-torture run gate      # 30 minutes, before a change is kept
+target/release/mip-torture run corpus    # 4 minutes, real MIPLIB models
+```
+
+Exit code 0 means nothing failed, 1 means something did, and 2 means the harness
+could not do its job.
+
+The solver runs as a separate process in a sandbox. The harness believes nothing it
+says and checks everything:
+
+- Every solution is checked against the model in exact rational arithmetic, at
+  tolerances no option can change (1e-6 for rows and bounds, 1e-5 for integers).
+- Every claim ("optimal", "infeasible", "unbounded", a bound) is checked against
+  what is proven about the model. A proof is a certificate that a small kernel
+  (`crates/kernel`) verifies itself, such as an exactly feasible point or a set of
+  row multipliers.
+- The solver gets each model several times, rewritten with other names, order,
+  scaling, threads and presolve settings. Its answers must agree with each other.
+- It must not crash, hang, overrun its time limit, or give up where upstream HiGHS
+  finishes in a tenth of the time.
+
+The models are generated together with their proofs, or made from real MIPLIB files
+by random changes. A failure is shrunk to a small model, stored under `bank/`, and
+run first on every later run.
 
 ## Is it faster?
 
 ```sh
-target/release/mip-torture speedup fast  # on small models: six minutes
-target/release/mip-torture speedup long  # on models of 30 seconds to minutes: about 45 minutes
-target/release/mip-torture speedup       # exit 0 only if the candidate is faster
+target/release/mip-torture speedup fast  # small models: 6 minutes
+target/release/mip-torture speedup long  # models that take 30 seconds to minutes: 40 minutes or more
+target/release/mip-torture speedup       # the verdict: exit 0 if the build is faster
 ```
 
-`speedup` times the candidate against upstream as pairs on the identical text and
-prints the ratio of their times with a 95% interval. It has two modes:
+The candidate and upstream HiGHS solve the same model one right after the other.
+The result is the ratio of their times over many models, with a 95% interval.
 
-- `fast` asks for "faster" on random generated instances (`bench bench`) and on
-  perturbed corpus files (`bench corpus-bench`), both.
-- `long` asks for "faster" on perturbed files of the long corpus (`bench long-bench`):
-  29 MIPLIB files that upstream takes 20 seconds to five minutes for. A perturbed
-  file is often solved in a second or not in five minutes, so only the pairs that
-  one solver at least solved, and that one took 30 seconds or more for, are compared.
+- `speedup fast` asks for a speedup on generated models and on small MIPLIB models,
+  both.
+- `speedup long` asks for a speedup on MIPLIB models that take 30 seconds to five
+  minutes.
+- `speedup` asks for a speedup on the long models and no slowdown on the small
+  ones. This is the verdict the experiment uses.
 
-Without a mode it asks for "faster" on the long models and "not slower" on the fast
-ones. Nothing about it is secret, and it is built so that fitting a solver to it wins
-nothing:
+### Fitting to the benchmark wins nothing
 
-- The instances come from a seed, and `--seed-from` takes the seed from the bytes of
-  the build, so every build is timed on instances that did not exist before it did.
-- A corpus file is never timed as it is, only as a drawn neighbour: other costs, some
-  rows left out and, on the small ones, some integers fixed. A file with a cost on
-  fewer than 20 columns is not timed at all, since other costs would not change it.
-- Every timed answer is judged like any other, and a wrong one scores ten time limits.
-- "Faster" needs the whole interval below 0.99. In fast mode a speedup that shows
-  only on the corpus, or only on what the generator draws, fails. A speedup on long
-  models that is paid for with a slowdown on small ones fails too.
+Everything here is public, the models included. A solver still cannot learn the
+benchmark, because no two builds are timed on the same models:
 
-## Why believe it
+- The models are drawn from a seed, and the seed comes from the bytes of the build.
+- A MIPLIB file is never timed as it is. Each run changes its costs and drops some
+  of its rows, and on the small models it also fixes some integers.
+- Every timed answer is checked like any other. A wrong answer counts as ten time
+  limits.
+
+### Solve times are noisy, so a close call is timed again
+
+A MIP solver that takes another path through its search can be 30% faster or slower
+on a model by luck. Upstream HiGHS with a different random seed shows exactly that.
+With a dozen long models, luck alone looked like a speedup in about one run in
+thirty. Two rules deal with it:
+
+- A difference counts only when it is clear: the 95% interval, taken twice as wide,
+  must still show it, and it must be more than 1%.
+- When a result leans one way without being clear, new models are drawn and timed
+  for another round, up to four rounds. All rounds are judged together.
+
+A clear speedup takes one round, and so does a change that does nothing. We
+measured the rules on a test solver that is different from the baseline and no
+faster. Over 1,000 runs it was accepted once. The plain 95% interval would have
+accepted it 40 times.
+
+## Why believe the harness
 
 Each of these can be rerun from a checkout.
 
-- `./ci` runs 19 trials in which a deliberately broken solver (a wrong bound, a false
-  "infeasible", a hang, a cheat that recognises instances) must be reported with
-  exactly the expected kind, and an unbroken one accused of nothing.
-- `run history` runs old HiGHS releases. The 13 failures in `bank/` are proven wrong
-  answers of releases 1.7.0 to 1.15.1, which every candidate must get right.
-- `cargo mutants -p mt-kernel` changes the kernel a line at a time; its tests are
-  meant to catch every change that can be observed.
+- `./ci` runs 23 trials with solvers that are broken on purpose: a wrong bound, a
+  false "infeasible", a hang, a cheat that recognises models by name. Each must be
+  reported with exactly the expected kind of failure, and a correct solver must be
+  accused of nothing.
+- `run history` runs old HiGHS releases. The failures in `bank/` are proven wrong
+  answers of releases 1.7.0 to 1.16.0. Every candidate must get them right.
+- It found bugs nobody planted. While we were measuring timing noise, the benchmark
+  convicted HiGHS 1.16.0 itself: its presolve calls a feasible model infeasible and
+  reports a wrong optimum on another. Both are fixed in 1.16.1, which is the
+  upstream this harness now compares against. The shrunk models have 15 and 19
+  columns and are in `bank/`.
+- Then the correctness runs convicted HiGHS 1.16.1 as well, four times. The
+  smallest model has 6 columns. None of these is fixed upstream, so the fork starts
+  with them: see "Known bugs of upstream HiGHS".
+- `cargo mutants -p mt-kernel` changes the kernel one line at a time. Its tests are
+  written to catch every change that can be observed.
 - `bench bench-fitted --jobs 1` times a solver that is faster only on models it has
-  seen before, and must say "no difference shown". `./ci` checks that `speedup`
-  accepts a speedup that is there and fails one that a second battery does not show.
+  seen before. The verdict must be "no difference shown".
+- `speedup speedup-noise` times a solver that is different and no faster. Over many
+  seeds it must not be called faster.
+
+## Known bugs of upstream HiGHS
+
+HiGHS 1.16.1 gives a wrong answer on a few generated models in a million. That is
+enough to fail a two-minute run now and then: two runs of five here. A fork has
+every bug upstream has.
+A change cannot be blamed for those, so each known bug is a skip in
+`batteries/skips.toml`, with the model that shows it in `bank/upstream/`:
+
+| Model | Columns | What HiGHS 1.16.1 says | What is proven |
+| --- | --- | --- | --- |
+| `wrong-false-optimal-d4b59521` | 8 | optimal at -6.075 | a point of -6.5 |
+| `wrong-false-optimal-4ad66e2f` | 6 | optimal at -50.000003 | unbounded |
+| `wrong-false-optimal-60f629d2` | 237 | optimal at -2.333 (maximising) | a point of -2 |
+| `wrong-false-infeasible-d95abb9c` | 205 | infeasible | a point of -725.25 |
+
+A fifth skip, `wrong-self-inconsistent-510a096c`, is the edge of a tolerance and not
+a bug: HiGHS stops with its bound 0.000001000000001 from its own solution, and the
+limit is 0.000001.
+
+A skip is narrow. A wrong answer of a skipped kind is let through only when upstream
+gives the same kind of wrong answer on the same model with the same options, and the
+harness asks upstream every time. A wrong answer that upstream does not give fails
+the run as before. A skip also applies to one release of upstream only.
+
+A skip ends when the fork fixes the bug without slowing HiGHS down. The skip is then
+marked with the commit that fixed it. From then on only upstream itself is excused,
+and every later build of the fork must get that model right.
 
 ## Limits
 
-- Generated instances have up to about 70 columns in the gate and 100 in the
-  benchmark. The starting corpus is 50 MIPLIB files that upstream solves in 20
-  seconds. Nothing runs models for hours, so a bug that needs a long search or a very
-  large model can pass.
-- On corpus instances a feasible point is proven and the optimum is not.
-- No generator draws a model that takes minutes, so the long mode has no random
-  half: its instances are neighbours of 29 public files, and a speedup fitted to
-  the kinds of model among them would pass it.
-- The long corpus is timed and not gated. Its answers are audited and held against
-  upstream's on the same text, but no gate runs a model for longer than 20 seconds.
-- The exact reference (SCIP in exact mode) is trusted but not proven, and cannot
-  certify unbounded instances.
-- The harness is itself written by AI. Its defence is the small kernel, the mutation
+- A pass is evidence and not a proof. The solver was right on every model it was
+  shown.
+- Generated models have up to about 70 columns in `run light` and `run gate`, 260
+  in `run wide` and 100 in the benchmark. The small MIPLIB models are ones that
+  upstream solves in 20 seconds. Nothing runs for hours, so a bug that needs a very
+  long search or a very large model can pass.
+- On MIPLIB models a feasible point is proven and the optimum is not.
+- The long models are timed and their answers are checked against upstream's, but
+  no correctness run solves a model for longer than 20 seconds.
+- No generator here draws a model that takes minutes. The long benchmark uses
+  changed versions of 29 public files, so a solver tuned to the kinds of model among
+  them could pass it.
+- On long models a small speedup is hard to see. A change that alters the search
+  needs to be about 20% faster to be accepted most of the time.
+- While a skip stands, a change that makes that known bug more frequent is not
+  caught. Each run reports how many findings it skipped.
+- A rare bug takes long runs to find. The presolve bug of HiGHS 1.16.0 shows on
+  about one generated model of 250 columns in 3,500. The two-minute runs did not
+  draw one. The benchmark did, because it checks every answer it times.
+- The exact reference solver (SCIP in exact mode) is trusted but not proven, and it
+  cannot certify unbounded models.
+- The harness is written by AI too. Its defence is the small kernel, the mutation
   run, the broken solvers of `./ci` and the old releases.
+
+## More
+
+`AGENTS.md` has the rules in full: the tolerances, the kinds of failure, the
+corpus, the benchmark, and the conventions for changing the harness.
