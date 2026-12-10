@@ -628,6 +628,9 @@ fn benchmark(
                 None if engine.dealt() => break,
                 None => (mix(seed, [0, job, round]), rest),
             };
+            // Two processes of one solver can differ by 3% for as long as they live, so
+            // none is kept for longer than a round.
+            engine.renew()?;
             for case in engine.measure(drawn, wanted, Some(until))? {
                 println!("{}", bench::line(&battery, &case));
                 done += 1;

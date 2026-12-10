@@ -11,13 +11,23 @@
 //!   ones, whatever the seed, and a solver could know those: before this, one timed
 //!   instance in nine was a repeat. No text is timed twice now, and `./ci` checks it.
 //! - Both solvers get the identical text of one random rewrite of each instance, with
-//!   fresh names and row and column order, one right after the other, in an order
-//!   that alternates. Whatever disturbs the machine disturbs both.
+//!   fresh names and row and column order, one right after the other. Who is first
+//!   changes with every pair and with every round. Whatever disturbs the machine
+//!   disturbs both.
 //! - Both run on one processor: a job of a benchmark is held on one (`taskset`), and
 //!   its solvers with it, the jobs on one thread of every core before a second of
 //!   any. Left to the scheduler, a solver process was seen on every processor of the
 //!   machine within 15 seconds, and upstream against itself came out between 0.993
 //!   and 1.008 over twelve runs; held, between 0.995 and 1.001 on the same seeds.
+//! - Fresh processes: no process is timed for longer than a round (`Engine::renew`).
+//!   Two processes of one solver can differ by 2 to 3% for as long as they live,
+//!   whatever they are given. Of 200 runs of upstream against itself, each with one
+//!   pair of processes, three were that far from 1 and one was called "slower".
+//!   Started again before every round, such a pair is one round of a run: on the
+//!   same seeds no run was more than 1.5% from 1 and none was called anything.
+//! - Each fresh process solves a model of two columns before it is timed. Its first
+//!   answer waits for the process to start, and the second process starts meanwhile:
+//!   the first pair of a job read 0.55.
 //! - Time is what the harness measured from request to reply. Nothing a solver says
 //!   about its own work counts.
 //! - Every timed answer is judged like any other. A run that earns a failing finding

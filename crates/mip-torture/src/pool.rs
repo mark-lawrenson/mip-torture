@@ -112,13 +112,18 @@ impl Worker {
         Ok(Worker { command: command.to_vec(), sandbox: sandbox.clone(), scratch, child, stdin, lines, serial: 0, respawns: 0 })
     }
 
-    fn respawn(&mut self) -> io::Result<()> {
+    /// Ends the process and starts another. `respawns` counts those the worker forced.
+    pub fn renew(&mut self) -> io::Result<()> {
         let _ = self.child.kill();
         let _ = self.child.wait();
         let (child, stdin, lines) = start(&self.command, &self.sandbox, &self.scratch)?;
         (self.child, self.stdin, self.lines) = (child, stdin, lines);
-        self.respawns += 1;
         Ok(())
+    }
+
+    fn respawn(&mut self) -> io::Result<()> {
+        self.respawns += 1;
+        self.renew()
     }
 
     /// Sends one instance and waits for the reply, at most until `deadline`. An error

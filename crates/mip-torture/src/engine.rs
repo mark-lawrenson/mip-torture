@@ -39,6 +39,12 @@ pub const SEARCH_REJECTED: &str = "harness.search-rejected";
 /// What the stored certificates of a corpus file `<name>.mps` are called: `<name>.cert.json`.
 const CERTIFICATE: &str = "cert.json";
 
+/// What a process solves before it is timed: two columns, and a relaxation that is
+/// not integral. It is never timed and never judged.
+const WARM: &str =
+    "NAME warm\nROWS\n N obj\n G r\nCOLUMNS\n MARKER 'MARKER' 'INTORG'\n x obj 1\n x r 1\n MARKER 'MARKER' 'INTEND'\n \
+                    y obj 1\n y r 1\nRHS\n RHS r 1.5\nBOUNDS\n LO BND x 0\n UP BND x 3\n LO BND y 0\n UP BND y 1\nENDATA\n";
+
 /// A worker command and the options to fuzz on it. Each option is sent with one of
 /// its values, drawn per run; a failure shrinks toward the first value.
 #[derive(Clone, Debug, Deserialize)]
@@ -334,7 +340,8 @@ pub struct Engine {
     /// The solver being shrunk against, so that a failure cannot shrink into another solver's.
     culprit: Option<String>,
     last: Option<Failure>,
-    /// How many rounds have been fuzzed: every other one draws as the benchmark does.
+    /// How many rounds have been fuzzed or timed. Every other fuzzed one draws as the
+    /// benchmark does, and who is timed first changes with the round.
     rounds: u64,
     corpus: Vec<Case>,
     /// Corpus files that were left out, each with the reason.
@@ -593,6 +600,19 @@ impl Engine {
             }
         }
         options
+    }
+
+    /// Starts every solver process again and has each solve `WARM`, untimed. What a
+    /// process is dealt at its start it keeps for as long as it lives, and its first
+    /// answer waits for it to start: see "Fresh processes" in `bench.rs`.
+    pub fn renew(&mut self) -> Result<(), String> {
+        for solver in 0..self.solvers.len() {
+            let options = self.options(solver, None);
+            let (name, _, worker) = &mut self.solvers[solver];
+            let warmed = worker.renew().and_then(|()| worker.solve(WARM, &options, Duration::from_secs(60)));
+            warmed.map_err(|error| format!("cannot start {name}: {error}"))?;
+        }
+        Ok(())
     }
 
     pub fn respawns(&self) -> u64 {
@@ -860,6 +880,7 @@ impl Engine {
     /// as in a fuzz run.
     pub fn measure(&mut self, seed: u64, cases: u64, until: Option<Instant>) -> Result<Vec<Measured>, String> {
         self.measured.clear();
+        self.rounds += 1;
         self.until = until;
         self.target = None;
         let mut error = None;
@@ -892,7 +913,9 @@ impl Engine {
         let proven = case.certificates.facts(&case.instance)?;
         let first = self.rewrite(&case, &proven, draw, 0, Fields::new())?;
         let count = self.solvers.len();
-        let order: Vec<usize> = (0..count).map(|turn| (turn + self.measured.len()) % count).collect();
+        // Who goes first changes with every pair and with every round: a round of the
+        // corpus is one pair, and the first pair after a start is not like the others.
+        let order: Vec<usize> = (0..count).map(|turn| (turn + self.measured.len() + self.rounds as usize) % count).collect();
         let runs: Vec<Run> = order
             .iter()
             .map(|solver| Run {

@@ -50,6 +50,8 @@ if [ "${1:-}" != quick ]; then
     target/release/mip-torture bench bench --seconds 15 >out/bench.jsonl
     jq -c 'select(.event != "timing") | del(.by_family)' out/bench.jsonl
     jq -e 'select(.event == "bench") | .ok' out/bench.jsonl >/dev/null
+    # A solver is not faster or slower than itself. If this fails, keep out/bench.jsonl.
+    jq -e 'select(.event == "comparison") | .verdict == "no difference shown"' out/bench.jsonl >/dev/null
     # An instance that is timed twice is one a solver could have known.
     jq -es '[.[] | select(.event == "timing") | .instance] | length == (unique | length)' out/bench.jsonl >/dev/null
 

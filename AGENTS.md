@@ -328,13 +328,21 @@ rules. What keeps the answer from being fitted to:
 - Every draw of a timed instance is moved by a number from the seed (`Draw::seeded`).
   Hegel opens each run with its simplest case whatever the seed, and a benchmark must
   not time an instance that could be known in advance. `./ci` fails if a text is timed twice.
-- Both solvers get the identical text, back to back, in alternating order. Time is
-  what the harness measured.
+- Both solvers get the identical text, back to back. Who goes first changes with
+  every pair and with every round. Time is what the harness measured.
 - A job of a benchmark is held on one processor (`taskset`), and its solvers with it;
   the jobs get one thread of every core before a second of any (`held_on` in the
   output). Left to the scheduler the processes wander, and upstream against itself
   spread two to three times as wide from run to run. A benchmark therefore times one
   thread.
+- A job starts its solver processes again before every round (`Engine::renew`): 100
+  pairs of generated instances, or one corpus file. Two processes of one solver can
+  differ by 2 to 3% for as long as they live, whatever they are given: about one pair
+  in 170 did. Kept for a whole run, one such pair had upstream called "slower" than
+  itself. Each fresh process solves a model of two columns before it is timed,
+  because its first answer waits for the process to start.
+- `./ci` fails if upstream against itself is called faster or slower. That is a
+  fault of the harness or of the machine: keep `out/bench.jsonl`.
 - Every timed answer is judged. A failing finding scores ten time limits, no
   conclusion scores one. `bench` exits 1 if any timed answer failed.
 - "Faster" needs the interval, at twice its width above the ratio, below 0.99, and
@@ -417,6 +425,16 @@ rules. What keeps the answer from being fitted to:
   columns; the benchmark did, three times in 10,500 instances, because its draws are
   moved and every timed answer is judged. Every other round of a gate now draws that
   way. The shrunk failures are in `bank/`; 1.16.1 has none of those three.
+- Why two processes of one solver can differ by 2 to 3% for as long as they live is
+  not known. With address randomisation off none of 200 pairs did, and at one pair
+  in 170 that happens three times in ten anyway. The benchmark does not need the
+  answer, only that no process is timed for longer than a round. A difference of
+  that size between two builds, from where the linker put the code, would last, and
+  was not looked for.
+- The plain 95% interval of a benchmark is a little narrow. Of 200 runs of upstream
+  against itself on 250 pairs each, 19 had an interval without 1, where 10 are owed.
+  The verdict reads it at twice its width and wants 1% more: none of 330 such runs
+  with fresh processes was called faster or slower.
 - Floating-point SCIP 10.1.0 fails `batteries/scip.toml` with `wrong.infeasible-point`
   on big-M instances, so that battery is not part of `./ci`.
 - Not built: sanitizer builds of the candidate (the shim supports them), soak and
