@@ -1,0 +1,24 @@
+# The wide mode: instances of a few hundred columns. About two minutes on all cores.
+#
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run wide
+#
+# The light and heavy modes draw instances of up to about 70 columns, and presolve
+# does things on 250 columns that it does not do on 70. HiGHS 1.16.0 calls a feasible
+# instance of 251 columns infeasible, and one of 249 columns optimal at -1 where 322
+# is proven. Both are in `bank/`, both are right in 1.16.1 and with presolve off, and
+# 140,000 cases of the other modes never showed either.
+#
+# Only families whose answer is proven by construction at any size are drawn. Nothing
+# here could settle an open case of this width in the time, so there is no search and
+# no reference.
+solvers = ["candidate-fast"]
+families = ["blocks", "planted-optimum", "farkas-infeasible", "planted-ray"]
+size = 30
+runs = [2, 3]
+seconds = 120
+cases_per_round = 100
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

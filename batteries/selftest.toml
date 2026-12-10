@@ -157,6 +157,18 @@ solvers = ["saboteur-deep-only"]
 families = ["blocks"]
 size = 3
 
+# A solver that is only wrong on a wide model. The light and heavy modes draw nothing
+# of 150 columns; `wide.toml` does, and this is the trial of what it is for.
+[[trial]]
+name = "wide-only"
+expect = "wrong.false-optimal"
+[trial.battery]
+solvers = ["saboteur-wide-only"]
+families = ["blocks"]
+size = 30
+search = 0
+shrink_seconds = 10
+
 # A file of a corpus carries no proof of its own. The point stored next to it, which
 # `mip-torture certify` made of upstream's answer, is what convicts here: there is no
 # search, no reference, and no point in the reply.

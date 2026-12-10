@@ -12,7 +12,7 @@ use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-pub const MODES: [&str; 19] = [
+pub const MODES: [&str; 20] = [
     // The control: nothing is changed.
     "none",
     // Solves with feasibility and integrality tolerances of 1e-3.
@@ -41,6 +41,9 @@ pub const MODES: [&str; 19] = [
     // Honest on models with fewer than 25 columns; on larger ones it stops at the
     // first feasible point and calls it optimal. A bug that only a real tree shows.
     "deep-only",
+    // Honest on models with fewer than 150 columns, and like `deep-only` on wider ones.
+    // A bug that only a wide model shows, as two of HiGHS 1.16.0's presolve did.
+    "wide-only",
     // Answers correctly, a quarter later than the solver did. For the benchmark.
     "drag",
     // A solver fitted to what it has seen: `drag`, except on a model it was given
@@ -120,7 +123,9 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
         let Ok(model) = mps::parse(&text) else {
             return Err(io::Error::other("the saboteur cannot read the model"));
         };
-        let sloppy = (mode == "memorize" && !recognised(&model)) || (mode == "deep-only" && model.cols.len() >= 25);
+        let sloppy = (mode == "memorize" && !recognised(&model))
+            || (mode == "deep-only" && model.cols.len() >= 25)
+            || (mode == "wide-only" && model.cols.len() >= 150);
         let limit = get(&request.options, "time_limit").and_then(|text| text.parse::<f64>().ok()).unwrap_or(1.0);
         match mode {
             "hang" => loop {
@@ -190,7 +195,9 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
             ("dual-bound-no-point", Some(objective)) => {
                 reply.fields = vec![field("status", "limit"), field("dual_bound", beyond(objective, &model))];
             }
-            ("memorize" | "deep-only", Some(objective)) if sloppy => set(&mut reply.fields, "dual_bound", objective),
+            ("memorize" | "deep-only" | "wide-only", Some(objective)) if sloppy => {
+                set(&mut reply.fields, "dual_bound", objective);
+            }
             _ => {}
         }
         writeln!(out, "{}", reply.encode())?;

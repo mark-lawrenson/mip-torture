@@ -171,6 +171,11 @@ command = ["{self}", "saboteur", "deep-only", "{toolchain}/shim/highs-shim"]
 [saboteur-deep-only.options]
 mip_heuristic_run_feasibility_jump = ["false"]
 
+[saboteur-wide-only]
+command = ["{self}", "saboteur", "wide-only", "{toolchain}/shim/highs-shim"]
+[saboteur-wide-only.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
 [saboteur-drag]
 command = ["{self}", "saboteur", "drag", "{toolchain}/shim/highs-shim"]
 # The options of saboteur-none, so that the delay is the only difference.

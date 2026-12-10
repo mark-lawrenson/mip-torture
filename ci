@@ -42,6 +42,10 @@ if [ "${1:-}" != quick ]; then
     target/release/mip-torture run light --seconds 20 | tee out/light.jsonl | jq -c 'del(.certificates, .tolerances)'
     jq -e 'select(.event == "summary") | .failures == 0' out/light.jsonl >/dev/null
 
+    step "wide gate on the control"
+    target/release/mip-torture run wide --seconds 20 | tee out/wide.jsonl | jq -c 'del(.certificates, .tolerances)'
+    jq -e 'select(.event == "summary") | .failures == 0' out/wide.jsonl >/dev/null
+
     step "benchmark of the control against itself"
     target/release/mip-torture bench bench --seconds 15 >out/bench.jsonl
     jq -c 'select(.event != "timing") | del(.by_family)' out/bench.jsonl

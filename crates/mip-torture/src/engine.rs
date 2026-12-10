@@ -310,6 +310,8 @@ pub struct Engine {
     /// The solver being shrunk against, so that a failure cannot shrink into another solver's.
     culprit: Option<String>,
     last: Option<Failure>,
+    /// How many rounds have been fuzzed: every other one draws as the benchmark does.
+    rounds: u64,
     corpus: Vec<Case>,
     /// Corpus files that were left out, each with the reason.
     pub refused: Vec<(String, String)>,
@@ -424,6 +426,7 @@ impl Engine {
             target: None,
             culprit: None,
             last: None,
+            rounds: 0,
             order: (0..corpus.len()).collect(),
             turn: 0,
             pinned: 0,
@@ -565,14 +568,24 @@ impl Engine {
     }
 
     /// One Hegel run of at most `cases` test cases, none started after `until`.
-    /// Returns the first failure, shrunk.
+    /// Returns the first failure, shrunk if the draws of the round were Hegel's own.
+    ///
+    /// Every other round draws as the benchmark does: each draw is moved by a number
+    /// from the seed, so that every value of a range is as likely as any other. Hegel's
+    /// own draws favour small and simple values. They shrink well, and in 22,000
+    /// instances of 250 columns they never drew one on which the presolve of HiGHS
+    /// 1.16.0 is wrong, where moved draws gave three in 10,500. A moved case has no
+    /// smaller neighbour to shrink to, so its failure is kept as it is.
     pub fn fuzz(&mut self, seed: u64, cases: u64, until: Option<Instant>) -> Option<Failure> {
         self.target = None;
         self.culprit = None;
         self.last = None;
         self.until = until;
         self.shrink_until = None;
-        let budget = Duration::from_secs_f64(self.battery.shrink_seconds);
+        let moved = self.rounds % 2 == 1;
+        self.rounds += 1;
+        let budget = if moved { Duration::ZERO } else { Duration::from_secs_f64(self.battery.shrink_seconds) };
+        let mut drawn = 0;
         // Without a budget there is no shrinking phase at all. Hegel's shrinker does work
         // of its own between steps that grows with the square of the choices a case
         // took, which on a rewrite of a large corpus file is minutes of a core.
@@ -592,7 +605,12 @@ impl Engine {
                 // a few steps; refused, it would go through every choice of a large instance.
                 // What is kept is the last failure that was real.
                 let spent = self.shrink_until.is_some_and(|limit| Instant::now() >= limit);
-                let outcome = if spent { Ok(self.last.take()) } else { self.examine(&Draw::sized(&tc, self.battery.size)) };
+                drawn += 1;
+                let draw = match moved {
+                    true => Draw::seeded(&tc, self.battery.size, spread(seed, drawn)),
+                    false => Draw::sized(&tc, self.battery.size),
+                };
+                let outcome = if spent { Ok(self.last.take()) } else { self.examine(&draw) };
                 match outcome {
                     Ok(None) => {}
                     Ok(Some(failure)) => {
