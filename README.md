@@ -13,6 +13,26 @@ questions about a build of HiGHS:
 
 A change is kept when both answers are yes.
 
+## Results so far
+
+Every number is the fork's time divided by the time of upstream HiGHS 1.16.1 on the
+same models, with its 95% interval. Below 1 is faster. A row is added when a change
+is merged to the fork's `master`.
+
+| Date | Fork commit | What changed | Generated models | Small MIPLIB | Long MIPLIB (30 s to minutes) | Measured again |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10 Dec 2026 | [`d8141fa`](https://github.com/mark-lawrenson/HiGHS/commit/d8141faf06f8abe2f71f012d12a20418c9a1fa2f) | Seven changes that do the same work in less time: mod-k cut separation, a vector routine, the cMIR heuristic, four in the simplex | 0.996 (0.995 to 0.997) | 0.983 (0.961 to 1.005) | **0.861** (0.786 to 0.920), 19 models, all faster | running, on two other machines with other seeds |
+
+Correctness: the fork has fixed all four wrong answers that the harness found in
+upstream 1.16.1. See "Known bugs of upstream HiGHS".
+
+What did not hold is as much a result as what did:
+
+- A faster clique lookup searched identically on the MIPLIB files as they are, and
+  was 1.4 to 1.7 times slower on rewritten neighbours of one of them. It was dropped.
+- Changes to branching, to how much time heuristics get, and to the clique table
+  gained nothing beyond what a change of the solver's random seed does.
+
 ## Quick start
 
 You need Linux with unprivileged user namespaces, Rust and `jq`. The build script
@@ -142,14 +162,15 @@ HiGHS 1.16.1 gives a wrong answer on a few generated models in a million. That i
 enough to fail a two-minute run now and then: two runs of five here. A fork has
 every bug upstream has.
 A change cannot be blamed for those, so each known bug is a skip in
-`batteries/skips.toml`, with the model that shows it in `bank/upstream/`:
+`batteries/skips.toml`, with the model that shows it in `bank/upstream/`. The fork
+has fixed all four:
 
-| Model | Columns | What HiGHS 1.16.1 says | What is proven |
-| --- | --- | --- | --- |
-| `wrong-false-optimal-d4b59521` | 8 | optimal at -6.075 | a point of -6.5 |
-| `wrong-false-optimal-4ad66e2f` | 6 | optimal at -50.000003 | unbounded |
-| `wrong-false-optimal-60f629d2` | 237 | optimal at -2.333 (maximising) | a point of -2 |
-| `wrong-false-infeasible-d95abb9c` | 205 | infeasible | a point of -725.25 |
+| Model | Columns | What HiGHS 1.16.1 says | What is proven | Fixed in the fork |
+| --- | --- | --- | --- | --- |
+| `wrong-false-optimal-d4b59521` | 8 | optimal at -6.075 | a point of -6.5 | [`4fc76cc`](https://github.com/mark-lawrenson/HiGHS/commit/4fc76ccdc759684757fd58182f26c50a72034c1a): a fractional implied bound went into a cut marked integral |
+| `wrong-false-optimal-4ad66e2f` | 6 | optimal at -50.000003 | unbounded | [`3bdad90`](https://github.com/mark-lawrenson/HiGHS/commit/3bdad90f964be5a1b216e7467a61e167b19ab4f5): an unbounded LP at a leaf was called infeasible |
+| `wrong-false-optimal-60f629d2` | 237 | optimal at -2.333 (maximising) | a point of -2 | [`ba29f93`](https://github.com/mark-lawrenson/HiGHS/commit/ba29f931642c2871973b496d526521c13db6f6ec): after a restart the cutoff was rounded to a grid the incumbent was not on |
+| `wrong-false-infeasible-d95abb9c` | 205 | infeasible | a point of -725.25 | [`d6a9d7d`](https://github.com/mark-lawrenson/HiGHS/commit/d6a9d7da670b5f7f10c58e6f791391ea3a9ac560): presolve kept a clique that sums to 0 as one that sums to 1 |
 
 A skip is narrow. A wrong answer of a skipped kind is let through only when upstream
 gives the same kind of wrong answer on the same model with the same options, and the
