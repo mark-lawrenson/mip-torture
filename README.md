@@ -151,10 +151,6 @@ A change cannot be blamed for those, so each known bug is a skip in
 | `wrong-false-optimal-60f629d2` | 237 | optimal at -2.333 (maximising) | a point of -2 |
 | `wrong-false-infeasible-d95abb9c` | 205 | infeasible | a point of -725.25 |
 
-A fifth skip, `wrong-self-inconsistent-510a096c`, is the edge of a tolerance and not
-a bug: HiGHS stops with its bound 0.000001000000001 from its own solution, and the
-limit is 0.000001.
-
 A skip is narrow. A wrong answer of a skipped kind is let through only when upstream
 gives the same kind of wrong answer on the same model with the same options, and the
 harness asks upstream every time. A wrong answer that upstream does not give fails

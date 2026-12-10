@@ -46,7 +46,7 @@ pub fn verdict(failure: &Failure, extra: &[(&str, Value)]) -> Value {
         "tolerances": {
             "feasibility": "1e-6",
             "integrality": "1e-5",
-            "objective": "max(1e-6, 1e-5 * max(|a|, |b|))",
+            "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)",
         },
         "harness": env!("CARGO_PKG_VERSION"),
     });

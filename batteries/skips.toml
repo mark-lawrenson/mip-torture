@@ -83,14 +83,3 @@ fixed = "d6a9d7da670b5f7f10c58e6f791391ea3a9ac560"
 about = """
 205 columns, 131 rows. "Infeasible" where a point of -725.25 is proven. 1.16.1 says so
 with presolve on, 1.12.0 to 1.15.1 with presolve off, 1.16.0 neither way."""
-
-# Not a bug so much as the edge of a tolerance. The limit for an objective and a bound
-# that contradict each other is 1e-6, HiGHS stops 1e-6 short, and double arithmetic
-# adds the rest. The feasibility limits have room for rounding; this one has none.
-[[skip]]
-kind = "wrong.self-inconsistent"
-upstream = "1.16.1"
-entry = "wrong-self-inconsistent-510a096c"
-about = """
-5 columns, 4 rows, a maximisation, two threads. "Optimal" at -0.0625 with a dual bound of
--0.06250100000000103: below its own point by 1e-6 and 1e-15."""

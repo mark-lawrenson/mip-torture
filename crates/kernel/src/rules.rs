@@ -541,6 +541,16 @@ mod tests {
     }
 
     #[test]
+    fn a_bound_at_the_tolerance_and_a_rounding_error_from_a_point_does_not_contradict_it() {
+        // HiGHS 1.16.1 on `bank/wrong-self-inconsistent-510a096c`: it stops when its bound is 1e-6 from
+        // its point, and in doubles that is 1e-6 and 1e-15.
+        let point = Ext::Finite(ratio(-1, 16));
+        let bound = |value: f64| Ext::from_f64(value).unwrap();
+        assert!(!exceeds(&point, &bound(-0.06250100000000103)));
+        assert!(exceeds(&point, &bound(-0.0625010000002)));
+    }
+
+    #[test]
     fn a_point_that_beats_a_bound_is_named_by_how_much_it_can_be_trusted() {
         let upper = |value: Ext, basis| Assessment { upper: Some(Upper { value, basis }), ..Assessment::default() };
         let proven = Facts { lower: Ext::Finite(q(2)), ..Facts::default() };

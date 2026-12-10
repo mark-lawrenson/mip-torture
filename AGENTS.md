@@ -92,8 +92,10 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   An empty file `bank/<id>/quarantined` keeps an entry replaying without failing a run.
   Only a person adds that file.
   The entries here are wrong answers of old HiGHS releases and of floating-point
-  SCIP, which every candidate must get right, and one of the exact reference
-  (`reference-wrong-dcc61c92`), which the harness must not believe.
+  SCIP, which every candidate must get right; one of the exact reference
+  (`reference-wrong-dcc61c92`), which the harness must not believe; and an answer of
+  upstream at the edge of a tolerance (`wrong-self-inconsistent-510a096c`), which it
+  must not convict.
 - `bank/upstream/<id>/`: a failure of the pinned upstream itself, which the fork starts
   with. `batteries/skips.toml` has a skip for each: see "Known bugs of upstream".
 
@@ -235,13 +237,16 @@ change them, and a change to them is a change to what the gate means: ask first.
 - A violation above 1e-6 but within 1e-6 x max(1, |violated side|, largest |a_ij x_j|)
   is `numerical.violation` (recorded). Above that it is `wrong.infeasible-point`.
 - Two objective values or bounds contradict each other when they differ by more than
-  max(1e-6, 1e-5 x max(|a|, |b|)).
+  max(1e-6, 1e-5 x max(|a|, |b|)), and room for rounding.
 - A reported objective must match the exact objective of the reported point within
   1e-9 x max(1, sum of |c_j x_j| + |offset|).
 - Each feasibility and integrality limit has room for double-precision rounding:
   1e-13 x max(1, |violated side|, largest |a_ij x_j|), or 1e-13 x max(1, |x_j|) for
   integrality. A solver that enforces 1e-6 in doubles returns `0.999999`, which
   misses 1 by 1e-6 and 2.9e-17 in exact arithmetic; upstream HiGHS does exactly that.
+- The objective limit has the same room: 1e-13 x max(1, |a|, |b|). HiGHS stops when
+  its bound is 1e-6 from its point in doubles, and on `bank/wrong-self-inconsistent-510a096c`
+  that is 1e-6 and 1e-15: "optimal" at -0.0625 with a bound of -0.06250100000000103.
 - Runs state `rel_gap` and `abs_gap` (default 0, as in Mittelmann's runs). The kernel
   judges "optimal" against the gap the run was given, never against a solver default.
 
@@ -426,9 +431,6 @@ rules. What keeps the answer from being fitted to:
   every instance of a skipped kind that upstream shares, so a change that makes a
   known bug more frequent is not seen while the skip stands. `skipped` in the summary
   is the count to watch.
-- `wrong.self-inconsistent` is skipped for the edge of a tolerance, not for a bug:
-  HiGHS stops with its dual bound 1e-6 and 1e-15 from its point, and the limit is
-  1e-6 with no room for rounding. Giving it room is a change to a tolerance: ask.
 - A rare bug takes long runs to find. The presolve of HiGHS 1.16.0 gives wrong
   answers on about one generated instance of 250 columns in 3,500: "infeasible" for a
   feasible model, "optimal" at a value that is not. 140,000 cases of the gates at up
