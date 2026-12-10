@@ -50,6 +50,37 @@ expect = "wrong.false-infeasible"
 solvers = ["saboteur-false-infeasible"]
 families = ["planted-optimum", "planted-witness"]
 
+# A bug that the baseline has too is not held against a solver: a fork has every bug
+# of upstream. Each of these findings is skipped, and seen to be.
+[[trial]]
+name = "skip"
+skipped = "wrong.false-infeasible"
+[trial.battery]
+solvers = ["saboteur-known-bug"]
+baseline = "saboteur-known-bug"
+skip = ["wrong.false-infeasible"]
+families = ["planted-optimum", "planted-witness"]
+
+# The same kind where the baseline is right is the solver's own, and fails.
+[[trial]]
+name = "skip-own"
+expect = "wrong.false-infeasible"
+skipped = "wrong.false-infeasible"
+[trial.battery]
+solvers = ["saboteur-false-infeasible"]
+baseline = "saboteur-known-bug"
+skip = ["wrong.false-infeasible"]
+families = ["planted-optimum", "planted-witness"]
+
+# And a kind that is not listed is not skipped, whoever shares it.
+[[trial]]
+name = "skip-unlisted"
+expect = "wrong.false-infeasible"
+[trial.battery]
+solvers = ["saboteur-known-bug"]
+baseline = "saboteur-known-bug"
+families = ["planted-optimum", "planted-witness"]
+
 [[trial]]
 name = "objective-offset"
 expect = "wrong.objective"

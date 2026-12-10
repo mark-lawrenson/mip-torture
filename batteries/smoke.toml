@@ -2,6 +2,8 @@
 # the command line, for `./ci`: it shows that the harness itself still works. It
 # gates no candidate.
 solvers = ["highs", "highs-cli"]
+# Upstream, which is asked about a finding of a kind that skips.toml lists.
+baseline = "highs"
 reference = "scip-exact"
 seconds = 60
 

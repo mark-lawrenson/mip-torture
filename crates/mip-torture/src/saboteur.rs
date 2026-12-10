@@ -12,13 +12,16 @@ use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-pub const MODES: [&str; 20] = [
+pub const MODES: [&str; 21] = [
     // The control: nothing is changed.
     "none",
     // Solves with feasibility and integrality tolerances of 1e-3.
     "loose-tolerance",
     // Reports infeasible on feasible models with three or more columns.
     "false-infeasible",
+    // The same on about half of them, and which half follows from the text of the model:
+    // a bug that a solver and a change of it share, as a fork shares upstream's.
+    "known-bug",
     // Leaves the objective constant out of the reported objective.
     "objective-offset",
     // Reports a dual bound beyond its own optimal point.
@@ -188,6 +191,9 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
         let columns = get(&reply.fields, "x").map_or(0, |x| x.split(',').count());
         match (mode, objective) {
             ("false-infeasible", Some(_)) if columns >= 3 => reply.fields = vec![field("status", "infeasible")],
+            ("known-bug", Some(_)) if columns >= 3 && crate::bank::digest(text.bytes()).is_multiple_of(2) => {
+                reply.fields = vec![field("status", "infeasible")];
+            }
             ("objective-offset", Some(objective)) if !model.offset.is_zero() => {
                 set(&mut reply.fields, "objective", objective - approx(&model.offset));
             }

@@ -12,6 +12,8 @@
 # here could settle an open case of this width in the time, so there is no search and
 # no reference.
 solvers = ["candidate-fast"]
+# Upstream, which is asked about a finding of a kind that skips.toml lists.
+baseline = "highs-fast"
 families = ["blocks", "planted-optimum", "farkas-infeasible", "planted-ray"]
 size = 30
 runs = [2, 3]

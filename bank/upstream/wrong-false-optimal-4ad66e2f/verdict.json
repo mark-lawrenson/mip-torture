@@ -1,0 +1,52 @@
+{
+  "battery": "light",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "-7/8",
+      "5",
+      "1",
+      "0",
+      "0",
+      "1"
+    ],
+    "ray": [
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "relaxed": null
+  },
+  "columns": 6,
+  "detail": "claims z* >= -50.00000299999999, but the instance is proven unbounded",
+  "family": "planted-ray",
+  "harness": "0.1.0",
+  "id": "wrong-false-optimal-4ad66e2f",
+  "job": 3,
+  "kind": "wrong.false-optimal",
+  "options": {
+    "abs_gap": "0",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "off",
+    "rel_gap": "0",
+    "seed": "2",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-false-optimal-4ad66e2f",
+  "round": 69,
+  "rows": 3,
+  "sandboxed": true,
+  "seed": 2,
+  "shard": 0,
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|))"
+  }
+}

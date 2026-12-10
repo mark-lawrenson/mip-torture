@@ -31,14 +31,14 @@ mod transform;
 use engine::{Battery, Engine, Failure, SolverSpec};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const USAGE: &str =
-    "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--allow-unsandboxed]
+    "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--allow-unsandboxed]
        mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N] [--seconds S] [--jobs J] [--shift SECONDS]
        mip-torture speedup [fast | long | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
        mip-torture certify <battery> [--seconds S] [--jobs J]
@@ -71,6 +71,8 @@ struct Context {
     candidate: PathBuf,
     /// Where `{corpus}` in a battery points: `$MT_CORPUS`. No worker can see it.
     corpus: PathBuf,
+    /// Whether the candidate is the toolchain's own shim, which is upstream.
+    upstream: bool,
     solvers: BTreeMap<String, SolverSpec>,
     sandbox: pool::Sandbox,
     flags: BTreeMap<String, String>,
@@ -82,6 +84,67 @@ impl Context {
     }
 }
 
+/// `batteries/skips.toml`: the known bugs of upstream HiGHS.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Skips {
+    /// The solvers of `solvers.toml` that are upstream as it is.
+    solvers: Vec<String>,
+    #[serde(default)]
+    skip: Vec<Skip>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Skip {
+    kind: String,
+    /// The release of upstream it was seen on. A skip is for that release and no other.
+    upstream: String,
+    /// The stored instance that shows it: `bank/upstream/<entry>`.
+    entry: String,
+    /// What is known about it, for whoever fixes it.
+    about: String,
+    /// The commit of the fork that fixed it. Upstream still has the bug, so the skip
+    /// stays, for upstream alone: any other solver must get the entry right.
+    fixed: Option<String>,
+}
+
+impl Skips {
+    /// A skip that names no stored instance of its kind is a belief, and is refused.
+    fn shown(&self, bank: &Path) -> Result<(), String> {
+        for skip in &self.skip {
+            let entry = bank::load(&bank.join(UPSTREAM).join(&skip.entry))?;
+            let said = !skip.about.trim().is_empty() && skip.fixed.as_ref().is_none_or(|commit| !commit.trim().is_empty());
+            if entry.failure.kind != skip.kind || !said {
+                return Err(format!("skips.toml: {} must be a stored {} and say what is known about it", skip.entry, skip.kind));
+            }
+        }
+        Ok(())
+    }
+
+    /// The commit that fixed the bug a stored entry shows, if a skip says so.
+    fn fixed(&self, entry: &str) -> Option<&str> {
+        self.skip.iter().find(|skip| skip.entry == entry).and_then(|skip| skip.fixed.as_deref())
+    }
+
+    /// The kinds a battery skips, and the kinds it knows as fixed: those of the skips
+    /// for the release `pinned`, if the battery is held against upstream by its
+    /// baseline or, as a benchmark is, by its first solver. A skip that is fixed is
+    /// one like any other for the `control`, a battery of upstream alone, which still
+    /// has the bug. For any other battery its kind is skipped only while another skip
+    /// that is not fixed names it.
+    fn kinds(&self, battery: &Battery, pinned: &str, control: bool) -> (Vec<String>, Vec<String>) {
+        let against = battery.baseline.as_ref().or(battery.solvers.first());
+        if !against.is_some_and(|solver| self.solvers.contains(solver)) {
+            return (Vec::new(), Vec::new());
+        }
+        let seen = || self.skip.iter().filter(|skip| skip.upstream == pinned);
+        let skipped: BTreeSet<&String> = seen().filter(|skip| control || skip.fixed.is_none()).map(|skip| &skip.kind).collect();
+        let fixed: BTreeSet<&String> = seen().map(|skip| &skip.kind).filter(|kind| !skipped.contains(kind)).collect();
+        (skipped.into_iter().cloned().collect(), fixed.into_iter().cloned().collect())
+    }
+}
+
 impl Context {
     /// A battery by its name in `batteries/`, or by the path of its file.
     fn battery(&self, name: &str) -> Result<Battery, String> {
@@ -90,7 +153,32 @@ impl Context {
         if let Some(dir) = &mut battery.corpus {
             *dir = dir.replace("{corpus}", &self.corpus.to_string_lossy());
         }
+        if let Some(skips) = self.skips()? {
+            // The release the toolchain's HiGHS is, which `toolchain/build.sh` wrote down.
+            let pinned = std::fs::read_to_string(self.toolchain.join("shim/version")).unwrap_or_default();
+            let (skipped, fixed) = skips.kinds(&battery, pinned.trim(), self.control(&skips, &battery));
+            battery.skip.extend(skipped);
+            battery.fixed.extend(fixed);
+        }
         Ok(battery)
+    }
+
+    /// The known bugs of upstream, or nothing with `--no-skips`.
+    fn skips(&self) -> Result<Option<Skips>, String> {
+        if self.flags.contains_key("no-skips") {
+            return Ok(None);
+        }
+        let skips: Skips = parse(Path::new("batteries/skips.toml"))?;
+        skips.shown(Path::new("bank"))?;
+        Ok(Some(skips))
+    }
+
+    /// Whether every solver of the battery is upstream itself: one that the skips name
+    /// as such, or the candidate when no other was given.
+    fn control(&self, skips: &Skips, battery: &Battery) -> bool {
+        let candidate = self.candidate.to_string_lossy();
+        let stands_in = |name: &String| self.solvers.get(name).is_some_and(|spec| spec.command == [candidate.as_ref()]);
+        battery.solvers.iter().all(|name| skips.solvers.contains(name) || (self.upstream && stands_in(name)))
     }
 
     /// Which job of how many this process is; alone, it is the first of one.
@@ -120,7 +208,7 @@ fn command(args: &[String]) -> Result<bool, String> {
     let mut rest = args[1..].iter();
     while let Some(arg) = rest.next() {
         match arg.strip_prefix("--") {
-            Some(flag @ ("allow-unsandboxed" | "no-replay")) => drop(flags.insert(flag.to_string(), String::new())),
+            Some(flag @ ("allow-unsandboxed" | "no-replay" | "no-skips")) => drop(flags.insert(flag.to_string(), String::new())),
             Some(flag) => drop(flags.insert(flag.to_string(), rest.next().ok_or(USAGE)?.clone())),
             None => positional.push(arg.as_str()),
         }
@@ -146,8 +234,9 @@ fn command(args: &[String]) -> Result<bool, String> {
     }
     let parent = |path: &Path| path.parent().map(PathBuf::from).unwrap_or_default();
     let read_only = vec![toolchain.clone(), parent(&exe), parent(&candidate)];
-    let context =
-        Context { toolchain, candidate, corpus, solvers, sandbox: pool::Sandbox { enabled, read_only, memory_mb: 4096 }, flags };
+    let upstream = toolchain.join("shim/highs-shim").canonicalize().is_ok_and(|shim| shim == candidate);
+    let sandbox = pool::Sandbox { enabled, read_only, memory_mb: 4096 };
+    let context = Context { toolchain, candidate, corpus, upstream, solvers, sandbox, flags };
     match (args[0].as_str(), positional.as_slice()) {
         ("run", [battery]) => run(&context, battery),
         ("bench", [battery]) => Ok(benchmark(&context, battery, None, 0, &mut Vec::new())?.0),
@@ -191,6 +280,8 @@ fn summary(engine: &Engine, seconds: f64) -> Value {
         "cases_per_second": (stats.cases as f64 / seconds.max(1e-9)).round(),
         "findings_seen": stats.kinds,
         "findings_by_solver": stats.by_solver,
+        "skips": engine.skips(),
+        "skipped": stats.skipped,
         "first_of_each_kind": stats.examples,
     })
 }
@@ -224,17 +315,33 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
     let mut failures = 0;
 
     // The regression bank goes first: every stored instance, on every solver of the battery.
+    // Those under `upstream/` are of bugs upstream has, and only they can be skipped. One
+    // that the fork has fixed is skipped for upstream itself and for nobody else.
+    let skips = context.skips()?;
+    let control = skips.as_ref().is_some_and(|skips| context.control(skips, &battery));
+    let upstream = bank.join(UPSTREAM);
     let stored = if context.flags.contains_key("no-replay") { Vec::new() } else { bank::entries(&bank) };
-    for dir in stored {
+    let known = if context.flags.contains_key("no-replay") { Vec::new() } else { bank::entries(&upstream) };
+    for (dir, known) in stored.into_iter().map(|dir| (dir, false)).chain(known.into_iter().map(|dir| (dir, true))) {
         let entry = bank::load(&dir)?;
+        let fixed = skips.as_ref().and_then(|skips| skips.fixed(&entry.id)).filter(|_| known);
+        let skippable = known && (control || fixed.is_none());
         for solver in engine.solver_names() {
             let options = engine.replay_options(&solver, &entry.failure.options);
-            let found = engine.check(&entry.failure.text, &solver, &options, &entry.failure.certificates)?;
-            let failing: Vec<&str> = kinds(&found).into_iter().filter(|kind| battery.fails(kind)).collect();
-            let fails = !failing.is_empty() && !entry.quarantined;
+            let found = engine.check_open(&entry.failure.text, &solver, &options, &entry.failure.certificates, skippable)?;
+            let all: Vec<&str> = found.iter().map(|(finding, _)| finding.kind).collect();
+            let skipped: Vec<&str> = found.iter().filter(|(_, skipped)| *skipped).map(|(finding, _)| finding.kind).collect();
+            let fails = found.iter().any(|(finding, skipped)| battery.fails(finding.kind) && !skipped) && !entry.quarantined;
             failures += u64::from(fails);
-            let line = json!({"event": "replay", "id": entry.id, "solver": solver, "kinds": kinds(&found),
-                              "quarantined": entry.quarantined, "fails": fails});
+            let mut line = json!({"event": "replay", "id": entry.id, "solver": solver, "kinds": all,
+                                  "quarantined": entry.quarantined, "fails": fails});
+            if known {
+                line["upstream"] = json!(true);
+                line["skipped"] = json!(skipped);
+                // Whether the solver still does what the entry was stored for.
+                line["reproduced"] = json!(all.contains(&entry.failure.kind.as_str()));
+                line["fixed"] = json!(fixed);
+            }
             println!("{line}");
         }
     }
@@ -270,6 +377,16 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
             }
             println!("{line}");
         }
+        // What was skipped is kept too, with the instances of upstream's bugs: a skip
+        // that nobody can run again is a belief.
+        for skipped in engine.take_skipped() {
+            let extra =
+                [("battery", json!(name)), ("seed", json!(seed)), ("skipped", json!(battery.baseline)), ("round", json!(round))];
+            let mut line = bank::verdict(&skipped, &extra);
+            line["event"] = json!("skipped");
+            line["dir"] = json!(bank::store(&upstream, &skipped, &extra)?);
+            println!("{line}");
+        }
         round += 1;
     }
     let mut line = summary(&engine, started.elapsed().as_secs_f64());
@@ -301,8 +418,10 @@ fn spawn_jobs(context: &Context, args: &[String], jobs: u64, kept: &'static [&'s
     for job in 0..jobs {
         let mut command = Command::new(&exe);
         command.args(args).args(["--job", &job.to_string(), "--of", &jobs.to_string(), "--jobs", "1"]);
-        if context.flags.contains_key("allow-unsandboxed") {
-            command.arg("--allow-unsandboxed");
+        for flag in ["allow-unsandboxed", "no-skips"] {
+            if context.flags.contains_key(flag) {
+                command.arg(format!("--{flag}"));
+            }
         }
         let mut child = command.stdout(Stdio::piped()).spawn().map_err(|error| format!("cannot start job {job}: {error}"))?;
         let stdout = child.stdout.take().ok_or("a job has no output")?;
@@ -350,7 +469,8 @@ fn fan_out(
     }
     let reports = spawn_jobs(context, &args, jobs, &["job-summary"])?;
     let mut total = json!({"event": "summary", "battery": name, "seed": seed, "shard": shard, "jobs": jobs,
-                           "sandboxed": context.sandbox.enabled, "findings_seen": {}, "findings_by_solver": {}, "first_of_each_kind": {}});
+                           "sandboxed": context.sandbox.enabled, "findings_seen": {}, "findings_by_solver": {},
+                           "skipped": {}, "first_of_each_kind": {}});
     let mut failures = replay_failures;
     for (job, report) in reports.into_iter().enumerate() {
         let Some(summary) = report.into_iter().next_back() else {
@@ -365,10 +485,13 @@ fn fan_out(
             total["corpus_taken"] =
                 json!(total["corpus_taken"].as_u64().unwrap_or(0) + summary["corpus_taken"].as_u64().unwrap_or(0));
         }
-        for (kind, count) in summary["findings_seen"].as_object().into_iter().flatten() {
-            let seen = &mut total["findings_seen"][kind];
-            *seen = json!(seen.as_u64().unwrap_or(0) + count.as_u64().unwrap_or(0));
+        for counts in ["findings_seen", "skipped"] {
+            for (kind, count) in summary[counts].as_object().into_iter().flatten() {
+                let seen = &mut total[counts][kind];
+                *seen = json!(seen.as_u64().unwrap_or(0) + count.as_u64().unwrap_or(0));
+            }
         }
+        total["skips"] = summary["skips"].clone();
         for (solver, counts) in summary["findings_by_solver"].as_object().into_iter().flatten() {
             for (kind, count) in counts.as_object().into_iter().flatten() {
                 let seen = &mut total["findings_by_solver"][solver][kind];
@@ -496,6 +619,8 @@ fn benchmark(
 }
 
 /// The batteries of the fast mode: instances that take milliseconds to seconds.
+/// Where a bank keeps the instances of bugs upstream has: `bank/upstream/<id>/`.
+const UPSTREAM: &str = "upstream";
 const FAST: [&str; 2] = ["bench", "corpus-bench"];
 /// The battery of the long mode: neighbours of files that take upstream 20 seconds to minutes.
 const LONG: &str = "long-bench";
@@ -577,6 +702,8 @@ struct Trial {
     name: String,
     /// The kind the trial must fail with; without it, the trial must not fail at all.
     expect: Option<String>,
+    /// A kind of which a finding must have been skipped, so that a skip is seen to be one.
+    skipped: Option<String>,
     #[serde(default = "Trial::default_rounds")]
     rounds: u64,
     battery: Battery,
@@ -618,6 +745,7 @@ fn selftest(context: &Context) -> Result<bool, String> {
         }
         let got = failure.as_ref().map(|failure| failure.kind.clone());
         let mut ok = got == trial.expect;
+        ok &= trial.skipped.as_ref().is_none_or(|kind| engine.stats.skipped.contains_key(kind.as_str()));
         let mut line = summary(&engine, started.elapsed().as_secs_f64());
         if let Some(failure) = &failure {
             line["detail"] = json!(failure.detail);
@@ -682,4 +810,77 @@ fn replay(context: &Context, dir: &Path) -> Result<bool, String> {
                           "reproduced": reproduced, "sandboxed": context.sandbox.enabled})
     );
     Ok(!reproduced)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn battery(value: Value) -> Battery {
+        serde_json::from_value(value).unwrap()
+    }
+
+    #[test]
+    fn a_skip_is_for_one_release_and_for_a_battery_held_against_upstream() {
+        let skip = |kind: &str, upstream: &str, fixed: Option<&str>| Skip {
+            kind: kind.into(),
+            upstream: upstream.into(),
+            entry: format!("{kind}-{}", fixed.unwrap_or("open")),
+            about: "a".into(),
+            fixed: fixed.map(String::from),
+        };
+        let mut skips = Skips {
+            solvers: vec!["highs".into()],
+            skip: vec![
+                skip("wrong.b", "1.16.1", None),
+                skip("wrong.a", "1.16.1", None),
+                skip("wrong.a", "1.16.1", None),
+                skip("wrong.c", "1.16.0", None),
+            ],
+        };
+        let kinds = |skips: &Skips, value: Value, pinned: &str| skips.kinds(&battery(value), pinned, false).0;
+        let gate = json!({"solvers": ["candidate"], "baseline": "highs"});
+        assert_eq!(kinds(&skips, gate.clone(), "1.16.1"), ["wrong.a", "wrong.b"]);
+        // Another release, or a toolchain that does not say which it is: nothing is skipped.
+        assert_eq!(kinds(&skips, gate.clone(), "1.16.0"), ["wrong.c"]);
+        assert!(kinds(&skips, gate.clone(), "1.17.0").is_empty());
+        assert!(kinds(&skips, gate.clone(), "").is_empty());
+        // A benchmark is held against its first solver.
+        assert_eq!(kinds(&skips, json!({"solvers": ["highs", "candidate"]}), "1.16.1").len(), 2);
+        // Not held against upstream: another baseline, or upstream as the second solver only.
+        assert!(kinds(&skips, json!({"solvers": ["candidate"]}), "1.16.1").is_empty());
+        assert!(kinds(&skips, json!({"solvers": ["candidate"], "baseline": "scip"}), "1.16.1").is_empty());
+        assert!(kinds(&skips, json!({"solvers": ["highs-1.7.0", "highs"]}), "1.16.1").is_empty());
+        assert!(kinds(&skips, json!({"solvers": ["highs"], "baseline": "scip"}), "1.16.1").is_empty());
+
+        // The fork fixed one of the two bugs of kind a, and the only one of kind b.
+        skips.skip[1].fixed = Some("abc1234".into());
+        skips.skip[0].fixed = Some("def5678".into());
+        skips.skip[1].entry = "fixed-entry".into();
+        let both = |control: bool| skips.kinds(&battery(gate.clone()), "1.16.1", control);
+        // A candidate is still excused for a, which an open skip names, and no longer for b.
+        assert_eq!(both(false), (vec!["wrong.a".to_string()], vec!["wrong.b".to_string()]));
+        // Upstream itself has both bugs as before.
+        assert_eq!(both(true), (vec!["wrong.a".to_string(), "wrong.b".to_string()], Vec::new()));
+        assert_eq!(
+            (skips.fixed("fixed-entry"), skips.fixed("wrong.a-open"), skips.fixed("nothing")),
+            (Some("abc1234"), None, None)
+        );
+    }
+
+    #[test]
+    fn every_skip_of_this_repository_names_a_stored_instance_of_its_kind() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut skips: Skips = parse(&root.join("batteries/skips.toml")).unwrap();
+        assert_eq!(skips.shown(&root.join("bank")), Ok(()));
+        // One that names an instance of another kind, or none at all, is refused.
+        skips.skip[0].kind = "wrong.objective".into();
+        assert!(skips.shown(&root.join("bank")).is_err());
+        skips.skip[0].entry = "nothing".into();
+        assert!(skips.shown(&root.join("bank")).is_err());
+        // Nor one that is called fixed without the commit that fixed it.
+        let mut skips: Skips = parse(&root.join("batteries/skips.toml")).unwrap();
+        skips.skip[0].fixed = Some(" ".into());
+        assert!(skips.shown(&root.join("bank")).is_err());
+    }
 }

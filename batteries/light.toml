@@ -7,6 +7,8 @@
 # own exact search, or held against their feasible point and against each other
 # across rewrites, which is why every case gets at least two runs.
 solvers = ["candidate-fast"]
+# Upstream, which is asked about a finding of a kind that skips.toml lists.
+baseline = "highs-fast"
 runs = [2, 3]
 seconds = 120
 cases_per_round = 300

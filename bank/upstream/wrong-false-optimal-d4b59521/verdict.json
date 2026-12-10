@@ -1,0 +1,51 @@
+{
+  "battery": "light",
+  "certificates": {
+    "dual": [
+      "0",
+      "-1",
+      "0"
+    ],
+    "farkas": null,
+    "point": [
+      "0",
+      "1/8",
+      "3/2",
+      "1",
+      "1",
+      "0",
+      "1",
+      "1/8"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 8,
+  "detail": "claims z* >= -6.074999999999999, but a proven feasible point has objective -6.5",
+  "family": "planted-optimum",
+  "harness": "0.1.0",
+  "id": "wrong-false-optimal-d4b59521",
+  "job": 0,
+  "kind": "wrong.false-optimal",
+  "options": {
+    "abs_gap": "0",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "seed": "0",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-false-optimal-d4b59521",
+  "round": 16,
+  "rows": 3,
+  "sandboxed": true,
+  "seed": 1,
+  "shard": 0,
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|))"
+  }
+}

@@ -31,6 +31,8 @@ pub const NO_ANSWER: &str = "incomplete.no-answer";
 pub const MUST_SOLVE: &str = "incomplete.must-solve";
 pub const REFERENCE_UNAVAILABLE: &str = "reference.unavailable";
 pub const HARNESS_ERROR: &str = "harness.error";
+/// The solver of a run that the battery's baseline takes the place of.
+const BASELINE: usize = usize::MAX;
 /// The name findings are counted under when they blame no run.
 const HARNESS: &str = "harness";
 pub const SEARCH_REJECTED: &str = "harness.search-rejected";
@@ -61,6 +63,17 @@ pub struct Battery {
     /// The fraction: the baseline gets `time_limit / must_solve_factor` seconds.
     #[serde(default = "Battery::default_must_solve_factor")]
     pub must_solve_factor: f64,
+    /// Kinds of finding that a run is not failed for when the baseline earns the same
+    /// in its place: on the same text, under the same options, next to the same other
+    /// runs. The baseline's own bugs are not a change's. `batteries/skips.toml` lists
+    /// those of upstream, and a battery held against upstream gets them from there.
+    #[serde(default)]
+    pub skip: Vec<String>,
+    /// Kinds the first solver of a benchmark is known for and a change of it has fixed:
+    /// the first solver is not failed for one, the pair is not compared, and every
+    /// other solver is failed for it as for any kind.
+    #[serde(default)]
+    pub fixed: Vec<String>,
     /// Seconds a solver may take beyond its limit before that is a finding.
     #[serde(default = "Battery::default_grace")]
     pub grace: f64,
@@ -201,6 +214,11 @@ impl Battery {
         let action = self.policy.get(kind).or_else(|| self.policy.get(&group)).or_else(|| self.policy.get("*"));
         action.is_none_or(|action| action != "record")
     }
+
+    /// Whether a finding of this kind is one to ask the baseline about before it fails a run.
+    pub fn skips(&self, kind: &str) -> bool {
+        self.skip.iter().any(|skip| skip == kind) && self.fails(kind)
+    }
 }
 
 /// A finding that fails the battery, with everything needed to reproduce it.
@@ -233,6 +251,8 @@ pub struct Stats {
     pub examples: BTreeMap<&'static str, String>,
     /// The same counts per solver; findings that blame no run are under "harness".
     pub by_solver: BTreeMap<String, BTreeMap<&'static str, u64>>,
+    /// How many of them were skipped: the baseline earned the same in the run's place.
+    pub skipped: BTreeMap<&'static str, u64>,
 }
 
 /// One instance as every solver of the battery answered it, for `bench`.
@@ -247,6 +267,8 @@ pub struct Measured {
     pub runs: Vec<Timed>,
     /// Findings that blame no run.
     pub unblamed: Vec<&'static str>,
+    /// Kinds the battery skips that the first solver earned here: the pair is not compared.
+    pub skipped: Vec<&'static str>,
 }
 
 #[derive(Clone, Debug)]
@@ -258,7 +280,9 @@ pub struct Timed {
     pub kinds: Vec<&'static str>,
 }
 
+#[derive(Clone)]
 struct Run {
+    /// Which of the battery's solvers, or `BASELINE`.
     solver: usize,
     options: Fields,
     instance: Instance,
@@ -335,6 +359,8 @@ pub struct Engine {
     shrink_until: Option<Instant>,
     /// Solver and kind of what this session has reported, which later rounds only count.
     reported: BTreeSet<(String, String)>,
+    /// The first skipped finding of each kind, as the failure it would have been.
+    skipped: Vec<Failure>,
 }
 
 fn named<T: Copy>(wanted: &[String], all: &[(&'static str, T)], what: &str) -> Result<Vec<(&'static str, T)>, String> {
@@ -440,6 +466,7 @@ impl Engine {
             until: None,
             shrink_until: None,
             reported: BTreeSet::new(),
+            skipped: Vec::new(),
         })
     }
 
@@ -538,6 +565,11 @@ impl Engine {
         if failure.kind.starts_with("harness.") || failure.kind.starts_with("reference.") {
             self.reported.insert((HARNESS.to_string(), failure.kind.clone()));
         }
+    }
+
+    /// The kinds this battery asks its baseline about before they fail a run.
+    pub fn skips(&self) -> Vec<&str> {
+        self.battery.skip.iter().map(String::as_str).filter(|kind| self.baseline.is_some() && self.battery.skips(kind)).collect()
     }
 
     pub fn solver_names(&self) -> Vec<String> {
@@ -674,10 +706,24 @@ impl Engine {
         let effort = Effort { searched: depth < self.battery.search, audited: depth < self.battery.reference_audit };
         self.stats.cases += 1;
         let found = self.judge(&case.instance, &case.facts, &runs, effort)?;
+        let skipped = self.skipped(&case.instance, &case.facts, &runs, effort, &found)?;
         // Counted only while nothing is being shrunk, so the counts are of generated cases.
         let counting = self.target.is_none();
         let blame = |blamed: &Option<usize>| blamed.map_or(HARNESS, |index| &self.solvers[runs[index].solver].0).to_string();
-        for (blamed, finding) in &found {
+        let failure = |blamed: &Option<usize>, finding: &Finding| {
+            // A finding that blames no run is kept with the first one, so that it can be replayed.
+            let run = &runs[blamed.unwrap_or(0)];
+            Failure {
+                kind: finding.kind.to_string(),
+                detail: finding.detail.clone(),
+                family: case.family.clone(),
+                solver: self.solvers[run.solver].0.clone(),
+                options: run.options.clone(),
+                text: run.text.clone(),
+                certificates: run.certificates.clone(),
+            }
+        };
+        for ((blamed, finding), skipped) in found.iter().zip(&skipped) {
             let solver = blame(blamed);
             self.stats
                 .examples
@@ -687,10 +733,18 @@ impl Engine {
                 *self.stats.kinds.entry(finding.kind).or_default() += 1;
                 *self.stats.by_solver.entry(solver).or_default().entry(finding.kind).or_default() += 1;
             }
+            if counting && *skipped {
+                let seen = self.stats.skipped.entry(finding.kind).or_default();
+                *seen += 1;
+                if *seen == 1 {
+                    self.skipped.push(failure(blamed, finding));
+                }
+            }
         }
-        let mut failing = found.iter().filter(|(blamed, finding)| {
-            self.battery.fails(finding.kind) && !self.reported.contains(&(blame(blamed), finding.kind.to_string()))
-        });
+        let mut failing =
+            found.iter().zip(&skipped).filter(|(_, skipped)| !**skipped).map(|(found, _)| found).filter(|(blamed, finding)| {
+                self.battery.fails(finding.kind) && !self.reported.contains(&(blame(blamed), finding.kind.to_string()))
+            });
         let chosen = match self.target {
             Some(target) => failing.find(|(blamed, finding)| {
                 finding.kind == target && self.culprit.as_ref().is_none_or(|culprit| *culprit == blame(blamed))
@@ -702,19 +756,46 @@ impl Engine {
         };
         self.target = Some(finding.kind);
         self.culprit = Some(blame(blamed));
-        // A finding that blames no run is kept with the first one, so that it can be replayed.
-        let run = &runs[blamed.unwrap_or(0)];
-        let (solver, options, text, certificates) =
-            (self.solvers[run.solver].0.clone(), run.options.clone(), run.text.clone(), run.certificates.clone());
-        Ok(Some(Failure {
-            kind: finding.kind.to_string(),
-            detail: finding.detail.clone(),
-            family: case.family.clone(),
-            solver,
-            options,
-            text,
-            certificates,
-        }))
+        Ok(Some(failure(blamed, finding)))
+    }
+
+    /// Which findings are skipped: those of a kind the battery skips that the baseline
+    /// earns too when it takes the place of the run they blame, on the same text, under
+    /// the same options and next to the same other runs. A bug the baseline has is not
+    /// held against a change of it. The same kind where the baseline is right is.
+    fn skipped(
+        &mut self,
+        base: &Instance,
+        proven: &Facts,
+        runs: &[Run],
+        effort: Effort,
+        found: &[(Option<usize>, Finding)],
+    ) -> Result<Vec<bool>, String> {
+        let mut skipped = vec![false; found.len()];
+        if self.baseline.is_none() {
+            return Ok(skipped);
+        }
+        let blamed: BTreeSet<usize> =
+            found.iter().filter(|(_, finding)| self.battery.skips(finding.kind)).filter_map(|(blamed, _)| *blamed).collect();
+        for index in blamed {
+            let mut runs = runs.to_vec();
+            runs[index].solver = BASELINE;
+            // The case was counted when it was judged.
+            let counted = (self.stats.settled, self.stats.open);
+            let shared = self.judge(base, proven, &runs, effort)?;
+            (self.stats.settled, self.stats.open) = counted;
+            let shares = |kind: &str| shared.iter().any(|(blamed, finding)| *blamed == Some(index) && finding.kind == kind);
+            for (skipped, (blamed, finding)) in skipped.iter_mut().zip(found) {
+                *skipped |= *blamed == Some(index) && self.battery.skips(finding.kind) && shares(finding.kind);
+            }
+        }
+        Ok(skipped)
+    }
+
+    /// The first skipped finding of each kind since this was last asked, each as the
+    /// failure it would have been.
+    pub fn take_skipped(&mut self) -> Vec<Failure> {
+        std::mem::take(&mut self.skipped)
     }
 
     /// A generated case, or a drawn neighbour of a corpus file. A battery of corpus
@@ -830,10 +911,26 @@ impl Engine {
         for (turn, solver) in order.iter().enumerate() {
             timed[*solver].seconds = self.clock.get(turn).copied().flatten();
         }
+        // A known kind that the first solver earns on this text is its own bug, and not
+        // its failure here: the pair is not compared, since what the time of a wrong
+        // answer is of, nobody knows. Another solver that earns the same kind there is
+        // excused too, unless the kind is one it was to have fixed.
+        let baseline = order.iter().position(|solver| *solver == 0);
+        let fixed = |kind: &str| self.battery.fixed.iter().any(|fixed| fixed == kind) && self.battery.fails(kind);
+        let skipped: Vec<&'static str> = found
+            .iter()
+            .filter(|(blamed, finding)| *blamed == baseline && (self.battery.skips(finding.kind) || fixed(finding.kind)))
+            .map(|(_, finding)| finding.kind)
+            .collect();
+        if !skipped.is_empty() {
+            timed.iter_mut().for_each(|run| run.concluded = false);
+        }
         let mut unblamed = Vec::new();
         for (blamed, finding) in &found {
             *self.stats.kinds.entry(finding.kind).or_default() += 1;
+            let excused = skipped.contains(&finding.kind) && (*blamed == baseline || self.battery.skips(finding.kind));
             match blamed {
+                Some(_) if excused => *self.stats.skipped.entry(finding.kind).or_default() += 1,
                 Some(turn) => {
                     let run = &mut timed[order[*turn]];
                     run.concluded &= finding.kind != NO_ANSWER;
@@ -844,7 +941,7 @@ impl Engine {
         }
         let (cols, rows) = (case.instance.cols.len(), case.instance.rows.len());
         let text = crate::bank::digest(first.text.bytes());
-        self.measured.push(Measured { family: case.family, text, cols, rows, runs: timed, unblamed });
+        self.measured.push(Measured { family: case.family, text, cols, rows, runs: timed, unblamed, skipped });
         Ok(())
     }
 
@@ -856,6 +953,18 @@ impl Engine {
         options: &Fields,
         certificates: &Certificates,
     ) -> Result<Vec<Finding>, String> {
+        Ok(self.check_open(text, solver, options, certificates, false)?.into_iter().map(|(finding, _)| finding).collect())
+    }
+
+    /// The same, and with `open`, whether each finding is skipped: see `skipped`.
+    pub fn check_open(
+        &mut self,
+        text: &str,
+        solver: &str,
+        options: &Fields,
+        certificates: &Certificates,
+        open: bool,
+    ) -> Result<Vec<(Finding, bool)>, String> {
         let solver =
             self.solvers.iter().position(|(name, _, _)| name == solver).ok_or_else(|| format!("unknown solver {solver:?}"))?;
         let case = Case::certify("replay", mps::parse(text)?, certificates.clone())?;
@@ -866,8 +975,13 @@ impl Engine {
             text: text.to_string(),
             certificates: case.certificates.clone(),
         };
-        let found = self.judge(&case.instance, &case.facts, &[run], Effort { searched: true, audited: true })?;
-        Ok(found.into_iter().map(|(_, finding)| finding).collect())
+        let effort = Effort { searched: true, audited: true };
+        let found = self.judge(&case.instance, &case.facts, std::slice::from_ref(&run), effort)?;
+        let skipped = match open {
+            true => self.skipped(&case.instance, &case.facts, &[run], effort, &found)?,
+            false => vec![false; found.len()],
+        };
+        Ok(found.into_iter().map(|(_, finding)| finding).zip(skipped).collect())
     }
 
     /// The findings of a set of runs on rewrites of one instance, each with the run it
@@ -1012,7 +1126,11 @@ impl Engine {
         };
         let mut outcome = (Vec::new(), None);
         for _ in 0..attempts {
-            let worker = &mut self.solvers[run.solver].2;
+            let worker = match (run.solver, &mut self.baseline) {
+                (BASELINE, Some((_, _, worker))) => worker,
+                (BASELINE, None) => return Err("a run of the baseline, and the battery has none".into()),
+                (solver, _) => &mut self.solvers[solver].2,
+            };
             let raw = worker.solve(&run.text, &run.options, deadline).map_err(|error| format!("cannot run a worker: {error}"))?;
             self.stats.runs += 1;
             self.clock.push(match &raw {

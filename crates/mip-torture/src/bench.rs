@@ -77,6 +77,7 @@ pub fn line(battery: &Battery, case: &Measured) -> Value {
         "states": scored.iter().map(|(_, state)| *state).collect::<Vec<&str>>(),
         "kinds": case.runs.iter().map(|run| run.kinds.clone()).collect::<Vec<_>>(),
         "unblamed": case.unblamed,
+        "skipped": case.skipped,
     })
 }
 

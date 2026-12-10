@@ -1,0 +1,80 @@
+# Known bugs of upstream HiGHS, which a candidate is not failed for.
+#
+# A fork has every bug upstream has, and upstream fails a gate now and then: `run light`
+# on two seeds of five. A candidate cannot pass a gate that upstream fails, so each
+# known bug is a skip here until the fork fixes it.
+#
+# A skip names a kind of finding. It does not excuse the kind: a finding of it is
+# skipped only when upstream itself earns the same kind in the place of the run that is
+# blamed, on the same text, under the same options, next to the same other runs. The
+# harness asks upstream every time. The same kind on a text that upstream gets right
+# fails as before, and so does every kind that is not listed.
+#
+# A skip is for one release. The toolchain says which one it built, and a skip for
+# another does not apply: after a change of the pin, each has to be shown again.
+#
+# What a skip takes is counted under `skipped` in the summary of a run, and the first
+# instance of each kind is stored under `upstream/` in the run's bank. `--no-skips` runs
+# a battery without them, and `replay` never uses them.
+#
+# To end a skip: fix the bug in the fork, see `replay bank/upstream/<entry>` pass on
+# it, and add `fixed = "<the commit of the fork>"` to the skip. The skip and its
+# entry stay, because upstream still has the bug: upstream itself is skipped as
+# before, and every other solver must get the entry right from then on. A kind stays
+# skipped for a candidate for as long as one skip without `fixed` names it.
+
+# The solvers of `solvers.toml` that are upstream as it is; the candidate is one too
+# when no other was given. A battery skips when one of them is its baseline, or its
+# first solver if it is a benchmark.
+solvers = ["highs", "highs-fast", "highs-cli"]
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-d4b59521"
+about = """
+8 columns, 3 rows. "Optimal" at -6.075 where a point of -6.5 is proven. Presolve on,
+feasibility jump off, one thread. Wrong in 1.16.0 and 1.16.1; right in 1.12.0 to 1.15.1
+and with presolve off. The log shows the best bound at -6.5, then "33.3% inactive integer
+columns, restarting", then a bound of -6.075. With the feasibility jump on, HiGHS finds
+the -6.5 point first and answers rightly."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-60f629d2"
+about = """
+237 columns, 65 rows, a maximisation. "Optimal" at -2.333 where a point of -2 is proven.
+Presolve on, feasibility jump on, seed 1. Wrong in 1.14.0, 1.16.0 and 1.16.1; right in
+1.12.0, 1.13.0 and 1.15.1, and in 1.16.0 with presolve off."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-4ad66e2f"
+about = """
+6 columns, 3 rows. "Optimal" at -50.000003 on an unbounded instance: a continuous column
+that is free above, costs -1 and is in no equation. Presolve off, seed 2. HiGHS prints
+"Failed to solve node with all integer columns fixed. Declaring node infeasible." and
+concludes. With presolve it says "infeasible or unbounded". The same in every release
+from 1.12.0. A second instance, with seed 0, is `wrong-false-optimal-3b630edd`: `./ci` drew
+it in the 20 seconds of its light gate on upstream, and skipped it."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-d95abb9c"
+about = """
+205 columns, 131 rows. "Infeasible" where a point of -725.25 is proven. 1.16.1 says so
+with presolve on, 1.12.0 to 1.15.1 with presolve off, 1.16.0 neither way."""
+
+# Not a bug so much as the edge of a tolerance. The limit for an objective and a bound
+# that contradict each other is 1e-6, HiGHS stops 1e-6 short, and double arithmetic
+# adds the rest. The feasibility limits have room for rounding; this one has none.
+[[skip]]
+kind = "wrong.self-inconsistent"
+upstream = "1.16.1"
+entry = "wrong-self-inconsistent-510a096c"
+about = """
+5 columns, 4 rows, a maximisation, two threads. "Optimal" at -0.0625 with a dual bound of
+-0.06250100000000103: below its own point by 1e-6 and 1e-15."""

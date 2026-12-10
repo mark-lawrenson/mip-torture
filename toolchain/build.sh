@@ -275,6 +275,8 @@ shim() {
     source=$here/workers/highs-shim/shim.cpp
     out=$ROOT/shim/highs-shim
     highs
+    # The release upstream is here, which the skips of batteries/skips.toml are for.
+    mkdir -p "$ROOT/shim" && echo "${HIGHS_TAG#v}" >"$ROOT/shim/version"
     [ "$out" -nt "$source" ] && [ "$out" -nt "$ROOT/highs-release/.built-$HIGHS_SHA" ] && return
     log "building the HiGHS worker shim"
     mkdir -p "$ROOT/shim"
