@@ -1,0 +1,36 @@
+{
+  "battery": "history",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 10,
+  "detail": "the solver exited with code Some(255)",
+  "family": "blocks",
+  "harness": "0.1.0",
+  "id": "crash-exit-6c151da2",
+  "job": 1,
+  "kind": "crash.exit",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "seed": "0",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/crash-exit-6c151da2",
+  "round": 1,
+  "rows": 7,
+  "sandboxed": true,
+  "seed": 1,
+  "shard": 0,
+  "solver": "highs-1.16.0",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|))"
+  }
+}

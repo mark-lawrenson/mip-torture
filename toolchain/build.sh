@@ -21,17 +21,18 @@ JOBS=${JOBS:-$(nproc)}
 SRC=$ROOT/src
 
 # Pinned upstream releases: tag, then the commit the tag must resolve to.
-HIGHS_TAG=v1.16.0  HIGHS_SHA=f3f113d230429a8c0014b12ab0dd1a3847e58c55
+HIGHS_TAG=v1.16.1  HIGHS_SHA=ae2dc9ee986af5687dc9c0bf2759f3d5e8b558da
 SOPLEX_TAG=v8.1.0  SOPLEX_SHA=a00610534e044f35aa298059eb963312336c4c9c
 SCIP_TAG=v10.1.0   SCIP_SHA=c8e5737a847219d2811f7dfbd7cc6aa5b96df684
-HIGHS_CLI_TGZ=highs-1.16.0-x86_64-linux-gnu-static-mit.tar.gz
-HIGHS_CLI_SHA256=efff37587a1af0a1c7086be7a232c19de3b545f62fb7e2f19cd49b37c7718fe1
+HIGHS_CLI_TGZ=highs-1.16.1-x86_64-linux-gnu-static-mit.tar.gz
+HIGHS_CLI_SHA256=c642f5d8115eed942be9a94f625eef05469a36a7bb93aeb7fb428a55bd906f5f
 
 log() { printf '\n== %s\n' "$*" >&2; }
 
 fetch() { # fetch <repo> <tag> <sha> <dir>
     local repo=$1 tag=$2 sha=$3 dir=$4
-    if [ ! -d "$dir/.git" ]; then
+    # A checkout of another release is what is left when the pin has moved.
+    if [ ! -d "$dir/.git" ] || [ "$(git -C "$dir" rev-parse HEAD)" != "$sha" ]; then
         rm -rf "$dir"
         git clone --quiet --depth 1 --branch "$tag" "https://github.com/$repo" "$dir"
     fi
@@ -66,6 +67,7 @@ highs() {
     [ -e "$prefix/.built-$HIGHS_SHA" ] && return
     log "building HiGHS $HIGHS_TAG (release)"
     fetch ERGO-Code/HiGHS "$HIGHS_TAG" "$HIGHS_SHA" "$SRC/highs"
+    rm -rf "$prefix" "$ROOT/build/highs-release"
     cmake -S "$SRC/highs" -B "$ROOT/build/highs-release" -G Ninja \
         -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" \
         -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF -DZLIB=OFF >/dev/null
@@ -79,7 +81,7 @@ highs_cli() {
     local prefix=$ROOT/highs-cli
     [ -e "$prefix/.built-$HIGHS_CLI_SHA256" ] && return
     log "fetching upstream HiGHS $HIGHS_TAG static binary"
-    mkdir -p "$prefix"
+    rm -rf "$prefix" && mkdir -p "$prefix"
     curl -sSfL -o "$prefix/$HIGHS_CLI_TGZ" \
         "https://github.com/ERGO-Code/HiGHS/releases/download/$HIGHS_TAG/$HIGHS_CLI_TGZ"
     echo "$HIGHS_CLI_SHA256  $prefix/$HIGHS_CLI_TGZ" | sha256sum --check --quiet
@@ -128,7 +130,7 @@ HIGHS_OLD="
 1.13.0 fb17f4d67939a843465e5c718fbebf5e0289291f208760803953b86fded3dc8d https://github.com/ERGO-Code/HiGHS/releases/download/v1.13.0/highs-1.13.0-x86_64-linux-gnu-static-mit.tar.gz
 1.14.0 6fa11cc57bbe365c26a58404e8dabacfc1a294394ec9f06ed243ae1dce192248 https://github.com/ERGO-Code/HiGHS/releases/download/v1.14.0/highs-1.14.0-x86_64-linux-gnu-static-mit.tar.gz
 1.15.1 5b05b157e512390b6bcc14517f2c68736b89aae286ab89fd0666c3c80a1569bc https://github.com/ERGO-Code/HiGHS/releases/download/v1.15.1/highs-1.15.1-x86_64-linux-gnu-static-mit.tar.gz
-1.16.1 c642f5d8115eed942be9a94f625eef05469a36a7bb93aeb7fb428a55bd906f5f https://github.com/ERGO-Code/HiGHS/releases/download/v1.16.1/highs-1.16.1-x86_64-linux-gnu-static-mit.tar.gz
+1.16.0 efff37587a1af0a1c7086be7a232c19de3b545f62fb7e2f19cd49b37c7718fe1 https://github.com/ERGO-Code/HiGHS/releases/download/v1.16.0/highs-1.16.0-x86_64-linux-gnu-static-mit.tar.gz
 "
 
 highs_old() {

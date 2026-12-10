@@ -1,0 +1,36 @@
+{
+  "battery": "history",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 15,
+  "detail": "claims z* >= +inf, but a proven feasible point has objective -229",
+  "family": "blocks",
+  "harness": "0.1.0",
+  "id": "wrong-false-infeasible-fdf413b5",
+  "job": 0,
+  "kind": "wrong.false-infeasible",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "seed": "0",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/wrong-false-infeasible-fdf413b5",
+  "round": 2,
+  "rows": 8,
+  "sandboxed": true,
+  "seed": 1,
+  "shard": 0,
+  "solver": "highs-1.16.0",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|))"
+  }
+}

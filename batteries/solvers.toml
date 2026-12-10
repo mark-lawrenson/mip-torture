@@ -100,9 +100,9 @@ command = ["{self}", "worker", "highs-cli", "{toolchain}/old/1.15.1/bin/highs"]
 presolve = ["choose", "off"]
 seed = ["0", "1", "2"]
 
-["highs-1.16.1"]
-command = ["{self}", "worker", "highs-cli", "{toolchain}/old/1.16.1/bin/highs"]
-["highs-1.16.1".options]
+["highs-1.16.0"]
+command = ["{self}", "worker", "highs-cli", "{toolchain}/old/1.16.0/bin/highs"]
+["highs-1.16.0".options]
 presolve = ["choose", "off"]
 seed = ["0", "1", "2"]
 

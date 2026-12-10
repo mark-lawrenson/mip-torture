@@ -3,7 +3,7 @@
 # the old ones and fewer in the new. Needs `toolchain/build.sh highs-old`.
 solvers = [
     "highs-1.7.0", "highs-1.9.0", "highs-1.10.0", "highs-1.12.0",
-    "highs-1.13.0", "highs-1.14.0", "highs-1.15.1", "highs-1.16.1", "highs-cli",
+    "highs-1.13.0", "highs-1.14.0", "highs-1.15.1", "highs-1.16.0", "highs-cli",
 ]
 runs = [2, 4]
 seconds = 600
