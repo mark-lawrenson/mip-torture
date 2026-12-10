@@ -1,0 +1,23 @@
+# Is a solver that is different and not faster called "faster"? It must not be.
+#
+#   mip-torture speedup speedup-noise --cases 16 --jobs 1 --seed N     must exit 1
+#
+# Both solvers answer 10 to 25 ms late, each by an amount of its own on each model:
+# on average neither is faster, and on a single model either can be by half. That
+# is what a changed solver does on a long model, where it takes another path through
+# the search, and 16 cases a round are what the long battery has to go on.
+#
+# One seed says little. Over many, the rule that reads the 95% interval as it is
+# accepts about one run in thirty; `speedup` must accept about none. This is not in
+# ./ci: a check that is right 999 times in 1000 fails a build now and then.
+solvers = ["saboteur-wander", "saboteur-wander-too"]
+families = ["knapsack", "set-cover", "blocks", "big-m"]
+size = 30
+time_limit = 10
+seconds = 600
+cases_per_round = 16
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

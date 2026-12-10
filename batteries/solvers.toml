@@ -194,3 +194,27 @@ command = ["{self}", "saboteur", "large-only", "{toolchain}/shim/highs-shim"]
 threads = ["1", "1", "1", "2"]
 presolve = ["choose", "off"]
 mip_heuristic_run_feasibility_jump = ["false", "false", "false", "false", "false", "false", "false", "true"]
+
+[saboteur-wander]
+command = ["{self}", "saboteur", "wander", "{toolchain}/shim/highs-shim"]
+# One set of options, so that the delay is the only difference.
+[saboteur-wander.options]
+threads = ["1"]
+presolve = ["choose"]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-wander-too]
+command = ["{self}", "saboteur", "wander-too", "{toolchain}/shim/highs-shim"]
+# One set of options, so that the delay is the only difference.
+[saboteur-wander-too.options]
+threads = ["1"]
+presolve = ["choose"]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-wander-less]
+command = ["{self}", "saboteur", "wander-less", "{toolchain}/shim/highs-shim"]
+# One set of options, so that the delay is the only difference.
+[saboteur-wander-less.options]
+threads = ["1"]
+presolve = ["choose"]
+mip_heuristic_run_feasibility_jump = ["false"]

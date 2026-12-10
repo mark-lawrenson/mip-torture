@@ -33,11 +33,21 @@
 //!   on, and of which at least one took `at_least` seconds. A neighbour of a long
 //!   model is often a short one, and a pair that neither concludes on says nothing
 //!   about which is faster. Both conditions treat the two sides alike.
-//! - The verdict is the interval, not the point: "faster" only if the whole 95%
-//!   interval of the ratio is below 0.99. A difference under 1% is not called one:
-//!   with thousands of instances the interval gets narrower than what the order of
-//!   two processes in memory does to their times, and a verdict that is asked for
-//!   after every change must not be won by asking often.
+//! - The verdict is the interval, not the point, and the interval is read twice as
+//!   wide as it is (`SURE`): "faster" only if the 95% interval of the ratio, at twice
+//!   its width above the ratio, is still below 0.99. A solver that only takes another
+//!   path through the search moves the time of a long model by a third, and on a
+//!   dozen such models the plain 95% interval called one such solver in thirty
+//!   "faster". A verdict that is asked for after every change must not be won by
+//!   asking often.
+//! - `speedup` asks again where it is worth it. A difference that the interval shows
+//!   at half its width (`HINT`) and not at twice is neither there nor absent, so the
+//!   battery is timed for another round on other instances, the rounds are put
+//!   together, and the same rule reads the result: up to `ROUNDS` times. A clear
+//!   speedup costs one round and so does none at all.
+//! - A difference under 1% is not called one: with thousands of instances the
+//!   interval gets narrower than what the order of two processes in memory does to
+//!   their times.
 
 use crate::engine::{Battery, Measured};
 use serde_json::{json, Value};
@@ -83,14 +93,32 @@ pub struct Comparison {
 
 /// The least difference that is called one: 1%.
 pub const MARGIN: f64 = 0.01;
+/// A difference is believed when the interval shows it at this many times its width.
+pub const SURE: f64 = 2.0;
+/// It is worth another round when the interval shows it at this part of its width.
+pub const HINT: f64 = 0.5;
+/// The most rounds `speedup` times a battery for.
+pub const ROUNDS: u64 = 4;
 
 impl Comparison {
-    pub fn verdict(&self) -> &'static str {
-        match (self.high < 1.0 - MARGIN, self.low > 1.0 + MARGIN) {
+    /// What the interval shows when each end is taken `width` times as far from the ratio.
+    fn shows(&self, width: f64) -> &'static str {
+        let end = |end: f64| self.ratio * (end / self.ratio).powf(width);
+        match (end(self.high) < 1.0 - MARGIN, end(self.low) > 1.0 + MARGIN) {
             (true, _) => "faster",
             (_, true) => "slower",
             _ => "no difference shown",
         }
+    }
+
+    /// The difference that is believed.
+    pub fn verdict(&self) -> &'static str {
+        self.shows(SURE)
+    }
+
+    /// The difference that more instances could make believed: there or not, it is one that `verdict` gives too.
+    pub fn leaning(&self) -> &'static str {
+        self.shows(HINT)
     }
 }
 
@@ -206,6 +234,7 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, 
             "low": rounded(overall.low),
             "high": rounded(overall.high),
             "verdict": overall.verdict(),
+            "leaning": overall.leaning(),
             "shift": shift,
             "seconds": {"baseline": total(0), "candidate": total(candidate)},
             "solved": {"baseline": states(0, "solved"), "candidate": states(candidate, "solved")},
@@ -227,16 +256,18 @@ pub struct Part {
     pub comparisons: Vec<Value>,
     /// Whether the speedup must show here. Where it need not, it must not be a slowdown.
     pub must_show: bool,
+    /// How many rounds were timed; the comparisons are over all of them together.
+    pub rounds: u64,
 }
 
 impl Part {
-    fn every(&self, holds: impl Fn(&Value) -> bool) -> bool {
-        self.clean && !self.comparisons.is_empty() && self.comparisons.iter().all(|comparison| holds(&comparison["verdict"]))
+    fn every(&self, key: &str, holds: impl Fn(&Value) -> bool) -> bool {
+        self.clean && !self.comparisons.is_empty() && self.comparisons.iter().all(|comparison| holds(&comparison[key]))
     }
 
     /// Whether every comparison says "faster" and no timed answer failed.
     pub fn shown(&self) -> bool {
-        self.every(|verdict| verdict == "faster")
+        self.every("verdict", |verdict| verdict == "faster")
     }
 
     /// Whether this benchmark leaves the verdict standing.
@@ -244,7 +275,17 @@ impl Part {
         if self.must_show {
             self.shown()
         } else {
-            self.every(|verdict| verdict != "slower")
+            self.every("verdict", |verdict| verdict != "slower")
+        }
+    }
+
+    /// Whether another round could change `passed`: a speedup that must show and only
+    /// leans that way, or a slowdown that would fail and only leans that way.
+    pub fn open(&self) -> bool {
+        if self.must_show {
+            !self.shown() && self.every("leaning", |leaning| leaning == "faster")
+        } else {
+            self.passed() && !self.every("leaning", |leaning| leaning != "slower")
         }
     }
 }
@@ -262,11 +303,11 @@ pub fn speedup(parts: &[Part]) -> Value {
                 .map(|comparison| {
                     let of = |key: &str| comparison[key].clone();
                     json!({"candidate": of("candidate"), "ratio": of("ratio"), "low": of("low"), "high": of("high"),
-                           "verdict": of("verdict")})
+                           "verdict": of("verdict"), "leaning": of("leaning")})
                 })
                 .collect();
             let asked = if part.must_show { "faster" } else { "not slower" };
-            json!({"battery": part.battery, "ok": part.clean, "asked": asked, "shown": part.shown(),
+            json!({"battery": part.battery, "ok": part.clean, "asked": asked, "rounds": part.rounds, "shown": part.shown(),
                    "passed": part.passed(), "comparisons": seen})
         })
         .collect();
@@ -286,6 +327,7 @@ mod tests {
             clean,
             comparisons: verdicts.iter().map(|verdict| json!({"verdict": verdict})).collect(),
             must_show: true,
+            rounds: 1,
         };
         let held = |parts: &[Part]| speedup(parts)["held"].clone();
         assert_eq!(held(&[part("random", true, &["faster"]), part("perturbed", true, &["faster"])]), true);
@@ -303,8 +345,8 @@ mod tests {
         let line = speedup(&[part("random", true, &["faster"]), part("perturbed", true, &["slower"])]);
         assert_eq!(
             line["parts"][0],
-            json!({"battery": "random", "ok": true, "asked": "faster", "shown": true, "passed": true, "comparisons": [
-            {"candidate": null, "ratio": null, "low": null, "high": null, "verdict": "faster"}]})
+            json!({"battery": "random", "ok": true, "asked": "faster", "rounds": 1, "shown": true, "passed": true, "comparisons": [
+            {"candidate": null, "ratio": null, "low": null, "high": null, "verdict": "faster", "leaning": null}]})
         );
         assert_eq!(line["parts"][1]["shown"], false);
     }
@@ -316,6 +358,7 @@ mod tests {
             clean,
             comparisons: verdicts.iter().map(|verdict| json!({"verdict": verdict})).collect(),
             must_show,
+            rounds: 1,
         };
         let held = |parts: &[Part]| speedup(parts)["held"].clone();
         // Faster on the long models, and on the small ones no difference or faster too.
@@ -333,6 +376,63 @@ mod tests {
         let line = speedup(&[part(false, true, &["no difference shown"]), part(true, true, &["faster"])]);
         let guard = &line["parts"][0];
         assert_eq!((&guard["asked"], &guard["shown"], &guard["passed"]), (&json!("not slower"), &json!(false), &json!(true)));
+    }
+
+    #[test]
+    fn a_difference_is_believed_at_twice_the_interval_and_worth_a_round_at_half() {
+        let read = |ratio: f64, low: f64, high: f64| {
+            let comparison = Comparison { instances: 12, ratio, low, high };
+            (comparison.verdict(), comparison.leaning())
+        };
+        let nothing = "no difference shown";
+        // A fifth faster, the interval a tenth above: twice that is 0.8 x 1.1 x 1.1 = 0.968.
+        assert_eq!(read(0.8, 0.7, 0.88), ("faster", "faster"));
+        // An eighth above: 0.8 x 1.125 x 1.125 = 1.0125 is not below 0.99, and the plain
+        // interval, which ends at 0.9, called this "faster". Half of it ends at 0.849.
+        assert_eq!(read(0.8, 0.7, 0.9), (nothing, "faster"));
+        // 3% faster with an interval that ends at 1: half of it ends at 0.985. One that ends at 1.02: at 0.9947.
+        assert_eq!(read(0.97, 0.94, 1.0), (nothing, "faster"));
+        assert_eq!(read(0.97, 0.94, 1.02), (nothing, nothing));
+        // The same the other way: 1.25 / 1.21 = 1.033 is above 1.01, 1.25 / 1.2656 = 0.988 is not.
+        assert_eq!(read(1.25, 1.25 / 1.1, 1.4), ("slower", "slower"));
+        assert_eq!(read(1.25, 1.25 / 1.125, 1.4), (nothing, "slower"));
+        assert_eq!(read(1.03, 0.98, 1.08), (nothing, nothing));
+        // Within the margin nothing is a difference, however narrow the interval.
+        assert_eq!(read(0.995, 0.995, 0.995), (nothing, nothing));
+        assert_eq!(read(1.005, 1.005, 1.005), (nothing, nothing));
+    }
+
+    #[test]
+    fn another_round_is_timed_only_where_it_could_change_the_answer() {
+        let part = |must_show: bool, clean: bool, read: &[(&str, &str)]| Part {
+            battery: "any".to_string(),
+            clean,
+            comparisons: read.iter().map(|(verdict, leaning)| json!({"verdict": verdict, "leaning": leaning})).collect(),
+            must_show,
+            rounds: 1,
+        };
+        let nothing = "no difference shown";
+        // Where a speedup must show: settled if it is believed, and if it does not even lean that way.
+        assert!(!part(true, true, &[("faster", "faster")]).open());
+        assert!(part(true, true, &[(nothing, "faster")]).open());
+        assert!(!part(true, true, &[(nothing, nothing)]).open());
+        assert!(!part(true, true, &[(nothing, "slower")]).open());
+        assert!(!part(true, true, &[("slower", "slower")]).open());
+        // Every candidate must show it, so one that does not lean that way settles it.
+        assert!(part(true, true, &[("faster", "faster"), (nothing, "faster")]).open());
+        assert!(!part(true, true, &[(nothing, "faster"), (nothing, nothing)]).open());
+        // Where it must only not be a slowdown: open while it leans to one that is not believed.
+        assert!(part(false, true, &[(nothing, "slower")]).open());
+        assert!(!part(false, true, &[("slower", "slower")]).open());
+        assert!(!part(false, true, &[(nothing, nothing)]).open());
+        assert!(!part(false, true, &[(nothing, "faster")]).open());
+        assert!(!part(false, true, &[("faster", "faster")]).open());
+        assert!(part(false, true, &[("faster", "faster"), (nothing, "slower")]).open());
+        // An answer that failed is not made good by another round, and nothing timed is nothing to ask about again.
+        assert!(!part(true, false, &[(nothing, "faster")]).open());
+        assert!(!part(false, false, &[(nothing, "slower")]).open());
+        assert!(!part(true, true, &[]).open());
+        assert!(!part(false, true, &[]).open());
     }
 
     #[test]

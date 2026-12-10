@@ -1,10 +1,12 @@
 # mip-torture
 
-A zero-trust correctness harness for MILP solvers, and a benchmark built on it. Its
-purpose is to gate an AI-written fork of HiGHS whose code nobody reviews: if a solver
-passes here, its answers were checked, not believed.
+A gym for making HiGHS faster with AI. In the experiment it belongs to, AI agents
+change the MIP solver in a fork of HiGHS (https://github.com/mark-lawrenson/HiGHS)
+and nobody reviews their code. This harness says whether a build is still correct
+(`run`) and whether it is faster than upstream (`speedup`). It believes nothing a
+solver says and checks every answer.
 
-`README.md` says what a pass means, how it works in short, and what it does not show.
+`README.md` is the short version. This file has the rules in full.
 
 ## Commands
 
@@ -42,7 +44,7 @@ target/release/mip-torture run light      # every change: 2 minutes, no referenc
 target/release/mip-torture run gate       # before accepting: 30 minutes, reference and must-solve
 target/release/mip-torture run corpus     # real instances, each once: see "The corpus"
 target/release/mip-torture speedup fast   # is it faster on small models? six minutes
-target/release/mip-torture speedup long   # is it faster on models of 30 seconds to minutes? about 45 minutes
+target/release/mip-torture speedup long   # is it faster on models of 30 seconds to minutes? 40 minutes to an hour a round
 target/release/mip-torture speedup        # the verdict: faster on the long ones, not slower on the small
 ```
 
@@ -52,6 +54,7 @@ files), and both must say "faster". `long` is `bench long-bench` (perturbed file
 the long corpus), which must say "faster". Without a mode it runs all three: the two
 fast ones must not say "slower" and the long one must say "faster". Every timed answer
 must pass in each, and it stops at the first battery that does not let the verdict stand.
+A battery whose answer is close is timed again, for up to four rounds: see "Benchmarking".
 
 Exit code 0 means nothing failed, 1 that something did, 2 that the harness could not
 do its job. A failure is stored under `bank/` and replayed first by every later run.
@@ -76,7 +79,9 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   `light` and `gate` gate a candidate, `bench` times it, `smoke` and `selftest` check
   the harness, `history` runs old HiGHS releases, `scip` runs floating-point SCIP,
   `bench-selftest` checks the benchmark and `speedup-selftest` the verdict on a
-  speedup. `corpus` and `corpus-bench` gate and time it on neighbours of the files of
+  speedup. `speedup-noise` asks whether a solver that is different and not faster
+  is called faster, and `speedup-slight` whether a small speedup gets its rounds;
+  both are for many seeds and not in `./ci`. `corpus` and `corpus-bench` gate and time it on neighbours of the files of
   `$MT_CORPUS`, `long-bench` times it on neighbours of the files of `$MT_CORPUS/long`,
   `bench-fitted` checks that fitting a solver to those files wins nothing;
   `selftest-corpus/` is the one-file corpus of two trials.
@@ -240,6 +245,30 @@ instance is timed as a pair with upstream on the identical text.
   and not "slower" on either fast battery. A speedup on large models alone holds; one
   bought with a slowdown on small ones fails.
 - To ask about one kind of instance alone, name the battery: `speedup corpus-bench`.
+- What the long verdict can see is limited by the solver, not by the clock. Of the 29
+  neighbours, 12 to 18 are in the bracket. Upstream against itself differs by 2% on
+  such a pair. Upstream against upstream with another `random_seed` differs by about
+  30%: it takes another path through the search, as a changed solver does. Read as it
+  is, the 95% interval over a dozen such pairs calls one such solver in thirty "faster".
+- So a difference is believed only when the interval still shows it at twice its
+  width (`bench::SURE`), and `speedup` asks again where that could change its answer.
+  While the interval shows a difference at half its width (`bench::HINT`) that is not
+  believed, the battery is timed for another round, with a seed made of the first
+  one. The rounds are put together and read by the same rule, at most four times
+  (`bench::ROUNDS`). A corpus file counts once, however many rounds drew a neighbour
+  of it. Where a speedup must show, another round is timed only while it leans to
+  "faster"; where it must only not be a slowdown, only while it leans to "slower".
+- What that buys, from resampling the 95 pairs measured with seven other solver
+  seeds: a seed change alone is called "faster" in under one attempt in a thousand.
+  A speedup that changes the path is accepted 15% of the time if it is 10%, half the
+  time at 15%, 84% at 20% and 96% at 25%. One that keeps the path shows at a few
+  percent in one round. A change that does nothing costs 1.3 rounds on average.
+- The same was asked of the binary, on generated instances with 16 pairs a round and
+  a solver that is late by another amount on every model (`speedup-noise`,
+  `speedup-slight`). Different and not faster: accepted in 1 of 1000 runs, where the
+  plain interval accepted 40, at 1.3 rounds a run. About 12% faster behind that
+  noise: accepted in 84 of 300, at 2.9 rounds a run. A small speedup on long models
+  is expensive to show, and most of the time it is not shown.
 
 `bench` times every solver of a battery against its first on the same drawn
 instances and prints the ratio of times with a 95% interval; `bench.rs` states the
@@ -255,10 +284,12 @@ rules. What keeps the answer from being fitted to:
   what the harness measured.
 - Every timed answer is judged. A failing finding scores ten time limits, no
   conclusion scores one. `bench` exits 1 if any timed answer failed.
-- "Faster" needs the whole interval below 0.99, "slower" above 1.01 (`bench::MARGIN`).
-  A difference under 1% is not called one: a verdict asked for after every change
-  must not be won by asking often. Run it on a quiet machine; the default is half
-  the cores.
+- "Faster" needs the interval, at twice its width above the ratio, below 0.99, and
+  "slower" the same above 1.01 (`bench::SURE`, `bench::MARGIN`). `low` and `high` in
+  the output are the 95% interval as it is; `verdict` is what is believed and
+  `leaning` what half the width shows. A difference under 1% is not called one: a
+  verdict asked for after every change must not be won by asking often. Run it on a
+  quiet machine; the default is half the cores.
 - Both times of a pair get `--shift` seconds added (default 0.001), so that noise far
   below it does not count. Most generated instances solve in a millisecond or two, so
   a difference shows there at about four fifths of its size: a solver that answers a

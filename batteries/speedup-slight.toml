@@ -1,0 +1,18 @@
+# Does a speedup that one round can miss get its rounds? The second solver of
+# `speedup-noise.toml`, 15% less late: faster on average, slower on many a model.
+#
+#   mip-torture speedup speedup-slight --cases 16 --jobs 1 --seed N
+#
+# Over many seeds most runs must exit 0, some of them after more than one round, and
+# no two rounds of a run may time the same instance.
+solvers = ["saboteur-wander", "saboteur-wander-less"]
+families = ["knapsack", "set-cover", "blocks", "big-m"]
+size = 30
+time_limit = 10
+seconds = 600
+cases_per_round = 16
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

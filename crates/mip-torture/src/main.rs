@@ -150,7 +150,7 @@ fn command(args: &[String]) -> Result<bool, String> {
         Context { toolchain, candidate, corpus, solvers, sandbox: pool::Sandbox { enabled, read_only, memory_mb: 4096 }, flags };
     match (args[0].as_str(), positional.as_slice()) {
         ("run", [battery]) => run(&context, battery),
-        ("bench", [battery]) => Ok(benchmark(&context, battery, None)?.0),
+        ("bench", [battery]) => Ok(benchmark(&context, battery, None, 0, &mut Vec::new())?.0),
         ("speedup", batteries) => speedup(&context, batteries),
         ("certify", [battery]) => certify(&context, battery),
         ("selftest", []) => selftest(&context),
@@ -396,10 +396,17 @@ fn fingerprint(path: &str) -> Result<u64, String> {
     Ok(bank::digest(bytes.into_iter()))
 }
 
-/// Times the solvers of a battery against its first one, and returns whether every
-/// timed answer passed and the comparisons. Without `--seed` or `--seed-from` the seed
-/// is `unseeded`, or the clock.
-fn benchmark(context: &Context, name: &str, unseeded: Option<u64>) -> Result<(bool, Vec<Value>), String> {
+/// Times the solvers of a battery against its first one for one round, adds the
+/// timings to `pool`, and returns whether every timed answer of the pool passed and
+/// the comparisons over it. Without `--seed` or `--seed-from` the seed is `unseeded`,
+/// or the clock. Every round after the first has a seed of its own, made of that one.
+fn benchmark(
+    context: &Context,
+    name: &str,
+    unseeded: Option<u64>,
+    round: u64,
+    pool: &mut Vec<Value>,
+) -> Result<(bool, Vec<Value>), String> {
     let battery = context.battery(name)?;
     let seconds = context.number("seconds")?.unwrap_or(battery.seconds);
     let cases = context.number("cases")?;
@@ -412,6 +419,7 @@ fn benchmark(context: &Context, name: &str, unseeded: Option<u64>) -> Result<(bo
         }
         (None, None) => unseeded.unwrap_or(clock),
     };
+    let seed = if round == 0 { seed } else { mix(seed, [2, round, 0]) };
     let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64);
     // Half the cores by default: a solver being timed should not have to fight for one.
     let jobs = context.number("jobs")?.unwrap_or((cores / 2).max(1));
@@ -468,15 +476,19 @@ fn benchmark(context: &Context, name: &str, unseeded: Option<u64>) -> Result<(bo
     for timing in &timings {
         println!("{timing}");
     }
-    let comparisons = bench::report(&battery.solvers, &timings, shift, battery.at_least, seed);
+    let cases = timings.len();
+    pool.extend(timings);
+    let mut comparisons = bench::report(&battery.solvers, pool, shift, battery.at_least, seed);
     let mut clean = !comparisons.is_empty();
-    for comparison in &comparisons {
+    for comparison in &mut comparisons {
         clean &= comparison["failed"]["baseline"] == 0 && comparison["failed"]["candidate"] == 0;
+        // The comparison is over every round so far.
+        comparison["rounds"] = json!(round + 1);
         println!("{comparison}");
     }
-    let unblamed: Vec<&Value> = timings.iter().flat_map(|timing| timing["unblamed"].as_array().into_iter().flatten()).collect();
+    let unblamed: Vec<&Value> = pool.iter().flat_map(|timing| timing["unblamed"].as_array().into_iter().flatten()).collect();
     clean &= unblamed.iter().all(|kind| !battery.fails(kind.as_str().unwrap_or_default()));
-    let line = json!({"event": "bench", "battery": name, "seed": seed, "jobs": jobs, "cases": timings.len(), "ok": clean,
+    let line = json!({"event": "bench", "battery": name, "seed": seed, "round": round + 1, "jobs": jobs, "cases": cases, "ok": clean,
                       "seconds": (started.elapsed().as_secs_f64() * 10.0).round() / 10.0, "time_limit": battery.time_limit,
                       "size": battery.size, "corpus": held, "candidate": context.candidate, "sandboxed": context.sandbox.enabled});
     println!("{line}");
@@ -495,6 +507,9 @@ const LONG: &str = "long-bench";
 /// take minutes, and a verdict that is lost is not worth the batteries that are left.
 /// Without a seed the instances follow from the bytes of the candidate, so that no
 /// build is timed on instances that existed before it did.
+///
+/// A battery whose answer could still change is timed for another round, on other
+/// instances, and the rounds are read together: see `bench::Part::open`.
 fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
     let plan: Vec<(&str, bool)> = match names {
         [] => FAST.iter().map(|name| (*name, false)).chain([(LONG, true)]).collect(),
@@ -508,8 +523,15 @@ fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
         if parts.last().is_some_and(|part| !part.passed()) {
             break;
         }
-        let (clean, comparisons) = benchmark(context, name, Some(seed))?;
-        parts.push(bench::Part { battery: name.to_string(), clean, comparisons, must_show: *must_show });
+        let (mut pool, mut rounds) = (Vec::new(), 0);
+        parts.push(loop {
+            let (clean, comparisons) = benchmark(context, name, Some(seed), rounds, &mut pool)?;
+            rounds += 1;
+            let part = bench::Part { battery: name.to_string(), clean, comparisons, must_show: *must_show, rounds };
+            if rounds == bench::ROUNDS || !part.open() {
+                break part;
+            }
+        });
     }
     let mut line = bench::speedup(&parts);
     line["not_run"] = json!(plan[parts.len()..].iter().map(|(name, _)| name).collect::<Vec<_>>());

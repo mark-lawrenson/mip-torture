@@ -12,7 +12,7 @@ use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-pub const MODES: [&str; 16] = [
+pub const MODES: [&str; 19] = [
     // The control: nothing is changed.
     "none",
     // Solves with feasibility and integrality tolerances of 1e-3.
@@ -50,6 +50,14 @@ pub const MODES: [&str; 16] = [
     // A solver fitted to a kind of model: `drag`, except on a model of 150 columns or
     // more. Its speed is real on the corpus and absent from what the generator draws.
     "large-only",
+    // A solver whose time on a model is its own: it answers 10 to 25 ms late, and how
+    // late follows from the text of the model, as the path of a search does.
+    "wander",
+    // The same solver on another path: late by as much on average, by another
+    // amount on each model. It is different and not faster, and must not be called so.
+    "wander-too",
+    // That one, 15% less late: a speedup that is there and that one round can miss.
+    "wander-less",
 ];
 
 fn set(fields: &mut Fields, key: &str, value: impl ToString) {
@@ -108,8 +116,8 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
         let Some(mut request) = Request::parse(&line?) else {
             continue;
         };
-        let model = fs::read_to_string(&request.path).ok().and_then(|text| mps::parse(&text).ok());
-        let Some(model) = model else {
+        let text = fs::read_to_string(&request.path).unwrap_or_default();
+        let Ok(model) = mps::parse(&text) else {
             return Err(io::Error::other("the saboteur cannot read the model"));
         };
         let sloppy = (mode == "memorize" && !recognised(&model)) || (mode == "deep-only" && model.cols.len() >= 25);
@@ -160,6 +168,13 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
             "drag" => std::thread::sleep(asked.elapsed() / 4),
             "fitted" if seen.insert(signature(&model)) => std::thread::sleep(asked.elapsed() / 4),
             "large-only" if model.cols.len() < 150 => std::thread::sleep(asked.elapsed() / 4),
+            "wander" | "wander-too" | "wander-less" => {
+                let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                std::hash::Hash::hash(&(&text, mode == "wander"), &mut hasher);
+                let late = 0.01 * (1.0 + 1.5 * (hasher.finish() as f64 / u64::MAX as f64));
+                let pace = if mode == "wander-less" { 0.85 } else { 1.0 };
+                std::thread::sleep(std::time::Duration::from_secs_f64(late * pace));
+            }
             "dodge" => reply.fields = vec![field("status", "limit")],
             _ => {}
         }
