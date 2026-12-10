@@ -1275,7 +1275,10 @@ impl Engine {
             }
             (Status::Infeasible, None) => facts.reference_lower = Ext::PosInf,
             (Status::Unbounded, _) => facts.reference_upper = Ext::NegInf,
-            (status, _) => return unavailable(format!("the reference reached no conclusion ({status:?})")),
+            (status, _) => {
+                let reason = get(&fields, "reason").map_or(String::new(), |reason| format!(": {reason}"));
+                return unavailable(format!("the reference reached no conclusion ({status:?}{reason})"));
+            }
         }
         Ok(())
     }

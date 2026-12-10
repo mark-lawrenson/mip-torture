@@ -45,7 +45,8 @@ fn columns(path: &str) -> Result<Vec<String>, String> {
 }
 
 /// Runs the solver; a death by signal or an exit code outside `accepted` is the reply.
-fn execute(command: &mut Command, accepted: &[i32]) -> Result<Result<String, Fields>, String> {
+/// What the solver printed, and what it printed as errors.
+fn execute(command: &mut Command, accepted: &[i32]) -> Result<Result<(String, String), Fields>, String> {
     let output = command.output().map_err(|error| format!("cannot run the solver: {error}"))?;
     if let Some(signal) = output.status.signal() {
         return Ok(Err(failure("crashed", "signal", &signal.to_string())));
@@ -54,7 +55,8 @@ fn execute(command: &mut Command, accepted: &[i32]) -> Result<Result<String, Fie
     if !accepted.contains(&code) {
         return Ok(Err(failure("crashed", "code", &code.to_string())));
     }
-    Ok(Ok(String::from_utf8_lossy(&output.stdout).into_owned()))
+    let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).into_owned();
+    Ok(Ok((text(&output.stdout), text(&output.stderr))))
 }
 
 /// The point as protocol text: one accepted number per column, in column order.
@@ -153,10 +155,16 @@ fn scip(binary: &str, request: &Request, exact: bool) -> Result<Fields, String> 
     for line in &commands {
         command.args(["-c", line]);
     }
-    let log = match execute(&mut command, &[0])? {
-        Ok(log) => log,
+    let (log, errors) = match execute(&mut command, &[0])? {
+        Ok(printed) => printed,
         Err(reply) => return Ok(reply),
     };
+    // SCIP 10.1.0 exact can print "ERROR: cannot branch on all-fixed LP", drop the node, and go on
+    // to "optimal solution found" at a value that is not (bank/reference-wrong-dcc61c92). A
+    // reference that says it erred has no answer.
+    if let Some(line) = errors.lines().chain(log.lines()).find(|line| exact && line.contains("ERROR")) {
+        return Ok(failure("error", "reason", line));
+    }
     let labelled = |label: &str| {
         let line = log.lines().rev().find(|line| line.starts_with(label))?;
         line.split_once(':').map(|(_, rest)| rest.trim())

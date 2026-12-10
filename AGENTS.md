@@ -92,7 +92,8 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   An empty file `bank/<id>/quarantined` keeps an entry replaying without failing a run.
   Only a person adds that file.
   The entries here are wrong answers of old HiGHS releases and of floating-point
-  SCIP, which every candidate must get right.
+  SCIP, which every candidate must get right, and one of the exact reference
+  (`reference-wrong-dcc61c92`), which the harness must not believe.
 - `bank/upstream/<id>/`: a failure of the pinned upstream itself, which the fork starts
   with. `batteries/skips.toml` has a skip for each: see "Known bugs of upstream".
 
@@ -409,6 +410,16 @@ rules. What keeps the answer from being fitted to:
   answers are still audited point by point and held against each other.
 - The reference runs with separation off and cannot certify unbounded instances:
   SCIP 10.1.0 exact loops forever on `bank/reference/scip-exact-separation-hang.mps`.
+- The reference can be wrong. SCIP 10.1.0 exact stated a dual bound of 1921/96 on
+  `bank/reference-wrong-dcc61c92`, where a point of 1117/56 is exactly feasible, and
+  with heuristics off it finds that point itself. The kernel refused the bound
+  (`reference.wrong`), which fails a gate: the reference is trusted, so its being
+  wrong is not a thing to record and pass by. In each of nine such runs SCIP printed
+  "ERROR: cannot branch on all-fixed LP", dropped the node and went on to "optimal
+  solution found"; an answer of the exact reference with an error in what it printed
+  is therefore no answer (`reference.unavailable`). A wrong bound without such a line
+  would still be believed wherever no proven point stands against it: it can fail
+  a solver that is right, as a dispute, and it excuses nothing that a proof convicts.
 - HiGHS 1.16.1 itself earns `numerical.tolerance-gain` on big-M instances. It is
   recorded, not failed, so a candidate may do the same.
 - Upstream is not clean: see "Known bugs of upstream". A skip hides from the gate
