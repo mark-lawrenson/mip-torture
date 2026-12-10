@@ -44,6 +44,7 @@ the -6.5 point first and answers rightly."""
 kind = "wrong.false-optimal"
 upstream = "1.16.1"
 entry = "wrong-false-optimal-60f629d2"
+fixed = "ba29f931642c2871973b496d526521c13db6f6ec"
 about = """
 237 columns, 65 rows, a maximisation. "Optimal" at -2.333 where a point of -2 is proven.
 Presolve on, feasibility jump on, seed 1. Wrong in 1.14.0, 1.16.0 and 1.16.1; right in
