@@ -32,6 +32,7 @@ solvers = ["highs", "highs-fast", "highs-cli"]
 kind = "wrong.false-optimal"
 upstream = "1.16.1"
 entry = "wrong-false-optimal-d4b59521"
+fixed = "4fc76ccdc759684757fd58182f26c50a72034c1a"
 about = """
 8 columns, 3 rows. "Optimal" at -6.075 where a point of -6.5 is proven. Presolve on,
 feasibility jump off, one thread. Wrong in 1.16.0 and 1.16.1; right in 1.12.0 to 1.15.1
