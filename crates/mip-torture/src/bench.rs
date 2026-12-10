@@ -13,6 +13,11 @@
 //! - Both solvers get the identical text of one random rewrite of each instance, with
 //!   fresh names and row and column order, one right after the other, in an order
 //!   that alternates. Whatever disturbs the machine disturbs both.
+//! - Both run on one processor: a job of a benchmark is held on one (`taskset`), and
+//!   its solvers with it, the jobs on one thread of every core before a second of
+//!   any. Left to the scheduler, a solver process was seen on every processor of the
+//!   machine within 15 seconds, and upstream against itself came out between 0.993
+//!   and 1.008 over twelve runs; held, between 0.995 and 1.001 on the same seeds.
 //! - Time is what the harness measured from request to reply. Nothing a solver says
 //!   about its own work counts.
 //! - Every timed answer is judged like any other. A run that earns a failing finding

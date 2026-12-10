@@ -330,6 +330,11 @@ rules. What keeps the answer from being fitted to:
   not time an instance that could be known in advance. `./ci` fails if a text is timed twice.
 - Both solvers get the identical text, back to back, in alternating order. Time is
   what the harness measured.
+- A job of a benchmark is held on one processor (`taskset`), and its solvers with it;
+  the jobs get one thread of every core before a second of any (`held_on` in the
+  output). Left to the scheduler the processes wander, and upstream against itself
+  spread two to three times as wide from run to run. A benchmark therefore times one
+  thread.
 - Every timed answer is judged. A failing finding scores ten time limits, no
   conclusion scores one. `bench` exits 1 if any timed answer failed.
 - "Faster" needs the interval, at twice its width above the ratio, below 0.99, and

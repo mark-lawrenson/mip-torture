@@ -412,11 +412,26 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
 /// Runs this program again once per job, each with its own `--job`, so that a job is
 /// exactly a single-process run. Lines a job prints are passed on as they come,
 /// except those of the `kept` events, which are returned per job.
-fn spawn_jobs(context: &Context, args: &[String], jobs: u64, kept: &'static [&'static str]) -> Result<Vec<Vec<Value>>, String> {
+///
+/// With `held`, each job is held on one of those processors, and its workers with it.
+fn spawn_jobs(
+    context: &Context,
+    args: &[String],
+    jobs: u64,
+    kept: &'static [&'static str],
+    held: &[usize],
+) -> Result<Vec<Vec<Value>>, String> {
     let exe = std::env::current_exe().map_err(|error| error.to_string())?;
     let mut children = Vec::new();
     for job in 0..jobs {
-        let mut command = Command::new(&exe);
+        let mut command = match held.get(job as usize % held.len().max(1)) {
+            Some(processor) => {
+                let mut command = Command::new("taskset");
+                command.args(["-c", &processor.to_string()]).arg(&exe);
+                command
+            }
+            None => Command::new(&exe),
+        };
         command.args(args).args(["--job", &job.to_string(), "--of", &jobs.to_string(), "--jobs", "1"]);
         for flag in ["allow-unsandboxed", "no-skips"] {
             if context.flags.contains_key(flag) {
@@ -467,7 +482,7 @@ fn fan_out(
     for (flag, value) in [("seed", seed), ("shard", shard), ("seconds", seconds)] {
         args.extend([format!("--{flag}"), value.to_string()]);
     }
-    let reports = spawn_jobs(context, &args, jobs, &["job-summary"])?;
+    let reports = spawn_jobs(context, &args, jobs, &["job-summary"], &[])?;
     let mut total = json!({"event": "summary", "battery": name, "seed": seed, "shard": shard, "jobs": jobs,
                            "sandboxed": context.sandbox.enabled, "findings_seen": {}, "findings_by_solver": {},
                            "skipped": {}, "first_of_each_kind": {}});
@@ -511,6 +526,48 @@ fn fan_out(
     total["candidate"] = json!(context.candidate);
     println!("{total}");
     Ok(failures == 0)
+}
+
+/// The numbers of a list as Linux writes one: "0-3,8" is 0, 1, 2, 3, 8.
+fn listed(text: &str) -> Vec<usize> {
+    let range = |part: &str| {
+        let (first, last) = part.split_once('-').unwrap_or((part, part));
+        Some(first.trim().parse::<usize>().ok()?..=last.trim().parse::<usize>().ok()?)
+    };
+    text.trim().split(',').filter_map(range).flatten().collect()
+}
+
+/// Processors in the order jobs are given them: the first thread of every core, then
+/// the others, so that two jobs share a core only when there are more jobs than cores.
+/// `siblings` are the threads of the core a processor is on.
+fn cores_first(allowed: &[usize], siblings: impl Fn(usize) -> Vec<usize>) -> Vec<usize> {
+    let first = |processor: &usize| siblings(*processor).iter().filter(|other| allowed.contains(other)).min() == Some(processor);
+    let (mut order, rest): (Vec<usize>, Vec<usize>) = allowed.iter().copied().partition(first);
+    order.extend(rest);
+    order
+}
+
+/// The processors the jobs of a benchmark are held on, one each. Two processes that
+/// take turns can sit on two processors for a whole run, and one processor can be the
+/// slower for all of it: the thread next to a busy one, or one the host gives less of.
+/// That reads as a difference between two solvers that are the same. A job held on one
+/// processor runs both solvers of every pair there. Empty where this cannot be done:
+/// the jobs then run where the scheduler puts them, and the output says so.
+fn processors() -> Vec<usize> {
+    let read = |path: String| std::fs::read_to_string(path).unwrap_or_default();
+    let status = read("/proc/self/status".into());
+    let allowed = status.lines().find_map(|line| line.strip_prefix("Cpus_allowed_list:")).map(listed).unwrap_or_default();
+    let siblings = |processor| listed(&read(format!("/sys/devices/system/cpu/cpu{processor}/topology/thread_siblings_list")));
+    let order = cores_first(&allowed, siblings);
+    let holds = |processor: &usize| {
+        let probe = Command::new("taskset").args(["-c", &processor.to_string(), "true"]).output();
+        probe.is_ok_and(|output| output.status.success())
+    };
+    if order.first().is_some_and(holds) {
+        order
+    } else {
+        Vec::new()
+    }
 }
 
 /// A stable hash of a file, so that a seed can depend on what is being measured.
@@ -581,7 +638,7 @@ fn benchmark(
     }
 
     // Started once here only to learn what the corpus holds; the jobs start their own.
-    let held = corpus(&Engine::new(battery.clone(), &context.solvers, &context.sandbox)?);
+    let corpus = corpus(&Engine::new(battery.clone(), &context.solvers, &context.sandbox)?);
     let mut args: Vec<String> =
         ["bench", name, "--seed", &seed.to_string(), "--seconds", &seconds.to_string()].map(String::from).to_vec();
     if let Some(cases) = cases {
@@ -592,7 +649,8 @@ fn benchmark(
     std::fs::create_dir_all(&queue).map_err(|error| format!("{}: {error}", queue.display()))?;
     args.extend(["--queue".to_string(), queue.to_string_lossy().into_owned()]);
     let started = Instant::now();
-    let reports = spawn_jobs(context, &args, jobs, &["timing"]);
+    let held = processors();
+    let reports = spawn_jobs(context, &args, jobs, &["timing"], &held);
     let _ = std::fs::remove_dir_all(&queue);
     let timings: Vec<Value> = reports?.into_iter().flatten().collect();
     // The raw measurements come first, so that anyone can redo the arithmetic.
@@ -613,7 +671,8 @@ fn benchmark(
     clean &= unblamed.iter().all(|kind| !battery.fails(kind.as_str().unwrap_or_default()));
     let line = json!({"event": "bench", "battery": name, "seed": seed, "round": round + 1, "jobs": jobs, "cases": cases, "ok": clean,
                       "seconds": (started.elapsed().as_secs_f64() * 10.0).round() / 10.0, "time_limit": battery.time_limit,
-                      "size": battery.size, "corpus": held, "candidate": context.candidate, "sandboxed": context.sandbox.enabled});
+                      "size": battery.size, "corpus": corpus, "candidate": context.candidate, "sandboxed": context.sandbox.enabled,
+                      "held_on": &held[..held.len().min(jobs as usize)]});
     println!("{line}");
     Ok((clean, comparisons))
 }
@@ -689,7 +748,7 @@ fn certify(context: &Context, name: &str) -> Result<bool, String> {
     if let Some(seconds) = asked {
         args.extend(["--seconds".to_string(), seconds.to_string()]);
     }
-    spawn_jobs(context, &args, jobs, &[])?;
+    spawn_jobs(context, &args, jobs, &[], &[])?;
     // Loaded again, so that what is reported is what the kernel accepts of what was written.
     let held = corpus(&Engine::new(battery, &context.solvers, &context.sandbox)?);
     println!("{}", json!({"event": "certify", "battery": name, "limit": limit, "corpus": held}));
@@ -866,6 +925,22 @@ mod tests {
             (skips.fixed("fixed-entry"), skips.fixed("wrong.a-open"), skips.fixed("nothing")),
             (Some("abc1234"), None, None)
         );
+    }
+
+    #[test]
+    fn jobs_are_given_one_thread_of_every_core_before_a_second_of_any() {
+        assert_eq!(listed("0-3,8\n"), [0, 1, 2, 3, 8]);
+        assert_eq!(listed("5"), [5]);
+        assert!(listed("").is_empty());
+        // Two cores of two threads each, numbered as Linux numbers them here, and as it does elsewhere.
+        let pairs = |processor: usize| vec![processor - processor % 2, processor - processor % 2 + 1];
+        assert_eq!(cores_first(&[0, 1, 2, 3], pairs), [0, 2, 1, 3]);
+        let halves = |processor: usize| vec![processor % 2, processor % 2 + 2];
+        assert_eq!(cores_first(&[0, 1, 2, 3], halves), [0, 1, 2, 3]);
+        // A core whose first thread this process may not use is still a core.
+        assert_eq!(cores_first(&[1, 2, 3], pairs), [1, 2, 3]);
+        // A machine that says nothing about its cores: every processor is one.
+        assert_eq!(cores_first(&[0, 1, 2], |_| Vec::new()), [0, 1, 2]);
     }
 
     #[test]
