@@ -52,6 +52,7 @@ Presolve on, feasibility jump on, seed 1. Wrong in 1.14.0, 1.16.0 and 1.16.1; ri
 kind = "wrong.false-optimal"
 upstream = "1.16.1"
 entry = "wrong-false-optimal-4ad66e2f"
+fixed = "3bdad90f964be5a1b216e7467a61e167b19ab4f5"
 about = """
 6 columns, 3 rows. "Optimal" at -50.000003 on an unbounded instance: a continuous column
 that is free above, costs -1 and is in no equation. Presolve off, seed 2. HiGHS prints
