@@ -21,7 +21,7 @@ is merged to the fork's `master`.
 
 | Date | Fork commit | What changed | Generated models | Small MIPLIB | Long MIPLIB (30 s to minutes) | Measured again |
 | --- | --- | --- | --- | --- | --- | --- |
-| 10 Dec 2026 | [`d8141fa`](https://github.com/mark-lawrenson/HiGHS/commit/d8141faf06f8abe2f71f012d12a20418c9a1fa2f) | Seven changes that do the same work in less time: mod-k cut separation, a vector routine, the cMIR heuristic, four in the simplex | 0.996 (0.995 to 0.997) | 0.983 (0.961 to 1.005) | **0.861** (0.786 to 0.920), 19 models, all faster | running, on two other machines with other seeds |
+| 10 Dec 2026 | [`d8141fa`](https://github.com/mark-lawrenson/HiGHS/commit/d8141faf06f8abe2f71f012d12a20418c9a1fa2f) | Seven changes that do the same work in less time: mod-k cut separation, a vector routine, the cMIR heuristic, four in the simplex | 0.996 (0.995 to 0.997) | 0.983 (0.961 to 1.005) | **0.861** (0.786 to 0.920), 19 models, all faster | Three more seeds on two other machines. Seed 202: 0.908 (0.875 to 0.935), accepted in one round. Seed 303: 0.870 (0.790 to 0.927), accepted after four rounds. Seed 101: 0.873 (0.795 to 0.934), 18 of 19 models faster, and not accepted: after four rounds the verdict was still "no difference shown". The same tree without the seven changes: 0.998 and 0.997 |
 
 Correctness: the fork has fixed all four wrong answers that the harness found in
 upstream 1.16.1. See "Known bugs of upstream HiGHS".
