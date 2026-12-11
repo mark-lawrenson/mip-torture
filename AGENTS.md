@@ -40,6 +40,7 @@ is the control and must pass.
 
 ```sh
 eval "$(CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"   # builds the fork and its shim, sets MT_CANDIDATE
+eval "$(BASELINE_SRC=~/src/highs-main toolchain/build.sh baseline)"     # for a change to a fork: the fork as it was, sets MT_BASELINE
 target/release/mip-torture run light      # every change: 2 minutes, no reference solver
 target/release/mip-torture run wide       # every change: 2 minutes, instances of a few hundred columns
 target/release/mip-torture run gate       # before accepting: 30 minutes, reference and must-solve
@@ -136,7 +137,8 @@ known bug is a skip in `batteries/skips.toml` until the fork fixes it.
   HiGHS down: `speedup` must not say "slower".
 - A fixed skip and its entry stay, because upstream still has the bug. It skips as
   before in a battery whose solvers are all upstream (the control: `highs`,
-  `highs-fast`, `highs-cli`, and the candidate when `$MT_CANDIDATE` is not set). For
+  `highs-fast`, `highs-cli`, and the candidate and the baseline when `$MT_CANDIDATE`
+  and `$MT_BASELINE` are not set). For
   any other solver the entry must replay right, and the kind is skipped only while
   a skip without `fixed` names it. In a benchmark upstream is not failed for a fixed
   kind, and the candidate is.
@@ -274,7 +276,18 @@ are listed in `rules::kind`; engine kinds at the top of `engine.rs`.
 ## Benchmarking
 
 A speedup is accepted by `speedup` and by nothing else, in one of two modes. Every
-instance is timed as a pair with upstream on the identical text.
+instance is timed as a pair with the baseline on the identical text.
+
+- The baseline is the `baseline` entry of `solvers.toml`: the worker `$MT_BASELINE`
+  points at, and upstream without it. A change to a fork is timed against the fork
+  as it was (`toolchain/build.sh baseline`, built as a candidate is). A fork that is
+  13% faster than upstream makes everything built on it "faster" than upstream,
+  whatever the change adds, and a change that slows the fork by less than that too.
+  The `bench` line of the output names both workers.
+- With another baseline the gates are as before: `light`, `wide`, `gate` and `corpus`
+  hold a candidate against upstream and against what is proven. In a benchmark the
+  answer a candidate is held against is the baseline's, and no known bug of upstream
+  is skipped for either.
 
 - `speedup fast` is for what a solver does in milliseconds to seconds. It must show
   on generated instances and on neighbours of the corpus files. One that only the

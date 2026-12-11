@@ -2,10 +2,12 @@
 # Builds the pinned solver toolchain mip-torture runs against.
 #
 #   toolchain/build.sh [target...]     targets: deps highs highs-cli soplex scip shim (default: all these),
-#                                               highs-old, candidate, corpus, corpus-long
+#                                               highs-old, candidate, baseline, corpus, corpus-long
 #
 # `CANDIDATE_SRC=<a HiGHS source tree> toolchain/build.sh candidate` builds that tree and
 # the worker shim against it, and prints the MT_CANDIDATE to export.
+# `BASELINE_SRC=<a HiGHS source tree> toolchain/build.sh baseline` does the same for the
+# build a candidate is timed against, and prints the MT_BASELINE to export.
 #
 # `toolchain/build.sh corpus` fetches a starting corpus of MIPLIB files into $MT_CORPUS
 # (default ~/.local/share/mip-torture/corpus), for batteries/corpus.toml, and
@@ -286,15 +288,17 @@ shim() {
 
 # The solver under test: any source tree that builds like HiGHS and keeps highs_c_api.h.
 # Each state of the tree gets its own directory, so two candidates can be compared.
+# `baseline` builds a tree the same way as what a candidate is timed against: for a
+# change to a fork, the fork as it was. $1 is the variable to export, $2 the tree.
 candidate() {
-    local here source tree id prefix
+    local here source tree id prefix variable=$1
     here=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
     source=$here/workers/highs-shim/shim.cpp
-    tree=$(cd "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" && pwd)
+    tree=$(cd "$2" && pwd)
     id=$( { git -C "$tree" rev-parse HEAD 2>/dev/null; git -C "$tree" diff HEAD 2>/dev/null; echo "$tree"; } | sha256sum | cut -c1-12)
     prefix=$ROOT/candidate/$id
     if [ ! -e "$prefix/.built" ]; then
-        log "building the candidate from $tree"
+        log "building $variable from $tree"
         cmake -S "$tree" -B "$prefix/build" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix/install" \
             -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF -DZLIB=OFF >/dev/null
@@ -304,7 +308,7 @@ candidate() {
             -L"$prefix/install/lib" -lhighs -lpthread -o "$prefix/highs-shim"
         touch "$prefix/.built"
     fi
-    echo "export MT_CANDIDATE=$prefix/highs-shim"
+    echo "export $variable=$prefix/highs-shim"
 }
 
 mkdir -p "$ROOT" "$SRC"
@@ -318,7 +322,8 @@ for target in "$@"; do
         scip) scip ;;
         shim) shim ;;
         highs-old) highs_old ;;
-        candidate) candidate ;;
+        candidate) candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;
+        baseline) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" ;;
         corpus) corpus "$CORPUS" ;;
         corpus-long) corpus "$CORPUS_LONG" long ;;
         *) echo "unknown target: $target" >&2; exit 2 ;;

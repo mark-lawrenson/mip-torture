@@ -70,10 +70,14 @@ fn main() -> ExitCode {
 struct Context {
     toolchain: PathBuf,
     candidate: PathBuf,
+    /// What a benchmark times the candidate against: `$MT_BASELINE`, or upstream.
+    baseline: PathBuf,
     /// Where `{corpus}` in a battery points: `$MT_CORPUS`. No worker can see it.
     corpus: PathBuf,
-    /// Whether the candidate is the toolchain's own shim, which is upstream.
-    upstream: bool,
+    /// The solvers that are the toolchain's own shim, which is upstream, because
+    /// nothing else was given: the candidate without `$MT_CANDIDATE`, the baseline
+    /// without `$MT_BASELINE`.
+    upstream: Vec<String>,
     solvers: BTreeMap<String, SolverSpec>,
     sandbox: pool::Sandbox,
     flags: BTreeMap<String, String>,
@@ -169,17 +173,16 @@ impl Context {
         if self.flags.contains_key("no-skips") {
             return Ok(None);
         }
-        let skips: Skips = parse(Path::new("batteries/skips.toml"))?;
+        let mut skips: Skips = parse(Path::new("batteries/skips.toml"))?;
         skips.shown(Path::new("bank"))?;
+        skips.solvers.extend(self.upstream.iter().cloned());
         Ok(Some(skips))
     }
 
     /// Whether every solver of the battery is upstream itself: one that the skips name
-    /// as such, or the candidate when no other was given.
+    /// as such, or the candidate or the baseline when no other was given.
     fn control(&self, skips: &Skips, battery: &Battery) -> bool {
-        let candidate = self.candidate.to_string_lossy();
-        let stands_in = |name: &String| self.solvers.get(name).is_some_and(|spec| spec.command == [candidate.as_ref()]);
-        battery.solvers.iter().all(|name| skips.solvers.contains(name) || (self.upstream && stands_in(name)))
+        battery.solvers.iter().all(|name| skips.solvers.contains(name))
     }
 
     /// Which job of how many this process is; alone, it is the first of one.
@@ -217,9 +220,15 @@ fn command(args: &[String]) -> Result<bool, String> {
     let exe = std::env::current_exe().map_err(|error| error.to_string())?;
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
     let toolchain = std::env::var_os("MT_TOOLCHAIN").map_or(home.join(".cache/mip-torture"), PathBuf::from);
+    let shim = toolchain.join("shim/highs-shim");
+    let given = |variable: &str, what: &str| {
+        let worker = std::env::var_os(variable).map_or(shim.clone(), PathBuf::from);
+        worker.canonicalize().map_err(|error| format!("the {what} {}: {error}", worker.display()))
+    };
     // The solver under test. Without $MT_CANDIDATE it is upstream itself, which is the control.
-    let candidate = std::env::var_os("MT_CANDIDATE").map_or(toolchain.join("shim/highs-shim"), PathBuf::from);
-    let candidate = candidate.canonicalize().map_err(|error| format!("the candidate {}: {error}", candidate.display()))?;
+    let candidate = given("MT_CANDIDATE", "candidate")?;
+    // What a benchmark times it against. Without $MT_BASELINE that is upstream.
+    let baseline = given("MT_BASELINE", "baseline")?;
     // Outside the toolchain, which every worker can read.
     let corpus = std::env::var_os("MT_CORPUS").map_or(home.join(".local/share/mip-torture/corpus"), PathBuf::from);
     let mut solvers: BTreeMap<String, SolverSpec> = parse(Path::new("batteries/solvers.toml"))?;
@@ -227,17 +236,20 @@ fn command(args: &[String]) -> Result<bool, String> {
         *part = part
             .replace("{toolchain}", &toolchain.to_string_lossy())
             .replace("{self}", &exe.to_string_lossy())
-            .replace("{candidate}", &candidate.to_string_lossy());
+            .replace("{candidate}", &candidate.to_string_lossy())
+            .replace("{baseline}", &baseline.to_string_lossy());
     }
     let enabled = pool::Sandbox::available();
     if !enabled && !flags.contains_key("allow-unsandboxed") {
         return Err("this host cannot build the bubblewrap sandbox; pass --allow-unsandboxed to run solvers without it".into());
     }
     let parent = |path: &Path| path.parent().map(PathBuf::from).unwrap_or_default();
-    let read_only = vec![toolchain.clone(), parent(&exe), parent(&candidate)];
-    let upstream = toolchain.join("shim/highs-shim").canonicalize().is_ok_and(|shim| shim == candidate);
+    let read_only = vec![toolchain.clone(), parent(&exe), parent(&candidate), parent(&baseline)];
+    let shim = shim.canonicalize().unwrap_or_default();
+    let is_shim = |spec: &SolverSpec| spec.command == [shim.to_string_lossy()];
+    let upstream = solvers.iter().filter(|(_, spec)| is_shim(spec)).map(|(name, _)| name.clone()).collect();
     let sandbox = pool::Sandbox { enabled, read_only, memory_mb: 4096 };
-    let context = Context { toolchain, candidate, corpus, upstream, solvers, sandbox, flags };
+    let context = Context { toolchain, candidate, baseline, corpus, upstream, solvers, sandbox, flags };
     match (args[0].as_str(), positional.as_slice()) {
         ("run", [battery]) => run(&context, battery),
         ("bench", [battery]) => Ok(benchmark(&context, battery, None, 0, &mut Vec::new())?.0),
@@ -710,7 +722,8 @@ fn benchmark(
     clean &= unblamed.iter().all(|kind| !battery.fails(kind.as_str().unwrap_or_default()));
     let line = json!({"event": "bench", "battery": name, "seed": seed, "round": round + 1, "jobs": jobs, "cases": cases, "ok": clean,
                       "seconds": (started.elapsed().as_secs_f64() * 10.0).round() / 10.0, "time_limit": battery.time_limit,
-                      "size": battery.size, "corpus": corpus, "candidate": context.candidate, "sandboxed": context.sandbox.enabled,
+                      "size": battery.size, "corpus": corpus, "candidate": context.candidate, "baseline": context.baseline,
+                      "sandboxed": context.sandbox.enabled,
                       "held_on": &held[..held.len().min(jobs as usize)]});
     println!("{line}");
     Ok((clean, comparisons))

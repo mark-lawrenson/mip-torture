@@ -1,6 +1,7 @@
 # The benchmark on long models: `mip-torture speedup long` times the candidate
-# against upstream HiGHS on a drawn neighbour of every file of $MT_CORPUS/long and
-# reports the ratio of their times with a 95% interval.
+# against the baseline (upstream HiGHS, or the build `$MT_BASELINE` names) on a drawn
+# neighbour of every file of $MT_CORPUS/long and reports the ratio of their times with
+# a 95% interval.
 #
 #   toolchain/build.sh corpus-long     # the long models, into $MT_CORPUS/long
 #
@@ -26,7 +27,7 @@
 # Both solvers answer the identical text and every answer is judged, outside the
 # bracket too: each point is audited, and two answers to one text must not contradict
 # each other.
-solvers = ["highs", "candidate"]
+solvers = ["baseline", "candidate"]
 reference = "scip-exact"
 corpus = "{corpus}/long"
 neighbours = ["reprice", "drop-rows"]

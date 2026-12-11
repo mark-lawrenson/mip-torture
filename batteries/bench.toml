@@ -1,10 +1,11 @@
-# The benchmark: `mip-torture bench bench` times the candidate against upstream HiGHS
+# The benchmark: `mip-torture bench bench` times the candidate against the baseline
+# (upstream HiGHS, or the build `$MT_BASELINE` names)
 # on the same freshly drawn instances and reports the ratio of their times with a 95%
 # interval. See crates/mip-torture/src/bench.rs for why the answer is hard to game.
 #
 # The first solver is the baseline. Both run through the same worker shim with the
 # same options, so the only difference timed is the solver.
-solvers = ["highs", "candidate"]
+solvers = ["baseline", "candidate"]
 size = 8
 time_limit = 10
 # Two minutes is some 25,000 instances here and an interval a tenth of the margin wide.

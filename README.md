@@ -49,6 +49,7 @@ toolchain/build.sh corpus-long           # 29 MIPLIB models that take 20 seconds
 target/release/mip-torture certify corpus
 
 eval "$(CANDIDATE_SRC=~/src/HiGHS toolchain/build.sh candidate)"   # build the solver to test
+eval "$(BASELINE_SRC=~/src/HiGHS-main toolchain/build.sh baseline)" # optional: what to time it against
 ```
 
 Without a candidate, the solver under test is upstream HiGHS. It is never called
@@ -93,8 +94,11 @@ target/release/mip-torture speedup long  # models that take 30 seconds to minute
 target/release/mip-torture speedup       # the verdict: exit 0 if the build is faster
 ```
 
-The candidate and upstream HiGHS solve the same model one right after the other.
+The candidate and the baseline solve the same model one right after the other.
 The result is the ratio of their times over many models, with a 95% interval.
+The baseline is upstream HiGHS unless `$MT_BASELINE` names another build. A change
+to a fork that is already faster than upstream is timed against that fork: being
+faster than upstream says nothing about the change.
 
 - `speedup fast` asks for a speedup on generated models and on small MIPLIB models,
   both.

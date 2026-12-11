@@ -6,6 +6,9 @@
 # {candidate} is $MT_CANDIDATE: the worker of the solver under test. To test a fork of
 # HiGHS, run `CANDIDATE_SRC=<its source> toolchain/build.sh candidate` and export the
 # MT_CANDIDATE it prints. Without it the candidate is the upstream shim: the control.
+# {baseline} is $MT_BASELINE: the worker a benchmark times the candidate against, built
+# the same way with `BASELINE_SRC=<its source> toolchain/build.sh baseline`. Without it
+# the baseline is the upstream shim.
 
 [candidate]
 command = ["{candidate}"]
@@ -22,6 +25,16 @@ threads = ["1", "1", "1", "2"]
 presolve = ["choose", "off"]
 seed = ["0", "1", "2", "3"]
 mip_heuristic_run_feasibility_jump = ["false", "false", "false", "false", "false", "false", "false", "true"]
+
+# What `bench`, `corpus-bench` and `long-bench` time the candidate against. A change on
+# top of a fork that is already faster than upstream says nothing by being faster than
+# upstream: it has to be faster than the fork it was made on.
+[baseline]
+command = ["{baseline}"]
+[baseline.options]
+threads = ["1", "2", "4"]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2", "3"]
 
 [highs]
 command = ["{toolchain}/shim/highs-shim"]
