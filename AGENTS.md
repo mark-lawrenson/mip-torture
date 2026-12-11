@@ -341,6 +341,11 @@ rules. What keeps the answer from being fitted to:
   output). Left to the scheduler the processes wander, and upstream against itself
   spread two to three times as wide from run to run. A benchmark therefore times one
   thread.
+- A processor is one benchmark's alone. A second benchmark on the same machine takes
+  the next ones, and exits 2 when too few are left (`take` in `main.rs`; the locks are
+  files in the temporary directory and end with the process). Before that, three
+  sweeps of one job each all sat on processor 0, and the same seed gave ratios 0.06
+  apart. Under `taskset`, a benchmark has only the processors it was allowed.
 - A job starts its solver processes again before every round (`Engine::renew`): 100
   pairs of generated instances, or one corpus file. Two processes of one solver can
   differ by 2 to 3% for as long as they live, whatever they are given: about one pair
