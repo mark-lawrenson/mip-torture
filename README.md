@@ -16,9 +16,9 @@ no slowdown.
 
 ## Results so far
 
-The latest optimisation cut solve time on long models by **7.6%** against the previous
-fork build. A second machine with a fresh seed measured **9.1%**. The new build
-was quicker on all 26 qualifying pairs across the two runs.
+The latest optimisation cut solve time on long models by **5.8%** against the
+previous fork build. A second machine with a fresh seed measured **5.7%**.
+The new build was quicker on 28 of 29 qualifying pairs across the two runs.
 
 Each ratio is the fork's time divided by the baseline's time on the same models,
 with its 95% interval. Below 1 is faster. The baseline changes as the fork improves.
@@ -29,9 +29,17 @@ with its 95% interval. Below 1 is faster. The baseline changes as the fork impro
 | 12 Dec 2026 | [`42c3b75`](https://github.com/mark-lawrenson/HiGHS/commit/42c3b75673383e6782814fbe1515fda459be8081) | `d8141fa` | 1.0010 (1.0002 to 1.0017) | 0.9822 (0.9697 to 0.9951) | **0.9236** (0.8949 to 0.9495) |
 | 12 Dec 2026 | `42c3b75` repeat | `d8141fa` | 1.0008 (1.0001 to 1.0014) | 0.9858 (0.9702 to 1.0040) | **0.9086** (0.8834 to 0.9342) |
 | 12 Dec 2026 | [`50f7188`](https://github.com/mark-lawrenson/HiGHS/commit/50f718821af2e66c7e942189c664ba872f0d482e) (export fix) | `42c3b75` | 1.0002 (0.9997 to 1.0007) | 1.0063 (0.9963 to 1.0210) | 0.9982 (0.9903 to 1.0059) |
+| 12 Dec 2026 | [`335ca35`](https://github.com/mark-lawrenson/HiGHS/commit/335ca358e6760604b52dc470759cecba420c4c4b) | `50f7188` | 0.9986 (0.9980 to 0.9991) | 0.9827 (0.9736 to 0.9920) | **0.9418** (0.9187 to 0.9631) |
+| 12 Dec 2026 | `335ca35` repeat | `50f7188` | 1.0004 (0.9998 to 1.0011) | 0.9887 (0.9725 to 1.0079) | **0.9427** (0.9183 to 0.9642) |
+
+`335ca35` combined eight changes to row aggregation, bound calculations, conflict
+scans and simplex routines. It passed all four correctness checks across 188,168
+cases with no skips. It beat the previous build on 13 of 14 long pairs with seed
+`5294956184316531844` and all 15 with seed `92741`. Both runs passed in one round.
 
 `42c3b75` sped up simplex iterations, factorization, cut generation and conflict
-handling. Both runs passed in one round with [harness 8623eac](https://github.com/mark-lawrenson/mip-torture/commit/8623eacb139c8b3c1aaf2dd762b42ddadd80a45d).
+handling. It won all 26 long pairs. Both this build and `335ca35` used
+[harness 8623eac](https://github.com/mark-lawrenson/mip-torture/commit/8623eacb139c8b3c1aaf2dd762b42ddadd80a45d).
 Seed `15582175495213194488` yielded 14 qualifying long pairs and `81373` yielded 12.
 Generated models took about 0.1% longer, below the benchmark's 1% threshold.
 
