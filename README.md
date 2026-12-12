@@ -9,7 +9,7 @@ answers and speedups that are not real. This repository does that. It answers tw
 questions about a build of HiGHS:
 
 1. Is it still correct? `mip-torture run`
-2. Is it faster than upstream HiGHS? `mip-torture speedup`
+2. Is it faster than the build it would replace? `mip-torture speedup`
 
 A change is kept when both answers are yes.
 
@@ -107,10 +107,31 @@ faster than upstream says nothing about the change.
 - `speedup` asks for a speedup on the long models and no slowdown on the small
   ones. This is the verdict the experiment uses.
 
-### Fitting to the benchmark wins nothing
+### Running a long comparison
 
-Everything here is public, the models included. A solver still cannot learn the
-benchmark, because no two builds are timed on the same models:
+Build both versions first. On a quiet machine, time the baseline against itself
+before testing the change. With both variables set as in the quick start:
+
+```sh
+MT_CANDIDATE="$MT_BASELINE" target/release/mip-torture bench bench --jobs 2 > control.jsonl
+target/release/mip-torture speedup --jobs 2 > comparison.jsonl
+```
+
+Check the control before starting the second command. Expect `no difference shown`,
+`sandboxed: true` and two distinct processors in `held_on`. The harness uses
+`taskset` and lock files in the temporary directory to keep concurrent benchmarks
+off each other's processors. That doesn't keep a compiler or another app off them.
+
+One long round takes about 40 to 60 minutes on four cores. Allow up to four rounds.
+On an [Amp Box](https://ampcode.com/docs/boxes), use a dedicated machine and a
+background service. Even `amp boxes exec --as-app` stops after at most an hour.
+Keep the JSONL on persistent disk and discard interrupted runs. We haven't yet
+verified bubblewrap, CPU pinning or timing noise on a Box.
+
+### How we limit overfitting
+
+The models are public. We vary the inputs so that memorising the original files
+helps less. A solver can still favour the kinds of problems in the corpus.
 
 - The models are drawn from a seed, and the seed comes from the bytes of the build.
 - A MIPLIB file is never timed as it is. Each run changes its costs and drops some
