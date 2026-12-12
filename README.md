@@ -24,6 +24,10 @@ timed out on three. The generated models showed no difference by our 1% rule.
 We measured this directly with `speedup --seed 641953`. Timing upstream against
 itself on 19,359 generated pairs gave 0.9996 (0.9989 to 1.0002).
 
+The next build, `e6a8d86`, took **4.0% less time than `335ca35`** on long models.
+An independent run measured **3.0% less**. Neither run showed a slowdown on small
+models. These comparisons used different models from the upstream run above.
+
 Each ratio is the fork's time divided by the baseline's time on the same models,
 with its 95% interval. Below 1 is faster. The baseline changes as the fork improves.
 
@@ -36,6 +40,14 @@ with its 95% interval. Below 1 is faster. The baseline changes as the fork impro
 | 12 Dec 2026 | [`335ca35`](https://github.com/mark-lawrenson/HiGHS/commit/335ca358e6760604b52dc470759cecba420c4c4b) | `50f7188` | 0.9986 (0.9980 to 0.9991) | 0.9827 (0.9736 to 0.9920) | **0.9418** (0.9187 to 0.9631) |
 | 12 Dec 2026 | `335ca35` repeat | `50f7188` | 1.0004 (0.9998 to 1.0011) | 0.9887 (0.9725 to 1.0079) | **0.9427** (0.9183 to 0.9642) |
 | 12 Dec 2026 | `335ca35` vs upstream | HiGHS 1.16.1 | 0.9957 (0.9950 to 0.9964) | **0.9439** (0.9265 to 0.9622) | **0.7787** (0.7258 to 0.8278) |
+| 12 Dec 2026 | [`e6a8d86`](https://github.com/mark-lawrenson/HiGHS/commit/e6a8d86c36fe41ef4c6213b9f05e3868579151fb) | `335ca35` | 1.0000 (0.9994 to 1.0006) | 0.9913 (0.9801 to 1.0026) | **0.9596** (0.9463 to 0.9723) |
+| 12 Dec 2026 | `e6a8d86` repeat | `335ca35` | 1.0018 (1.0012 to 1.0024) | 0.9898 (0.9783 to 1.0029) | **0.9699** (0.9626 to 0.9778) |
+
+`e6a8d86` changed primal infeasibility checks, cut scaling and dual workspace reuse.
+Those three changes alone failed to repeat their speedup. With paired dense row
+pricing added, the build passed 188,371 correctness cases without skips. Seed
+`14480351874079429821` needed two rounds: 27 of 29 long pairs ran faster across
+20 distinct files. Seed `38471` passed in one round with 13 of 14 faster.
 
 `335ca35` combined eight changes to row aggregation, bound calculations, conflict
 scans and simplex routines. It passed all four correctness checks across 188,168
