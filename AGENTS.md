@@ -1,12 +1,15 @@
 # mip-torture
 
-A gym for making HiGHS faster with AI. In the experiment it belongs to, AI agents
-change the MIP solver in a fork of HiGHS (https://github.com/mark-lawrenson/HiGHS)
-and nobody reviews their code. This harness says whether a build is still correct
-(`run`) and whether it is faster than upstream (`speedup`). It believes nothing a
-solver says and checks every answer.
+[HiGHS](https://github.com/ERGO-Code/HiGHS) solves mathematical optimisation problems. We measure whether AI changes to [its mixed-integer programming solver](https://github.com/mark-lawrenson/HiGHS) reduce solve time while preserving correct answers. `run` checks solutions, bounds and solver status against the model and available proofs. `speedup` compares two builds on identical problems, usually against the previous fork build.
 
 `README.md` is the short version. This file has the rules in full.
+
+## Long-running experiments in Amp
+
+- Before a long run, after a useful result and every 20 minutes of active edits, refresh a checkpoint under `.amp/in/orb-backup/<task>/` in the primary workspace. Write long-run output there as it arrives. Keep seeds, partial results and failing bank entries, not credentials or build trees.
+- Record the repository, branch, base SHA, exact command, what passed or failed and the next step. Include a pushed commit or a Git bundle for local commits, plus a patch for uncommitted work and any new source files. Do this for each checkout, including HiGHS. A local SHA alone won't restore another orb.
+- Verify that the checkpoint can restore the work on the recorded base before handing it off. Tell the coordinator where it is. Keep unfinished work off shared branches.
+- Coordinators: on interruption, check for a pending retry, a live job or an existing successor first. Recover permitted work once, from the latest verified checkpoint. Respect provider stops and report any blocked work. Archive the old thread only after accounting for unique changes and evidence and confirming who owns the next step.
 
 ## Commands
 

@@ -1,18 +1,21 @@
 # mip-torture
 
-A gym for making [HiGHS](https://github.com/ERGO-Code/HiGHS) faster with AI.
+Can AI agents make [HiGHS](https://github.com/ERGO-Code/HiGHS) solve mixed-integer
+programs faster without introducing wrong answers? We let agents change
+[a fork of HiGHS](https://github.com/mark-lawrenson/HiGHS) without human code
+review. This repository measures the results.
 
-This is part of an experiment. AI agents change the MIP solver in
-[a fork of HiGHS](https://github.com/mark-lawrenson/HiGHS) to make it faster, and no
-person reviews the code they write. That only works if something else catches wrong
-answers and speedups that are not real. This repository does that. It answers two
-questions about a build of HiGHS:
+HiGHS finds the best solution that satisfies a set of constraints. For example,
+which warehouses should a company open to meet demand at the lowest cost? The
+decision to open each warehouse is a yes or no, while shipments can vary in size.
 
-1. Is it still correct? `mip-torture run`
-2. Is it faster than the build it would replace? `mip-torture speedup`
+- `run` checks proposed solutions and compares claims about the optimum with
+  independent proofs where available. A pass covers only the problems tested.
+- `speedup` times both builds on the same problems, including random variations
+  of real models. We compare each change with the build it would replace.
 
-An optimisation must pass both checks. A bug fix must correct the error and show
-no slowdown.
+We keep an optimisation only if it passes both checks. A bug fix must correct
+the error and show no slowdown.
 
 ## Results so far
 
