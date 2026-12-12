@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Plan a correctness run, run one independent shard, or check the returned directories."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+import sys
+import tomllib
+
+
+exe = Path('target/release/mip-torture')
+toolchain = Path(os.getenv('MT_TOOLCHAIN', Path.home() / '.cache/mip-torture'))
+shim = toolchain / 'shim/highs-shim'
+
+
+def check(ok, reason):
+    if not ok:
+        raise ValueError(reason)
+
+
+def digest(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def fingerprint(data):
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
+def tree(root):
+    return {str(p.relative_to(root)): digest(p) for p in root.rglob('*') if p.is_file()}
+
+
+def seal(plan, k, status, out):
+    return fingerprint([plan, k, status, digest(out / 'run.jsonl'), tree(out / 'bank')])
+
+
+def inputs(name):
+    path = Path(name) if name.endswith('.toml') else Path(f'batteries/{name}.toml')
+    battery = tomllib.loads(path.read_text())
+    solvers = Path('batteries/solvers.toml')
+    commands = tomllib.loads(solvers.read_text())
+    files = {'binary': digest(exe), 'battery': digest(path), 'solvers': digest(solvers),
+             'skips': digest(Path('batteries/skips.toml')), 'version': digest(toolchain / 'shim/version'),
+             'candidate': digest(Path(os.getenv('MT_CANDIDATE', shim))), 'control': 'MT_CANDIDATE' not in os.environ}
+    for solver in battery['solvers'] + [battery.get('baseline'), battery.get('reference')]:
+        if solver:
+            for part in commands[solver]['command']:
+                if part.startswith('{toolchain}/'):
+                    files[part] = digest(toolchain / part.removeprefix('{toolchain}/'))
+                elif part == '{baseline}':
+                    files[part] = digest(Path(os.getenv('MT_BASELINE', shim)))
+    bank = Path('bank')
+    if 'corpus' in battery:
+        default = Path.home() / '.local/share/mip-torture/corpus'
+        corpus = Path(battery['corpus'].replace('{corpus}', os.getenv('MT_CORPUS', str(default))))
+        files['corpus'] = {p.name: digest(p) for p in corpus.iterdir() if p.name.endswith(('.mps', '.cert.json'))}
+        bank = corpus / 'bank'
+    files['bank'] = tree(bank)
+    replays = []
+    for directory in (bank, bank / 'upstream'):
+        for verdict in directory.glob('*/verdict.json'):
+            entry = json.loads(verdict.read_text())['id']
+            for solver in battery['solvers']:
+                replays.append((entry, solver, directory != bank))
+    return battery, bank, dict(inputs=fingerprint(files), candidate=files['candidate'], replays=fingerprint(sorted(replays)))
+
+
+def run(plan, k, results):
+    check(0 <= k < plan['shards'], 'shard out of range')
+    _, bank, identity = inputs(plan['battery'])
+    check(identity == plan['identity'], 'worker inputs differ from plan')
+    check(not results.resolve().is_relative_to(bank.resolve()), 'keep results outside the bank')
+    # Retries must travel under distinct names, even when run on different hosts.
+    out = results / f'{k}-{secrets.token_hex(8)}'
+    out.mkdir(parents=True)
+    print(out, file=sys.stderr, flush=True)
+    if bank.exists():
+        shutil.copytree(bank, out / 'bank')
+    args = [exe, 'run', plan['battery'], '--seed', str(plan['seed']), '--shard', str(k),
+            '--jobs', str(plan['jobs']), '--seconds', str(plan['seconds']), '--bank', out / 'bank']
+    with (out / 'run.jsonl').open('w') as log:
+        status = subprocess.run(args, stdout=log).returncode
+    check(status in (0, 1), f'shard {k} exited {status}')
+    # Written last. Bind the entire returned bank and log to this plan and exit code.
+    receipt = dict(shard=k, status=status, seal=seal(plan, k, status, out))
+    (out / 'done.json').write_text(json.dumps(receipt) + '\n')
+    return status
+
+
+def collect(plan, results):
+    seen = set()
+    totals = dict(cases=0, runs=0, failures=0)
+    for out in sorted(results.iterdir()):
+        receipt = json.loads((out / 'done.json').read_text())
+        k = receipt['shard']
+        check(type(k) is int and 0 <= k < plan['shards'] and k not in seen, f'{out}: duplicate or unexpected shard')
+        seen.add(k)
+        log = out / 'run.jsonl'
+        check(receipt['seal'] == seal(plan, k, receipt['status'], out), f'{out}: wrong plan or damaged result')
+        *events, summary = map(json.loads, log.read_text().splitlines())
+        expected = dict(event='summary', battery=plan['battery'], seed=plan['seed'], shard=k, sandboxed=True)
+        check(expected.items() <= summary.items(), f'{out}: mismatched summary')
+        replays = []
+        failures = 0
+        for event in events:
+            if event['event'] == 'replay':
+                replays.append((event['id'], event['solver'], event.get('upstream', False)))
+                failures += event['fails']
+            elif event['event'] == 'failure':
+                failures += 1
+            else:
+                check(event['event'] == 'skipped', f'{out}: unexpected event')
+            if event.get('fails') or event['event'] == 'failure':
+                bank = out / 'bank' / ('upstream' if event.get('upstream') else '')
+                entry = bank / event['id']
+                directory = str(entry) if (entry / 'verdict.json').is_file() else None
+                print(json.dumps(dict(event='finding', shard=k, solver=event['solver'], directory=directory,
+                                      kinds=event.get('kinds', [event.get('kind')]))))
+        check(summary['failures'] == failures and receipt['status'] == int(failures > 0), f'{out}: inconsistent exit')
+        # A failing run may have stopped early at the worker respawn limit.
+        if not failures:
+            check(summary['jobs'] == plan['jobs'] and fingerprint(sorted(replays)) == plan['identity']['replays']
+                  and summary['cases'] > 0 and summary['runs'] > 0, f'{out}: incomplete run')
+            if 'corpus' in summary:
+                jobs = plan['jobs']
+                share = (summary['corpus']['files'] + jobs - 1) // jobs
+                check(summary['corpus_taken'] >= share * jobs * plan['passes'], f'{out}: incomplete corpus')
+        for key in totals:
+            totals[key] += summary[key]
+        print(json.dumps(dict(event='shard', shard=k, directory=str(out), failures=failures)))
+    check(len(seen) == plan['shards'], f"got {len(seen)} of {plan['shards']} shards")
+    print(json.dumps(dict(event='collection', **plan, **totals, ok=not totals['failures'])))
+    return int(totals['failures'] > 0)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    make = commands.add_parser('plan')
+    make.add_argument('battery')
+    make.add_argument('--seed', type=int, required=True)
+    make.add_argument('--shards', type=int, required=True)
+    make.add_argument('--jobs', type=int, default=1)
+    make.add_argument('--seconds', type=int)
+    for name in ('run', 'collect'):
+        cmd = commands.add_parser(name)
+        cmd.add_argument('plan', type=Path)
+        if name == 'run':
+            cmd.add_argument('shard', type=int)
+        cmd.add_argument('results', type=Path)
+    args = parser.parse_args()
+    if args.command == 'plan':
+        battery, _, identity = inputs(args.battery)
+        seconds = args.seconds if args.seconds is not None else battery.get('seconds', 60)
+        check(0 <= args.seed < 2**64 and min(args.shards, args.jobs, seconds) > 0, 'invalid seed, shards, jobs or seconds')
+        print(json.dumps(dict(id=secrets.token_hex(16), battery=args.battery, seed=args.seed, shards=args.shards,
+                              jobs=args.jobs, seconds=seconds, passes=battery.get('passes', 1), identity=identity)))
+        return 0
+    plan = json.loads(args.plan.read_text())
+    check(type(plan['shards']) is int and plan['shards'] > 0, 'invalid shard count')
+    if args.command == 'run':
+        return run(plan, args.shard, args.results)
+    return collect(plan, args.results)
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        print(f'shards: {error}', file=sys.stderr)
+        sys.exit(2)

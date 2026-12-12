@@ -32,6 +32,45 @@ target/release/mip-torture selftest | tee out/selftest.jsonl | jq -r 'if .event 
     else "selftest ok: \(.ok), sandboxed: \(.sandboxed)" end'
 jq -e 'select(.event == "selftest") | .ok' out/selftest.jsonl >/dev/null
 
+step "distributed correctness"
+(
+    unset MT_CANDIDATE
+    d=$(mktemp -d out/shards.XXXXXXXX)
+    expect() {
+        local wanted=$1 status=0
+        shift
+        "$@" >"$d/report" 2>"$d/errors" || status=$?
+        if [ "$status" != "$wanted" ]; then
+            cat "$d/report" "$d/errors" >&2
+            echo "expected $wanted, got $status: $*" >&2
+            exit 1
+        fi
+    }
+    ./shards plan light --seed 18446744073709551615 --shards 2 --seconds 1 >"$d/plan"
+    ./shards run "$d/plan" 0 "$d/results"
+    expect 2 ./shards collect "$d/plan" "$d/results"
+    ./shards run "$d/plan" 1 "$d/results"
+    ./shards collect "$d/plan" "$d/results" | jq -e 'select(.event == "collection") | .ok and .cases > 0'
+    ./shards plan light --seed 77 --shards 2 --seconds 1 >"$d/other"
+    expect 2 ./shards collect "$d/other" "$d/results"
+    cp -r "$d/results"/0-* "$d/results/extra"
+    expect 2 ./shards collect "$d/plan" "$d/results"
+    mv "$d/results/extra" "$d/extra"
+    truncate -s 0 "$d/results"/1-*/run.jsonl
+    expect 2 ./shards collect "$d/plan" "$d/results"
+
+    printf 'solvers = ["saboteur-false-infeasible"]\nshrink_seconds = 0\n' >"$d/bad.toml"
+    ./shards plan "$d/bad.toml" --seed 77 --shards 1 --seconds 1 >"$d/bad"
+    expect 1 ./shards run "$d/bad" 0 "$d/failed"
+    mv "$d/failed" "$d/returned"
+    expect 1 ./shards collect "$d/bad" "$d/returned"
+    jq -e 'select(.event == "collection") | .ok == false and .failures > 0' "$d/report"
+    entry=$(jq -sr '[.[] | select(.event == "finding")] | last.directory' "$d/report")
+    expect 1 target/release/mip-torture replay "$entry" --solver saboteur-false-infeasible
+    jq -e 'select(.event == "replay") | .reproduced' "$d/report"
+    rm -rf "$d"
+)
+
 if [ "${1:-}" != quick ]; then
     step "smoke fuzz"
     target/release/mip-torture run smoke | tee out/smoke.jsonl | jq -c 'del(.certificates, .tolerances)'

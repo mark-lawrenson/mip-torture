@@ -80,7 +80,8 @@ What did not hold is as much a result as what did:
 
 ## Quick start
 
-You need Linux with unprivileged user namespaces, Rust and `jq`. The build script
+You need Linux with unprivileged user namespaces, Rust and `jq`. `./shards` and
+its test in `./ci` also need Python 3.11 or later. The build script
 installs the rest with apt: CMake, Ninja, a C++ compiler, GMP, MPFR, Boost, zlib and
 bubblewrap.
 
@@ -143,6 +144,37 @@ After a crash or missed deadline, the next request starts a fresh worker. Each
 worker gets at most 16 replacements per job, including while shrinking a failure.
 If the last replacement dies, the job stops and keeps the last real failing case
 for replay. Successful replies between crashes do not reset the count.
+
+### Run a battery on several machines
+
+Make one plan after setting `MT_CANDIDATE`. Give each worker the same plan,
+checkout, binaries, bank and (for `corpus`) corpus. Each runs one numbered shard
+from the repository root. No shared filesystem or scheduler is needed.
+
+```sh
+./shards plan light --seed 38471 --shards 2 --jobs 4 >plan.json
+./shards run plan.json 0 results    # machine A
+./shards run plan.json 1 results    # machine B
+# Copy both results/* directories intact into one fresh results directory.
+./shards collect plan.json results
+```
+
+Each shard runs the full battery with its own draws, one job by default. Set
+`--seconds` on the plan to override the battery's duration per shard. Reusing
+the plan and shard repeats the random streams, though the clock can stop them at
+different points. A new plan, even with the same seed, starts a separate run.
+
+Return the directory **even on failure**. Each contains `run.jsonl`, a completion
+receipt and a private copy of the battery's regression bank with any new failures.
+For each stored failure, use the `directory` and `solver` from the collector's
+`finding` line: `target/release/mip-torture replay <directory> --solver <solver>`.
+To replay a new failure on future runs, copy its directory into the original
+bank before making the next plan.
+
+Only `collect` gives the overall verdict: 0 for a clean set, 1 for findings,
+2 for missing, duplicate, mismatched or damaged results. Keep exactly one attempt
+per shard. Checksums catch transfer mistakes; use trusted workers and keep their
+inputs unchanged during the run. This is for correctness, not `speedup`.
 
 ## Is it faster?
 
