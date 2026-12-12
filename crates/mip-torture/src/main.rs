@@ -446,7 +446,7 @@ fn spawn_jobs(
     let exe = std::env::current_exe().map_err(|error| error.to_string())?;
     let mut children = Vec::new();
     for job in 0..jobs {
-        let mut command = match held.get(job as usize % held.len().max(1)) {
+        let mut command = match held.get(job as usize) {
             Some(processor) => {
                 let mut command = Command::new("taskset");
                 command.args(["-c", &processor.to_string()]).arg(&exe);
@@ -580,6 +580,9 @@ fn processors(jobs: u64) -> Result<(Vec<usize>, Vec<File>), String> {
     let read = |path: String| std::fs::read_to_string(path).unwrap_or_default();
     let status = read("/proc/self/status".into());
     let allowed = status.lines().find_map(|line| line.strip_prefix("Cpus_allowed_list:")).map(listed).unwrap_or_default();
+    if !allowed.is_empty() && jobs > allowed.len() as u64 {
+        return Err(format!("--jobs {jobs} exceeds the number of allowed processors ({})", allowed.len()));
+    }
     let siblings = |processor| listed(&read(format!("/sys/devices/system/cpu/cpu{processor}/topology/thread_siblings_list")));
     let order = cores_first(&allowed, siblings);
     let holds = |processor: &usize| {
@@ -587,7 +590,7 @@ fn processors(jobs: u64) -> Result<(Vec<usize>, Vec<File>), String> {
         probe.is_ok_and(|output| output.status.success())
     };
     if order.first().is_some_and(holds) {
-        take(&order, (jobs as usize).min(order.len()), &std::env::temp_dir())
+        take(&order, jobs as usize, &std::env::temp_dir())
     } else {
         Ok((Vec::new(), Vec::new()))
     }
@@ -660,6 +663,9 @@ fn benchmark(
     let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64);
     // Half the cores by default: a solver being timed should not have to fight for one.
     let jobs = context.number("jobs")?.unwrap_or((cores / 2).max(1));
+    if jobs == 0 {
+        return Err("a benchmark needs at least one job".into());
+    }
     let shift = match context.flags.get("shift") {
         Some(text) => text.parse::<f64>().ok().filter(|shift| *shift >= 0.0).ok_or("--shift needs seconds")?,
         None => 0.001,
@@ -714,12 +720,12 @@ fn benchmark(
     if let Some(cases) = cases {
         args.extend(["--cases".to_string(), cases.div_ceil(jobs).to_string()]);
     }
+    let (held, _locks) = processors(jobs)?;
     // The jobs take the files of a corpus from one queue: see `engine::Queue`.
     let queue = std::env::temp_dir().join(format!("mip-torture-queue-{}-{seed:016x}", std::process::id()));
     std::fs::create_dir_all(&queue).map_err(|error| format!("{}: {error}", queue.display()))?;
     args.extend(["--queue".to_string(), queue.to_string_lossy().into_owned()]);
     let started = Instant::now();
-    let (held, _locks) = processors(jobs)?;
     let reports = spawn_jobs(context, &args, jobs, &["timing"], &held);
     let _ = std::fs::remove_dir_all(&queue);
     let timings: Vec<Value> = reports?.into_iter().flatten().collect();
@@ -743,7 +749,7 @@ fn benchmark(
                       "seconds": (started.elapsed().as_secs_f64() * 10.0).round() / 10.0, "time_limit": battery.time_limit,
                       "size": battery.size, "corpus": corpus, "candidate": context.candidate, "baseline": context.baseline,
                       "sandboxed": context.sandbox.enabled,
-                      "held_on": &held[..held.len().min(jobs as usize)]});
+                      "held_on": held});
     println!("{line}");
     Ok((clean, comparisons))
 }

@@ -55,6 +55,16 @@ if [ "${1:-}" != quick ]; then
     # An instance that is timed twice is one a solver could have known.
     jq -es '[.[] | select(.event == "timing") | .instance] | length == (unique | length)' out/bench.jsonl >/dev/null
 
+    # Two jobs on one processor would time each other's work.
+    cpu=$(jq -r 'select(.event == "bench") | .held_on[0] // empty' out/bench.jsonl)
+    if [ -n "$cpu" ]; then
+        status=0
+        taskset -c "$cpu" target/release/mip-torture bench bench --jobs 2 --cases 6 >out/crowded.jsonl 2>out/crowded.err || status=$?
+        test "$status" = 2
+        test ! -s out/crowded.jsonl
+        grep -q 'allowed processors' out/crowded.err
+    fi
+
     # The benchmark must see a difference that is there: a solver held back by a quarter.
     step "benchmark of a slowed solver"
     target/release/mip-torture bench bench-selftest >out/bench-selftest.jsonl
