@@ -16,9 +16,13 @@ no slowdown.
 
 ## Results so far
 
-The latest optimisation cut solve time on long models by **5.8%** against the
-previous fork build. A second machine with a fresh seed measured **5.7%**.
-The new build was quicker on 28 of 29 qualifying pairs across the two runs.
+The fork at `335ca35` took **22.1% less time than HiGHS 1.16.1** on long MIPLIB
+models and **5.6% less** on small ones. It was quicker on all 13 qualifying long
+pairs. Of the other 16, both builds finished in under 30 seconds on 13 and both
+timed out on three. The generated models showed no difference by our 1% rule.
+
+We measured this directly with `speedup --seed 641953`. Timing upstream against
+itself on 19,359 generated pairs gave 0.9996 (0.9989 to 1.0002).
 
 Each ratio is the fork's time divided by the baseline's time on the same models,
 with its 95% interval. Below 1 is faster. The baseline changes as the fork improves.
@@ -31,6 +35,7 @@ with its 95% interval. Below 1 is faster. The baseline changes as the fork impro
 | 12 Dec 2026 | [`50f7188`](https://github.com/mark-lawrenson/HiGHS/commit/50f718821af2e66c7e942189c664ba872f0d482e) (export fix) | `42c3b75` | 1.0002 (0.9997 to 1.0007) | 1.0063 (0.9963 to 1.0210) | 0.9982 (0.9903 to 1.0059) |
 | 12 Dec 2026 | [`335ca35`](https://github.com/mark-lawrenson/HiGHS/commit/335ca358e6760604b52dc470759cecba420c4c4b) | `50f7188` | 0.9986 (0.9980 to 0.9991) | 0.9827 (0.9736 to 0.9920) | **0.9418** (0.9187 to 0.9631) |
 | 12 Dec 2026 | `335ca35` repeat | `50f7188` | 1.0004 (0.9998 to 1.0011) | 0.9887 (0.9725 to 1.0079) | **0.9427** (0.9183 to 0.9642) |
+| 12 Dec 2026 | `335ca35` vs upstream | HiGHS 1.16.1 | 0.9957 (0.9950 to 0.9964) | **0.9439** (0.9265 to 0.9622) | **0.7787** (0.7258 to 0.8278) |
 
 `335ca35` combined eight changes to row aggregation, bound calculations, conflict
 scans and simplex routines. It passed all four correctness checks across 188,168
