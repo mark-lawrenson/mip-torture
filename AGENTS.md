@@ -22,12 +22,12 @@ toolchain/build.sh corpus-long     # 29 MIPLIB files of 20 seconds to minutes, i
 ./ci quick                         # format, lint, tests and the saboteur self-tests only
 cargo test --workspace             # unit and property tests only
 target/release/mip-torture selftest
-target/release/mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips]
+target/release/mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--sanitize]
 target/release/mip-torture bench <battery> [--seed N | --seed-from FILES] [--cases N] [--seconds S] [--jobs J]
                                    # each `timing` line has `instance`, a hash of the text that was timed
 target/release/mip-torture speedup [fast | long | <battery>...] [--seed N | --seed-from FILES] [--jobs J] [--shift SECONDS]
                                    # exit 0 only if the candidate is faster: see "Benchmarking"
-target/release/mip-torture replay bank/<id> [--solver NAME]
+target/release/mip-torture replay bank/<id> [--solver NAME] [--sanitize]
 target/release/mip-torture certify <battery>      # store an exact point next to each file of its corpus
 target/release/mip-torture import <file.mps>      # a file from the wild, restated in the strict subset
 ```
@@ -40,6 +40,8 @@ Run `./ci quick` before calling any change done. A change to `crates/kernel`,
 The solver under test is the `candidate` entry of `batteries/solvers.toml`: the worker
 that `$MT_CANDIDATE` points at. Without it the candidate is the upstream shim, which
 is the control and must pass.
+
+For a separate diagnostic build, use `toolchain/build.sh sanitize` as described in the README. Use `MT_SANITIZED` only with `run` and `replay`; keep instrumented builds out of timings.
 
 ```sh
 eval "$(CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"   # builds the fork and its shim, sets MT_CANDIDATE
@@ -471,6 +473,5 @@ rules. What keeps the answer from being fitted to:
   with fresh processes was called faster or slower.
 - Floating-point SCIP 10.1.0 fails `batteries/scip.toml` with `wrong.infeasible-point`
   on big-M instances, so that battery is not part of `./ci`.
-- Not built: sanitizer builds of the candidate (the shim supports them), soak and
-  determinism checks, network-flow and storage families, the Mittelmann battery at
+- Not built: soak and determinism checks, network-flow and storage families, the Mittelmann battery at
   full scale, VIPR certificates from the reference.

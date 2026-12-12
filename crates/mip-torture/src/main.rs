@@ -1,12 +1,12 @@
 //! mip-torture: an adversarial correctness harness for MILP solvers.
 //!
 //! ```text
-//! mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR]
+//! mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--sanitize]
 //! mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N] [--seconds S] [--jobs J] [--shift SECONDS]
 //! mip-torture certify <battery> [--seconds S] [--jobs J]   (stores an exact point next to each corpus file)
 //! mip-torture import <file.mps>                     (restates a file in the strict MPS subset)
 //! mip-torture selftest
-//! mip-torture replay <bank entry> [--solver NAME]
+//! mip-torture replay <bank entry> [--solver NAME] [--sanitize]
 //! mip-torture worker <kind> <solver binary>          (runs inside the sandbox)
 //! mip-torture saboteur <mode> <worker command...>    (runs inside the sandbox)
 //! ```
@@ -39,13 +39,13 @@ use std::process::{Command, ExitCode, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const USAGE: &str =
-    "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--allow-unsandboxed]
+    "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--sanitize] [--allow-unsandboxed]
        mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N] [--seconds S] [--jobs J] [--shift SECONDS]
        mip-torture speedup [fast | long | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
        mip-torture selftest [--allow-unsandboxed]
-       mip-torture replay <bank entry> [--solver NAME] [--allow-unsandboxed]";
+       mip-torture replay <bank entry> [--solver NAME] [--sanitize] [--allow-unsandboxed]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -212,7 +212,9 @@ fn command(args: &[String]) -> Result<bool, String> {
     let mut rest = args[1..].iter();
     while let Some(arg) = rest.next() {
         match arg.strip_prefix("--") {
-            Some(flag @ ("allow-unsandboxed" | "no-replay" | "no-skips")) => drop(flags.insert(flag.to_string(), String::new())),
+            Some(flag @ ("allow-unsandboxed" | "no-replay" | "no-skips" | "sanitize")) => {
+                drop(flags.insert(flag.to_string(), String::new()))
+            }
             Some(flag) => drop(flags.insert(flag.to_string(), rest.next().ok_or(USAGE)?.clone())),
             None => positional.push(arg.as_str()),
         }
@@ -226,7 +228,16 @@ fn command(args: &[String]) -> Result<bool, String> {
         worker.canonicalize().map_err(|error| format!("the {what} {}: {error}", worker.display()))
     };
     // The solver under test. Without $MT_CANDIDATE it is upstream itself, which is the control.
-    let candidate = given("MT_CANDIDATE", "candidate")?;
+    let sanitize = flags.contains_key("sanitize");
+    let candidate = if sanitize {
+        if !matches!(args[0].as_str(), "run" | "replay") {
+            return Err("--sanitize is only for run and replay".into());
+        }
+        let worker = std::env::var_os("MT_SANITIZED").ok_or("set MT_SANITIZED with toolchain/build.sh sanitize")?;
+        PathBuf::from(worker).canonicalize().map_err(|error| format!("the sanitized candidate: {error}"))?
+    } else {
+        given("MT_CANDIDATE", "candidate")?
+    };
     // What a benchmark times it against. Without $MT_BASELINE that is upstream.
     let baseline = given("MT_BASELINE", "baseline")?;
     // Outside the toolchain, which every worker can read.
@@ -240,15 +251,21 @@ fn command(args: &[String]) -> Result<bool, String> {
             .replace("{baseline}", &baseline.to_string_lossy());
     }
     let enabled = pool::Sandbox::available();
+    if sanitize && !enabled {
+        return Err("--sanitize requires the bubblewrap sandbox".into());
+    }
     if !enabled && !flags.contains_key("allow-unsandboxed") {
         return Err("this host cannot build the bubblewrap sandbox; pass --allow-unsandboxed to run solvers without it".into());
     }
     let parent = |path: &Path| path.parent().map(PathBuf::from).unwrap_or_default();
     let read_only = vec![toolchain.clone(), parent(&exe), parent(&candidate), parent(&baseline)];
     let shim = shim.canonicalize().unwrap_or_default();
+    if sanitize && (candidate == shim || candidate == baseline) {
+        return Err("MT_SANITIZED must be a separate build from upstream and the baseline".into());
+    }
     let is_shim = |spec: &SolverSpec| spec.command == [shim.to_string_lossy()];
     let upstream = solvers.iter().filter(|(_, spec)| is_shim(spec)).map(|(name, _)| name.clone()).collect();
-    let sandbox = pool::Sandbox { enabled, read_only, memory_mb: 4096 };
+    let sandbox = pool::Sandbox { enabled, read_only, memory_mb: 4096, sanitized: sanitize.then(|| candidate.clone()) };
     let context = Context { toolchain, candidate, baseline, corpus, upstream, solvers, sandbox, flags };
     match (args[0].as_str(), positional.as_slice()) {
         ("run", [battery]) => run(&context, battery),
@@ -377,7 +394,7 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
         if let Some(failure) = engine.fuzz(mix(seed, [shard, job, round]), battery.cases_per_round, Some(until)) {
             failures += 1;
             engine.mark_reported(&failure);
-            let extra = [
+            let mut extra = vec![
                 ("battery", json!(name)),
                 ("seed", json!(seed)),
                 ("shard", json!(shard)),
@@ -385,6 +402,9 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
                 ("round", json!(round)),
                 ("sandboxed", json!(context.sandbox.enabled)),
             ];
+            if let Some(worker) = &context.sandbox.sanitized {
+                extra.push(("sanitized", json!(worker)));
+            }
             let mut line = bank::verdict(&failure, &extra);
             line["event"] = json!("failure");
             // A failure of the harness itself has no instance to keep.
@@ -455,7 +475,7 @@ fn spawn_jobs(
             None => Command::new(&exe),
         };
         command.args(args).args(["--job", &job.to_string(), "--of", &jobs.to_string(), "--jobs", "1"]);
-        for flag in ["allow-unsandboxed", "no-skips"] {
+        for flag in ["allow-unsandboxed", "no-skips", "sanitize"] {
             if context.flags.contains_key(flag) {
                 command.arg(format!("--{flag}"));
             }

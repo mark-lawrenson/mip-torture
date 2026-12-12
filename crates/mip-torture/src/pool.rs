@@ -22,6 +22,8 @@ pub struct Sandbox {
     /// Directories the worker may read, besides the system's.
     pub read_only: Vec<PathBuf>,
     pub memory_mb: u64,
+    /// Only this worker needs room for ASan shadow memory.
+    pub sanitized: Option<PathBuf>,
 }
 
 impl Sandbox {
@@ -32,7 +34,7 @@ impl Sandbox {
     }
 
     fn command(&self, worker: &[String], scratch: &Path) -> Command {
-        let limit = format!("--as={}", self.memory_mb * 1024 * 1024);
+        let mut limit = format!("--as={}", self.memory_mb * 1024 * 1024);
         if !self.enabled {
             let mut command = Command::new("prlimit");
             command.arg(limit).arg("--").args(worker).current_dir(scratch);
@@ -46,6 +48,14 @@ impl Sandbox {
             command.arg("--ro-bind").arg(dir).arg(dir);
         }
         command.arg("--bind").arg(scratch).args(["/work", "--chdir", "/work"]);
+        if self.sanitized.as_ref().is_some_and(|path| worker == [path.to_string_lossy()]) {
+            // ASan reserves about 20 TiB on x86-64. Have its watchdog check resident
+            // memory instead. Persistent workers are killed, so no exit-time leak scan.
+            limit = format!("--as={}", 32_u64 << 40);
+            command
+                .args(["--setenv", "ASAN_OPTIONS"])
+                .arg(format!("hard_rss_limit_mb={}:detect_leaks=0:print_legend=0", self.memory_mb));
+        }
         command.args(["/usr/bin/prlimit", &limit, "--"]).args(worker);
         command
     }
@@ -203,7 +213,7 @@ mod tests {
 
     #[test]
     fn a_worker_recovers_but_cannot_restart_forever() {
-        let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256 };
+        let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256, sanitized: None };
         let script = r#"while read verb id path; do
             if grep -q crash "$path"; then echo panic >&2; exit 101; fi
             echo "done $id status=limit"

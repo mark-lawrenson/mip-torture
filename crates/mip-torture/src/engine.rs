@@ -383,6 +383,11 @@ fn finding(kind: &'static str, detail: String) -> Finding {
 impl Engine {
     pub fn new(battery: Battery, specs: &BTreeMap<String, SolverSpec>, sandbox: &Sandbox) -> Result<Engine, String> {
         let sandbox = &Sandbox { memory_mb: battery.memory_mb, ..sandbox.clone() };
+        if let Some(path) = &sandbox.sanitized {
+            if !battery.solvers.iter().all(|name| specs.get(name).is_some_and(|spec| spec.command == [path.to_string_lossy()])) {
+                return Err("--sanitize requires only candidate solvers (candidate or candidate-fast)".into());
+            }
+        }
         let spawn = |name: &String| {
             let spec = specs.get(name).ok_or_else(|| format!("unknown solver {name:?}"))?;
             let worker = Worker::spawn(&spec.command, sandbox).map_err(|error| format!("cannot start {name}: {error}"))?;
@@ -1350,7 +1355,7 @@ mod tests {
             options: BTreeMap::new(),
         };
         let specs = BTreeMap::from([("broken".into(), spec)]);
-        let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256 };
+        let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256, sanitized: None };
         let mut engine = Engine::new(battery.clone(), &specs, &sandbox).unwrap();
         let failure = engine.fuzz(1, 1, None).unwrap();
         assert!(engine.exhausted());

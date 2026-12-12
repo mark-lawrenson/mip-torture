@@ -2,11 +2,12 @@
 # Builds the pinned solver toolchain mip-torture runs against.
 #
 #   toolchain/build.sh [target...]     targets: deps highs highs-cli scip shim (default: all these),
-#                                               prebuilt, soplex, highs-old, candidate, baseline,
+#                                               prebuilt, soplex, highs-old, candidate, sanitize, baseline,
 #                                               corpus, corpus-long
 #
 # `CANDIDATE_SRC=<a HiGHS source tree> toolchain/build.sh candidate` builds that tree and
 # the worker shim against it, and prints the MT_CANDIDATE to export.
+# `sanitize` builds a separate worker for correctness runs and prints MT_SANITIZED.
 # `BASELINE_SRC=<a HiGHS source tree> toolchain/build.sh baseline` does the same for the
 # build a candidate is timed against, and prints the MT_BASELINE to export.
 #
@@ -16,7 +17,7 @@
 # batteries/long-bench.toml.
 #
 # Everything else lands in $MT_TOOLCHAIN (default ~/.cache/mip-torture). Each target is
-# skipped when its stamp file is present, so the script is cheap to re-run.
+# skipped when its stamp file is present, except sanitize which uses Ninja's incremental build.
 set -euo pipefail
 
 ROOT=${MT_TOOLCHAIN:-$HOME/.cache/mip-torture}
@@ -333,14 +334,22 @@ candidate() {
     tree=$(cd "$2" && pwd)
     id=$( { git -C "$tree" rev-parse HEAD 2>/dev/null; git -C "$tree" diff HEAD 2>/dev/null; echo "$tree"; } | sha256sum | cut -c1-12)
     prefix=$ROOT/candidate/$id
-    if [ ! -e "$prefix/.built" ]; then
+    local cmake_flags=() shim_flags=(-O2)
+    if [ "$variable" = MT_SANITIZED ]; then
+        prefix=$ROOT/sanitize/$id
+        # Instrument both languages and the shim. A diagnostic must end the worker.
+        shim_flags=(-O1 -g1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie)
+        cmake_flags=(-DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DBUILD_CXX_EXE=OFF
+            "-DCMAKE_C_FLAGS_RELEASE=${shim_flags[*]} -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=${shim_flags[*]} -DNDEBUG")
+    fi
+    if [ "$variable" = MT_SANITIZED ] || [ ! -e "$prefix/.built" ]; then
         log "building $variable from $tree"
         cmake -S "$tree" -B "$prefix/build" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix/install" \
-            -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF -DZLIB=OFF >/dev/null
+            -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF -DZLIB=OFF "${cmake_flags[@]}" >/dev/null
         cmake --build "$prefix/build" -j "$JOBS" >&2
         cmake --install "$prefix/build" >/dev/null
-        g++ -O2 -std=c++17 -Wall -Wextra "$source" -I"$prefix/install/include/highs" \
+        g++ "${shim_flags[@]}" -std=c++17 -Wall -Wextra "$source" -I"$prefix/install/include/highs" \
             -L"$prefix/install/lib" -lhighs -lpthread -o "$prefix/highs-shim"
         touch "$prefix/.built"
     fi
@@ -360,6 +369,7 @@ for target in "$@"; do
         shim) shim ;;
         highs-old) highs_old ;;
         candidate) candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;
+        sanitize) candidate MT_SANITIZED "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;
         baseline) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" ;;
         corpus) corpus "$CORPUS" ;;
         corpus-long) corpus "$CORPUS_LONG" long ;;

@@ -124,6 +124,25 @@ target/release/mip-torture run corpus    # 4 minutes, real MIPLIB models
 Exit code 0 means nothing failed, 1 means something did, and 2 means the harness
 could not do its job.
 
+To check a fork with GCC AddressSanitizer and UndefinedBehaviorSanitizer:
+
+```sh
+eval "$(CANDIDATE_SRC=~/src/HiGHS toolchain/build.sh sanitize)"
+toolchain/check-sanitize.sh
+target/release/mip-torture run light --sanitize
+```
+
+`check-sanitize.sh` tests the build on generated models and one replay. The
+full `run` treats the instrumented build as a candidate, even if you built it
+from upstream. HiGHS 1.16.1 fails five stored cases that the fork has fixed.
+
+Only `run` and `replay` accept `--sanitize`. They require bubblewrap and use
+`MT_SANITIZED` for the candidate. For an older bank entry, pass `--solver candidate`
+to replay it with that worker. ASan reserves a large virtual address range, so
+only this worker uses ASan's periodic resident memory check in place of the normal
+address-space budget. This check is not a hard memory cap. Benchmarks ignore
+`MT_SANITIZED`.
+
 The solver runs as a separate process in a sandbox. The harness believes nothing it
 says and checks everything:
 

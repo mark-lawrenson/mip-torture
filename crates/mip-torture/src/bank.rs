@@ -61,8 +61,9 @@ pub fn store(bank: &Path, failure: &Failure, extra: &[(&str, Value)]) -> Result<
     let dir = bank.join(id(failure));
     let write = |name: &str, content: String| fs::write(dir.join(name), content).map_err(|error| error.to_string());
     fs::create_dir_all(&dir).map_err(|error| error.to_string())?;
-    let repro = format!("cargo run --release -q -p mip-torture -- replay {}", dir.display());
     let mut verdict = verdict(failure, extra);
+    let flag = if verdict.get("sanitized").is_some() { " --sanitize" } else { "" };
+    let repro = format!("cargo run --release -q -p mip-torture -- replay {}{flag}", dir.display());
     verdict["repro"] = json!(repro);
     write("instance.mps", failure.text.clone())?;
     write("verdict.json", format!("{verdict:#}\n"))?;
