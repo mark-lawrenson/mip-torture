@@ -73,7 +73,7 @@ fn around(drawn: i64, low: i64, high: i64, by: u64) -> i64 {
 
 pub type Family = fn(&Draw) -> Result<Case, String>;
 
-pub const FAMILIES: [(&str, Family); 9] = [
+pub const FAMILIES: [(&str, Family); 10] = [
     ("planted-witness", planted_witness),
     ("planted-optimum", planted_optimum),
     ("farkas-infeasible", farkas_infeasible),
@@ -83,6 +83,7 @@ pub const FAMILIES: [(&str, Family); 9] = [
     ("set-cover", set_cover),
     ("big-m", big_m),
     ("tolerance-trap", tolerance_trap),
+    ("odd-cycles", odd_cycles),
 ];
 
 fn fin(value: Q) -> Ext {
@@ -440,6 +441,41 @@ fn blocks(draw: &Draw) -> Result<Case, String> {
     Ok(case)
 }
 
+/// Maximum independent set. Each pentagon admits two vertices, but its LP
+/// admits half of all five. Cross edges keep one choice of two per pentagon
+/// feasible, so dropping them proves the integer optimum without closing the LP gap.
+fn odd_cycles(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(2, 2);
+    let cols = (0..5 * count)
+        .map(|i| Col { name: format!("x{i}"), lower: fin(q(0)), upper: fin(q(1)), integer: true, cost: q(1) })
+        .collect();
+    let mut point = vec![q(0); 5 * count];
+    let mut rows = Vec::new();
+    let mut edge = |i: usize, j: usize| {
+        rows.push(row(rows.len(), Ext::NegInf, fin(q(1)), vec![(i.min(j), q(1)), (i.max(j), q(1))]));
+    };
+    for start in (0..5 * count).step_by(5) {
+        point[start] = q(1);
+        point[start + 2] = q(1);
+        for i in 0..5 {
+            edge(start + i, start + (i + 1) % 5);
+        }
+    }
+    let mut relaxed = vec![false; 5 * count];
+    for block in 1..count {
+        for i in [1, 3, 4] {
+            edge(5 * block + i, draw.int(0, 5 * block as i64 - 1) as usize);
+            relaxed.push(true);
+        }
+    }
+    let certificates = Certificates { point: Some(point), relaxed: Some(relaxed), ..Certificates::default() };
+    let case = Case::certify("odd-cycles", instance(Sense::Max, q(0), cols, rows), certificates)?;
+    if case.facts.lower != case.facts.upper {
+        return Err("the odd cycles do not prove their optimum".into());
+    }
+    Ok(case)
+}
+
 /// Fixed-charge supply with big-M links: `x <= M * open`, with M up to 1e8.
 fn big_m(draw: &Draw) -> Result<Case, String> {
     let count = draw.count(1, 4);
@@ -582,7 +618,7 @@ mod tests {
         let case = any_case(&Draw::sized(&tc, 3));
         let (lower, upper) = (&case.facts.lower, &case.facts.upper);
         match case.family.as_str() {
-            "planted-optimum" | "blocks" => assert!(lower == upper && lower.finite().is_some()),
+            "planted-optimum" | "blocks" | "odd-cycles" => assert!(lower == upper && lower.finite().is_some()),
             "farkas-infeasible" => assert_eq!(lower, &Ext::PosInf),
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
             "planted-witness" | "knapsack" | "big-m" | "set-cover" => assert!(upper.finite().is_some()),
@@ -591,6 +627,20 @@ mod tests {
             other => panic!("no promise is stated for {other}"),
         }
         assert!(lower <= upper);
+    }
+
+    #[hegel::test(test_cases = 30)]
+    fn odd_cycles_leave_a_gap_even_with_the_cross_edges(tc: TestCase) {
+        let case = odd_cycles(&Draw::sized(&tc, 5)).unwrap();
+        let mut lp = case.instance;
+        let n = lp.cols.len() as i64;
+        assert_eq!(case.facts.lower, fin(q(-2 * (n / 5))));
+        for col in &mut lp.cols {
+            col.integer = false;
+        }
+        let half = audit(&lp, &vec![ratio(1, 2); n as usize]);
+        assert_eq!(half.tier, Tier::Exact);
+        assert_eq!(half.objective, ratio(n, 2));
     }
 
     #[hegel::test(test_cases = 300)]

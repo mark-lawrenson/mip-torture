@@ -106,6 +106,7 @@ skipped: see "Known bugs of upstream HiGHS".
 ```sh
 target/release/mip-torture run light     # 2 minutes, after every change
 target/release/mip-torture run wide      # 2 minutes, models of a few hundred columns
+target/release/mip-torture run cycles    # 2 minutes, up to 1,200 binary variables
 target/release/mip-torture run gate      # 30 minutes, before a change is kept
 target/release/mip-torture run corpus    # 4 minutes, real MIPLIB models
 ```
@@ -130,6 +131,13 @@ says and checks everything:
 The models are generated together with their proofs, or made from real MIPLIB files
 by random changes. A failure is shrunk to a small model, stored under `bank/`, and
 run first on every later run.
+
+`run cycles` tests larger models whose exact answer we know. Pick as many vertices
+as possible without picking both ends of an edge. Each pentagon lets you pick two.
+We add random edges between pentagons that leave one such choice intact. The kernel
+checks that choice and enumerates each pentagon separately to prove the bound.
+The linear relaxation can still take half of every vertex, scoring 25% more.
+`light` and `gate` also draw small versions. The benchmark keeps its original mix.
 
 After a crash or missed deadline, the next request starts a fresh worker. Each
 worker gets at most 16 replacements per job, including while shrinking a failure.
@@ -277,7 +285,7 @@ fork benchmarks use the C API. The smoke test still fails if it draws this bug.
 - A pass is evidence and not a proof. The solver was right on every model it was
   shown.
 - Generated models have up to about 70 columns in `run light` and `run gate`, 260
-  in `run wide` and 100 in the benchmark. The small MIPLIB models are ones that
+  in `run wide`, 1,200 in `run cycles` and 100 in the benchmark. The small MIPLIB models are ones that
   upstream solves in 20 seconds. Nothing runs for hours, so a bug that needs a very
   long search or a very large model can pass.
 - On MIPLIB models a feasible point is proven and the optimum is not.

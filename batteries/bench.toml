@@ -6,6 +6,9 @@
 # The first solver is the baseline. Both run through the same worker shim with the
 # same options, so the only difference timed is the solver.
 solvers = ["baseline", "candidate"]
+# Keep the timing mix and seeded draws stable as correctness families are added.
+families = ["planted-witness", "planted-optimum", "farkas-infeasible", "planted-ray",
+            "knapsack", "blocks", "set-cover", "big-m", "tolerance-trap"]
 size = 8
 time_limit = 10
 # Two minutes is some 25,000 instances here and an interval a tenth of the margin wide.

@@ -1,0 +1,14 @@
+# Sparse independent sets with a proven integer optimum and a 25% LP gap.
+solvers = ["candidate-fast"]
+baseline = "highs-fast"
+families = ["odd-cycles"]
+size = 120
+runs = [2, 2]
+seconds = 120
+cases_per_round = 5
+search = 0
+time_limit = 5
+
+[policy]
+"numerical.*" = "record"
+"incomplete.no-answer" = "record"
