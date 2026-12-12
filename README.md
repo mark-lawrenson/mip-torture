@@ -16,17 +16,14 @@ no slowdown.
 
 ## Results so far
 
-The fork at `335ca35` took **22.1% less time than HiGHS 1.16.1** on long MIPLIB
-models and **5.6% less** on small ones. It was quicker on all 13 qualifying long
-pairs. Of the other 16, both builds finished in under 30 seconds on 13 and both
-timed out on three. The generated models showed no difference by our 1% rule.
+The fork at `e6a8d86` took **22.6% less time than HiGHS 1.16.1** on long MIPLIB
+models and **6.9% less** on small ones. It was quicker on all 11 qualifying long
+pairs and 34 of 42 small pairs. The 20,108 generated pairs showed no difference
+by our 1% rule.
 
-We measured this directly with `speedup --seed 641953`. Timing upstream against
-itself on 19,359 generated pairs gave 0.9996 (0.9989 to 1.0002).
-
-The next build, `e6a8d86`, took **4.0% less time than `335ca35`** on long models.
-An independent run measured **3.0% less**. Neither run showed a slowdown on small
-models. These comparisons used different models from the upstream run above.
+We measured this directly with `speedup --seed 14480351874079429821`. Of the 29
+long models, 16 took both builds under 30 seconds and two timed out on both.
+The fork solved a variant of `neos-1456979` that upstream timed out on.
 
 Each ratio is the fork's time divided by the baseline's time on the same models,
 with its 95% interval. Below 1 is faster. The baseline changes as the fork improves.
@@ -42,6 +39,7 @@ with its 95% interval. Below 1 is faster. The baseline changes as the fork impro
 | 12 Dec 2026 | `335ca35` vs upstream | HiGHS 1.16.1 | 0.9957 (0.9950 to 0.9964) | **0.9439** (0.9265 to 0.9622) | **0.7787** (0.7258 to 0.8278) |
 | 12 Dec 2026 | [`e6a8d86`](https://github.com/mark-lawrenson/HiGHS/commit/e6a8d86c36fe41ef4c6213b9f05e3868579151fb) | `335ca35` | 1.0000 (0.9994 to 1.0006) | 0.9913 (0.9801 to 1.0026) | **0.9596** (0.9463 to 0.9723) |
 | 12 Dec 2026 | `e6a8d86` repeat | `335ca35` | 1.0018 (1.0012 to 1.0024) | 0.9898 (0.9783 to 1.0029) | **0.9699** (0.9626 to 0.9778) |
+| 12 Dec 2026 | `e6a8d86` vs upstream | HiGHS 1.16.1 | 0.9967 (0.9962 to 0.9972) | **0.9311** (0.9080 to 0.9563) | **0.7741** (0.7217 to 0.8271) |
 
 `e6a8d86` changed primal infeasibility checks, cut scaling and dual workspace reuse.
 Those three changes alone failed to repeat their speedup. With paired dense row
@@ -53,6 +51,8 @@ pricing added, the build passed 188,371 correctness cases without skips. Seed
 scans and simplex routines. It passed all four correctness checks across 188,168
 cases with no skips. It beat the previous build on 13 of 14 long pairs with seed
 `5294956184316531844` and all 15 with seed `92741`. Both runs passed in one round.
+The direct comparison with upstream used seed `641953` and a different set of
+models from the `e6a8d86` run. Use the head-to-head rows to compare the two builds.
 
 `42c3b75` sped up simplex iterations, factorization, cut generation and conflict
 handling. It won all 26 long pairs. Both this build and `335ca35` used
