@@ -73,7 +73,7 @@ fn around(drawn: i64, low: i64, high: i64, by: u64) -> i64 {
 
 pub type Family = fn(&Draw) -> Result<Case, String>;
 
-pub const FAMILIES: [(&str, Family); 10] = [
+pub const FAMILIES: [(&str, Family); 11] = [
     ("planted-witness", planted_witness),
     ("planted-optimum", planted_optimum),
     ("farkas-infeasible", farkas_infeasible),
@@ -84,6 +84,7 @@ pub const FAMILIES: [(&str, Family); 10] = [
     ("big-m", big_m),
     ("tolerance-trap", tolerance_trap),
     ("odd-cycles", odd_cycles),
+    ("cycle-cutoff", cycle_cutoff),
 ];
 
 fn fin(value: Q) -> Ext {
@@ -446,6 +447,10 @@ fn blocks(draw: &Draw) -> Result<Case, String> {
 /// feasible, so dropping them proves the integer optimum without closing the LP gap.
 fn odd_cycles(draw: &Draw) -> Result<Case, String> {
     let count = draw.count(2, 2);
+    pentagons(draw, count)
+}
+
+fn pentagons(draw: &Draw, count: usize) -> Result<Case, String> {
     let cols = (0..5 * count)
         .map(|i| Col { name: format!("x{i}"), lower: fin(q(0)), upper: fin(q(1)), integer: true, cost: q(1) })
         .collect();
@@ -472,6 +477,22 @@ fn odd_cycles(draw: &Draw) -> Result<Case, String> {
     let case = Case::certify("odd-cycles", instance(Sense::Max, q(0), cols, rows), certificates)?;
     if case.facts.lower != case.facts.upper {
         return Err("the odd cycles do not prove their optimum".into());
+    }
+    Ok(case)
+}
+
+/// Flip's objective cutoff, with a kernel-proven optimum. Two pentagons keep
+/// enumeration under the limit: the LP admits five vertices, integers only four.
+fn cycle_cutoff(draw: &Draw) -> Result<Case, String> {
+    let mut model = pentagons(draw, 2)?.instance;
+    let sum = (0..model.cols.len()).map(|i| (i, q(1))).collect();
+    model.rows.push(row(model.rows.len(), fin(q(5)), Ext::PosInf, sum));
+    for col in &mut model.cols {
+        col.cost = q(draw.int(-9, 9));
+    }
+    let case = Case::certify("cycle-cutoff", model, Certificates::default())?;
+    if case.facts.lower != Ext::PosInf {
+        return Err("the cycle cutoff is not proven infeasible".into());
     }
     Ok(case)
 }
@@ -619,7 +640,7 @@ mod tests {
         let (lower, upper) = (&case.facts.lower, &case.facts.upper);
         match case.family.as_str() {
             "planted-optimum" | "blocks" | "odd-cycles" => assert!(lower == upper && lower.finite().is_some()),
-            "farkas-infeasible" => assert_eq!(lower, &Ext::PosInf),
+            "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
             "planted-witness" | "knapsack" | "big-m" | "set-cover" => assert!(upper.finite().is_some()),
             // A trap may be infeasible, but never unbounded, and it is always settled.
@@ -627,6 +648,17 @@ mod tests {
             other => panic!("no promise is stated for {other}"),
         }
         assert!(lower <= upper);
+    }
+
+    #[hegel::test(test_cases = 30)]
+    fn cutoff_breaks_only_integer_feasibility(tc: TestCase) {
+        let case = cycle_cutoff(&Draw::sized(&tc, 1)).unwrap();
+        assert_eq!(case.facts.lower, Ext::PosInf);
+        let mut lp = case.instance;
+        for col in &mut lp.cols {
+            col.integer = false;
+        }
+        assert_eq!(audit(&lp, &vec![ratio(1, 2); 10]).tier, Tier::Exact);
     }
 
     #[hegel::test(test_cases = 30)]
