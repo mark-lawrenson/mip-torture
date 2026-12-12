@@ -23,8 +23,8 @@ is merged to the fork's `master`.
 | --- | --- | --- | --- | --- | --- | --- |
 | 10 Dec 2026 | [`d8141fa`](https://github.com/mark-lawrenson/HiGHS/commit/d8141faf06f8abe2f71f012d12a20418c9a1fa2f) | Seven changes that do the same work in less time: mod-k cut separation, a vector routine, the cMIR heuristic, four in the simplex | 0.996 (0.995 to 0.997) | 0.983 (0.961 to 1.005) | **0.861** (0.786 to 0.920), 19 models, all faster | Three more seeds on two other machines. Seed 202: 0.908 (0.875 to 0.935), accepted in one round. Seed 303: 0.870 (0.790 to 0.927), accepted after four rounds. Seed 101: 0.873 (0.795 to 0.934), 18 of 19 models faster, and not accepted: after four rounds the verdict was still "no difference shown". The same tree without the seven changes: 0.998 and 0.997 |
 
-Correctness: the fork has fixed all four wrong answers that the harness found in
-upstream 1.16.1. See "Known bugs of upstream HiGHS".
+The fork fixes four solver bugs in HiGHS 1.16.1. We also found a separate bug in
+the command-line solution file. See "Known bugs of upstream HiGHS".
 
 What did not hold is as much a result as what did:
 
@@ -210,6 +210,18 @@ the run as before. A skip also applies to one release of upstream only.
 A skip ends when the fork fixes the bug without slowing HiGHS down. The skip is then
 marked with the commit that fixed it. From then on only upstream itself is excused,
 and every later build of the fork must get that model right.
+
+### The command-line solver can lose a small value
+
+On [this eight-column model](bank/cli/wrong-infeasible-point-233e5862/instance.mps),
+the C API returns about 2.5e-14 for `x52568`. The HiGHS 1.16.1 solution file says
+zero. That column has a coefficient of −320,000,000, so the exported point violates
+row `a16924` by about 8e-6. The file labels the point feasible.
+
+Run `sh bank/cli/wrong-infeasible-point-233e5862/repro.sh` to reproduce the failure
+(exit 1). Use `--solver highs` instead of `--solver highs-cli` in the replay command
+to check the C API. This case lives under `bank/cli` for manual replay because the
+fork benchmarks use the C API. The smoke test still fails if it draws this bug.
 
 ## Limits
 

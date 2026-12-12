@@ -1,0 +1,45 @@
+{
+  "battery": "smoke",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "-1",
+      "0",
+      "0",
+      "0",
+      "-1",
+      "-19",
+      "1",
+      "1"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 8,
+  "detail": "worst at a16924: violation 8.000016e-6 (scaled 8.000016e-6), integrality 1.315789999178918e-8",
+  "family": "big-m",
+  "harness": "0.1.0",
+  "id": "wrong-infeasible-point-233e5862",
+  "job": 0,
+  "kind": "wrong.infeasible-point",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "off",
+    "rel_gap": "0",
+    "threads": "2",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/cli/wrong-infeasible-point-233e5862 --solver highs-cli",
+  "round": 15,
+  "rows": 5,
+  "sandboxed": true,
+  "seed": 1797056589142334313,
+  "shard": 0,
+  "solver": "highs-cli",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
