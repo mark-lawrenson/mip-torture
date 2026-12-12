@@ -302,6 +302,38 @@ to a MIP search. Equal counts can hide different trees. Use a fixed seed to
 investigate surprises, then run `speedup` with its default fresh seed to decide.
 Neither the counters nor the hashes affect correctness, scoring or extra rounds.
 
+### Checking LP changes independently
+
+`run lp` exercises primal and dual simplex. `run hipo` varies the interior-point
+system and crossover. Both use Hegel, the usual rewrites and a shared `bank/lp`
+that stays out of MIP replay. Each generated LP has a checked optimum, proof of
+infeasibility or improving ray. The flow family prices arcs from node potentials
+and checks the planted flow and dual bound independently.
+
+```sh
+toolchain/lp-corpus.sh
+target/release/mip-torture run lp
+target/release/mip-torture speedup lp-bench lp-corpus
+```
+
+For HiPO, install `libopenblas-serial-dev` on Debian and build **both** workers
+with HiPO enabled. The default upstream worker does not include it.
+
+```sh
+eval "$(BASELINE_SRC=~/src/highs-before CANDIDATE_SRC=~/src/highs-after toolchain/build.sh baseline-hipo candidate-hipo)"
+target/release/mip-torture run hipo
+# Only after the gate passes:
+target/release/mip-torture speedup hipo-bench hipo-corpus
+```
+
+The named `speedup` commands require a win on both generated and repriced
+Netlib models. The default MIP verdict is unchanged. The 15 development LPs
+have no stored proofs: audits and comparisons can miss a shared wrong answer.
+Reserve `speedup lp-holdout` or `speedup hipo-holdout` for a frozen finalist.
+The nine other LPs are public, separated by model family, and repriced from
+the build seed. Log every look. If results inform tuning, retire those families
+to development and replace them before claiming another independent check.
+
 ### How we limit overfitting
 
 The models are public. We vary the inputs so that memorising the original files
