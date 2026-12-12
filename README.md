@@ -15,13 +15,30 @@ A change is kept when both answers are yes.
 
 ## Results so far
 
-Every number is the fork's time divided by the time of upstream HiGHS 1.16.1 on the
-same models, with its 95% interval. Below 1 is faster. A row is added when a change
-is merged to the fork's `master`.
+The latest change cut solve time on long models by **7.6%** against the previous
+fork build. A second machine with a fresh seed measured **9.1%**. The new build
+was quicker on all 26 qualifying pairs across the two runs.
 
-| Date | Fork commit | What changed | Generated models | Small MIPLIB | Long MIPLIB (30 s to minutes) | Measured again |
-| --- | --- | --- | --- | --- | --- | --- |
-| 10 Dec 2026 | [`d8141fa`](https://github.com/mark-lawrenson/HiGHS/commit/d8141faf06f8abe2f71f012d12a20418c9a1fa2f) | Seven changes that do the same work in less time: mod-k cut separation, a vector routine, the cMIR heuristic, four in the simplex | 0.996 (0.995 to 0.997) | 0.983 (0.961 to 1.005) | **0.861** (0.786 to 0.920), 19 models, all faster | Three more seeds on two other machines. Seed 202: 0.908 (0.875 to 0.935), accepted in one round. Seed 303: 0.870 (0.790 to 0.927), accepted after four rounds. Seed 101: 0.873 (0.795 to 0.934), 18 of 19 models faster, and not accepted: after four rounds the verdict was still "no difference shown". The same tree without the seven changes: 0.998 and 0.997 |
+Each ratio is the fork's time divided by the baseline's time on the same models,
+with its 95% interval. Below 1 is faster. The baseline changes as the fork improves.
+
+| Date | Fork commit | Baseline | Generated models | Small MIPLIB | Long MIPLIB (30 s to minutes) |
+| --- | --- | --- | --- | --- | --- |
+| 10 Dec 2026 | [`d8141fa`](https://github.com/mark-lawrenson/HiGHS/commit/d8141faf06f8abe2f71f012d12a20418c9a1fa2f) | HiGHS 1.16.1 | 0.996 (0.995 to 0.997) | 0.983 (0.961 to 1.005) | **0.861** (0.786 to 0.920) |
+| 12 Dec 2026 | [`42c3b75`](https://github.com/mark-lawrenson/HiGHS/commit/42c3b75673383e6782814fbe1515fda459be8081) | `d8141fa` | 1.0010 (1.0002 to 1.0017) | 0.9822 (0.9697 to 0.9951) | **0.9236** (0.8949 to 0.9495) |
+| 12 Dec 2026 | `42c3b75` repeat | `d8141fa` | 1.0008 (1.0001 to 1.0014) | 0.9858 (0.9702 to 1.0040) | **0.9086** (0.8834 to 0.9342) |
+
+`42c3b75` sped up simplex iterations, factorization, cut generation and conflict
+handling. Both runs passed in one round with [harness 8623eac](https://github.com/mark-lawrenson/mip-torture/commit/8623eacb139c8b3c1aaf2dd762b42ddadd80a45d).
+Seed `15582175495213194488` yielded 14 qualifying long pairs and `81373` yielded 12.
+Generated models took about 0.1% longer, below the benchmark's 1% threshold.
+
+`d8141fa` sped up mod-k cut separation, a vector routine, the cMIR heuristic and
+four simplex routines. All 19 long models ran faster. On two other machines,
+seed 202 passed in one round at 0.908 (0.875 to 0.935) and seed 303 passed in four
+at 0.870 (0.790 to 0.927). Seed 101 measured 0.873 (0.795 to 0.934), with 18 of
+19 faster, but missed the threshold after four rounds. Without the seven changes,
+the ratios were 0.998 and 0.997.
 
 The fork fixes four solver bugs in HiGHS 1.16.1. We also found a separate bug in
 the command-line solution file. See "Known bugs of upstream HiGHS".
