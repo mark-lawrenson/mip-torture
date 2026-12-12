@@ -18,6 +18,7 @@ toolchain/build.sh                 # pinned HiGHS 1.16.1, SCIP 10.1.0 exact, the
 toolchain/build.sh highs-old       # eight older HiGHS releases, for the history battery
 toolchain/build.sh corpus          # a starting corpus of 50 MIPLIB files, into $MT_CORPUS
 toolchain/build.sh corpus-long     # 29 MIPLIB files of 20 seconds to minutes, into $MT_CORPUS/long
+toolchain/build.sh corpus-long-extra # 12 additional models for speedup long-extra --jobs 2, outside the acceptance set
 ./ci                               # the harness's own checks, about six minutes
 ./ci quick                         # format, lint, tests and the saboteur self-tests only
 cargo test --workspace             # unit and property tests only
@@ -90,6 +91,7 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   is called faster, and `speedup-slight` whether a small speedup gets its rounds;
   both are for many seeds and not in `./ci`. `corpus` and `corpus-bench` gate and time it on neighbours of the files of
   `$MT_CORPUS`, `long-bench` times it on neighbours of the files of `$MT_CORPUS/long`,
+  `long-extra` applies the same rules separately to `$MT_CORPUS/long-extra`,
   `bench-fitted` checks that fitting a solver to those files wins nothing;
   `selftest-corpus/` is the one-file corpus of two trials.
 - `bank/<id>/`: one stored failure: `instance.mps`, `verdict.json`, `repro.sh`.

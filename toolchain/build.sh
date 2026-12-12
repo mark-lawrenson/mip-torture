@@ -3,7 +3,7 @@
 #
 #   toolchain/build.sh [target...]     targets: deps highs highs-cli scip shim (default: all these),
 #                                               prebuilt, soplex, highs-old, candidate, sanitize, baseline,
-#                                               corpus, corpus-long
+#                                               corpus, corpus-long, corpus-long-extra
 #
 # `CANDIDATE_SRC=<a HiGHS source tree> toolchain/build.sh candidate` builds that tree and
 # the worker shim against it, and prints the MT_CANDIDATE to export.
@@ -14,7 +14,8 @@
 # `toolchain/build.sh corpus` fetches a starting corpus of MIPLIB files into $MT_CORPUS
 # (default ~/.local/share/mip-torture/corpus), for batteries/corpus.toml, and
 # `toolchain/build.sh corpus-long` the long models into $MT_CORPUS/long, for
-# batteries/long-bench.toml.
+# batteries/long-bench.toml. `corpus-long-extra` fetches the optional supplement into
+# $MT_CORPUS/long-extra, for batteries/long-extra.toml.
 #
 # Everything else lands in $MT_TOOLCHAIN (default ~/.cache/mip-torture). Each target is
 # skipped when its stamp file is present, except sanitize which uses Ninja's incremental build.
@@ -293,6 +294,24 @@ timtab1 5867d1a9c1067a849211c1a61bdb8839fb0025255dde09989d0ed333e0674d7a
 "
 # END long corpus
 
+# Additional MIPLIB 2017 benchmark models, separate so the acceptance draws do not change.
+# Screened for moderate HiGHS times in https://plato.asu.edu/ftp/milp_tables/12threads.res,
+# under 16 MB uncompressed and enough objective columns to reprice.
+CORPUS_LONG_EXTRA="
+cbs-cta 4f688482bbf0702ff0176fc027ee13967c1a8dbf8f243f8b2cebbb35bef534fa
+mushroom-best 194e8294166d8a5583fb31aabd55ebdce885c36e589dfd9309bc772133a3c4c8
+mzzv11 589a65f16ca2dc15161586510e5be20fe6f8b2d8b141386268c9403a209b2371
+mzzv42z a4673fa7217171672576f955d6a006eae706741bd1f35c56d5680d5f131a68ae
+neos-1122047 c11a94d419ca24d5ae42c43c01d6a950211faa90cb1582996a3b4db6ecc5a1d8
+neos-1171448 07c1847ca86e1f1d01895ba2bc207c4592f5db69dd4dda9abc6514ab038133e7
+neos-4722843-widden 48159f61eef6da6ca53121d2f3e4694f9fd5e8b99bf199c0e179e0d1ebc4d607
+neos-860300 d1b2a0a0500834ef6e3a97a6dbfc17c48226c6619056edfedf990e4d83c01504
+neos-960392 3d0f5da52b3cd6519ebeb3f9359b457b2425087da1822160514459c050ea3fca
+qap10 86c1f147d75688fe154f9dd402032f0c3b8ce164a70e4d0e350fec6c00d20c66
+tr12-30 94f8cf2fd2fc920ed6ea2452b0755aeec110eb8404716554485c25e7a1e06a3d
+unitcal_7 e9c83822eacf7b929134baf74c75be489304c545d390858666869e5755fec9a0
+"
+
 # corpus <list> <directory under $MT_CORPUS, or nothing>
 corpus() {
     local dir=${MT_CORPUS:-$HOME/.local/share/mip-torture/corpus}${2:+/$2} name sha
@@ -373,6 +392,7 @@ for target in "$@"; do
         baseline) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" ;;
         corpus) corpus "$CORPUS" ;;
         corpus-long) corpus "$CORPUS_LONG" long ;;
+        corpus-long-extra) corpus "$CORPUS_LONG_EXTRA" long-extra ;;
         *) echo "unknown target: $target" >&2; exit 2 ;;
     esac
 done

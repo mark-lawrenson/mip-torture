@@ -246,6 +246,27 @@ background service. Even `amp boxes exec --as-app` stops after at most an hour.
 Keep the JSONL on persistent disk and discard interrupted runs. We haven't yet
 verified bubblewrap, CPU pinning or timing noise on a Box.
 
+### Timing 12 more MIPLIB models
+
+`long-extra` times a separate set of 12 public MIPLIB 2017 models. Installing it
+leaves the 29 files and seeded draws of `speedup long` and `speedup` unchanged.
+The supplement uses the same repricing, row drops and comparison rules. It reports
+its own result, so you can measure the extra cost without rerunning the 29.
+
+```sh
+toolchain/build.sh corpus-long-extra
+# One upstream control round, even if you already exported the two worker paths:
+env -u MT_BASELINE -u MT_CANDIDATE target/release/mip-torture bench long-extra --seed 81373 --jobs 2
+# Test the candidate on the supplement alone, with the usual adaptive rounds:
+target/release/mip-torture speedup long-extra --jobs 2
+```
+
+On an 8 GiB orb, the control above took about 29 minutes. Nine pairs
+qualified, two finished under 30 seconds on both sides and one timed out on
+both. HiGHS 1.16.1 against itself showed no difference (ratio 0.9998, 95%
+interval 0.9840 to 1.0189). Other seeds can change both the count and the cost.
+Use two jobs on a machine this size: four ran out of memory.
+
 ### How we limit overfitting
 
 The models are public. We vary the inputs so that memorising the original files

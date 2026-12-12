@@ -979,6 +979,16 @@ mod tests {
     }
 
     #[test]
+    fn the_long_supplement_changes_only_the_corpus() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../batteries");
+        let mut acceptance: toml::Table = parse(&dir.join("long-bench.toml")).unwrap();
+        let mut extra: toml::Table = parse(&dir.join("long-extra.toml")).unwrap();
+        assert_eq!(acceptance.remove("corpus"), Some("{corpus}/long".into()));
+        assert_eq!(extra.remove("corpus"), Some("{corpus}/long-extra".into()));
+        assert_eq!(extra, acceptance);
+    }
+
+    #[test]
     fn a_skip_is_for_one_release_and_for_a_battery_held_against_upstream() {
         let skip = |kind: &str, upstream: &str, fixed: Option<&str>| Skip {
             kind: kind.into(),
