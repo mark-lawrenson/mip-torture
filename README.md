@@ -85,6 +85,12 @@ its test in `./ci` also need Python 3.11 or later. The build script
 installs the rest with apt: CMake, Ninja, a C++ compiler, GMP, MPFR, Boost, zlib and
 bubblewrap.
 
+On Debian 13 amd64, `.agents/setup` first tries the [prebuilt solver cache](https://github.com/mark-lawrenson/mip-torture/releases/tag/orb-solvers-v1).
+It checks the archive's SHA-256 before unpacking and stops on a mismatch. If the
+download fails or a solver pin changes, it builds the missing solver from source.
+The shim and harness always build locally. To build the libraries from source too,
+run `toolchain/build.sh` with an empty `MT_TOOLCHAIN` directory.
+
 ```sh
 toolchain/build.sh                       # upstream HiGHS 1.16.1, exact SCIP 10.1.0, the worker
 cargo build --release -p mip-torture

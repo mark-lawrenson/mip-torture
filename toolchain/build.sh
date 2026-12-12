@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Builds the pinned solver toolchain mip-torture runs against.
 #
-#   toolchain/build.sh [target...]     targets: deps highs highs-cli soplex scip shim (default: all these),
-#                                               highs-old, candidate, baseline, corpus, corpus-long
+#   toolchain/build.sh [target...]     targets: deps highs highs-cli scip shim (default: all these),
+#                                               prebuilt, soplex, highs-old, candidate, baseline,
+#                                               corpus, corpus-long
 #
 # `CANDIDATE_SRC=<a HiGHS source tree> toolchain/build.sh candidate` builds that tree and
 # the worker shim against it, and prints the MT_CANDIDATE to export.
@@ -63,6 +64,38 @@ deps() {
     fi
 }
 
+# Only orb setup requests this cache. Leave missing targets to the source builds below.
+prebuilt() (
+    [ "$(uname -m)" = x86_64 ] && grep -qx 'VERSION_ID="13"' /etc/os-release && grep -qx 'ID=debian' /etc/os-release || return 0
+    local highs_stamp=.built-$HIGHS_SHA scip_stamp=.built-$SCIP_SHA-$SOPLEX_SHA
+    if [ -e "$ROOT/highs-release/$highs_stamp" ] && [ -e "$ROOT/scip/$scip_stamp" ]; then
+        return 0
+    fi
+    local tmp url sha
+    tmp=$(mktemp -d "$ROOT/.prebuilt.XXXXXXXX")
+    trap 'rm -rf "$tmp"' EXIT
+    url=https://github.com/mark-lawrenson/mip-torture/releases/download/orb-solvers-v1/solvers-debian13-amd64.tar.gz
+    sha=1717540f84441fffa00023d6045efebeaab670e68add7309d8a8a3acec511a73
+    log "fetching pinned solver cache"
+    if ! curl --compressed --proto '=https' -fsSL --max-time 30 -o "$tmp/cache.tgz" "$url"; then
+        log "solver cache unavailable; building from source"
+        return 0
+    fi
+    echo "$sha  $tmp/cache.tgz" | sha256sum --check --quiet
+    tar --no-same-owner -xzf "$tmp/cache.tgz" -C "$tmp"
+    # A pin may have moved since the release. Never stamp an old binary as a new one.
+    if [ ! -e "$ROOT/highs-release/$highs_stamp" ] && [ "$(cat "$tmp/highs-release/revisions")" = "$HIGHS_SHA" ]; then
+        rm -rf "$ROOT/highs-release"
+        mv "$tmp/highs-release" "$ROOT/highs-release"
+        touch "$ROOT/highs-release/$highs_stamp"
+    fi
+    if [ ! -e "$ROOT/scip/$scip_stamp" ] && printf '%s\n' "$SCIP_SHA" "$SOPLEX_SHA" | cmp -s - "$tmp/scip/revisions"; then
+        rm -rf "$ROOT/scip"
+        mv "$tmp/scip" "$ROOT/scip"
+        touch "$ROOT/scip/$scip_stamp"
+    fi
+)
+
 # HiGHS as a static library with headers, for the worker shim to link.
 highs() {
     local prefix=$ROOT/highs-release
@@ -91,35 +124,38 @@ highs_cli() {
     touch "$prefix/.built-$HIGHS_CLI_SHA256"
 }
 
+# SoPlex as the one static library SCIP links, left in its build tree. Installing it
+# needs its shared and its position-independent library too, and its binary: every
+# source compiled three times. The SCIP that comes out is the same, byte for byte.
 soplex() {
-    local prefix=$ROOT/soplex
-    [ -e "$prefix/.built-$SOPLEX_SHA" ] && return
+    local build=$ROOT/build/soplex
+    [ -e "$build/.built-$SOPLEX_SHA" ] && return
     log "building SoPlex $SOPLEX_TAG"
     fetch scipopt/soplex "$SOPLEX_TAG" "$SOPLEX_SHA" "$SRC/soplex"
-    cmake -S "$SRC/soplex" -B "$ROOT/build/soplex" -G Ninja \
-        -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" \
+    rm -rf "$build"
+    cmake -S "$SRC/soplex" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
         -DGMP=ON -DBOOST=ON -DMPFR=ON -DPAPILO=OFF -DZLIB=OFF >/dev/null
-    cmake --build "$ROOT/build/soplex" -j "$JOBS"
-    cmake --install "$ROOT/build/soplex" >/dev/null
-    touch "$prefix/.built-$SOPLEX_SHA"
+    cmake --build "$build" -j "$JOBS" --target libsoplex
+    touch "$build/.built-$SOPLEX_SHA"
 }
 
 # SCIP with exact rational solving; the same binary serves as the floating-point SCIP target.
 scip() {
     local prefix=$ROOT/scip
-    [ -e "$prefix/.built-$SCIP_SHA" ] && return
+    [ -e "$prefix/.built-$SCIP_SHA-$SOPLEX_SHA" ] && return
     soplex
     log "building SCIP $SCIP_TAG with EXACTSOLVE"
     fetch scipopt/scip "$SCIP_TAG" "$SCIP_SHA" "$SRC/scip"
     cmake -S "$SRC/scip" -B "$ROOT/build/scip" -G Ninja \
         -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix" \
-        -DSOPLEX_DIR="$ROOT/soplex" -DLPS=spx -DEXACTSOLVE=ON -DGMP=ON -DMPFR=ON \
+        -DSOPLEX_DIR="$ROOT/build/soplex" -DLPS=spx -DEXACTSOLVE=ON -DGMP=ON -DMPFR=ON \
         -DSHARED=OFF -DAUTOBUILD=OFF -DPAPILO=OFF -DZIMPL=OFF -DIPOPT=OFF \
         -DREADLINE=OFF -DZLIB=OFF -DSYM=none -DTPI=none >/dev/null
     cmake --build "$ROOT/build/scip" -j "$JOBS" --target scip
     mkdir -p "$prefix/bin"
+    rm -f "$prefix"/.built-*
     cp "$ROOT/build/scip/bin/scip" "$prefix/bin/scip"
-    touch "$prefix/.built-$SCIP_SHA"
+    touch "$prefix/.built-$SCIP_SHA-$SOPLEX_SHA"
 }
 
 # Older HiGHS releases, for batteries/history.toml: does the harness find what was fixed since?
@@ -312,10 +348,11 @@ candidate() {
 }
 
 mkdir -p "$ROOT" "$SRC"
-[ $# -eq 0 ] && set -- deps highs highs-cli soplex scip shim
+[ $# -eq 0 ] && set -- deps highs highs-cli scip shim
 for target in "$@"; do
     case $target in
         deps) deps ;;
+        prebuilt) prebuilt ;;
         highs) highs ;;
         highs-cli) highs_cli ;;
         soplex) soplex ;;

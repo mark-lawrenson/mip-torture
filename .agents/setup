@@ -1,10 +1,37 @@
 #!/usr/bin/env bash
 # Prepares an orb: Rust, the pinned solver toolchain and a release build of the harness.
 set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# step <name> <command...>: the command with its output under that name, and how long it took.
+step() {
+    local name=$1 start=$SECONDS status=0
+    shift
+    "$@" 2>&1 | sed -u "s/^/[$name] /" || status=$?
+    echo "== $name: $((SECONDS - start))s, exit $status"
+    return "$status"
+}
+
+rust() { curl -sSf --compressed https://sh.rustup.rs | sh -s -- -y --profile minimal --component clippy,rustfmt; }
 if ! command -v cargo >/dev/null && [ ! -x "$HOME/.cargo/bin/cargo" ]; then
-    curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --component clippy,rustfmt
+    step rust rust
 fi
 export PATH="$HOME/.cargo/bin:$PATH"
 command -v jq >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq jq; }
-toolchain/build.sh
-cargo build --release -p mip-torture
+step deps toolchain/build.sh deps
+step cache toolchain/build.sh prebuilt
+
+# On a cache miss, give SoPlex and SCIP priority. Their slowest files compile
+# on one core each, leaving the others free for HiGHS and the harness.
+step highs nice -n 19 toolchain/build.sh highs highs-cli shim &
+highs=$!
+step scip toolchain/build.sh scip &
+scip=$!
+step harness nice -n 19 cargo build --locked --release -p mip-torture &
+harness=$!
+failed=0
+for build in "$highs" "$scip" "$harness"; do
+    wait "$build" || failed=1
+done
+echo "== setup: ${SECONDS}s"
+exit "$failed"
