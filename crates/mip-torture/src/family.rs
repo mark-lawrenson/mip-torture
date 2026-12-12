@@ -75,9 +75,9 @@ pub type Family = fn(&Draw) -> Result<Case, String>;
 
 pub const FAMILIES: [(&str, Family); 11] = [
     ("planted-witness", planted_witness),
-    ("planted-optimum", planted_optimum),
-    ("farkas-infeasible", farkas_infeasible),
-    ("planted-ray", planted_ray),
+    ("planted-optimum", planted_optimum::<false>),
+    ("farkas-infeasible", farkas_infeasible::<false>),
+    ("planted-ray", planted_ray::<false>),
     ("knapsack", knapsack),
     ("blocks", blocks),
     ("set-cover", set_cover),
@@ -85,6 +85,13 @@ pub const FAMILIES: [(&str, Family); 11] = [
     ("tolerance-trap", tolerance_trap),
     ("odd-cycles", odd_cycles),
     ("cycle-cutoff", cycle_cutoff),
+];
+
+pub const LP_FAMILIES: [(&str, Family); 4] = [
+    ("lp-optimum", planted_optimum::<true>),
+    ("lp-infeasible", farkas_infeasible::<true>),
+    ("lp-ray", planted_ray::<true>),
+    ("lp-flow", lp_flow),
 ];
 
 fn fin(value: Q) -> Ext {
@@ -111,11 +118,11 @@ struct Planted {
     limits: Vec<(Ext, Ext)>,
 }
 
-fn columns(draw: &Draw, count: usize, finite: bool) -> Planted {
+fn columns(draw: &Draw, count: usize, finite: bool, continuous: bool) -> Planted {
     let mut planted = Planted { cols: Vec::new(), x: Vec::new(), limits: Vec::new() };
     for index in 0..count {
         // 0 continuous, 1 integer, 2 binary.
-        let kind = draw.int(0, 2);
+        let kind = if continuous { 0 } else { draw.int(0, 2) };
         let (low, high, value) = if kind == 2 {
             (fin(q(0)), fin(q(1)), q(draw.int(0, 1)))
         } else {
@@ -182,7 +189,7 @@ fn satisfied_rows(draw: &Draw, count: usize, x: &[Q]) -> Vec<Row> {
 
 /// A feasible point is known; the optimum is not, and may be unbounded.
 fn planted_witness(draw: &Draw) -> Result<Case, String> {
-    let mut planted = columns(draw, draw.count(1, 8), false);
+    let mut planted = columns(draw, draw.count(1, 8), false, false);
     let rows = satisfied_rows(draw, draw.count(0, 6), &planted.x);
     for col in &mut planted.cols {
         col.cost = q(draw.int(-9, 9));
@@ -195,8 +202,8 @@ fn planted_witness(draw: &Draw) -> Result<Case, String> {
 /// The optimum is known at any size: the costs are built from row multipliers and
 /// reduced costs that are complementary to the planted point, so weak duality proves
 /// that no point is better.
-fn planted_optimum(draw: &Draw) -> Result<Case, String> {
-    let mut planted = columns(draw, draw.count(1, 8), false);
+fn planted_optimum<const LP: bool>(draw: &Draw) -> Result<Case, String> {
+    let mut planted = columns(draw, draw.count(1, 8), false, LP);
     let rows = satisfied_rows(draw, draw.count(0, 6), &planted.x);
     // A multiplier may be non-zero only on a tight side, with that side's sign.
     let signed = |at_low: bool, at_high: bool| match (at_low, at_high) {
@@ -224,7 +231,7 @@ fn planted_optimum(draw: &Draw) -> Result<Case, String> {
     }
     let instance = instance(sense, q(draw.int(-5, 5)), planted.cols, rows);
     let case = Case::certify(
-        "planted-optimum",
+        if LP { "lp-optimum" } else { "planted-optimum" },
         instance,
         Certificates { point: Some(planted.x), dual: Some(dual), ..Certificates::default() },
     )?;
@@ -235,9 +242,9 @@ fn planted_optimum(draw: &Draw) -> Result<Case, String> {
 }
 
 /// Infeasible by construction: a combination of rows demands more than the bounds allow.
-fn farkas_infeasible(draw: &Draw) -> Result<Case, String> {
+fn farkas_infeasible<const LP: bool>(draw: &Draw) -> Result<Case, String> {
     let count = draw.count(1, 6);
-    let mut planted = columns(draw, count, true);
+    let mut planted = columns(draw, count, true, LP);
     let proof_rows = draw.int(1, 3) as usize;
     let mut rows = Vec::new();
     let mut farkas = Vec::new();
@@ -282,14 +289,18 @@ fn farkas_infeasible(draw: &Draw) -> Result<Case, String> {
         col.cost = q(draw.int(-9, 9));
     }
     let instance = instance(draw.pick(&[Sense::Min, Sense::Max]), q(0), planted.cols, rows);
-    Case::certify("farkas-infeasible", instance, Certificates { farkas: Some(farkas), ..Certificates::default() })
+    Case::certify(
+        if LP { "lp-infeasible" } else { "farkas-infeasible" },
+        instance,
+        Certificates { farkas: Some(farkas), ..Certificates::default() },
+    )
 }
 
 /// Unbounded by construction: a feasible point and a direction that every row and
 /// bound allows and that improves the objective for ever.
-fn planted_ray(draw: &Draw) -> Result<Case, String> {
+fn planted_ray<const LP: bool>(draw: &Draw) -> Result<Case, String> {
     let count = draw.count(1, 6);
-    let mut planted = columns(draw, count, false);
+    let mut planted = columns(draw, count, false, LP);
     // The ray moves each column only toward a side it has no bound on.
     let mut ray: Vec<Q> = Vec::new();
     for col in &planted.cols {
@@ -328,7 +339,54 @@ fn planted_ray(draw: &Draw) -> Result<Case, String> {
     }
     let instance = instance(sense, q(draw.int(-5, 5)), planted.cols, rows);
     let certificates = Certificates { point: Some(planted.x), ray: Some(ray), ..Certificates::default() };
-    Case::certify("planted-ray", instance, certificates)
+    Case::certify(if LP { "lp-ray" } else { "planted-ray" }, instance, certificates)
+}
+
+/// A capacitated flow on a ring with random shortcuts. Node potentials price the
+/// interior arcs. Only empty or saturated arcs can have a nonzero reduced cost.
+fn lp_flow(draw: &Draw) -> Result<Case, String> {
+    let n = draw.count(4, 8);
+    let dual: Vec<_> = (0..n).map(|_| q(draw.int(-50, 50))).collect();
+    let mut rows: Vec<_> = (0..n).map(|i| row(i, fin(q(0)), fin(q(0)), vec![])).collect();
+    let mut cols = Vec::new();
+    let mut point = Vec::new();
+    for i in 0..n {
+        for arc in 0..=draw.int(1, 4) {
+            let step = if arc == 0 { 1 } else { draw.int(2, n as i64 - 1) as usize };
+            let j = (i + step) % n;
+            let capacity = draw.int(2, 100);
+            let reduced = if arc == 0 { 0 } else { draw.int(-8, 8) };
+            let flow = match reduced.cmp(&0) {
+                std::cmp::Ordering::Less => q(capacity),
+                std::cmp::Ordering::Equal => ratio(draw.int(1, 2 * capacity - 1), 2),
+                std::cmp::Ordering::Greater => q(0),
+            };
+            let k = cols.len();
+            rows[i].coefs.push((k, q(1)));
+            rows[j].coefs.push((k, q(-1)));
+            cols.push(Col {
+                name: format!("x{k}"),
+                lower: fin(q(0)),
+                upper: fin(q(capacity)),
+                integer: false,
+                cost: &dual[i] - &dual[j] + q(reduced),
+            });
+            point.push(flow);
+        }
+    }
+    for row in &mut rows {
+        row.lower = fin(activity(&row.coefs, &point));
+        row.upper = row.lower.clone();
+    }
+    let case = Case::certify(
+        "lp-flow",
+        instance(Sense::Min, q(0), cols, rows),
+        Certificates { point: Some(point), dual: Some(dual), ..Certificates::default() },
+    )?;
+    if case.facts.lower != case.facts.upper {
+        return Err("the flow is not proven optimal".into());
+    }
+    Ok(case)
 }
 
 /// A multi-dimensional knapsack; small ones are solved by enumeration. When profits
@@ -659,6 +717,22 @@ mod tests {
             col.integer = false;
         }
         assert_eq!(audit(&lp, &vec![ratio(1, 2); 10]).tier, Tier::Exact);
+    }
+
+    #[hegel::test(test_cases = 60)]
+    fn lp_families_are_continuous_and_proven(tc: TestCase) {
+        let draw = Draw::sized(&tc, 3);
+        for (name, family) in LP_FAMILIES {
+            let case = family(&draw).unwrap();
+            assert_eq!(case.family, name);
+            assert!(case.instance.cols.iter().all(|c| !c.integer));
+            assert_eq!(case.facts.lower, case.facts.upper);
+            match name {
+                "lp-ray" => assert_eq!(case.facts.upper, Ext::NegInf),
+                "lp-infeasible" => assert_eq!(case.facts.lower, Ext::PosInf),
+                _ => assert!(case.facts.upper.finite().is_some()),
+            }
+        }
     }
 
     #[hegel::test(test_cases = 30)]

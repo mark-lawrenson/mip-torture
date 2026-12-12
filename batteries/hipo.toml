@@ -1,0 +1,11 @@
+# Requires a candidate-hipo build. Exercise both systems, with and without crossover.
+solvers = ["candidate-hipo"]
+bank = "bank/lp"
+families = ["lp-optimum", "lp-infeasible", "lp-ray", "lp-flow"]
+runs = [2, 3]
+size = 6
+seconds = 120
+cases_per_round = 100
+
+[policy]
+"numerical.*" = "record"

@@ -10,6 +10,41 @@
 # the same way with `BASELINE_SRC=<its source> toolchain/build.sh baseline`. Without it
 # the baseline is the upstream shim.
 
+# LP-only workers. Keep the first settings identical on both sides of a benchmark.
+[baseline-simplex]
+command = ["{baseline}"]
+[baseline-simplex.options]
+solver = ["simplex"]
+threads = ["1"]
+presolve = ["choose"]
+simplex_strategy = ["1"]
+
+[candidate-simplex]
+command = ["{candidate}"]
+[candidate-simplex.options]
+solver = ["simplex"]
+threads = ["1"]
+presolve = ["choose", "off"]
+simplex_strategy = ["1", "4"]
+
+[baseline-hipo]
+command = ["{baseline}"]
+[baseline-hipo.options]
+solver = ["hipo"]
+threads = ["1"]
+presolve = ["choose"]
+hipo_system = ["choose"]
+run_crossover = ["on"]
+
+[candidate-hipo]
+command = ["{candidate}"]
+[candidate-hipo.options]
+solver = ["hipo"]
+threads = ["1"]
+presolve = ["choose", "off"]
+hipo_system = ["choose", "augmented", "normaleq"]
+run_crossover = ["on", "off"]
+
 [candidate]
 command = ["{candidate}"]
 [candidate.options]

@@ -55,7 +55,7 @@ def inputs(name):
                     files[part] = digest(toolchain / part.removeprefix('{toolchain}/'))
                 elif part == '{baseline}':
                     files[part] = digest(Path(os.getenv('MT_BASELINE', shim)))
-    bank = Path('bank')
+    bank = Path(battery.get('bank', 'bank'))
     if 'corpus' in battery:
         default = Path.home() / '.local/share/mip-torture/corpus'
         corpus = Path(battery['corpus'].replace('{corpus}', os.getenv('MT_CORPUS', str(default))))

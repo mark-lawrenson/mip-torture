@@ -1,0 +1,10 @@
+solvers = ["baseline-simplex", "candidate-simplex"]
+families = ["lp-flow", "lp-optimum"]
+size = 32
+seconds = 120
+time_limit = 10
+cases_per_round = 100
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

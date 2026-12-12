@@ -349,7 +349,7 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
     let bank = match (context.flags.get("bank"), &battery.corpus) {
         (Some(bank), _) => PathBuf::from(bank),
         (None, Some(corpus)) => Path::new(corpus).join("bank"),
-        (None, None) => PathBuf::from("bank"),
+        (None, None) => PathBuf::from(battery.bank.as_deref().unwrap_or("bank")),
     };
     let mut engine = Engine::new(battery.clone(), &context.solvers, &context.sandbox)?;
     let mut failures = 0;

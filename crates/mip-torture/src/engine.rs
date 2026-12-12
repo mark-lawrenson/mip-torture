@@ -5,7 +5,7 @@
 
 use crate::case::{Case, Certificates};
 use crate::exact::{self, Lp};
-use crate::family::{Draw, Family, FAMILIES};
+use crate::family::{Draw, Family, FAMILIES, LP_FAMILIES};
 use crate::import;
 use crate::neighbour::{neighbour, repriced, spread, Change, NEIGHBOURS, REPRICED};
 use crate::pool::{Raw, Sandbox, Worker};
@@ -62,6 +62,8 @@ pub struct Battery {
     pub solvers: Vec<String>,
     #[serde(skip)]
     pub diagnostics: bool,
+    /// Regression bank for generated models. LP methods must not replay MIPs as relaxations.
+    pub bank: Option<String>,
     /// The exact solver consulted when the certificates of a case leave its optimum open.
     pub reference: Option<String>,
     /// The solver that says what must be solved: when a run stops without a
@@ -475,7 +477,7 @@ impl Engine {
         let families = match (battery.families.is_empty(), corpus.is_empty()) {
             (true, true) => FAMILIES.to_vec(),
             (true, false) => Vec::new(),
-            (false, _) => named(&battery.families, &FAMILIES, "family")?,
+            (false, _) => named(&battery.families, &[&FAMILIES[..], &LP_FAMILIES[..]].concat(), "family")?,
         };
         let transforms =
             named(&battery.transforms, &TRANSFORMS, "transform")?.into_iter().map(|(_, transform)| transform).collect();
@@ -627,6 +629,11 @@ impl Engine {
         } else {
             recorded.iter().filter(|(key, _)| STANDARD.contains(&key.as_str())).cloned().collect()
         };
+        // The LP bank is shared. Replaying a simplex failure on HiPO must actually use HiPO.
+        if let Some(method) = declared.and_then(|options| options.get("solver")).and_then(|choices| choices.first()) {
+            options.retain(|(key, _)| key != "solver");
+            options.push(field("solver", method));
+        }
         for (key, value) in [("time_limit", self.battery.time_limit), ("rel_gap", 0.0), ("abs_gap", 0.0)] {
             if get(&options, key).is_none() {
                 options.push(field(key, value));
@@ -1182,6 +1189,9 @@ impl Engine {
 
     /// Sends one run to its worker. Process-level failures are findings; a claim is returned for the kernel.
     fn ask(&mut self, run: &Run) -> Result<(Vec<Finding>, Option<Claim>), String> {
+        if matches!(get(&run.options, "solver"), Some("simplex" | "hipo")) && run.instance.cols.iter().any(|c| c.integer) {
+            return Err("a forced LP solver cannot check an integer model".into());
+        }
         // The limit the solver was actually given, which for a replay is the recorded one.
         let limit = get(&run.options, "time_limit").and_then(|text| text.parse::<f64>().ok()).unwrap_or(self.battery.time_limit);
         let (latest, deadline) = self.patience(limit);

@@ -3,7 +3,7 @@
 #
 #   toolchain/build.sh [target...]     targets: deps highs highs-cli scip shim (default: all these),
 #                                               prebuilt, soplex, highs-old, candidate, sanitize, baseline,
-#                                               corpus, corpus-long, corpus-long-extra
+#                                               corpus, corpus-long, corpus-long-extra, candidate-hipo, baseline-hipo
 #
 # `CANDIDATE_SRC=<a HiGHS source tree> toolchain/build.sh candidate` builds that tree and
 # the worker shim against it, and prints the MT_CANDIDATE to export.
@@ -353,8 +353,16 @@ candidate() {
     tree=$(cd "$2" && pwd)
     id=$( { git -C "$tree" rev-parse HEAD 2>/dev/null; git -C "$tree" diff HEAD 2>/dev/null; echo "$tree"; } | sha256sum | cut -c1-12)
     prefix=$ROOT/candidate/$id
-    local cmake_flags=() shim_flags=(-O2)
-    if [ "$variable" = MT_SANITIZED ]; then
+    local cmake_flags=() shim_flags=(-O2) libs=()
+    if [ "${3:-}" = hipo ]; then
+        prefix=$ROOT/hipo/$id
+        # The sandbox cannot follow Debian's /etc/alternatives links. Pin serial
+        # BLAS directly so a benchmark job still uses just its one processor.
+        local blas=/usr/lib/$(gcc -print-multiarch)/openblas-serial
+        [ -f "$blas/libopenblas.so" ] || { echo 'install libopenblas-serial-dev for HiPO' >&2; exit 2; }
+        cmake_flags=(-DHIPO=ON -DBUILD_SHARED_EXTRAS_LIB=OFF -DBLA_VENDOR=OpenBLAS "-DBLAS_openblas_LIBRARY=$blas/libopenblas.so")
+        libs=(-lhighs_extras "-L$blas" "-Wl,-rpath,$blas" -lopenblas -ldl)
+    elif [ "$variable" = MT_SANITIZED ]; then
         prefix=$ROOT/sanitize/$id
         # Instrument both languages and the shim. A diagnostic must end the worker.
         shim_flags=(-O1 -g1 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie)
@@ -368,9 +376,11 @@ candidate() {
             -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF -DZLIB=OFF "${cmake_flags[@]}" >/dev/null
         cmake --build "$prefix/build" -j "$JOBS" >&2
         cmake --install "$prefix/build" >/dev/null
-        g++ "${shim_flags[@]}" -std=c++17 -Wall -Wextra "$source" -I"$prefix/install/include/highs" \
-            -L"$prefix/install/lib" -lhighs -lpthread -o "$prefix/highs-shim"
         touch "$prefix/.built"
+    fi
+    if [ ! -x "$prefix/highs-shim" ] || [ "$source" -nt "$prefix/highs-shim" ] || [ "$prefix/.built" -nt "$prefix/highs-shim" ]; then
+        g++ "${shim_flags[@]}" -std=c++17 -Wall -Wextra "$source" -I"$prefix/install/include/highs" \
+            -L"$prefix/install/lib" -lhighs "${libs[@]}" -lpthread -o "$prefix/highs-shim"
     fi
     echo "export $variable=$prefix/highs-shim"
 }
@@ -387,6 +397,8 @@ for target in "$@"; do
         scip) scip ;;
         shim) shim ;;
         highs-old) highs_old ;;
+        candidate-hipo) candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" hipo ;;
+        baseline-hipo) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" hipo ;;
         candidate) candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;
         sanitize) candidate MT_SANITIZED "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;
         baseline) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" ;;

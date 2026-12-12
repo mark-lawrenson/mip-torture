@@ -1,0 +1,11 @@
+# Only continuous models with an exact proof. Exercise primal and dual simplex.
+solvers = ["candidate-simplex"]
+bank = "bank/lp"
+families = ["lp-optimum", "lp-infeasible", "lp-ray", "lp-flow"]
+runs = [2, 3]
+size = 6
+seconds = 120
+cases_per_round = 100
+
+[policy]
+"numerical.*" = "record"
