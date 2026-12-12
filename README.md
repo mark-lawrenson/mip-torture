@@ -11,11 +11,12 @@ questions about a build of HiGHS:
 1. Is it still correct? `mip-torture run`
 2. Is it faster than the build it would replace? `mip-torture speedup`
 
-A change is kept when both answers are yes.
+An optimisation must pass both checks. A bug fix must correct the error and show
+no slowdown.
 
 ## Results so far
 
-The latest change cut solve time on long models by **7.6%** against the previous
+The latest optimisation cut solve time on long models by **7.6%** against the previous
 fork build. A second machine with a fresh seed measured **9.1%**. The new build
 was quicker on all 26 qualifying pairs across the two runs.
 
@@ -27,6 +28,7 @@ with its 95% interval. Below 1 is faster. The baseline changes as the fork impro
 | 10 Dec 2026 | [`d8141fa`](https://github.com/mark-lawrenson/HiGHS/commit/d8141faf06f8abe2f71f012d12a20418c9a1fa2f) | HiGHS 1.16.1 | 0.996 (0.995 to 0.997) | 0.983 (0.961 to 1.005) | **0.861** (0.786 to 0.920) |
 | 12 Dec 2026 | [`42c3b75`](https://github.com/mark-lawrenson/HiGHS/commit/42c3b75673383e6782814fbe1515fda459be8081) | `d8141fa` | 1.0010 (1.0002 to 1.0017) | 0.9822 (0.9697 to 0.9951) | **0.9236** (0.8949 to 0.9495) |
 | 12 Dec 2026 | `42c3b75` repeat | `d8141fa` | 1.0008 (1.0001 to 1.0014) | 0.9858 (0.9702 to 1.0040) | **0.9086** (0.8834 to 0.9342) |
+| 12 Dec 2026 | [`50f7188`](https://github.com/mark-lawrenson/HiGHS/commit/50f718821af2e66c7e942189c664ba872f0d482e) (export fix) | `42c3b75` | 1.0002 (0.9997 to 1.0007) | 1.0063 (0.9963 to 1.0210) | 0.9982 (0.9903 to 1.0059) |
 
 `42c3b75` sped up simplex iterations, factorization, cut generation and conflict
 handling. Both runs passed in one round with [harness 8623eac](https://github.com/mark-lawrenson/mip-torture/commit/8623eacb139c8b3c1aaf2dd762b42ddadd80a45d).
@@ -40,8 +42,9 @@ at 0.870 (0.790 to 0.927). Seed 101 measured 0.873 (0.795 to 0.934), with 18 of
 19 faster, but missed the threshold after four rounds. Without the seven changes,
 the ratios were 0.998 and 0.997.
 
-The fork fixes four solver bugs in HiGHS 1.16.1. We also found a separate bug in
-the command-line solution file. See "Known bugs of upstream HiGHS".
+The fork fixes four solver bugs in HiGHS 1.16.1 and a separate [solution export
+bug](#the-command-line-solver-can-lose-a-small-value). The benchmarks measure solve
+time through the C API, so they don't measure the cost of writing the file.
 
 What did not hold is as much a result as what did:
 
@@ -234,6 +237,10 @@ On [this eight-column model](bank/cli/wrong-infeasible-point-233e5862/instance.m
 the C API returns about 2.5e-14 for `x52568`. The HiGHS 1.16.1 solution file says
 zero. That column has a coefficient of −320,000,000, so the exported point violates
 row `a16924` by about 8e-6. The file labels the point feasible.
+
+The [fix in the fork](https://github.com/mark-lawrenson/HiGHS/commit/50f718821af2e66c7e942189c664ba872f0d482e)
+preserves all eight column values. The largest row violation in the exported file
+fell from 8.000016e-6 to 3.2e-22 without changing any tolerance.
 
 Run `sh bank/cli/wrong-infeasible-point-233e5862/repro.sh` to reproduce the failure
 (exit 1). Use `--solver highs` instead of `--solver highs-cli` in the replay command
