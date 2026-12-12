@@ -81,7 +81,7 @@ pub fn score(battery: &Battery, run: &crate::engine::Timed) -> (f64, &'static st
 /// One measured case as a line of output.
 pub fn line(battery: &Battery, case: &Measured) -> Value {
     let scored: Vec<(f64, &str)> = case.runs.iter().map(|run| score(battery, run)).collect();
-    json!({
+    let mut line = json!({
         "event": "timing",
         "family": case.family,
         // What was timed, so that two runs can be seen to have timed the same instances or others.
@@ -93,7 +93,15 @@ pub fn line(battery: &Battery, case: &Measured) -> Value {
         "kinds": case.runs.iter().map(|run| run.kinds.clone()).collect::<Vec<_>>(),
         "unblamed": case.unblamed,
         "skipped": case.skipped,
-    })
+    });
+    if battery.diagnostics {
+        line["nodes"] = case.runs.iter().map(|run| json!(run.nodes)).collect();
+        line["lp_iterations"] = case.runs.iter().map(|run| json!(run.lp_iterations)).collect();
+        line["ipm_iterations"] = case.runs.iter().map(|run| json!(run.ipm_iterations)).collect();
+        line["crossover_iterations"] = case.runs.iter().map(|run| json!(run.crossover_iterations)).collect();
+        line["answer"] = case.runs.iter().map(|run| json!(run.answer)).collect();
+    }
+    line
 }
 
 /// The time of a candidate relative to a baseline over the same instances.
@@ -185,6 +193,25 @@ fn rounded(value: f64) -> Value {
     json!((value * 10_000.0).round() / 10_000.0)
 }
 
+/// Compare only completed solves. A timeout can look like less work just because it stopped early.
+fn diagnostics(timings: &[&Value], candidate: usize) -> Value {
+    let solved = timings.iter().filter(|t| t["states"][0] == "solved" && t["states"][candidate] == "solved");
+    let changes = |key: &str| {
+        let mut compared = 0;
+        let mut changed = 0;
+        for timing in solved.clone() {
+            let (base, new) = (&timing[key][0], &timing[key][candidate]);
+            if !base.is_null() && !new.is_null() {
+                compared += 1;
+                changed += usize::from(base != new);
+            }
+        }
+        json!({"compared": compared, "changed": changed})
+    };
+    json!({"nodes": changes("nodes"), "lp_iterations": changes("lp_iterations"), "answer": changes("answer"),
+           "ipm_iterations": changes("ipm_iterations"), "crossover_iterations": changes("crossover_iterations")})
+}
+
 /// The report: every solver after the first against the first, overall and per family.
 /// Only the pairs in the bracket are compared: those that one side at least concluded
 /// on, and of which one side took `at_least` seconds.
@@ -237,7 +264,7 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, 
         let wins = |faster: usize, slower: usize| {
             timings.iter().filter(|timing| times(timing, faster) + shift < (times(timing, slower) + shift) * 0.9).count()
         };
-        out.push(json!({
+        let mut comparison = json!({
             "event": "comparison",
             "baseline": solvers[0],
             "candidate": solvers[candidate],
@@ -259,7 +286,11 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, 
             // Cases one side won by more than a tenth.
             "wins": {"baseline": wins(0, candidate), "candidate": wins(candidate, 0)},
             "by_family": by_family,
-        }));
+        });
+        if timings[0].get("answer").is_some() {
+            comparison["diagnostics"] = diagnostics(&timings, candidate);
+        }
+        out.push(comparison);
     }
     out
 }
@@ -452,6 +483,42 @@ mod tests {
     }
 
     #[test]
+    fn diagnostics_do_not_score_work_or_count_missing_and_partial_solves_as_matches() {
+        let solvers = ["base", "one", "two"].map(String::from);
+        let pair = json!({"seconds": [40, 20, 80], "states": ["solved", "solved", "solved"],
+                          "nodes": [0, 0, 1], "lp_iterations": [7, 8, null], "answer": ["a", "b", "a"],
+                          "ipm_iterations": [9, 9, 10], "crossover_iterations": [6, 4, 6]});
+        let mut short = pair.clone();
+        short["seconds"] = json!([1, 2, 3]);
+        let mut partial = pair.clone();
+        partial["states"][0] = json!("unsolved");
+        let mut timings = [pair, short, partial];
+        let reports = report(&solvers, &timings, 0.0, 30.0, 1);
+        let same = json!({"compared": 1, "changed": 0});
+        let changed = json!({"compared": 1, "changed": 1});
+        assert_eq!(
+            reports[0]["diagnostics"],
+            json!({"nodes": same, "lp_iterations": changed, "answer": changed,
+            "ipm_iterations": same, "crossover_iterations": changed})
+        );
+        assert_eq!(
+            reports[1]["diagnostics"],
+            json!({"nodes": changed, "lp_iterations": {"compared": 0, "changed": 0}, "answer": same,
+                "ipm_iterations": changed, "crossover_iterations": same})
+        );
+        for timing in &mut timings {
+            for key in ["nodes", "lp_iterations", "ipm_iterations", "crossover_iterations", "answer"] {
+                timing.as_object_mut().unwrap().remove(key);
+            }
+        }
+        for (mut old, mut new) in report(&solvers, &timings, 0.0, 30.0, 1).into_iter().zip(reports) {
+            old.as_object_mut().unwrap().remove("diagnostics");
+            new.as_object_mut().unwrap().remove("diagnostics");
+            assert_eq!(old, new);
+        }
+    }
+
+    #[test]
     fn only_the_pairs_in_the_bracket_are_compared() {
         let solvers = ["old".to_string(), "new".to_string()];
         let state = |seconds: f64| if seconds < 300.0 { "solved" } else { "unsolved" };
@@ -563,7 +630,8 @@ mod tests {
     fn a_wrong_answer_costs_ten_limits_and_giving_up_costs_one() {
         let battery: Battery =
             toml::from_str("solvers = [\"a\"]\ntime_limit = 4.0\n[policy]\n\"incomplete.*\" = \"record\"").unwrap();
-        let run = |seconds, concluded, kinds: &[&'static str]| Timed { seconds, concluded, kinds: kinds.to_vec() };
+        let run =
+            |seconds, concluded, kinds: &[&'static str]| Timed { seconds, concluded, kinds: kinds.to_vec(), ..Timed::default() };
         assert_eq!(score(&battery, &run(Some(0.25), true, &[])), (0.25, "solved"));
         // A recorded kind does not disqualify; a failing one does, however fast the answer came.
         assert_eq!(score(&battery, &run(Some(0.25), false, &["incomplete.no-answer"])), (4.0, "unsolved"));

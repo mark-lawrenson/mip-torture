@@ -2,7 +2,7 @@
 // request line through the public C API (highs_c_api.h) and nothing else, so it
 // builds unchanged against upstream HiGHS, a fork, or a sanitizer build.
 //
-// Protocol (one line each way, see docs in crates/mip-torture/src/worker.rs):
+// Protocol (one line each way, see docs in crates/mip-torture/src/protocol.rs):
 //   -> solve <id> <mps-path> [option=value ...]
 //   <- done <id> status=<s> [objective=<g>] [dual_bound=<g>] [x=<g>,<g>,...]
 // Options are time_limit, threads, seed, rel_gap, abs_gap, or any HiGHS option name.
@@ -102,6 +102,21 @@ std::string solve(const std::string& path, const std::vector<std::pair<std::stri
   out.precision(17);
   out << "status=" << status;
   if (status == "error") out << " reason=model-status-" << model_status << "-run-" << run_status;
+
+  static const bool diagnostics = std::getenv("MT_WORK_COUNTERS") != nullptr;
+  if (diagnostics) {
+    int64_t nodes = 0;
+    if (Highs_getInt64InfoValue(highs, "mip_node_count", &nodes) == kHighsStatusOk && nodes >= 0)
+      out << " nodes=" << nodes;
+    // HiGHS puts the total LP iterations of a MIP in this counter.
+    HighsInt iterations = 0;
+    if (Highs_getIntInfoValue(highs, "simplex_iteration_count", &iterations) == kHighsStatusOk && iterations >= 0)
+      out << " lp_iterations=" << iterations;
+    if (Highs_getIntInfoValue(highs, "ipm_iteration_count", &iterations) == kHighsStatusOk && iterations >= 0)
+      out << " ipm_iterations=" << iterations;
+    if (Highs_getIntInfoValue(highs, "crossover_iteration_count", &iterations) == kHighsStatusOk && iterations >= 0)
+      out << " crossover_iterations=" << iterations;
+  }
 
   HighsInt primal_status = kHighsSolutionStatusNone;
   Highs_getIntInfoValue(highs, "primal_solution_status", &primal_status);

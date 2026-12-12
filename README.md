@@ -267,6 +267,41 @@ both. HiGHS 1.16.1 against itself showed no difference (ratio 0.9998, 95%
 interval 0.9840 to 1.0189). Other seeds can change both the count and the cost.
 Use two jobs on a machine this size: four ran out of memory.
 
+### Did the solver do different work?
+
+Before timing a patch, write down what it should change. Reusing a buffer should
+leave the search alone. A branching rule aims to change it. Check that prediction
+in a separate run. Collecting counters costs time, so only `bench` accepts this flag:
+
+```sh
+target/release/mip-torture bench bench --diagnostics --jobs 1 --cases 500 --seed 38471 > comparison.jsonl
+jq 'select(.event == "comparison") | {rounds, ratio, verdict, diagnostics}' comparison.jsonl
+```
+
+For each measure, `compared` counts pairs in the time bracket that both solvers
+solved and both reported the measure for. `changed` counts how many differed.
+The `timing` lines give the values in solver order, baseline first:
+
+- `nodes`, `lp_iterations`, `ipm_iterations` and `crossover_iterations` are the
+  search nodes, simplex, interior point and crossover iterations HiGHS reports.
+  Missing counters are `null`. Rebuild both workers with `toolchain/build.sh`
+  after updating the shim.
+- `answer` hashes the text of the status, objective, dual bound and point. Even a
+  last-digit change or a different equally good point can change the hash.
+
+For example, to find the first five completed pairs with different node counts:
+
+```sh
+jq -c 'select(.event == "timing" and .states == ["solved","solved"] and
+       (.nodes | all(. != null)) and .nodes[0] != .nodes[1]) |
+       {family, instance, seconds, nodes, lp_iterations, answer}' comparison.jsonl | head -5
+```
+
+This adapts [TZ-HiGHS's iteration and solution checks](https://github.com/transition-zero/TZ-HiGHS/blob/release/series/FORK.md#how-we-measured)
+to a MIP search. Equal counts can hide different trees. Use a fixed seed to
+investigate surprises, then run `speedup` with its default fresh seed to decide.
+Neither the counters nor the hashes affect correctness, scoring or extra rounds.
+
 ### How we limit overfitting
 
 The models are public. We vary the inputs so that memorising the original files

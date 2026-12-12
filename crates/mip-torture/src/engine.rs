@@ -60,6 +60,8 @@ pub struct SolverSpec {
 #[serde(deny_unknown_fields)]
 pub struct Battery {
     pub solvers: Vec<String>,
+    #[serde(skip)]
+    pub diagnostics: bool,
     /// The exact solver consulted when the certificates of a case leave its optimum open.
     pub reference: Option<String>,
     /// The solver that says what must be solved: when a run stops without a
@@ -277,13 +279,39 @@ pub struct Measured {
     pub skipped: Vec<&'static str>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Timed {
     /// From the request to the reply, as the harness saw it.
     pub seconds: Option<f64>,
+    pub nodes: Option<u64>,
+    pub lp_iterations: Option<u64>,
+    pub ipm_iterations: Option<u64>,
+    pub crossover_iterations: Option<u64>,
+    /// A fingerprint of the answer text alone, independent of request id and work counters.
+    pub answer: Option<String>,
     /// Whether the solver reached a conclusion.
     pub concluded: bool,
     pub kinds: Vec<&'static str>,
+}
+
+impl Timed {
+    fn observe(raw: &Raw) -> Self {
+        let Raw::Reply { fields, seconds } = raw else { return Self { concluded: true, ..Self::default() } };
+        let count = |key| get(fields, key).and_then(|text| text.parse().ok());
+        let bytes = ["status", "objective", "dual_bound", "x"]
+            .into_iter()
+            .flat_map(|key| get(fields, key).unwrap_or_default().bytes().chain([0]));
+        Self {
+            seconds: Some(*seconds),
+            nodes: count("nodes"),
+            lp_iterations: count("lp_iterations"),
+            ipm_iterations: count("ipm_iterations"),
+            crossover_iterations: count("crossover_iterations"),
+            answer: Some(format!("{:016x}", crate::bank::digest(bytes))),
+            concluded: true,
+            kinds: Vec::new(),
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -357,8 +385,8 @@ pub struct Engine {
     /// `pinned` was taken from it and is still to be timed.
     queue: Option<Queue>,
     held: bool,
-    /// How long each run of the case being judged took; `None` if its worker died or hung.
-    clock: Vec<Option<f64>>,
+    /// Observations in execution order, before findings are assigned to solvers.
+    clock: Vec<Timed>,
     measured: Vec<Measured>,
     /// When to stop generating cases. Shrinking a failure already found goes on past it,
     until: Option<Instant>,
@@ -940,10 +968,9 @@ impl Engine {
         let effort = Effort { searched: depth < self.battery.search, audited: depth < self.battery.reference_audit };
         self.stats.cases += 1;
         let found = self.judge(&case.instance, &case.facts, &runs, effort)?;
-        let mut timed = vec![Timed { seconds: None, concluded: true, kinds: Vec::new() }; count];
-        for (turn, solver) in order.iter().enumerate() {
-            timed[*solver].seconds = self.clock.get(turn).copied().flatten();
-        }
+        let mut timed = std::mem::take(&mut self.clock);
+        // Undo the cyclic shift so each observation stays with its solver.
+        timed.rotate_right(order[0]);
         // A known kind that the first solver earns on this text is its own bug, and not
         // its failure here: the pair is not compared, since what the time of a wrong
         // answer is of, nobody knows. Another solver that earns the same kind there is
@@ -1173,9 +1200,14 @@ impl Engine {
             };
             let raw = worker.solve(&run.text, &run.options, deadline).map_err(|error| format!("cannot run a worker: {error}"))?;
             self.stats.runs += 1;
-            self.clock.push(match &raw {
-                Raw::Reply { seconds, .. } => Some(*seconds),
-                _ => None,
+            self.clock.push(if self.battery.diagnostics {
+                Timed::observe(&raw)
+            } else {
+                let seconds = match &raw {
+                    Raw::Reply { seconds, .. } => Some(*seconds),
+                    _ => None,
+                };
+                Timed { seconds, concluded: true, ..Timed::default() }
             });
             outcome = match raw {
                 Raw::Hung { seconds } => {
@@ -1346,6 +1378,21 @@ fn learn(instance: &Instance, facts: &mut Facts, offer: Offer) -> Result<(), Fin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn work_is_optional_and_separate_from_the_answer() {
+        let observe = |line| {
+            let fields = protocol::Reply::parse(line).unwrap().fields;
+            Timed::observe(&Raw::Reply { fields, seconds: 0.5 })
+        };
+        let base = observe("done 1 status=optimal objective=3 x=1,0 nodes=4294967296 lp_iterations=0");
+        assert_eq!((base.nodes, base.lp_iterations), (Some(4294967296), Some(0)));
+        let bad = observe("done 2 x=1,0 objective=3 status=optimal nodes=-1 lp_iterations=bogus");
+        assert_eq!((bad.nodes, bad.lp_iterations), (None, None));
+        assert_eq!(base.answer, bad.answer);
+        assert_ne!(base.answer, observe("done 1 status=optimal objective=3 x=0,1").answer);
+        assert_ne!(base.answer, observe("done 1 status=optimal objective=3 x=1,0 dual_bound=3").answer);
+    }
 
     #[test]
     fn exhausting_a_worker_mid_case_keeps_a_replayable_crash() {

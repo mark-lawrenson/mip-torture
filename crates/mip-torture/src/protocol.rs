@@ -9,7 +9,9 @@
 //! or a solver's own option name. Reply statuses are `optimal`, `infeasible`,
 //! `unbounded`, `infeasible_or_unbounded`, `limit`, `error` and `crashed`; reply keys
 //! are `objective`, `dual_bound`, `x` (comma-separated, one value per column in file
-//! order), and `reason`, `signal` or `code` for failures. Numbers are decimal text; the
+//! order), optional `nodes`, `lp_iterations`, `ipm_iterations` and
+//! `crossover_iterations` for benchmark diagnostics, and
+//! `reason`, `signal` or `code` for failures. Numbers are decimal text; the
 //! exact reference solver replies with rationals `n/d`.
 //!
 //! A reply is untrusted: these parsers accept only what they understand.

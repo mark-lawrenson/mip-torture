@@ -40,7 +40,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const USAGE: &str =
     "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--sanitize] [--allow-unsandboxed]
-       mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N] [--seconds S] [--jobs J] [--shift SECONDS]
+       mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N] [--seconds S] [--jobs J] [--shift SECONDS] [--diagnostics]
        mip-torture speedup [fast | long | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
@@ -155,6 +155,7 @@ impl Context {
     fn battery(&self, name: &str) -> Result<Battery, String> {
         let path = if name.ends_with(".toml") { PathBuf::from(name) } else { PathBuf::from(format!("batteries/{name}.toml")) };
         let mut battery: Battery = parse(&path)?;
+        battery.diagnostics = self.flags.contains_key("diagnostics");
         if let Some(dir) = &mut battery.corpus {
             *dir = dir.replace("{corpus}", &self.corpus.to_string_lossy());
         }
@@ -212,7 +213,7 @@ fn command(args: &[String]) -> Result<bool, String> {
     let mut rest = args[1..].iter();
     while let Some(arg) = rest.next() {
         match arg.strip_prefix("--") {
-            Some(flag @ ("allow-unsandboxed" | "no-replay" | "no-skips" | "sanitize")) => {
+            Some(flag @ ("allow-unsandboxed" | "no-replay" | "no-skips" | "sanitize" | "diagnostics")) => {
                 drop(flags.insert(flag.to_string(), String::new()))
             }
             Some(flag) => drop(flags.insert(flag.to_string(), rest.next().ok_or(USAGE)?.clone())),
@@ -265,6 +266,15 @@ fn command(args: &[String]) -> Result<bool, String> {
     }
     let is_shim = |spec: &SolverSpec| spec.command == [shim.to_string_lossy()];
     let upstream = solvers.iter().filter(|(_, spec)| is_shim(spec)).map(|(name, _)| name.clone()).collect();
+    if flags.contains_key("diagnostics") {
+        if args[0] != "bench" {
+            return Err("--diagnostics is for bench only; keep instrumented runs out of speedup".into());
+        }
+        // Set this inside the sandbox. Old workers see the same request as before.
+        for spec in solvers.values_mut() {
+            spec.command.splice(..0, ["/usr/bin/env".into(), "MT_WORK_COUNTERS=1".into()]);
+        }
+    }
     let sandbox = pool::Sandbox { enabled, read_only, memory_mb: 4096, sanitized: sanitize.then(|| candidate.clone()) };
     let context = Context { toolchain, candidate, baseline, corpus, upstream, solvers, sandbox, flags };
     match (args[0].as_str(), positional.as_slice()) {
@@ -475,7 +485,7 @@ fn spawn_jobs(
             None => Command::new(&exe),
         };
         command.args(args).args(["--job", &job.to_string(), "--of", &jobs.to_string(), "--jobs", "1"]);
-        for flag in ["allow-unsandboxed", "no-skips", "sanitize"] {
+        for flag in ["allow-unsandboxed", "no-skips", "sanitize", "diagnostics"] {
             if context.flags.contains_key(flag) {
                 command.arg(format!("--{flag}"));
             }
