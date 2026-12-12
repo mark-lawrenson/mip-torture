@@ -335,7 +335,7 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
     let upstream = bank.join(UPSTREAM);
     let stored = if context.flags.contains_key("no-replay") { Vec::new() } else { bank::entries(&bank) };
     let known = if context.flags.contains_key("no-replay") { Vec::new() } else { bank::entries(&upstream) };
-    for (dir, known) in stored.into_iter().map(|dir| (dir, false)).chain(known.into_iter().map(|dir| (dir, true))) {
+    'replays: for (dir, known) in stored.into_iter().map(|dir| (dir, false)).chain(known.into_iter().map(|dir| (dir, true))) {
         let entry = bank::load(&dir)?;
         let fixed = skips.as_ref().and_then(|skips| skips.fixed(&entry.id)).filter(|_| known);
         let skippable = known && (control || fixed.is_none());
@@ -356,12 +356,15 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
                 line["fixed"] = json!(fixed);
             }
             println!("{line}");
+            if engine.exhausted() {
+                break 'replays;
+            }
         }
     }
 
     // The counts of a run are of its generated cases.
     engine.stats = engine::Stats::default();
-    if job.is_none() && jobs > 1 {
+    if job.is_none() && jobs > 1 && !engine.exhausted() {
         drop(engine);
         return fan_out(context, name, seed, shard, jobs, seconds, &bank, failures);
     }
@@ -370,7 +373,7 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
     let started = Instant::now();
     let mut round = 0;
     let until = started + Duration::from_secs(seconds);
-    while Instant::now() < until && !engine.dealt() {
+    while Instant::now() < until && !engine.dealt() && !engine.exhausted() {
         if let Some(failure) = engine.fuzz(mix(seed, [shard, job, round]), battery.cases_per_round, Some(until)) {
             failures += 1;
             engine.mark_reported(&failure);
@@ -401,6 +404,12 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
             println!("{line}");
         }
         round += 1;
+    }
+    if engine.exhausted() {
+        if failures == 0 {
+            return Err("worker respawn limit reached before the run finished".into());
+        }
+        eprintln!("stopping job {job}: worker respawn limit reached");
     }
     let mut line = summary(&engine, started.elapsed().as_secs_f64());
     line["event"] = json!("summary");
@@ -666,6 +675,7 @@ fn benchmark(
         engine.queue(seed, PathBuf::from(claims));
         let until = Instant::now() + Duration::from_secs(seconds);
         let (mut round, mut done) = (0, 0);
+        let mut failed = false;
         while Instant::now() < until && cases.is_none_or(|cases| done < cases) {
             let rest = cases.map_or(battery.cases_per_round, |cases| (cases - done).min(battery.cases_per_round));
             // A battery of corpus files alone takes one file a round: the next that no job
@@ -680,8 +690,17 @@ fn benchmark(
             // none is kept for longer than a round.
             engine.renew()?;
             for case in engine.measure(drawn, wanted, Some(until))? {
+                failed |= case.runs.iter().any(|run| run.kinds.iter().any(|kind| battery.fails(kind)));
                 println!("{}", bench::line(&battery, &case));
                 done += 1;
+            }
+            if engine.exhausted() {
+                // Let the parent score the failed timings. A truncated clean run must never pass.
+                if !failed {
+                    return Err("worker respawn limit reached before the benchmark finished".into());
+                }
+                eprintln!("stopping benchmark job {job}: worker respawn limit reached");
+                break;
             }
             round += 1;
         }
@@ -862,8 +881,10 @@ fn selftest(context: &Context) -> Result<bool, String> {
             line["detail"] = json!(failure.detail);
             if !failure.text.is_empty() {
                 let dir = bank::store(out, failure, &[("trial", json!(trial.name))])?;
-                // The stored, shrunk instance must fail the same way when it is run again.
-                let again = engine.check(&failure.text, &failure.solver, &failure.options, &failure.certificates)?;
+                // As in `replay`, start fresh even if shrinking used up every replacement.
+                let mut replay = Engine::new(trial.battery, &context.solvers, &context.sandbox)?;
+                replay.mark_target(&failure.kind);
+                let again = replay.check(&failure.text, &failure.solver, &failure.options, &failure.certificates)?;
                 let reproduces = kinds(&again).contains(&failure.kind.as_str());
                 let size = mt_kernel::mps::parse(&failure.text).map(|instance| (instance.cols.len(), instance.rows.len()))?;
                 line["shrunk_to"] = json!({"columns": size.0, "rows": size.1, "dir": dir});

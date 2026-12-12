@@ -78,9 +78,12 @@ pub struct Worker {
     stdin: ChildStdin,
     lines: Receiver<String>,
     serial: u64,
+    dead: bool,
     pub respawns: u64,
 }
 
+// Per worker, including shrinking. A solver can answer some requests between crashes.
+const MAX_RESPAWNS: u64 = 16;
 const MODEL_FILE: &str = "case.mps";
 const STDERR_FILE: &str = "stderr.log";
 static SCRATCH_SERIAL: AtomicU64 = AtomicU64::new(0);
@@ -109,26 +112,46 @@ impl Worker {
         let scratch = root.join(format!("mip-torture-{}-{serial}", std::process::id()));
         fs::create_dir_all(&scratch)?;
         let (child, stdin, lines) = start(command, sandbox, &scratch)?;
-        Ok(Worker { command: command.to_vec(), sandbox: sandbox.clone(), scratch, child, stdin, lines, serial: 0, respawns: 0 })
+        Ok(Worker {
+            command: command.to_vec(),
+            sandbox: sandbox.clone(),
+            scratch,
+            child,
+            stdin,
+            lines,
+            serial: 0,
+            dead: false,
+            respawns: 0,
+        })
+    }
+
+    pub fn exhausted(&self) -> bool {
+        self.dead && self.respawns >= MAX_RESPAWNS
     }
 
     /// Ends the process and starts another. `respawns` counts those the worker forced.
     pub fn renew(&mut self) -> io::Result<()> {
+        if self.exhausted() {
+            return Err(io::Error::other("worker respawn limit reached"));
+        }
         let _ = self.child.kill();
         let _ = self.child.wait();
         let (child, stdin, lines) = start(&self.command, &self.sandbox, &self.scratch)?;
         (self.child, self.stdin, self.lines) = (child, stdin, lines);
+        if self.dead {
+            self.respawns += 1;
+            self.dead = false;
+        }
         Ok(())
-    }
-
-    fn respawn(&mut self) -> io::Result<()> {
-        self.respawns += 1;
-        self.renew()
     }
 
     /// Sends one instance and waits for the reply, at most until `deadline`. An error
     /// means the harness could not run the worker at all.
     pub fn solve(&mut self, mps: &str, options: &Fields, deadline: Duration) -> io::Result<Raw> {
+        // Report the death first, even if starting its replacement will fail.
+        if self.dead {
+            self.renew()?;
+        }
         fs::write(self.scratch.join(MODEL_FILE), mps)?;
         self.serial += 1;
         let id = self.serial.to_string();
@@ -147,7 +170,9 @@ impl Worker {
                     _ => continue,
                 },
                 Err(RecvTimeoutError::Timeout) => {
-                    self.respawn()?;
+                    let _ = self.child.kill();
+                    let _ = self.child.wait();
+                    self.dead = true;
                     return Ok(Raw::Hung { seconds: started.elapsed().as_secs_f64() });
                 }
                 Err(RecvTimeoutError::Disconnected) => {
@@ -156,7 +181,7 @@ impl Worker {
                     let stderr = String::from_utf8_lossy(&log[log.len().saturating_sub(2000)..]).into_owned();
                     let code = status.code();
                     let signal = status.signal().or(code.filter(|code| *code > 128).map(|code| code - 128));
-                    self.respawn()?;
+                    self.dead = true;
                     return Ok(Raw::Died { signal, code, stderr });
                 }
             }
@@ -169,5 +194,28 @@ impl Drop for Worker {
         let _ = self.child.kill();
         let _ = self.child.wait();
         let _ = fs::remove_dir_all(&self.scratch);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_worker_recovers_but_cannot_restart_forever() {
+        let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256 };
+        let script = r#"while read verb id path; do
+            if grep -q crash "$path"; then echo panic >&2; exit 101; fi
+            echo "done $id status=limit"
+        done"#;
+        let mut worker = Worker::spawn(&["sh".into(), "-c".into(), script.into()], &sandbox).unwrap();
+        let mut solve = |text| worker.solve(text, &Fields::new(), Duration::from_secs(2));
+        for _ in 0..16 {
+            assert!(matches!(solve("crash").unwrap(), Raw::Died { code: Some(101), stderr, .. } if stderr == "panic\n"));
+            assert!(matches!(solve("ok").unwrap(), Raw::Reply { .. }));
+        }
+        assert!(matches!(solve("crash").unwrap(), Raw::Died { code: Some(101), .. }));
+        assert!(solve("ok").is_err());
+        assert_eq!(worker.respawns, 16);
     }
 }

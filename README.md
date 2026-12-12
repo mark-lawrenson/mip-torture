@@ -86,6 +86,11 @@ The models are generated together with their proofs, or made from real MIPLIB fi
 by random changes. A failure is shrunk to a small model, stored under `bank/`, and
 run first on every later run.
 
+After a crash or missed deadline, the next request starts a fresh worker. Each
+worker gets at most 16 replacements per job, including while shrinking a failure.
+If the last replacement dies, the job stops and keeps the last real failing case
+for replay. Successful replies between crashes do not reset the count.
+
 ## Is it faster?
 
 ```sh

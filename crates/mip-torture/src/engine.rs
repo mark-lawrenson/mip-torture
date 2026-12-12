@@ -619,6 +619,11 @@ impl Engine {
         self.solvers.iter().map(|(_, _, worker)| worker.respawns).sum()
     }
 
+    pub fn exhausted(&self) -> bool {
+        self.solvers.iter().chain(&self.baseline).any(|(_, _, worker)| worker.exhausted())
+            || self.reference.as_ref().is_some_and(Worker::exhausted)
+    }
+
     /// One Hegel run of at most `cases` test cases, none started after `until`.
     /// Returns the first failure, shrunk if the draws of the round were Hegel's own.
     ///
@@ -656,7 +661,7 @@ impl Engine {
                 // without being run. The shrinker then takes whatever it tries and is done in
                 // a few steps; refused, it would go through every choice of a large instance.
                 // What is kept is the last failure that was real.
-                let spent = self.shrink_until.is_some_and(|limit| Instant::now() >= limit);
+                let spent = self.exhausted() || self.shrink_until.is_some_and(|limit| Instant::now() >= limit);
                 drawn += 1;
                 let draw = match moved {
                     true => Draw::seeded(&tc, self.battery.size, spread(seed, drawn)),
@@ -893,7 +898,7 @@ impl Engine {
             .suppress_health_check(HealthCheck::all());
         let run = std::panic::AssertUnwindSafe(|| {
             let test = |tc: TestCase| {
-                if error.is_none() {
+                if error.is_none() && !self.exhausted() {
                     // No timed instance may be one that could be known before the seed was.
                     let draw = Draw::seeded(&tc, self.battery.size, spread(seed, self.measured.len()));
                     error = self.time(&draw).err();
@@ -1027,6 +1032,13 @@ impl Engine {
         // A wrong answer outranks no answer.
         let mut silent = Vec::new();
         for (index, run) in runs.iter().enumerate() {
+            // Keep the crash already found on an earlier rewrite of this case.
+            if run.solver != BASELINE
+                && self.solvers[run.solver].2.exhausted()
+                && runs[..index].iter().any(|r| r.solver == run.solver)
+            {
+                continue;
+            }
             let (findings, claim) = self.ask(run)?;
             found.extend(findings.into_iter().map(|finding| (Some(index), finding)));
             let Some(claim) = claim else {
@@ -1329,6 +1341,26 @@ fn learn(instance: &Instance, facts: &mut Facts, offer: Offer) -> Result<(), Fin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exhausting_a_worker_mid_case_keeps_a_replayable_crash() {
+        let battery: Battery = toml::from_str("solvers = ['broken']\nruns = [18, 18]\nfamilies = ['knapsack']").unwrap();
+        let spec = SolverSpec {
+            command: ["sh", "-c", "read request; echo panic >&2; exit 101"].map(String::from).into(),
+            options: BTreeMap::new(),
+        };
+        let specs = BTreeMap::from([("broken".into(), spec)]);
+        let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256 };
+        let mut engine = Engine::new(battery.clone(), &specs, &sandbox).unwrap();
+        let failure = engine.fuzz(1, 1, None).unwrap();
+        assert!(engine.exhausted());
+        assert_eq!(engine.stats.runs, 17);
+        assert_eq!(failure.kind, CRASH_EXIT);
+        assert!(failure.detail.contains("panic"));
+        let mut replay = Engine::new(battery, &specs, &sandbox).unwrap();
+        let findings = replay.check(&failure.text, &failure.solver, &failure.options, &failure.certificates).unwrap();
+        assert_eq!(findings[0].kind, CRASH_EXIT);
+    }
 
     #[test]
     fn the_jobs_of_a_run_take_every_turn_of_its_queue_once_between_them() {
