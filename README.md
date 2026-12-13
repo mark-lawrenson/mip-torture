@@ -143,8 +143,11 @@ only this worker uses ASan's periodic resident memory check in place of the norm
 address-space budget. This check is not a hard memory cap. Benchmarks ignore
 `MT_SANITIZED`.
 
-The solver runs as a separate process in a sandbox. The harness believes nothing it
-says and checks everything:
+The solver runs as a separate process in a sandbox. Supply self-contained worker
+executables: the sandbox mounts the files, not their parent directories. Keep
+experiment data out of system directories and the library directories of
+historical HiGHS releases, which workers can still read.
+The harness believes nothing the solver says and checks everything:
 
 - Every solution is checked against the model in exact rational arithmetic, at
   tolerances no option can change (1e-6 for rows and bounds, 1e-5 for integers).

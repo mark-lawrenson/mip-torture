@@ -241,10 +241,24 @@ fn command(args: &[String]) -> Result<bool, String> {
     };
     // What a benchmark times it against. Without $MT_BASELINE that is upstream.
     let baseline = given("MT_BASELINE", "baseline")?;
-    // Outside the toolchain, which every worker can read.
     let corpus = std::env::var_os("MT_CORPUS").map_or(home.join(".local/share/mip-torture/corpus"), PathBuf::from);
     let mut solvers: BTreeMap<String, SolverSpec> = parse(Path::new("batteries/solvers.toml"))?;
+    // Mount executables, not their parents: a worker may sit beside seeds or a bank.
+    let mut read_only = vec![exe.clone(), candidate.clone(), baseline.clone()];
+    for path in [&candidate, &baseline] {
+        if !path.is_file() {
+            return Err(format!("expected a worker file: {}", path.display()));
+        }
+    }
     for part in solvers.values_mut().flat_map(|spec| &mut spec.command) {
+        if let Some(binary) = part.strip_prefix("{toolchain}/") {
+            read_only.push(toolchain.join(binary));
+            // The old HiGHS wheels load shared libraries relative to bin/highs.
+            if let Some(release) = binary.strip_prefix("old/").and_then(|s| s.strip_suffix("/bin/highs")) {
+                let root = toolchain.join("old").join(release);
+                read_only.extend([root.join("lib"), root.join("lib64")]);
+            }
+        }
         *part = part
             .replace("{toolchain}", &toolchain.to_string_lossy())
             .replace("{self}", &exe.to_string_lossy())
@@ -258,8 +272,9 @@ fn command(args: &[String]) -> Result<bool, String> {
     if !enabled && !flags.contains_key("allow-unsandboxed") {
         return Err("this host cannot build the bubblewrap sandbox; pass --allow-unsandboxed to run solvers without it".into());
     }
-    let parent = |path: &Path| path.parent().map(PathBuf::from).unwrap_or_default();
-    let read_only = vec![toolchain.clone(), parent(&exe), parent(&candidate), parent(&baseline)];
+    read_only.sort();
+    read_only.dedup();
+    read_only.retain(|path| path.exists());
     let shim = shim.canonicalize().unwrap_or_default();
     if sanitize && (candidate == shim || candidate == baseline) {
         return Err("MT_SANITIZED must be a separate build from upstream and the baseline".into());

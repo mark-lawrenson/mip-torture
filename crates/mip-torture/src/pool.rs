@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 pub struct Sandbox {
     /// Without bubblewrap a worker is only a separate process with a memory limit.
     pub enabled: bool,
-    /// Directories the worker may read, besides the system's.
+    /// Executables and runtime dependencies the worker may read besides the system's.
     pub read_only: Vec<PathBuf>,
     pub memory_mb: u64,
     /// Only this worker needs room for ASan shadow memory.
@@ -44,8 +44,8 @@ impl Sandbox {
         command.args(["--unshare-all", "--die-with-parent", "--new-session", "--clearenv"]);
         command.args(["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]);
         let system = ["/usr", "/lib", "/lib64", "/bin"].map(PathBuf::from);
-        for dir in system.iter().chain(&self.read_only).filter(|dir| dir.exists()) {
-            command.arg("--ro-bind").arg(dir).arg(dir);
+        for path in system.iter().filter(|dir| dir.exists()).chain(&self.read_only) {
+            command.arg("--ro-bind").arg(path).arg(path);
         }
         command.arg("--bind").arg(scratch).args(["/work", "--chdir", "/work"]);
         if self.sanitized.as_ref().is_some_and(|path| worker == [path.to_string_lossy()]) {

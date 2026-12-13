@@ -89,6 +89,18 @@ step "distributed correctness"
     jq -e 'select(.event == "bench") | .corpus.sampled and .corpus.files == 3 and .cases == 3' "$d/report"
     expect 2 "${bench[@]}" --sample 6
     expect 2 target/release/mip-torture speedup "$d/sample.toml" --sample 3
+
+    step "worker input isolation"
+    mkdir "$d/base" "$d/base/bank"
+    cat >"$d/candidate" <<'EOF'
+#!/bin/sh
+test ! -e "${0%/*}/models" && test ! -e "${0%/*}/base/bank" || exit 1
+exec "${0%/*}/base/worker"
+EOF
+    chmod +x "$d/candidate"
+    cp "${MT_TOOLCHAIN:-$HOME/.cache/mip-torture}/shim/highs-shim" "$d/base/worker"
+    MT_CANDIDATE="$d/candidate" MT_BASELINE="$d/base/worker" expect 0 "${bench[@]}" --jobs 1 --sample 1
+    jq -e 'select(.event == "bench") | .sandboxed and .ok and .cases == 1' "$d/report"
     rm -rf "$d"
 )
 
