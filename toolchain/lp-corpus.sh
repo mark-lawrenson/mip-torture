@@ -1,26 +1,30 @@
 #!/usr/bin/env bash
-# Install both Netlib LP sets. See https://netlib.org/lp/data/readme for
+# Install the Netlib LP sets. See https://netlib.org/lp/data/readme for
 # dimensions, sources and related problems. Keep one representative per model
 # series: no smaller sizes, alternate objectives or primal/dual pairs across
 # the split. In particular PEROLD is a PILOT and GFRD-PNC is related to SIERRA.
 # All Ho & Loute staircase examples here are on the holdout side.
+# MAROS-R7 is image restoration, unrelated to MAROS (production planning).
+# lp-extra adds development families, including one per Kennington series.
 set -euo pipefail
 
 root=${MT_CORPUS:-$HOME/.local/share/mip-torture/corpus}
-mkdir -p "$root/lp" "$root/lp-holdout"
+mkdir -p "$root/lp" "$root/lp-extra" "$root/lp-holdout"
 tmp=$(mktemp -d "$root/.netlib.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
 fetch() {
-    curl -fsSL --retry 3 -o "$tmp/$1" "https://netlib.org/lp/data/$1"
-    echo "$2  $tmp/$1" | sha256sum --check --quiet
+    curl -fsSL --retry 3 -o "$tmp/${1##*/}" "https://netlib.org/lp/data/$1"
+    echo "$2  $tmp/${1##*/}" | sha256sum --check --quiet
 }
 
 # Directory, Netlib name, SHA256 of compressed input and of expanded MPS.
 # Check existing files too: an extra or misplaced model contaminates the split.
 declare -A expected
 while read -r set name compressed expanded; do
-    file=$root/$set/$name.mps
+    model=${name##*/}
+    input=$tmp/$model
+    file=$root/$set/${model%.gz}.mps
     expected[$file]=1
     if [[ -f $file ]]; then
         echo "$expanded  $file" | sha256sum --check --quiet
@@ -31,8 +35,13 @@ while read -r set name compressed expanded; do
         cc -std=c99 -o "$tmp/emps" "$tmp/emps.c"
     fi
     fetch "$name" "$compressed"
+    # Kennington files have an extra layer of compression.
+    if [[ $input == *.gz ]]; then
+        gzip -d "$input"
+        input=${input%.gz}
+    fi
     # The harness reads whitespace-separated fields; replace embedded blanks.
-    "$tmp/emps" -b < "$tmp/$name" > "$tmp/model"
+    "$tmp/emps" -b < "$input" > "$tmp/model"
     echo "$expanded  $tmp/model" | sha256sum --check --quiet
     mv "$tmp/model" "$file"
 done <<'NETLIB'
@@ -60,13 +69,30 @@ lp-holdout scsd8 e11b8599a835b1dbde2831cb4238a14aee6fd65c839a347c0528507431b2e9b
 lp-holdout sctap3 8430eb65344251203343cad72e65ab27d1732ce720544bd60a4c3753a2b11057 e0ecf5f8b3cc81f4c712fd36fc360b12ac636387a9bc791bded03a62568bed34
 lp shell c4b251254bfc79e88a491f885d708fa3474736898685b101beb80bd5efbbc2d2 3ef58427f7f252865fe258102e152558e59c16003f7880022c53d2eaf5ed7d81
 lp-holdout sierra e3ba231fa5999bb11f5842c12815a3d72464537936e3cde5221b6c1844727420 2d5d36fde544c09ccb1484695db97a84e8fca63661deddaaeb014e27d98fe96e
+lp-extra adlittle a8d81309f69682bdc02ff7b57841f06c7254fa5cca997c2b3deea794ea8efdfd fec81e24fa91bc545d97239b108b43e6034f37b4bf2455a3f8c179726b44d44c
+lp-extra agg3 f37c2359d040151ce28f9a4a33f916652dc9be0c7277ae1645229f459c66a8cd 165982069c227d9ea8cd4256e14971145d7cb366395343991ed1343c284c0c43
+lp-extra bandm 2d43005a87d997095ad6752523232cfb7c35f7482f60bbcf8052639bb9bbb097 244420cb770da5a27d579b09d0cf07228cd3a7f9d6392516edbb6445eff1013d
+lp-extra beaconfd 70af4bb43fe8746b1575baac7c9a261b8e93e8d02e7f21ddfa2cd9302ddfc0b4 277ffc68fc6ab348066c708f362c5db1bc97d56c8d48d2d86094f5c537fd17d1
+lp-extra boeing1 88623456e80f94c55647e19114e849598bccc8b41224a47655ec85e2aeef4353 3f67c9b14db80aa0f4cff29baccb450623eb8aa609e37dd03aeb936dc785d362
+lp-extra bore3d 92bda52f562dc51c4f2608089e15b68f1618c7199305084738f18e7082715872 1bd24817ff568b4418181c1c40be017adf7c98e38ffbdd827a720d0609a32ca3
+lp-extra e226 c1ad07f2f725dd452ed7090946d9d9d3fbfc5ccc571589936420c71c357463db bbcec15c6e75ebe51040315386388b83099ab578e9b84131dc0568227a9901bb
+lp-extra forplan 1ef55691acd820a39c425338f3b3728037507fd6e07cb429007eff21dd08d6fb dfa31c8f298d92068e38bd44ff15681fa0edc6bd5179c6dd575c54f7d1f3bea6
+lp-extra israel 8cf3fe7674408837937907493b00086b9a3206d75b1b8e859d90dbbccdbb20d5 119a04d815f7db33d67c0647144703a348087397f4440b2d83f1458d9253e5ab
+lp-extra maros-r7 aeb112c0ffe264c73f5f8cb09efc4428f51a99cbeb61bc991c7b78d11e7e3103 ecf03c549d6babb5118186fdcf03d405c1b751d36185b1f5110631cea1f38f1b
+lp-extra recipe cc053f4111f619da90b223455192543893a638b2d5e0490aeb8afad778ed9736 f967ab6466e4e9ad1914eb40d07d912149b4c5a6005252e86ba181048c3ca59c
+lp-extra seba 5ca2b3c2d363d89493789f7e7c8691beafd4d730f8d7d2998a5d349e795d740e 0df2fe9070d28a4da3fa91f5c08fa41cb1937d6b4d43f44bcaf06f155eb6a712
+lp-extra share1b b3071aa424f9af9385c1d9b156577caa1b59fb7217d8e57aeaeb817293f2736a e31eb15e886236ff331c29433bb930017793606c7c5e86feb6c4e9f41fae4dde
+lp-extra kennington/cre-b.gz 435c8b2f78614b9b550db07ccfb96c13c04ea0caeeeb18ce31da755449ea6de5 1636ddb200a23f58e4a8ea36ffa6f6bdc73d5bfbce5ca9ee4a3d9f9b6e987bfc
+lp-extra kennington/ken-13.gz c9a42842f00ad05ecf7b3e65c27c147a650e6a381148faf1926aa75095a616c8 f381842db705d5c7968131c330f22f2b15f9def2f758525678bc3b3d9484e4cb
+lp-extra kennington/osa-14.gz 49bf6a1547ad9c277d3da07dad5f12c408196e0c0a130023407b4bdd77d52658 4037b2c6d969133c7ac57742e281be467964efd0e4b65ab6404eba7262aa5b0d
+lp-extra kennington/pds-10.gz 8ba7011728cc7237875be3468f6e3e4eb4d67c1b866cfc5855788bb84155c00f 3b188a766c3489d0d03bffa23c0a0936c001555e292631fb63cebc3d706fb4bf
 NETLIB
 
 shopt -s dotglob
-for file in "$root"/{lp,lp-holdout}/*.mps; do
+for file in "$root"/{lp,lp-extra,lp-holdout}/*.mps; do
     if [[ ! ${expected[$file]:-} ]]; then
         echo "Unexpected LP corpus file: $file" >&2
         exit 1
     fi
 done
-echo "Netlib: ${#expected[@]} LPs in $root/lp and $root/lp-holdout" >&2
+echo "Netlib: ${#expected[@]} LPs in $root/lp, $root/lp-extra and $root/lp-holdout" >&2
