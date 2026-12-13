@@ -791,6 +791,12 @@ fn benchmark(
         clean &= comparison["failed"]["baseline"] == 0 && comparison["failed"]["candidate"] == 0;
         // The comparison is over every round so far.
         comparison["rounds"] = json!(round + 1);
+        if battery.sample.is_some() {
+            comparison["exploratory"] = json!(true);
+            let fields = comparison.as_object_mut().unwrap();
+            fields.remove("verdict");
+            fields.remove("leaning");
+        }
         println!("{comparison}");
     }
     let unblamed: Vec<&Value> = pool.iter().flat_map(|timing| timing["unblamed"].as_array().into_iter().flatten()).collect();

@@ -78,11 +78,13 @@ step "distributed correctness"
     printf 'solvers = ["baseline", "candidate"]\ncorpus = "%s/models"\nneighbours = []\n' "$d" >"$d/sample.toml"
     bench=(target/release/mip-torture bench "$d/sample.toml" --seed 38471)
     expect 0 "${bench[@]}" --jobs 1
+    jq -e 'select(.event == "comparison") | has("verdict") and has("leaning") and (has("exploratory") | not)' "$d/report"
     jq -r 'select(.event == "timing") | [.family,.instance] | @tsv' "$d/report" >"$d/full"
     head -3 "$d/full" | sort >"$d/prefix"
     jobs=1
     if (( $(nproc) >= 2 )); then jobs=2; fi
     expect 0 "${bench[@]}" --jobs "$jobs" --sample 3
+    jq -e 'select(.event == "comparison") | .exploratory and has("ratio") and ((has("verdict") or has("leaning")) | not)' "$d/report"
     jq -r 'select(.event == "timing") | [.family,.instance] | @tsv' "$d/report" | sort | diff "$d/prefix" -
     jq -e 'select(.event == "bench") | .corpus.sampled and .corpus.files == 3 and .cases == 3' "$d/report"
     expect 2 "${bench[@]}" --sample 6

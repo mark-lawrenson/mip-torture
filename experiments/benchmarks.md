@@ -33,7 +33,10 @@ marks `corpus.sampled` and reports the number loaded. A refused draw or a run
 cut short is an error. On a corpus where all files import, increasing N keeps
 the earlier draws. A fresh seed changes the queue and the neighbours.
 
-Do not select the best seed or add sampled runs to the acceptance evidence.
+Sampled comparisons show the ratio and interval, set `exploratory: true` and
+omit `verdict` and `leaning`. A single noisy pair can look decisive because
+resampling one file always selects that same file. Do not select the best seed
+or add sampled runs to the acceptance evidence.
 The 300-second energy and MIP limits do not imply all models finish. Pairs
 where neither build finishes are outside the comparison. There are no stored
 points here. Keep [holdout access](README.md) separate from tuning, including
