@@ -618,22 +618,22 @@ impl Engine {
         self.solvers.iter().map(|(name, _, _)| name.clone()).collect()
     }
 
-    /// The options to replay a stored failure with on `solver`: the recorded ones if
-    /// the solver declares them all, and the solver-independent ones otherwise.
+    /// LP methods share a bank. Keep shared settings such as presolve when switching
+    /// methods. For other incompatible workers only the standard fields transfer.
     pub fn replay_options(&self, solver: &str, recorded: &Fields) -> Fields {
         const STANDARD: [&str; 3] = ["time_limit", "rel_gap", "abs_gap"];
         let declared = self.solvers.iter().find(|(name, _, _)| name == solver).map(|(_, spec, _)| &spec.options);
         let known = |key: &String| STANDARD.contains(&key.as_str()) || declared.is_some_and(|options| options.contains_key(key));
-        let mut options: Fields = if recorded.iter().all(|(key, _)| known(key)) {
-            recorded.clone()
-        } else {
-            recorded.iter().filter(|(key, _)| STANDARD.contains(&key.as_str())).cloned().collect()
-        };
-        // The LP bank is shared. Replaying a simplex failure on HiPO must actually use HiPO.
-        if let Some(method) = declared.and_then(|options| options.get("solver")).and_then(|choices| choices.first()) {
-            options.retain(|(key, _)| key != "solver");
-            options.push(field("solver", method));
-        }
+        let mut options: Fields =
+            if let Some(method) = declared.and_then(|options| options.get("solver")).and_then(|choices| choices.first()) {
+                let mut shared: Fields = recorded.iter().filter(|(key, _)| key != "solver" && known(key)).cloned().collect();
+                shared.push(field("solver", method));
+                shared
+            } else if recorded.iter().all(|(key, _)| known(key)) {
+                recorded.clone()
+            } else {
+                recorded.iter().filter(|(key, _)| STANDARD.contains(&key.as_str())).cloned().collect()
+            };
         for (key, value) in [("time_limit", self.battery.time_limit), ("rel_gap", 0.0), ("abs_gap", 0.0)] {
             if get(&options, key).is_none() {
                 options.push(field(key, value));
@@ -1388,6 +1388,23 @@ fn learn(instance: &Instance, facts: &mut Facts, offer: Offer) -> Result<(), Fin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn switching_lp_methods_keeps_presolve_off() {
+        let specs = toml::from_str(include_str!("../../../batteries/solvers.toml")).unwrap();
+        let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256, sanitized: None };
+        for (from, to, specific) in [("hipo", "simplex", "run_crossover"), ("simplex", "hipo", "simplex_strategy")] {
+            let solver = format!("candidate-{to}");
+            let battery = toml::from_str(&format!("solvers = ['{solver}']")).unwrap();
+            let engine = Engine::new(battery, &specs, &sandbox).unwrap();
+            let recorded =
+                vec![field("solver", from), field("presolve", "off"), field(specific, if from == "hipo" { "on" } else { "4" })];
+            let options = engine.replay_options(&solver, &recorded);
+            assert_eq!(get(&options, "solver"), Some(to));
+            assert_eq!(get(&options, "presolve"), Some("off"));
+            assert_eq!(get(&options, specific), None);
+        }
+    }
 
     #[test]
     fn work_is_optional_and_separate_from_the_answer() {
