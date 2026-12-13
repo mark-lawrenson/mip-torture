@@ -14,28 +14,44 @@ lists ideas still waiting for a measurement.
 
 ## Recording a trial
 
-Start with a cheap rejection test. Profile a representative workload and estimate
-how much solve time the change could save. If a loop accounts for 0.04% of the
-time, even removing it entirely cannot clear the 1% margin on that workload.
-Record that result before moving on. For a change that might alter the search,
-use a [random sample](benchmarks.md) to look for changed work or regressions.
-Only the full correctness gates and uninstrumented `speedup` decide acceptance.
+Before running, name the owner, prediction and cheapest reason to stop. Profile
+how often the target occurs and its share of solve time. Even removing a loop
+that costs 0.04% cannot alone save 1% on the same work. Record early stops too.
 
-Add a row here and link a longer note if needed. Include both solver revisions,
-harness revision, battery, build options, jobs, seeds, failures and skips. Write
-the prediction before running:
-
-- Mechanical: same work, less time. Investigate changed counts or answers.
-- Algorithmic: different work. Predict which count or model group should move.
+- Mechanical: same work, less time. Investigate changed counts or answers on
+  rewritten inputs. Matching counts can hide different trees or timing noise.
+- Algorithmic: predict which counters should move, in which direction and on
+  which families. Check whether the effect exceeds variation from changing only
+  the baseline solver seed on the same inputs. The control above is one example.
 - Numerical: different arithmetic or stopping behaviour. Check residuals, status,
   bounds and exact witnesses first. A matching iteration count cannot clear it.
 
-Keep diagnostic and formal logs separate. Capture the comparison, including
-missing observations, intervals, rounds and outside pairs:
+Use fixed harness seeds for `bench --diagnostics`. [Samples](benchmarks.md) and
+diagnostics are screens only. Keep their logs separate from formal runs. Report
+`changed/compared` for each measure. Missing means unknown, never zero.
+
+Add a row here and link details: both solver revisions, build options, harness
+revision, battery, jobs, harness and solver seeds, failures, skips, outside pairs,
+rounds, ratios and intervals. Record the decision, why and when to revisit it.
 
 ```sh
 jq -c 'select(.event == "comparison" or .event == "bench" or .event == "summary") | del(.by_family)' diagnostic.jsonl formal.jsonl
 ```
 
-Record the decision, why it followed, and what would justify another trial.
-Log holdout access even if the run failed. An absent measurement is unknown.
+Keep all correctness checks and existing `speedup` thresholds. Time uninstrumented
+builds on fresh paired perturbations. Report MIP, simplex and HiPO verdicts
+separately. Reserve holdout families for frozen builds, log even failed access
+and replace exposed families before claiming independent evidence again.
+
+## Proposed pilot: stage confirmation for seven new MIP stacks
+
+Change scheduling only. Before the primary run, freeze the candidate, current
+fork baseline and two distinct fresh harness seeds. Run the usual self-control
+and full `speedup`. Only after a primary pass, independently rebuild both on a
+fresh machine, repeat the control and run full `speedup` with the second seed.
+Require both passes. Never retry a miss with new seeds.
+
+Record machine-hours by stage including failed attempts, and each winner's wait
+from primary pass to confirmation. Aim to avoid at least two repeats with no
+single-pass approvals. Of stacks 3–9, three missed on the primary (3, 5, 9).
+Stack 7 passed the primary but missed on confirmation.
