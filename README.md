@@ -172,6 +172,9 @@ After a crash or missed deadline, the next request starts a fresh worker. Each
 worker gets at most 16 replacements per job, including while shrinking a failure.
 If the last replacement dies, the job stops and keeps the last real failing case
 for replay. Successful replies between crashes do not reset the count.
+If a worker crashes while shrinking a different failure, the bank keeps both
+inputs. `findings_seen` counts findings on generated cases. The summary lists
+repeat attempts separately under `findings_during_shrinking`.
 
 ### Run a battery on several machines
 

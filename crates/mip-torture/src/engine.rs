@@ -255,8 +255,9 @@ pub struct Stats {
     /// Cases that ended with their optimum proven, and cases that did not.
     pub settled: u64,
     pub open: u64,
-    /// How often each kind of finding was seen, replays during shrinking included.
+    /// Generated cases and shrink attempts have different sampling distributions.
     pub kinds: BTreeMap<&'static str, u64>,
+    pub shrink_kinds: BTreeMap<&'static str, u64>,
     /// The first finding of each kind, so that recorded kinds are not just a count.
     pub examples: BTreeMap<&'static str, String>,
     /// The same counts per solver; findings that blame no run are under "harness".
@@ -396,6 +397,7 @@ pub struct Engine {
     shrink_until: Option<Instant>,
     /// Solver and kind of what this session has reported, which later rounds only count.
     reported: BTreeSet<(String, String)>,
+    incidental_crashes: Vec<Failure>,
     /// The first skipped finding of each kind, as the failure it would have been.
     skipped: Vec<Failure>,
 }
@@ -508,6 +510,7 @@ impl Engine {
             until: None,
             shrink_until: None,
             reported: BTreeSet::new(),
+            incidental_crashes: Vec::new(),
             skipped: Vec::new(),
         })
     }
@@ -797,6 +800,8 @@ impl Engine {
             if counting {
                 *self.stats.kinds.entry(finding.kind).or_default() += 1;
                 *self.stats.by_solver.entry(solver).or_default().entry(finding.kind).or_default() += 1;
+            } else {
+                *self.stats.shrink_kinds.entry(finding.kind).or_default() += 1;
             }
             if counting && *skipped {
                 let seen = self.stats.skipped.entry(finding.kind).or_default();
@@ -806,16 +811,24 @@ impl Engine {
                 }
             }
         }
-        let mut failing =
+        let failing =
             found.iter().zip(&skipped).filter(|(_, skipped)| !**skipped).map(|(found, _)| found).filter(|(blamed, finding)| {
                 self.battery.fails(finding.kind) && !self.reported.contains(&(blame(blamed), finding.kind.to_string()))
             });
-        let chosen = match self.target {
-            Some(target) => failing.find(|(blamed, finding)| {
-                finding.kind == target && self.culprit.as_ref().is_none_or(|culprit| *culprit == blame(blamed))
-            }),
-            None => failing.next(),
-        };
+        let mut chosen = None;
+        for (blamed, finding) in failing {
+            let solver = blame(blamed);
+            if self.target.is_none_or(|target| finding.kind == target) && self.culprit.as_ref().is_none_or(|s| *s == solver) {
+                chosen.get_or_insert((blamed, finding));
+            }
+            // Keep the first input for a different crash without changing what Hegel shrinks.
+            if matches!(finding.kind, CRASH_SIGNAL | CRASH_EXIT)
+                && !chosen.is_some_and(|(b, f)| f.kind == finding.kind && blame(b) == solver)
+                && !self.incidental_crashes.iter().any(|f| f.kind == finding.kind && f.solver == solver)
+            {
+                self.incidental_crashes.push(failure(blamed, finding));
+            }
+        }
         let Some((blamed, finding)) = chosen else {
             return Ok(None);
         };
@@ -861,6 +874,10 @@ impl Engine {
     /// failure it would have been.
     pub fn take_skipped(&mut self) -> Vec<Failure> {
         std::mem::take(&mut self.skipped)
+    }
+
+    pub fn take_incidental_crashes(&mut self) -> Vec<Failure> {
+        std::mem::take(&mut self.incidental_crashes)
     }
 
     /// A generated case, or a drawn neighbour of a corpus file. A battery of corpus
@@ -1419,6 +1436,26 @@ mod tests {
         assert_eq!(base.answer, bad.answer);
         assert_ne!(base.answer, observe("done 1 status=optimal objective=3 x=0,1").answer);
         assert_ne!(base.answer, observe("done 1 status=optimal objective=3 x=1,0 dual_bound=3").answer);
+    }
+
+    #[test]
+    fn a_crash_while_shrinking_keeps_both_inputs() {
+        let battery: Battery = toml::from_str("solvers = ['broken']\nruns = [1, 1]\nfamilies = ['knapsack']").unwrap();
+        let script = "read verb id rest; echo done $id status=error; while read verb id rest; do echo done $id status=crashed signal=11; done";
+        let spec = SolverSpec { command: ["sh", "-c", script].map(String::from).into(), options: BTreeMap::new() };
+        let specs = BTreeMap::from([("broken".into(), spec)]);
+        let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256, sanitized: None };
+        let mut engine = Engine::new(battery, &specs, &sandbox).unwrap();
+        let original = engine.fuzz(1, 1, None).unwrap();
+        assert_eq!(original.kind, kind::ERROR_STATUS);
+        assert_eq!(engine.stats.kinds, BTreeMap::from([(kind::ERROR_STATUS, 1)]));
+        assert!(engine.stats.shrink_kinds[CRASH_SIGNAL] > 0);
+        let crashes = engine.take_incidental_crashes();
+        assert_eq!(crashes.len(), 1);
+        let crash = &crashes[0];
+        assert_eq!(crash.kind, CRASH_SIGNAL);
+        let found = engine.check(&crash.text, &crash.solver, &crash.options, &crash.certificates).unwrap();
+        assert_eq!(found[0].kind, CRASH_SIGNAL);
     }
 
     #[test]

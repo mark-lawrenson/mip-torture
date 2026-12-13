@@ -319,6 +319,7 @@ fn summary(engine: &Engine, seconds: f64) -> Value {
         "seconds": (seconds * 10.0).round() / 10.0,
         "cases_per_second": (stats.cases as f64 / seconds.max(1e-9)).round(),
         "findings_seen": stats.kinds,
+        "findings_during_shrinking": stats.shrink_kinds,
         "findings_by_solver": stats.by_solver,
         "skips": engine.skips(),
         "skipped": stats.skipped,
@@ -401,7 +402,8 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
     let mut round = 0;
     let until = started + Duration::from_secs(seconds);
     while Instant::now() < until && !engine.dealt() && !engine.exhausted() {
-        if let Some(failure) = engine.fuzz(mix(seed, [shard, job, round]), battery.cases_per_round, Some(until)) {
+        let primary = engine.fuzz(mix(seed, [shard, job, round]), battery.cases_per_round, Some(until));
+        for failure in primary.into_iter().chain(engine.take_incidental_crashes()) {
             failures += 1;
             engine.mark_reported(&failure);
             let mut extra = vec![
@@ -537,7 +539,7 @@ fn fan_out(
     let reports = spawn_jobs(context, &args, jobs, &["job-summary"], &[])?;
     let mut total = json!({"event": "summary", "battery": name, "seed": seed, "shard": shard, "jobs": jobs,
                            "sandboxed": context.sandbox.enabled, "findings_seen": {}, "findings_by_solver": {},
-                           "skipped": {}, "first_of_each_kind": {}});
+                           "findings_during_shrinking": {}, "skipped": {}, "first_of_each_kind": {}});
     let mut failures = replay_failures;
     for (job, report) in reports.into_iter().enumerate() {
         let Some(summary) = report.into_iter().next_back() else {
@@ -552,7 +554,7 @@ fn fan_out(
             total["corpus_taken"] =
                 json!(total["corpus_taken"].as_u64().unwrap_or(0) + summary["corpus_taken"].as_u64().unwrap_or(0));
         }
-        for counts in ["findings_seen", "skipped"] {
+        for counts in ["findings_seen", "findings_during_shrinking", "skipped"] {
             for (kind, count) in summary[counts].as_object().into_iter().flatten() {
                 let seen = &mut total[counts][kind];
                 *seen = json!(seen.as_u64().unwrap_or(0) + count.as_u64().unwrap_or(0));
