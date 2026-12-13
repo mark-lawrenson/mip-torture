@@ -62,6 +62,9 @@ pub struct Battery {
     pub solvers: Vec<String>,
     #[serde(skip)]
     pub diagnostics: bool,
+    /// Benchmark seed and number of files to load, in queue order.
+    #[serde(skip)]
+    pub sample: Option<(u64, u64)>,
     /// Regression bank for generated models. LP methods must not replay MIPs as relaxations.
     pub bank: Option<String>,
     /// The exact solver consulted when the certificates of a case leave its optimum open.
@@ -440,6 +443,15 @@ impl Engine {
                 .filter(|path| path.extension().is_some_and(|extension| extension == "mps"))
                 .collect();
             files.sort();
+            if let Some((seed, count)) = battery.sample {
+                if count == 0 || count > files.len() as u64 {
+                    return Err(format!("--sample needs 1 to {} files in {dir}", files.len()));
+                }
+                // Draw the prefix of the full queue before parsing large exact models.
+                let mut order: Vec<_> = (0..files.len()).collect();
+                order.sort_by_key(|index| spread(seed, *index));
+                files = order[..count as usize].iter().map(|&i| files[i].clone()).collect();
+            }
             for path in files {
                 let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
                 let loaded = std::fs::read_to_string(&path)
@@ -470,6 +482,9 @@ impl Engine {
                     Ok(case) => corpus.push(case),
                     Err(reason) => refused.push((name, reason)),
                 }
+            }
+            if battery.sample.is_some() && !refused.is_empty() {
+                return Err(format!("sampled file {} refused: {}", refused[0].0, refused[0].1));
             }
             if corpus.is_empty() {
                 let reasons: Vec<String> = refused.iter().map(|(name, reason)| format!("{name}: {reason}")).collect();
@@ -519,7 +534,9 @@ impl Engine {
     /// place in it, so that the jobs of one run share out the files between them.
     pub fn deal(&mut self, seed: u64, job: u64, jobs: u64) {
         self.order.sort();
-        self.order.sort_by_key(|index| spread(seed, *index));
+        if self.battery.sample.is_none() {
+            self.order.sort_by_key(|index| spread(seed, *index));
+        }
         let share = self.corpus.len().div_ceil(jobs.max(1) as usize);
         self.turn = job as usize * share;
         self.share = [self.turn, self.turn + share * self.battery.passes as usize];

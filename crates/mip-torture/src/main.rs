@@ -40,7 +40,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const USAGE: &str =
     "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--sanitize] [--allow-unsandboxed]
-       mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N] [--seconds S] [--jobs J] [--shift SECONDS] [--diagnostics]
+       mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N | --sample N] [--seconds S] [--jobs J] [--shift SECONDS] [--diagnostics]
        mip-torture speedup [fast | long | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
@@ -266,6 +266,9 @@ fn command(args: &[String]) -> Result<bool, String> {
     }
     let is_shim = |spec: &SolverSpec| spec.command == [shim.to_string_lossy()];
     let upstream = solvers.iter().filter(|(_, spec)| is_shim(spec)).map(|(name, _)| name.clone()).collect();
+    if flags.contains_key("sample") && args[0] != "bench" {
+        return Err("--sample is for bench only; speedup needs the full battery".into());
+    }
     if flags.contains_key("diagnostics") {
         if args[0] != "bench" {
             return Err("--diagnostics is for bench only; keep instrumented runs out of speedup".into());
@@ -679,7 +682,7 @@ fn benchmark(
     round: u64,
     pool: &mut Vec<Value>,
 ) -> Result<(bool, Vec<Value>), String> {
-    let battery = context.battery(name)?;
+    let mut battery = context.battery(name)?;
     let seconds = context.number("seconds")?.unwrap_or(battery.seconds);
     let cases = context.number("cases")?;
     let clock = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_nanos() as u64);
@@ -692,6 +695,12 @@ fn benchmark(
         (None, None) => unseeded.unwrap_or(clock),
     };
     let seed = if round == 0 { seed } else { mix(seed, [2, round, 0]) };
+    if let Some(count) = context.number("sample")? {
+        if cases.is_some() || battery.corpus.is_none() || !battery.families.is_empty() || battery.passes != 1 {
+            return Err("--sample requires a single-pass corpus benchmark without --cases".into());
+        }
+        battery.sample = Some((seed, count));
+    }
     let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64);
     // Half the cores by default: a solver being timed should not have to fight for one.
     let jobs = context.number("jobs")?.unwrap_or((cores / 2).max(1));
@@ -746,11 +755,15 @@ fn benchmark(
     }
 
     // Started once here only to learn what the corpus holds; the jobs start their own.
-    let corpus = corpus(&Engine::new(battery.clone(), &context.solvers, &context.sandbox)?);
+    let mut corpus = corpus(&Engine::new(battery.clone(), &context.solvers, &context.sandbox)?);
     let mut args: Vec<String> =
         ["bench", name, "--seed", &seed.to_string(), "--seconds", &seconds.to_string()].map(String::from).to_vec();
     if let Some(cases) = cases {
         args.extend(["--cases".to_string(), cases.div_ceil(jobs).to_string()]);
+    }
+    if let Some((_, count)) = battery.sample {
+        corpus["sampled"] = json!(true);
+        args.extend(["--sample".to_string(), count.to_string()]);
     }
     let (held, _locks) = processors(jobs)?;
     // The jobs take the files of a corpus from one queue: see `engine::Queue`.
@@ -766,6 +779,11 @@ fn benchmark(
         println!("{timing}");
     }
     let cases = timings.len();
+    if let Some((_, count)) = battery.sample {
+        if cases as u64 != count {
+            return Err(format!("timed only {cases} of {count} sampled models"));
+        }
+    }
     pool.extend(timings);
     let mut comparisons = bench::report(&battery.solvers, pool, shift, battery.at_least, seed);
     let mut clean = !comparisons.is_empty();

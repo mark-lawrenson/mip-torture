@@ -68,6 +68,25 @@ step "distributed correctness"
     entry=$(jq -sr '[.[] | select(.event == "finding")] | last.directory' "$d/report")
     expect 1 target/release/mip-torture replay "$entry" --solver saboteur-false-infeasible
     jq -e 'select(.event == "replay") | .reproduced' "$d/report"
+
+    step "sampled corpus queue"
+    unset MT_BASELINE
+    mkdir "$d/models"
+    for name in a b c d e; do
+        cp batteries/selftest-corpus/fixed-charge.mps "$d/models/$name.mps"
+    done
+    printf 'solvers = ["baseline", "candidate"]\ncorpus = "%s/models"\nneighbours = []\n' "$d" >"$d/sample.toml"
+    bench=(target/release/mip-torture bench "$d/sample.toml" --seed 38471)
+    expect 0 "${bench[@]}" --jobs 1
+    jq -r 'select(.event == "timing") | [.family,.instance] | @tsv' "$d/report" >"$d/full"
+    head -3 "$d/full" | sort >"$d/prefix"
+    jobs=1
+    if (( $(nproc) >= 2 )); then jobs=2; fi
+    expect 0 "${bench[@]}" --jobs "$jobs" --sample 3
+    jq -r 'select(.event == "timing") | [.family,.instance] | @tsv' "$d/report" | sort | diff "$d/prefix" -
+    jq -e 'select(.event == "bench") | .corpus.sampled and .corpus.files == 3 and .cases == 3' "$d/report"
+    expect 2 "${bench[@]}" --sample 6
+    expect 2 target/release/mip-torture speedup "$d/sample.toml" --sample 3
     rm -rf "$d"
 )
 
