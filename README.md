@@ -330,12 +330,26 @@ target/release/mip-torture speedup hipo-bench hipo-corpus
 ```
 
 The named `speedup` commands require a win on both generated and repriced
-Netlib models. The default MIP verdict is unchanged. The 15 development LPs
+Netlib models. The default MIP verdict is unchanged. The 15 LPs in `lp-corpus`
 have no stored proofs: audits and comparisons can miss a shared wrong answer.
 Reserve `speedup lp-holdout` or `speedup hipo-holdout` for a frozen finalist.
 The nine other LPs are public, separated by model family, and repriced from
 the build seed. Log every look. If results inform tuning, retire those families
 to development and replace them before claiming another independent check.
+
+### Sampling larger benchmarks
+
+The [additional suites](experiments/benchmarks.md) add 103 models without
+changing the acceptance sets. To try three randomly repriced energy LPs:
+
+```sh
+toolchain/expanded.sh lp-energy
+target/release/mip-torture bench lp-energy --sample 3 --jobs 1 --diagnostics
+```
+
+`--sample` draws files without replacement **before loading them**. Repeat with
+the printed `--seed` to reproduce both the selection and the perturbations.
+A sample is for investigation only. `speedup` refuses the flag.
 
 ### How we limit overfitting
 

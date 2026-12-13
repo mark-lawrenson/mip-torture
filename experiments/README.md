@@ -14,6 +14,13 @@ lists ideas still waiting for a measurement.
 
 ## Recording a trial
 
+Start with a cheap rejection test. Profile a representative workload and estimate
+how much solve time the change could save. If a loop accounts for 0.04% of the
+time, even removing it entirely cannot clear the 1% margin on that workload.
+Record that result before moving on. For a change that might alter the search,
+use a [random sample](benchmarks.md) to look for changed work or regressions.
+Only the full correctness gates and uninstrumented `speedup` decide acceptance.
+
 Add a row here and link a longer note if needed. Include both solver revisions,
 harness revision, battery, build options, jobs, seeds, failures and skips. Write
 the prediction before running:
