@@ -1,0 +1,15 @@
+# `hipo` for a candidate on reference BLAS with 64-bit HighsInt, such as the Rust port:
+# held against upstream on the same BLAS and width (`toolchain/build.sh highs-hipo-ref`).
+solvers = ["candidate-hipo"]
+# Upstream with HiPO on reference BLAS, which is asked about a finding of a kind that
+# skips.toml lists for it.
+baseline = "highs-hipo-ref64"
+bank = "bank/lp"
+families = ["lp-optimum", "lp-infeasible", "lp-ray", "lp-flow"]
+runs = [2, 3]
+size = 6
+seconds = 120
+cases_per_round = 100
+
+[policy]
+"numerical.*" = "record"

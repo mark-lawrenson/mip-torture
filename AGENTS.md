@@ -124,8 +124,12 @@ known bug is a skip in `batteries/skips.toml` until the fork fixes it.
   (`Engine::skipped`). The harness asks the baseline every time. The same kind on a
   text the baseline gets right fails as before.
 - A battery gets the skips only when its baseline is upstream (`highs`, `highs-fast`,
-  `highs-cli`, `highs-hipo`), or, for a benchmark, its first solver. `light`, `wide`, `gate`, `corpus` and `smoke`
+  `highs-cli`, `highs-hipo`, `highs-hipo-ref`, `highs-hipo-ref64`), or, for a benchmark, its first solver. `light`, `wide`, `gate`, `corpus` and `smoke`
   name a baseline for this, and `hipo` names `highs-hipo` (`toolchain/build.sh highs-hipo`).
+  `hipo-ref` and `hipo-ref64` are `hipo` for a candidate on Netlib reference BLAS, such as
+  the Rust port, held against `highs-hipo-ref` and `highs-hipo-ref64`: upstream on that
+  BLAS at 32- and 64-bit HighsInt (`toolchain/build.sh highs-hipo-ref`). HiPO answers
+  depend on the BLAS, and upstream on OpenBLAS shares one of their skips of their own.
   A skip with `solver` is for the batteries held against that solver alone: the HiPO
   skips excuse nothing in the MIP gates.
 - A skip is for one release. `toolchain/build.sh` writes the release it built to

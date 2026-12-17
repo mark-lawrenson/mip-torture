@@ -48,6 +48,27 @@ presolve = ["choose", "off"]
 hipo_system = ["choose", "augmented", "normaleq"]
 run_crossover = ["on", "off"]
 
+# Upstream with HiPO on Netlib reference BLAS (`toolchain/build.sh highs-hipo-ref`), at
+# 32- and 64-bit HighsInt. The Rust port's BLAS is a port of the reference one, so the
+# hipo-ref batteries ask these about a finding of a kind that skips.toml lists for them.
+[highs-hipo-ref]
+command = ["{toolchain}/shim-hipo-ref/highs-shim"]
+[highs-hipo-ref.options]
+solver = ["hipo"]
+threads = ["1"]
+presolve = ["choose", "off"]
+hipo_system = ["choose", "augmented", "normaleq"]
+run_crossover = ["on", "off"]
+
+[highs-hipo-ref64]
+command = ["{toolchain}/shim-hipo-ref64/highs-shim"]
+[highs-hipo-ref64.options]
+solver = ["hipo"]
+threads = ["1"]
+presolve = ["choose", "off"]
+hipo_system = ["choose", "augmented", "normaleq"]
+run_crossover = ["on", "off"]
+
 [candidate-hipo]
 command = ["{candidate}"]
 [candidate-hipo.options]

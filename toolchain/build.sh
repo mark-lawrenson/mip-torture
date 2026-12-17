@@ -4,7 +4,7 @@
 #   toolchain/build.sh [target...]     targets: deps highs highs-cli scip shim (default: all these),
 #                                               prebuilt, soplex, highs-old, candidate, sanitize, baseline,
 #                                               corpus, corpus-long, corpus-long-extra, candidate-hipo, baseline-hipo,
-#                                               highs-hipo
+#                                               highs-hipo, highs-hipo-ref
 #
 # `CANDIDATE_SRC=<a HiGHS source tree> toolchain/build.sh candidate` builds that tree and
 # the worker shim against it, and prints the MT_CANDIDATE to export.
@@ -354,6 +354,20 @@ highs_hipo() {
     echo "${HIGHS_TAG#v}" >"$ROOT/shim-hipo/version"
 }
 
+# Upstream with HiPO on Netlib reference BLAS, at 32- and 64-bit HighsInt: what the Rust
+# port computes, whose BLAS is a port of the reference one. The Rust candidate's hipo
+# batteries ask it about a finding, as the others ask highs-hipo.
+highs_hipo_ref() {
+    fetch ERGO-Code/HiGHS "$HIGHS_TAG" "$HIGHS_SHA" "$SRC/highs"
+    local mode worker
+    for mode in hipo-ref hipo-ref64; do
+        worker=$(candidate MT_UPSTREAM_HIPO_REF "$SRC/highs" $mode)
+        mkdir -p "$ROOT/shim-$mode"
+        cp "${worker#export MT_UPSTREAM_HIPO_REF=}" "$ROOT/shim-$mode/highs-shim"
+        echo "${HIGHS_TAG#v}" >"$ROOT/shim-$mode/version"
+    done
+}
+
 # The solver under test: any source tree that builds like HiGHS and keeps highs_c_api.h.
 # Each state of the tree gets its own directory, so two candidates can be compared.
 # `baseline` builds a tree the same way as what a candidate is timed against: for a
@@ -366,7 +380,16 @@ candidate() {
     id=$( { git -C "$tree" rev-parse HEAD 2>/dev/null; git -C "$tree" diff HEAD 2>/dev/null; echo "$tree"; } | sha256sum | cut -c1-12)
     prefix=$ROOT/candidate/$id
     local cmake_flags=() shim_flags=(-O2) libs=()
-    if [ "${3:-}" = hipo ]; then
+    if [ "${3:-}" = hipo-ref ] || [ "${3:-}" = hipo-ref64 ]; then
+        prefix=$ROOT/$3/$id
+        # Netlib reference BLAS, the arithmetic of the Rust port's own BLAS, linked by its
+        # real path for the same reason as OpenBLAS below.
+        local blas=/usr/lib/$(gcc -print-multiarch)/blas
+        [ -f "$blas/libblas.so.3" ] || { echo 'install libblas3 for HiPO on reference BLAS' >&2; exit 2; }
+        cmake_flags=(-DHIPO=ON -DBUILD_SHARED_EXTRAS_LIB=OFF "-DBLAS_LIBRARIES=$(readlink -f "$blas/libblas.so.3")")
+        [ "$3" = hipo-ref64 ] && cmake_flags+=(-DHIGHSINT64=ON)
+        libs=(-lhighs_extras "-L$blas" "-Wl,-rpath,$blas" -l:libblas.so.3 -ldl)
+    elif [ "${3:-}" = hipo ]; then
         prefix=$ROOT/hipo/$id
         # The sandbox cannot follow Debian's /etc/alternatives links. Pin serial
         # BLAS directly so a benchmark job still uses just its one processor.
@@ -410,6 +433,7 @@ for target in "$@"; do
         shim) shim ;;
         highs-old) highs_old ;;
         highs-hipo) highs_hipo ;;
+        highs-hipo-ref) highs_hipo_ref ;;
         candidate-hipo) candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" hipo ;;
         baseline-hipo) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" hipo ;;
         candidate) candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;

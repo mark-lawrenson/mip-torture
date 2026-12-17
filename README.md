@@ -329,6 +329,7 @@ are skips in `batteries/skips.toml` with entries in `bank/lp/upstream/`.
 
 ```sh
 toolchain/build.sh highs-hipo
+toolchain/build.sh highs-hipo-ref   # only for a candidate on reference BLAS: run hipo-ref, hipo-ref64
 eval "$(BASELINE_SRC=~/src/highs-before CANDIDATE_SRC=~/src/highs-after toolchain/build.sh baseline-hipo candidate-hipo)"
 target/release/mip-torture run hipo
 # Only after the gate passes:

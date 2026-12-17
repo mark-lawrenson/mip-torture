@@ -110,10 +110,11 @@ struct Skip {
     /// The bank whose `upstream/` holds the entry: the bank of the batteries that replay it.
     #[serde(default = "Skip::default_bank")]
     bank: String,
-    /// The upstream solver it was shown on, when it is one bug of that solver alone: only a
-    /// battery held against that solver gets it. Without it, every battery held against
-    /// upstream does.
-    solver: Option<String>,
+    /// The upstream solver, or solvers, it was shown on, when it is a bug of those builds
+    /// alone: only a battery held against one of them gets it. Without it, every battery
+    /// held against upstream does.
+    #[serde(default, deserialize_with = "one_or_more")]
+    solver: Vec<String>,
     /// What is known about it, for whoever fixes it.
     about: String,
     /// The commit of the fork that fixed it. Upstream still has the bug, so the skip
@@ -125,6 +126,20 @@ impl Skip {
     fn default_bank() -> String {
         "bank".into()
     }
+}
+
+/// A name, or a list of names.
+fn one_or_more<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Names {
+        One(String),
+        More(Vec<String>),
+    }
+    Ok(match Names::deserialize(deserializer)? {
+        Names::One(name) => vec![name],
+        Names::More(names) => names,
+    })
 }
 
 impl Skips {
@@ -162,7 +177,7 @@ impl Skips {
             self.skip
                 .iter()
                 .filter(|skip| skip.upstream == pinned && skip.bank == bank)
-                .filter(|skip| skip.solver.as_ref().is_none_or(|solver| Some(solver) == against))
+                .filter(|skip| skip.solver.is_empty() || against.is_some_and(|name| skip.solver.contains(name)))
         };
         let skipped: BTreeSet<&String> = seen().filter(|skip| control || skip.fixed.is_none()).map(|skip| &skip.kind).collect();
         let fixed: BTreeSet<&String> = seen().map(|skip| &skip.kind).filter(|kind| !skipped.contains(kind)).collect();
@@ -1080,7 +1095,7 @@ mod tests {
             upstream: upstream.into(),
             entry: format!("{kind}-{}", fixed.unwrap_or("open")),
             bank: "bank".into(),
-            solver: None,
+            solver: Vec::new(),
             about: "a".into(),
             fixed: fixed.map(String::from),
         };
@@ -1109,7 +1124,7 @@ mod tests {
         assert!(kinds(&skips, json!({"solvers": ["highs"], "baseline": "scip"}), "1.16.1").is_empty());
         // A skip shown on one upstream solver is for the batteries held against it alone.
         skips.solvers.push("highs-hipo".into());
-        skips.skip.push(Skip { solver: Some("highs-hipo".into()), ..skip("wrong.d", "1.16.1", None) });
+        skips.skip.push(Skip { solver: vec!["highs-hipo".into()], ..skip("wrong.d", "1.16.1", None) });
         assert_eq!(kinds(&skips, gate.clone(), "1.16.1"), ["wrong.a", "wrong.b"]);
         skips.skip.last_mut().unwrap().bank = "bank/lp".into();
         let hipo = json!({"solvers": ["candidate-hipo"], "baseline": "highs-hipo", "bank": "bank/lp"});
@@ -1118,6 +1133,18 @@ mod tests {
         assert!(kinds(&skips, json!({"solvers": ["candidate-hipo"], "baseline": "highs-hipo"}), "1.16.1")
             .iter()
             .all(|kind| kind != "wrong.d"));
+        // A skip shown on several builds is for the batteries held against any one of them.
+        skips.solvers.extend(["highs-hipo-ref".into(), "highs-hipo-ref64".into()]);
+        skips.skip.push(Skip {
+            solver: vec!["highs-hipo-ref".into(), "highs-hipo-ref64".into()],
+            bank: "bank/lp".into(),
+            ..skip("wrong.e", "1.16.1", None)
+        });
+        let against = |baseline: &str| json!({"solvers": ["candidate-hipo"], "baseline": baseline, "bank": "bank/lp"});
+        assert_eq!(kinds(&skips, against("highs-hipo-ref"), "1.16.1"), ["wrong.e"]);
+        assert_eq!(kinds(&skips, against("highs-hipo-ref64"), "1.16.1"), ["wrong.e"]);
+        assert_eq!(kinds(&skips, against("highs-hipo"), "1.16.1"), ["wrong.d"]);
+        skips.skip.truncate(skips.skip.len() - 1);
 
         // The fork fixed one of the two bugs of kind a, and the only one of kind b.
         skips.skip[1].fixed = Some("abc1234".into());

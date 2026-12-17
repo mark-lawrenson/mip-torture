@@ -24,9 +24,10 @@
 # skipped for a candidate for as long as one skip without `fixed` names it.
 
 # The solvers of `solvers.toml` that are upstream as it is; the candidate is one too
-# when no other was given. `highs-hipo` is upstream built with HiPO. A battery skips when one of them is its baseline, or its
+# when no other was given. `highs-hipo` is upstream built with HiPO, and `highs-hipo-ref`
+# and `highs-hipo-ref64` the same on reference BLAS. A battery skips when one of them is its baseline, or its
 # first solver if it is a benchmark.
-solvers = ["highs", "highs-fast", "highs-cli", "highs-hipo"]
+solvers = ["highs", "highs-fast", "highs-cli", "highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
 
 [[skip]]
 kind = "wrong.false-optimal"
@@ -84,7 +85,9 @@ about = """
 205 columns, 131 rows. "Infeasible" where a point of -725.25 is proven. 1.16.1 says so
 with presolve on, 1.12.0 to 1.15.1 with presolve off, 1.16.0 neither way."""
 
-# Bugs of upstream's interior-point solver HiPO, on LPs of `run hipo`. Each was found on
+# Bugs of upstream's interior-point solver HiPO, on LPs of `run hipo`. Each replays on
+# 1.16.1 with HiPO on OpenBLAS (`highs-hipo`) and on reference BLAS at 32 bits
+# (`highs-hipo-ref`); those that name `highs-hipo-ref64` replay at 64 bits too. Each was found on
 # the fork at 0592079e3 and replays the same on the 1.16.1 release built with HiPO
 # (`toolchain/build.sh highs-hipo`). Their entries are in `bank/lp/upstream/`, which the
 # lp batteries replay. Only a battery held against `highs-hipo` skips them, so they
@@ -101,7 +104,7 @@ kind = "crash.error-status"
 upstream = "1.16.1"
 entry = "crash-error-status-5362d6eb"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref"]
 fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 10 columns, 18 rows, lp-optimum. HiPO returns model status 4 (solve error) and run status -1
@@ -112,7 +115,7 @@ kind = "crash.error-status"
 upstream = "1.16.1"
 entry = "crash-error-status-72200dde"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
 fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 10 columns, 24 rows, lp-optimum. Model status 4 (solve error) and run status -1 on an LP with a
@@ -123,7 +126,7 @@ kind = "crash.signal"
 upstream = "1.16.1"
 entry = "crash-signal-23aeee2a"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
 fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 2 columns, 1 row, lp-infeasible. The worker dies from signal 11. System choose, presolve off,
@@ -134,7 +137,7 @@ kind = "crash.signal"
 upstream = "1.16.1"
 entry = "crash-signal-af44b162"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
 fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 3 columns, 2 rows, lp-infeasible. The worker dies from signal 11. System choose, presolve off,
@@ -145,7 +148,7 @@ kind = "incomplete.no-answer"
 upstream = "1.16.1"
 entry = "incomplete-no-answer-02c0b998"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
 fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
 about = """
 2 columns, 2 rows, lp-infeasible with a Farkas certificate. HiPO stops without a conclusion.
@@ -156,7 +159,7 @@ kind = "incomplete.no-answer"
 upstream = "1.16.1"
 entry = "incomplete-no-answer-1c25fc13"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
 fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
 about = """
 28 columns, 19 rows, lp-infeasible. HiPO stops without a conclusion. System normaleq,
@@ -167,7 +170,7 @@ kind = "incomplete.no-answer"
 upstream = "1.16.1"
 entry = "incomplete-no-answer-d20a782d"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
 fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
 about = """
 4 columns, 9 rows, lp-infeasible. HiPO stops without a conclusion. System normaleq,
@@ -178,7 +181,7 @@ kind = "wrong.false-infeasible"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-139d74d2"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref"]
 fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 1 column, 25 rows, lp-ray. "Infeasible" on a proven unbounded LP. System augmented,
@@ -189,7 +192,7 @@ kind = "wrong.false-infeasible"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-8fd101df"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref"]
 fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 2 columns, 26 rows, lp-ray. "Infeasible" on a proven unbounded LP. System augmented,
@@ -200,7 +203,7 @@ kind = "wrong.false-infeasible"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-87a54029"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
 fixed = "5ecca27cf9a5ca89555b1d8c2cedb1da440bdc48"
 about = """
 9 columns, 33 rows, lp-optimum. "Infeasible" where a point of 374.5 is proven. After a NaN
@@ -212,7 +215,7 @@ kind = "wrong.false-infeasible-or-unbounded"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-or-unbounded-24401f81"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
 fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 3 columns, 10 rows, lp-optimum. "Infeasible or unbounded" where z* = -98.375 is proven.
@@ -223,7 +226,7 @@ kind = "wrong.false-optimal"
 upstream = "1.16.1"
 entry = "wrong-false-optimal-dc7675ec"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref"]
 fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 23 columns, 21 rows, lp-optimum. "Optimal" with a bound of 127.75205 where a feasible point
@@ -234,7 +237,7 @@ kind = "wrong.infeasible-point"
 upstream = "1.16.1"
 entry = "wrong-infeasible-point-3a85f44c"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
 fixed = "f9144f49df2015b473867e2795cb3815bdd4c469"
 about = """
 28 columns, 6 rows, lp-infeasible. A point that violates a bound by 9.8e-4, on an infeasible
@@ -245,7 +248,7 @@ kind = "wrong.infeasible-point"
 upstream = "1.16.1"
 entry = "wrong-infeasible-point-ac4e45c2"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
 fixed = "f9144f49df2015b473867e2795cb3815bdd4c469"
 about = """
 2 columns, 2 rows, lp-infeasible. A point that violates a bound by 2.4e-4, on an infeasible
@@ -256,7 +259,7 @@ kind = "wrong.infeasible-point"
 upstream = "1.16.1"
 entry = "wrong-infeasible-point-eba3129f"
 bank = "bank/lp"
-solver = "highs-hipo"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
 fixed = "f9144f49df2015b473867e2795cb3815bdd4c469"
 about = """
 21 columns, 32 rows, lp-optimum. A point with a row violated by 1.5e-3 (3.7e-6 scaled).
@@ -273,3 +276,119 @@ about = """
 5 columns, 27 rows, lp-optimum. "Optimal" without crossover at a point that violates the
 row -512 z = 0 by 2.3e-5: the KKT check divides its residual by the largest active bound,
 1952. System choose, presolve off, crossover off. Found on the fork at 5ecca27cf."""
+
+# Bugs of upstream HiPO on Netlib reference BLAS, the arithmetic of the Rust port
+# (`toolchain/build.sh highs-hipo-ref`). 1.16.1 on OpenBLAS solves these texts except
+# d8816ccb, and the fork at ada5b4b7f on reference BLAS gives the same answers as upstream.
+# The fork at 5d73df037 fixes all but d8816ccb. Only the hipo-ref batteries skip them, and
+# hipo d8816ccb. One thread, a time limit of 5 seconds, rel_gap and abs_gap 0.
+
+[[skip]]
+kind = "incomplete.no-answer"
+upstream = "1.16.1"
+entry = "incomplete-no-answer-639e50a8"
+bank = "bank/lp"
+solver = "highs-hipo-ref"
+fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
+about = """
+12 columns, 24 rows, lp-ray. HiPO stops without a conclusion on a proven unbounded LP, at 32
+bits only. System augmented, presolve choose, crossover off."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-e756e6fb"
+bank = "bank/lp"
+solver = ["highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
+about = """
+2 columns, 34 rows, lp-optimum. "Infeasible" where a feasible point of -174.125 is proven.
+System normaleq, presolve off, crossover on."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-d8816ccb"
+bank = "bank/lp"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+about = """
+37 columns, 12 rows, lp-flow. "Optimal" with a bound of 3.13e-6 where a feasible point of 0
+is proven. System augmented, presolve choose, crossover off. Upstream on OpenBLAS gives the
+same answer, and so do the fork at 5d73df037 and the Rust port on reference BLAS."""
+
+[[skip]]
+kind = "wrong.infeasible-point"
+upstream = "1.16.1"
+entry = "wrong-infeasible-point-c24e313a"
+bank = "bank/lp"
+solver = ["highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
+about = """
+3 columns, 34 rows, lp-optimum. "Optimal" at a point with a row violated by 1.7e-6. System
+choose, presolve off, crossover off."""
+
+[[skip]]
+kind = "wrong.infeasible-point"
+upstream = "1.16.1"
+entry = "wrong-infeasible-point-eb1bd6e2"
+bank = "bank/lp"
+solver = ["highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
+about = """
+5 columns, 36 rows, lp-optimum. "Optimal" at a point with a row violated by 1.2e-6. System
+normaleq, presolve off, crossover off."""
+
+[[skip]]
+kind = "incomplete.no-answer"
+upstream = "1.16.1"
+entry = "incomplete-no-answer-e389a20a"
+bank = "bank/lp"
+solver = "highs-hipo-ref64"
+fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
+about = """
+11 columns, 19 rows, lp-ray. Stops without a conclusion at 64 bits. System augmented,
+presolve choose, crossover off."""
+
+[[skip]]
+kind = "wrong.infeasible-point"
+upstream = "1.16.1"
+entry = "wrong-infeasible-point-0e7d38cf"
+bank = "bank/lp"
+solver = ["highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
+about = """
+4 columns, 36 rows, lp-optimum. "Optimal" at a point with a row violated by 8.2e-5; the KKT
+check keeps the claim at 56 times the tolerance. System choose, presolve off, crossover off."""
+
+[[skip]]
+kind = "wrong.infeasible-point"
+upstream = "1.16.1"
+entry = "wrong-infeasible-point-2d2880ef"
+bank = "bank/lp"
+solver = ["highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
+about = """
+4 columns, 36 rows, lp-optimum. "Optimal" at a point with a row violated by 6.2e-6. System
+choose, presolve off, crossover off."""
+
+[[skip]]
+kind = "wrong.infeasible-point"
+upstream = "1.16.1"
+entry = "wrong-infeasible-point-4d94a0cb"
+bank = "bank/lp"
+solver = ["highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
+about = """
+2 columns, 11 rows, lp-optimum. "Optimal" at a point with a row violated by 6.5e-6. System
+choose, presolve off, crossover off."""
+
+[[skip]]
+kind = "wrong.infeasible-point"
+upstream = "1.16.1"
+entry = "wrong-infeasible-point-7a96c951"
+bank = "bank/lp"
+solver = "highs-hipo-ref64"
+fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
+about = """
+31 columns, 30 rows, lp-optimum. "Optimal" at a point with a row violated by 3.0e-4 (1.4e-4
+scaled), at 64 bits only. System augmented, presolve off, crossover off."""
