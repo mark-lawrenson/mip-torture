@@ -91,9 +91,10 @@ with presolve on, 1.12.0 to 1.15.1 with presolve off, 1.16.0 neither way."""
 # excuse nothing in the MIP gates. The options are those of the stored run: one thread,
 # a time limit of 5 seconds, rel_gap and abs_gap 0. The fork fixes the crashes and the
 # wrong statuses in ada5b4b7f, and wrong-false-infeasible-87a54029 in 5ecca27cf. It
-# also fixes the entries of the no-answer and infeasible-point skips, but `run hipo` on
-# it still finds a few other instances of those two kinds that upstream shares (13 and
-# 2 over seeds 7 to 10, against about 300 a seed on 9dd2cb4ad), so those skips stay open.
+# holds every row of a point it calls optimal to the tolerance, also after IPX, in
+# f9144f49d, and concludes on the LPs where HiPO and IPX stall in 5d73df037: `run hipo`
+# on it finds no instance of the infeasible-point and no-answer kinds that upstream
+# shares over seeds 7 to 10, where 5ecca27cf found 2 and 13.
 
 [[skip]]
 kind = "crash.error-status"
@@ -145,6 +146,7 @@ upstream = "1.16.1"
 entry = "incomplete-no-answer-02c0b998"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
 about = """
 2 columns, 2 rows, lp-infeasible with a Farkas certificate. HiPO stops without a conclusion.
 System choose, presolve off, crossover on."""
@@ -155,6 +157,7 @@ upstream = "1.16.1"
 entry = "incomplete-no-answer-1c25fc13"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
 about = """
 28 columns, 19 rows, lp-infeasible. HiPO stops without a conclusion. System normaleq,
 presolve off, crossover off."""
@@ -165,6 +168,7 @@ upstream = "1.16.1"
 entry = "incomplete-no-answer-d20a782d"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
 about = """
 4 columns, 9 rows, lp-infeasible. HiPO stops without a conclusion. System normaleq,
 presolve off, crossover on."""
@@ -231,6 +235,7 @@ upstream = "1.16.1"
 entry = "wrong-infeasible-point-3a85f44c"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "f9144f49df2015b473867e2795cb3815bdd4c469"
 about = """
 28 columns, 6 rows, lp-infeasible. A point that violates a bound by 9.8e-4, on an infeasible
 LP. System augmented, presolve off, crossover on."""
@@ -241,6 +246,7 @@ upstream = "1.16.1"
 entry = "wrong-infeasible-point-ac4e45c2"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "f9144f49df2015b473867e2795cb3815bdd4c469"
 about = """
 2 columns, 2 rows, lp-infeasible. A point that violates a bound by 2.4e-4, on an infeasible
 LP. System choose, presolve off, crossover on."""
@@ -251,6 +257,19 @@ upstream = "1.16.1"
 entry = "wrong-infeasible-point-eba3129f"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "f9144f49df2015b473867e2795cb3815bdd4c469"
 about = """
 21 columns, 32 rows, lp-optimum. A point with a row violated by 1.5e-3 (3.7e-6 scaled).
 System augmented, presolve choose, crossover off."""
+
+[[skip]]
+kind = "wrong.infeasible-point"
+upstream = "1.16.1"
+entry = "wrong-infeasible-point-199978c2"
+bank = "bank/lp"
+solver = "highs-hipo"
+fixed = "f9144f49df2015b473867e2795cb3815bdd4c469"
+about = """
+5 columns, 27 rows, lp-optimum. "Optimal" without crossover at a point that violates the
+row -512 z = 0 by 2.3e-5: the KKT check divides its residual by the largest active bound,
+1952. System choose, presolve off, crossover off. Found on the fork at 5ecca27cf."""
