@@ -189,6 +189,16 @@ command = ["{self}", "saboteur", "known-bug", "{toolchain}/shim/highs-shim"]
 [saboteur-known-bug.options]
 mip_heuristic_run_feasibility_jump = ["false"]
 
+[saboteur-error-status]
+command = ["{self}", "saboteur", "error-status", "{toolchain}/shim/highs-shim"]
+[saboteur-error-status.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[saboteur-known-error]
+command = ["{self}", "saboteur", "known-error", "{toolchain}/shim/highs-shim"]
+[saboteur-known-error.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
 [saboteur-objective-offset]
 command = ["{self}", "saboteur", "objective-offset", "{toolchain}/shim/highs-shim"]
 [saboteur-objective-offset.options]

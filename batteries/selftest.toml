@@ -81,6 +81,61 @@ solvers = ["saboteur-known-bug"]
 baseline = "saboteur-known-bug"
 families = ["planted-optimum", "planted-witness"]
 
+# A benchmark held against a fork asks upstream, its baseline, about a skipped kind.
+# A pair is not compared, and nobody fails, only where both builds earn the kind and
+# upstream earns it too in the place of each: the bug is upstream's.
+[[trial]]
+name = "bench-skip-shared"
+bench = true
+rounds = 1
+skipped = "crash.error-status"
+[trial.battery]
+solvers = ["saboteur-known-error", "saboteur-known-error"]
+baseline = "saboteur-known-error"
+skip = ["crash.error-status"]
+families = ["planted-optimum", "planted-witness"]
+cases_per_round = 40
+
+# A candidate that earns it where upstream does not fails, though both share the rest.
+[[trial]]
+name = "bench-skip-own"
+bench = true
+rounds = 1
+expect = "crash.error-status"
+skipped = "crash.error-status"
+[trial.battery]
+solvers = ["saboteur-known-error", "saboteur-error-status"]
+baseline = "saboteur-known-error"
+skip = ["crash.error-status"]
+families = ["planted-optimum", "planted-witness"]
+cases_per_round = 40
+
+# So does one that upstream shares but the baseline build does not earn.
+[[trial]]
+name = "bench-skip-candidate-only"
+bench = true
+rounds = 1
+expect = "crash.error-status"
+[trial.battery]
+solvers = ["saboteur-none", "saboteur-known-error"]
+baseline = "saboteur-known-error"
+skip = ["crash.error-status"]
+families = ["planted-optimum", "planted-witness"]
+cases_per_round = 40
+
+# And a bug both builds share and upstream does not is theirs, and fails.
+[[trial]]
+name = "bench-skip-not-upstream"
+bench = true
+rounds = 1
+expect = "crash.error-status"
+[trial.battery]
+solvers = ["saboteur-error-status", "saboteur-error-status"]
+baseline = "saboteur-none"
+skip = ["crash.error-status"]
+families = ["planted-optimum", "planted-witness"]
+cases_per_round = 40
+
 [[trial]]
 name = "objective-offset"
 expect = "wrong.objective"

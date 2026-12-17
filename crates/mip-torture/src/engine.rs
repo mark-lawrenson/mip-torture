@@ -403,6 +403,8 @@ pub struct Engine {
     incidental_crashes: Vec<Failure>,
     /// The first skipped finding of each kind, as the failure it would have been.
     skipped: Vec<Failure>,
+    /// Whether a benchmark is timing: its baseline is asked about skipped kinds alone.
+    measuring: bool,
 }
 
 fn named<T: Copy>(wanted: &[String], all: &[(&'static str, T)], what: &str) -> Result<Vec<(&'static str, T)>, String> {
@@ -527,6 +529,7 @@ impl Engine {
             reported: BTreeSet::new(),
             incidental_crashes: Vec::new(),
             skipped: Vec::new(),
+            measuring: false,
         })
     }
 
@@ -887,6 +890,42 @@ impl Engine {
         Ok(skipped)
     }
 
+    /// The kinds a pair of a benchmark held against a fork is not compared for: those
+    /// the battery skips that every solver of the pair earns, and that upstream, the
+    /// battery's baseline, earns too in the place of each, as `skipped` asks it. Such a
+    /// bug is upstream's, and neither build's. A kind one solver earns alone, or that
+    /// upstream gets right in the place of any of them, is not one.
+    fn shared(
+        &mut self,
+        case: &Case,
+        runs: &[Run],
+        effort: Effort,
+        found: &[(Option<usize>, Finding)],
+    ) -> Result<Vec<&'static str>, String> {
+        if !found.iter().any(|(blamed, finding)| blamed.is_some() && self.battery.skips(finding.kind)) {
+            return Ok(Vec::new());
+        }
+        let excused = self.skipped(&case.instance, &case.facts, runs, effort, found)?;
+        // Asking upstream is not timed.
+        self.clock.clear();
+        let mut kinds: Vec<&'static str> = Vec::new();
+        for (_, finding) in found {
+            if kinds.contains(&finding.kind) || !self.battery.skips(finding.kind) {
+                continue;
+            }
+            let everywhere = (0..runs.len()).all(|turn| {
+                let mine = || {
+                    found.iter().zip(&excused).filter(|((blamed, other), _)| *blamed == Some(turn) && other.kind == finding.kind)
+                };
+                mine().next().is_some() && mine().all(|(_, excused)| *excused)
+            });
+            if everywhere {
+                kinds.push(finding.kind);
+            }
+        }
+        Ok(kinds)
+    }
+
     /// The first skipped finding of each kind since this was last asked, each as the
     /// failure it would have been.
     pub fn take_skipped(&mut self) -> Vec<Failure> {
@@ -970,6 +1009,7 @@ impl Engine {
             .verbosity(Verbosity::Quiet)
             .print_blob(false)
             .suppress_health_check(HealthCheck::all());
+        self.measuring = true;
         let run = std::panic::AssertUnwindSafe(|| {
             let test = |tc: TestCase| {
                 if error.is_none() && !self.exhausted() {
@@ -980,7 +1020,9 @@ impl Engine {
             };
             Hegel::new(test).settings(settings).run();
         });
-        std::panic::catch_unwind(run).map_err(|payload| hegel::run_lifecycle::panic_message(&payload))?;
+        let ended = std::panic::catch_unwind(run).map_err(|payload| hegel::run_lifecycle::panic_message(&payload));
+        self.measuring = false;
+        ended?;
         error.map_or(Ok(std::mem::take(&mut self.measured)), Err)
     }
 
@@ -1018,11 +1060,15 @@ impl Engine {
         // excused too, unless the kind is one it was to have fixed.
         let baseline = order.iter().position(|solver| *solver == 0);
         let fixed = |kind: &str| self.battery.fixed.iter().any(|fixed| fixed == kind) && self.battery.fails(kind);
-        let skipped: Vec<&'static str> = found
-            .iter()
-            .filter(|(blamed, finding)| *blamed == baseline && (self.battery.skips(finding.kind) || fixed(finding.kind)))
-            .map(|(_, finding)| finding.kind)
-            .collect();
+        let skipped: Vec<&'static str> = if self.baseline.is_some() {
+            self.shared(&case, &runs, effort, &found)?
+        } else {
+            found
+                .iter()
+                .filter(|(blamed, finding)| *blamed == baseline && (self.battery.skips(finding.kind) || fixed(finding.kind)))
+                .map(|(_, finding)| finding.kind)
+                .collect()
+        };
         if !skipped.is_empty() {
             timed.iter_mut().for_each(|run| run.concluded = false);
         }
@@ -1203,6 +1249,10 @@ impl Engine {
         let Some((name, spec, worker)) = &mut self.baseline else {
             return Ok(None);
         };
+        // A benchmark's baseline is upstream, asked about skipped kinds and not about this.
+        if self.measuring {
+            return Ok(None);
+        }
         // Under the settings of the run, as far as the baseline has them: without
         // presolve, say, it needs longer too, and that is no fault of the run.
         let shared = |key: &str| key == "rel_gap" || key == "abs_gap" || spec.options.contains_key(key);

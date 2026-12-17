@@ -139,8 +139,8 @@ known bug is a skip in `batteries/skips.toml` until the fork fixes it.
   whose finding the baseline shares is skipped; one that the baseline gets right
   fails. `reproduced: false` on the replay line says the solver no longer does what
   the entry was stored for.
-- In a benchmark, a pair on which the first solver earns a skipped kind is not
-  compared and nobody fails for it: it counts as `outside`.
+- In a benchmark whose first solver is upstream, a pair on which the first solver
+  earns a skipped kind is not compared and nobody fails for it: it counts as `outside`.
 - `--no-skips` runs a battery without them. `replay` never uses them.
 - To end a skip: fix the bug in the fork, see `replay bank/upstream/<entry>` pass on
   it, and add `fixed = "<commit of the fork>"` to the skip. A fix must also not slow
@@ -152,6 +152,9 @@ known bug is a skip in `batteries/skips.toml` until the fork fixes it.
   any other solver the entry must replay right, and the kind is skipped only while
   a skip without `fixed` names it. In a benchmark upstream is not failed for a fixed
   kind, and the candidate is.
+- A benchmark held against a fork gets a skip only through upstream named as its
+  `baseline`, and only where both builds and upstream share the kind: see
+  "Benchmarking".
 - Only a person, or a thread that was asked to, adds a skip. A candidate's own wrong
   answer is never one: upstream gets that text right, and the rule sees it.
 
@@ -297,7 +300,14 @@ instance is timed as a pair with the baseline on the identical text.
 - With another baseline the gates are as before: `light`, `wide`, `gate` and `corpus`
   hold a candidate against upstream and against what is proven. In a benchmark the
   answer a candidate is held against is the baseline's, and no known bug of upstream
-  is skipped for either.
+  is skipped for either, with one exception. A benchmark that names upstream as its
+  `baseline` (`hipo-bench` names `highs-hipo`) does not compare a pair, and fails
+  neither build, when all of these hold: both builds earn the same kind; upstream,
+  asked at run time in the place of each as `Engine::skipped` asks it, earns that kind
+  on the identical text and options; and an open skip names the kind for the
+  battery's bank and that solver (`Engine::shared`). The pair counts as `outside`.
+  Everything else fails as before: a kind one build earns alone, or that upstream gets
+  right. The `bench-skip-*` trials of `selftest.toml` check each case.
 
 - `speedup fast` is for what a solver does in milliseconds to seconds. It must show
   on generated instances and on neighbours of the corpus files. One that only the

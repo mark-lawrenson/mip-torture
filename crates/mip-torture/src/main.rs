@@ -156,10 +156,13 @@ impl Skips {
         if !against.is_some_and(|solver| self.solvers.contains(solver)) {
             return (Vec::new(), Vec::new());
         }
+        // A skip is for the batteries that replay its entry.
+        let bank = battery.bank.as_deref().unwrap_or("bank");
         let seen = || {
             self.skip
                 .iter()
-                .filter(|skip| skip.upstream == pinned && skip.solver.as_ref().is_none_or(|solver| Some(solver) == against))
+                .filter(|skip| skip.upstream == pinned && skip.bank == bank)
+                .filter(|skip| skip.solver.as_ref().is_none_or(|solver| Some(solver) == against))
         };
         let skipped: BTreeSet<&String> = seen().filter(|skip| control || skip.fixed.is_none()).map(|skip| &skip.kind).collect();
         let fixed: BTreeSet<&String> = seen().map(|skip| &skip.kind).filter(|kind| !skipped.contains(kind)).collect();
@@ -930,6 +933,10 @@ struct Trial {
     skipped: Option<String>,
     #[serde(default = "Trial::default_rounds")]
     rounds: u64,
+    /// Time the battery's solvers as a benchmark does, in place of fuzzing them: the
+    /// kind it fails with is the first that a timed answer failed for.
+    #[serde(default)]
+    bench: bool,
     battery: Battery,
 }
 
@@ -961,13 +968,23 @@ fn selftest(context: &Context) -> Result<bool, String> {
         let started = Instant::now();
         let mut engine = Engine::new(trial.battery.clone(), &context.solvers, &context.sandbox)?;
         let mut failure: Option<Failure> = None;
+        let mut timed = None;
         for round in 0..trial.rounds {
+            if trial.bench {
+                let measured = engine.measure(mix(0x5e1f_7e57, [1, 0, round]), trial.battery.cases_per_round, None)?;
+                let failed = measured.iter().flat_map(|case| &case.runs).flat_map(|run| &run.kinds);
+                timed = failed.copied().find(|kind| trial.battery.fails(kind)).map(String::from);
+                if timed.is_some() {
+                    break;
+                }
+                continue;
+            }
             failure = engine.fuzz(mix(0x5e1f_7e57, [0, 0, round]), trial.battery.cases_per_round, None);
             if failure.is_some() {
                 break;
             }
         }
-        let got = failure.as_ref().map(|failure| failure.kind.clone());
+        let got = failure.as_ref().map(|failure| failure.kind.clone()).or(timed);
         let mut ok = got == trial.expect;
         ok &= trial.skipped.as_ref().is_none_or(|kind| engine.stats.skipped.contains_key(kind.as_str()));
         let mut line = summary(&engine, started.elapsed().as_secs_f64());
@@ -986,7 +1003,7 @@ fn selftest(context: &Context) -> Result<bool, String> {
                 ok &= reproduces;
             }
         }
-        if trial.expect.as_deref().is_some_and(|kind| kind.starts_with("crash.")) {
+        if trial.expect.as_deref().is_some_and(|kind| kind.starts_with("crash.") && kind != "crash.error-status") {
             // The harness must have survived the crashes and replaced the worker.
             ok &= engine.respawns() > 0;
         }
@@ -1094,8 +1111,13 @@ mod tests {
         skips.solvers.push("highs-hipo".into());
         skips.skip.push(Skip { solver: Some("highs-hipo".into()), ..skip("wrong.d", "1.16.1", None) });
         assert_eq!(kinds(&skips, gate.clone(), "1.16.1"), ["wrong.a", "wrong.b"]);
-        let hipo = json!({"solvers": ["candidate-hipo"], "baseline": "highs-hipo"});
-        assert_eq!(kinds(&skips, hipo, "1.16.1"), ["wrong.a", "wrong.b", "wrong.d"]);
+        skips.skip.last_mut().unwrap().bank = "bank/lp".into();
+        let hipo = json!({"solvers": ["candidate-hipo"], "baseline": "highs-hipo", "bank": "bank/lp"});
+        assert_eq!(kinds(&skips, hipo, "1.16.1"), ["wrong.d"]);
+        // Nor for a battery of another bank, though held against that solver.
+        assert!(kinds(&skips, json!({"solvers": ["candidate-hipo"], "baseline": "highs-hipo"}), "1.16.1")
+            .iter()
+            .all(|kind| kind != "wrong.d"));
 
         // The fork fixed one of the two bugs of kind a, and the only one of kind b.
         skips.skip[1].fixed = Some("abc1234".into());

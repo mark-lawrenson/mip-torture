@@ -12,7 +12,7 @@ use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-pub const MODES: [&str; 21] = [
+pub const MODES: [&str; 23] = [
     // The control: nothing is changed.
     "none",
     // Solves with feasibility and integrality tolerances of 1e-3.
@@ -22,6 +22,10 @@ pub const MODES: [&str; 21] = [
     // The same on about half of them, and which half follows from the text of the model:
     // a bug that a solver and a change of it share, as a fork shares upstream's.
     "known-bug",
+    // Reports a solve error on models with three or more columns.
+    "error-status",
+    // The same on about half of them, by the text of the model, as `known-bug` does.
+    "known-error",
     // Leaves the objective constant out of the reported objective.
     "objective-offset",
     // Reports a dual bound beyond its own optimal point.
@@ -193,6 +197,12 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
             ("false-infeasible", Some(_)) if columns >= 3 => reply.fields = vec![field("status", "infeasible")],
             ("known-bug", Some(_)) if columns >= 3 && crate::bank::digest(text.bytes()).is_multiple_of(2) => {
                 reply.fields = vec![field("status", "infeasible")];
+            }
+            ("error-status", _) if model.cols.len() >= 3 => {
+                reply.fields = vec![field("status", "error"), field("reason", "saboteur")]
+            }
+            ("known-error", _) if model.cols.len() >= 3 && crate::bank::digest(text.bytes()).is_multiple_of(2) => {
+                reply.fields = vec![field("status", "error"), field("reason", "saboteur")];
             }
             ("objective-offset", Some(objective)) if !model.offset.is_zero() => {
                 set(&mut reply.fields, "objective", objective - approx(&model.offset));

@@ -1,4 +1,8 @@
 solvers = ["baseline-hipo", "candidate-hipo"]
+# Upstream with HiPO. A pair is not compared where both builds earn a kind that an open
+# skip of bank/lp lists for it and upstream earns it too: see "Benchmarking" in AGENTS.md.
+baseline = "highs-hipo"
+bank = "bank/lp"
 families = ["lp-flow", "lp-optimum"]
 size = 32
 seconds = 120
