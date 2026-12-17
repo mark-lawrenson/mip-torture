@@ -3,7 +3,8 @@
 #
 #   toolchain/build.sh [target...]     targets: deps highs highs-cli scip shim (default: all these),
 #                                               prebuilt, soplex, highs-old, candidate, sanitize, baseline,
-#                                               corpus, corpus-long, corpus-long-extra, candidate-hipo, baseline-hipo
+#                                               corpus, corpus-long, corpus-long-extra, candidate-hipo, baseline-hipo,
+#                                               highs-hipo
 #
 # `CANDIDATE_SRC=<a HiGHS source tree> toolchain/build.sh candidate` builds that tree and
 # the worker shim against it, and prints the MT_CANDIDATE to export.
@@ -342,6 +343,17 @@ shim() {
         -L"$ROOT/highs-release/lib" -lhighs -lpthread -o "$out"
 }
 
+# Upstream with HiPO: the pinned release built as a hipo candidate is. The hipo
+# batteries ask it about a finding of a kind that skips.toml lists for it.
+highs_hipo() {
+    fetch ERGO-Code/HiGHS "$HIGHS_TAG" "$HIGHS_SHA" "$SRC/highs"
+    local worker
+    worker=$(candidate MT_UPSTREAM_HIPO "$SRC/highs" hipo)
+    mkdir -p "$ROOT/shim-hipo"
+    cp "${worker#export MT_UPSTREAM_HIPO=}" "$ROOT/shim-hipo/highs-shim"
+    echo "${HIGHS_TAG#v}" >"$ROOT/shim-hipo/version"
+}
+
 # The solver under test: any source tree that builds like HiGHS and keeps highs_c_api.h.
 # Each state of the tree gets its own directory, so two candidates can be compared.
 # `baseline` builds a tree the same way as what a candidate is timed against: for a
@@ -397,6 +409,7 @@ for target in "$@"; do
         scip) scip ;;
         shim) shim ;;
         highs-old) highs_old ;;
+        highs-hipo) highs_hipo ;;
         candidate-hipo) candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" hipo ;;
         baseline-hipo) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" hipo ;;
         candidate) candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;

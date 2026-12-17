@@ -1,5 +1,7 @@
 # Requires a candidate-hipo build. Exercise both systems, with and without crossover.
 solvers = ["candidate-hipo"]
+# Upstream with HiPO, which is asked about a finding of a kind that skips.toml lists for it.
+baseline = "highs-hipo"
 bank = "bank/lp"
 families = ["lp-optimum", "lp-infeasible", "lp-ray", "lp-flow"]
 runs = [2, 3]

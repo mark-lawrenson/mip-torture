@@ -106,6 +106,7 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   must not convict.
 - `bank/upstream/<id>/`: a failure of the pinned upstream itself, which the fork starts
   with. `batteries/skips.toml` has a skip for each: see "Known bugs of upstream".
+  `bank/lp/upstream/<id>/` holds those of upstream's HiPO, for the lp batteries.
 
 ## Known bugs of upstream
 
@@ -115,16 +116,18 @@ on 1 of 3 before skips. A candidate cannot pass a gate that upstream fails, so e
 known bug is a skip in `batteries/skips.toml` until the fork fixes it.
 
 - A skip names a kind of finding, the release of upstream it was seen on, and the
-  entry under `bank/upstream/` that shows it. A skip without a stored instance of its
-  kind is refused.
+  entry under `bank/upstream/` that shows it (`bank` names another bank, such as
+  `bank/lp`). A skip without a stored instance of its kind is refused.
 - A skip does not excuse the kind. A finding of a skipped kind is skipped only when
   the battery's baseline earns the same kind in the place of the run that is blamed:
   the same text, the same options, next to the same other runs
   (`Engine::skipped`). The harness asks the baseline every time. The same kind on a
   text the baseline gets right fails as before.
 - A battery gets the skips only when its baseline is upstream (`highs`, `highs-fast`,
-  `highs-cli`), or, for a benchmark, its first solver. `light`, `wide`, `gate`, `corpus` and `smoke`
-  name a baseline for this.
+  `highs-cli`, `highs-hipo`), or, for a benchmark, its first solver. `light`, `wide`, `gate`, `corpus` and `smoke`
+  name a baseline for this, and `hipo` names `highs-hipo` (`toolchain/build.sh highs-hipo`).
+  A skip with `solver` is for the batteries held against that solver alone: the HiPO
+  skips excuse nothing in the MIP gates.
 - A skip is for one release. `toolchain/build.sh` writes the release it built to
   `$MT_TOOLCHAIN/shim/version`, and a skip for another release does not apply. After
   a change of the pin, show each bug again or delete its skip.

@@ -1,0 +1,41 @@
+{
+  "battery": "hipo",
+  "certificates": {
+    "dual": null,
+    "farkas": [
+      "-1"
+    ],
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 2,
+  "detail": "the solver died from signal 11",
+  "family": "lp-infeasible",
+  "harness": "0.1.0",
+  "id": "crash-signal-23aeee2a",
+  "job": 0,
+  "kind": "crash.signal",
+  "options": {
+    "abs_gap": "0",
+    "hipo_system": "choose",
+    "presolve": "off",
+    "rel_gap": "0",
+    "run_crossover": "off",
+    "solver": "hipo",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/lp/upstream/crash-signal-23aeee2a",
+  "round": 174,
+  "rows": 1,
+  "sandboxed": true,
+  "seed": 1797414341251581145,
+  "shard": 0,
+  "solver": "candidate-hipo",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

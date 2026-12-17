@@ -323,9 +323,12 @@ target/release/mip-torture speedup lp-bench lp-corpus
 ```
 
 For HiPO, install `libopenblas-serial-dev` on Debian and build **both** workers
-with HiPO enabled. The default upstream worker does not include it.
+with HiPO enabled. The default upstream worker does not include it, so `run hipo`
+is held against `highs-hipo`, the pinned release built with HiPO. Its known bugs
+are skips in `batteries/skips.toml` with entries in `bank/lp/upstream/`.
 
 ```sh
+toolchain/build.sh highs-hipo
 eval "$(BASELINE_SRC=~/src/highs-before CANDIDATE_SRC=~/src/highs-after toolchain/build.sh baseline-hipo candidate-hipo)"
 target/release/mip-torture run hipo
 # Only after the gate passes:

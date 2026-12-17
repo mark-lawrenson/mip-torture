@@ -1,0 +1,69 @@
+{
+  "battery": "hipo",
+  "certificates": {
+    "dual": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0"
+    ],
+    "farkas": null,
+    "point": [
+      "1/8",
+      "1/8",
+      "1/4",
+      "1/8",
+      "1/8",
+      "1/4",
+      "1/4",
+      "-1/8",
+      "1/8",
+      "1/4"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 10,
+  "detail": "the solver reported an error: model-status-4-run--1",
+  "family": "lp-optimum",
+  "harness": "0.1.0",
+  "id": "crash-error-status-5362d6eb",
+  "job": 0,
+  "kind": "crash.error-status",
+  "options": {
+    "abs_gap": "0",
+    "hipo_system": "augmented",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "run_crossover": "on",
+    "solver": "hipo",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/lp/upstream/crash-error-status-5362d6eb",
+  "round": 4,
+  "rows": 18,
+  "sandboxed": true,
+  "seed": 1797414341251581145,
+  "shard": 0,
+  "solver": "candidate-hipo",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

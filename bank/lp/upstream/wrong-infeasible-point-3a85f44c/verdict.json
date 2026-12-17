@@ -1,0 +1,46 @@
+{
+  "battery": "hipo",
+  "certificates": {
+    "dual": null,
+    "farkas": [
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 28,
+  "detail": "worst at j45684: violation 9.765625e-4 (scaled 9.765625e-4), integrality 0e0",
+  "family": "lp-infeasible",
+  "harness": "0.1.0",
+  "id": "wrong-infeasible-point-3a85f44c",
+  "job": 1,
+  "kind": "wrong.infeasible-point",
+  "options": {
+    "abs_gap": "0",
+    "hipo_system": "augmented",
+    "presolve": "off",
+    "rel_gap": "0",
+    "run_crossover": "on",
+    "solver": "hipo",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/lp/upstream/wrong-infeasible-point-3a85f44c",
+  "round": 17,
+  "rows": 6,
+  "sandboxed": true,
+  "seed": 1797414341251581145,
+  "shard": 0,
+  "solver": "candidate-hipo",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

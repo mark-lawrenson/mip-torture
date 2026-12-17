@@ -27,7 +27,7 @@
     "threads": "1",
     "time_limit": "5"
   },
-  "repro": "cargo run --release -q -p mip-torture -- replay bank/lp/incomplete-no-answer-02c0b998",
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/lp/upstream/incomplete-no-answer-02c0b998",
   "round": 4,
   "rows": 2,
   "sandboxed": true,

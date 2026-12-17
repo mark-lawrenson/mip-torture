@@ -105,8 +105,15 @@ struct Skip {
     kind: String,
     /// The release of upstream it was seen on. A skip is for that release and no other.
     upstream: String,
-    /// The stored instance that shows it: `bank/upstream/<entry>`.
+    /// The stored instance that shows it: `<bank>/upstream/<entry>`.
     entry: String,
+    /// The bank whose `upstream/` holds the entry: the bank of the batteries that replay it.
+    #[serde(default = "Skip::default_bank")]
+    bank: String,
+    /// The upstream solver it was shown on, when it is one bug of that solver alone: only a
+    /// battery held against that solver gets it. Without it, every battery held against
+    /// upstream does.
+    solver: Option<String>,
     /// What is known about it, for whoever fixes it.
     about: String,
     /// The commit of the fork that fixed it. Upstream still has the bug, so the skip
@@ -114,11 +121,17 @@ struct Skip {
     fixed: Option<String>,
 }
 
+impl Skip {
+    fn default_bank() -> String {
+        "bank".into()
+    }
+}
+
 impl Skips {
     /// A skip that names no stored instance of its kind is a belief, and is refused.
-    fn shown(&self, bank: &Path) -> Result<(), String> {
+    fn shown(&self, root: &Path) -> Result<(), String> {
         for skip in &self.skip {
-            let entry = bank::load(&bank.join(UPSTREAM).join(&skip.entry))?;
+            let entry = bank::load(&root.join(&skip.bank).join(UPSTREAM).join(&skip.entry))?;
             let said = !skip.about.trim().is_empty() && skip.fixed.as_ref().is_none_or(|commit| !commit.trim().is_empty());
             if entry.failure.kind != skip.kind || !said {
                 return Err(format!("skips.toml: {} must be a stored {} and say what is known about it", skip.entry, skip.kind));
@@ -143,7 +156,11 @@ impl Skips {
         if !against.is_some_and(|solver| self.solvers.contains(solver)) {
             return (Vec::new(), Vec::new());
         }
-        let seen = || self.skip.iter().filter(|skip| skip.upstream == pinned);
+        let seen = || {
+            self.skip
+                .iter()
+                .filter(|skip| skip.upstream == pinned && skip.solver.as_ref().is_none_or(|solver| Some(solver) == against))
+        };
         let skipped: BTreeSet<&String> = seen().filter(|skip| control || skip.fixed.is_none()).map(|skip| &skip.kind).collect();
         let fixed: BTreeSet<&String> = seen().map(|skip| &skip.kind).filter(|kind| !skipped.contains(kind)).collect();
         (skipped.into_iter().cloned().collect(), fixed.into_iter().cloned().collect())
@@ -175,7 +192,7 @@ impl Context {
             return Ok(None);
         }
         let mut skips: Skips = parse(Path::new("batteries/skips.toml"))?;
-        skips.shown(Path::new("bank"))?;
+        skips.shown(Path::new(""))?;
         skips.solvers.extend(self.upstream.iter().cloned());
         Ok(Some(skips))
     }
@@ -1045,6 +1062,8 @@ mod tests {
             kind: kind.into(),
             upstream: upstream.into(),
             entry: format!("{kind}-{}", fixed.unwrap_or("open")),
+            bank: "bank".into(),
+            solver: None,
             about: "a".into(),
             fixed: fixed.map(String::from),
         };
@@ -1071,6 +1090,12 @@ mod tests {
         assert!(kinds(&skips, json!({"solvers": ["candidate"], "baseline": "scip"}), "1.16.1").is_empty());
         assert!(kinds(&skips, json!({"solvers": ["highs-1.7.0", "highs"]}), "1.16.1").is_empty());
         assert!(kinds(&skips, json!({"solvers": ["highs"], "baseline": "scip"}), "1.16.1").is_empty());
+        // A skip shown on one upstream solver is for the batteries held against it alone.
+        skips.solvers.push("highs-hipo".into());
+        skips.skip.push(Skip { solver: Some("highs-hipo".into()), ..skip("wrong.d", "1.16.1", None) });
+        assert_eq!(kinds(&skips, gate.clone(), "1.16.1"), ["wrong.a", "wrong.b"]);
+        let hipo = json!({"solvers": ["candidate-hipo"], "baseline": "highs-hipo"});
+        assert_eq!(kinds(&skips, hipo, "1.16.1"), ["wrong.a", "wrong.b", "wrong.d"]);
 
         // The fork fixed one of the two bugs of kind a, and the only one of kind b.
         skips.skip[1].fixed = Some("abc1234".into());
@@ -1127,15 +1152,15 @@ mod tests {
     fn every_skip_of_this_repository_names_a_stored_instance_of_its_kind() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut skips: Skips = parse(&root.join("batteries/skips.toml")).unwrap();
-        assert_eq!(skips.shown(&root.join("bank")), Ok(()));
+        assert_eq!(skips.shown(&root), Ok(()));
         // One that names an instance of another kind, or none at all, is refused.
         skips.skip[0].kind = "wrong.objective".into();
-        assert!(skips.shown(&root.join("bank")).is_err());
+        assert!(skips.shown(&root).is_err());
         skips.skip[0].entry = "nothing".into();
-        assert!(skips.shown(&root.join("bank")).is_err());
+        assert!(skips.shown(&root).is_err());
         // Nor one that is called fixed without the commit that fixed it.
         let mut skips: Skips = parse(&root.join("batteries/skips.toml")).unwrap();
         skips.skip[0].fixed = Some(" ".into());
-        assert!(skips.shown(&root.join("bank")).is_err());
+        assert!(skips.shown(&root).is_err());
     }
 }

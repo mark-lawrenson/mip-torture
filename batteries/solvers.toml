@@ -36,6 +36,18 @@ presolve = ["choose"]
 hipo_system = ["choose"]
 run_crossover = ["on"]
 
+# Upstream with HiPO (`toolchain/build.sh highs-hipo`), which the hipo batteries ask
+# about a finding of a kind that skips.toml lists for it. It has every value the
+# candidate fuzzes, so that it can be asked under the options of any run.
+[highs-hipo]
+command = ["{toolchain}/shim-hipo/highs-shim"]
+[highs-hipo.options]
+solver = ["hipo"]
+threads = ["1"]
+presolve = ["choose", "off"]
+hipo_system = ["choose", "augmented", "normaleq"]
+run_crossover = ["on", "off"]
+
 [candidate-hipo]
 command = ["{candidate}"]
 [candidate-hipo.options]
