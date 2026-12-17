@@ -280,9 +280,9 @@ row -512 z = 0 by 2.3e-5: the KKT check divides its residual by the largest acti
 # Bugs of upstream HiPO on Netlib reference BLAS, the arithmetic of the Rust port
 # (`toolchain/build.sh highs-hipo-ref`). 1.16.1 on OpenBLAS solves these texts except
 # d8816ccb, and the fork at ada5b4b7f on reference BLAS gives the same answers as upstream.
-# The fork at 5d73df037 fixes all but d8816ccb, and 385f386fa fixes d8816ccb. Only the
-# hipo-ref batteries skip them, and hipo d8816ccb. One thread, a time limit of 5 seconds,
-# rel_gap and abs_gap 0.
+# The fork at 5d73df037 fixes all but d8816ccb and 286a7f21, 385f386fa fixes d8816ccb, and
+# 286a7f21 stays open. Only the hipo-ref batteries skip them, and hipo d8816ccb. One thread,
+# a time limit of 5 seconds, rel_gap and abs_gap 0.
 
 [[skip]]
 kind = "incomplete.no-answer"
@@ -352,6 +352,17 @@ fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
 about = """
 11 columns, 19 rows, lp-ray. Stops without a conclusion at 64 bits. System augmented,
 presolve choose, crossover off."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-286a7f21"
+bank = "bank/lp"
+solver = ["highs-hipo-ref", "highs-hipo-ref64"]
+about = """
+2 columns, 35 rows, lp-optimum. "Infeasible" where a feasible point of -312.875 is proven.
+System choose, presolve off, crossover on. The fork at 385f386fa and the Rust port on
+reference BLAS give the same answer; upstream on OpenBLAS solves it."""
 
 [[skip]]
 kind = "wrong.infeasible-point"
