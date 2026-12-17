@@ -89,7 +89,11 @@ with presolve on, 1.12.0 to 1.15.1 with presolve off, 1.16.0 neither way."""
 # (`toolchain/build.sh highs-hipo`). Their entries are in `bank/lp/upstream/`, which the
 # lp batteries replay. Only a battery held against `highs-hipo` skips them, so they
 # excuse nothing in the MIP gates. The options are those of the stored run: one thread,
-# a time limit of 5 seconds, rel_gap and abs_gap 0. None is fixed in the fork.
+# a time limit of 5 seconds, rel_gap and abs_gap 0. The fork fixes the crashes and the
+# wrong statuses in ada5b4b7f, and wrong-false-infeasible-87a54029 in 5ecca27cf. It
+# also fixes the entries of the no-answer and infeasible-point skips, but `run hipo` on
+# it still finds a few other instances of those two kinds that upstream shares (13 and
+# 2 over seeds 7 to 10, against about 300 a seed on 9dd2cb4ad), so those skips stay open.
 
 [[skip]]
 kind = "crash.error-status"
@@ -97,6 +101,7 @@ upstream = "1.16.1"
 entry = "crash-error-status-5362d6eb"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 10 columns, 18 rows, lp-optimum. HiPO returns model status 4 (solve error) and run status -1
 on an LP with a proven optimum. System augmented, presolve choose, crossover on."""
@@ -107,6 +112,7 @@ upstream = "1.16.1"
 entry = "crash-error-status-72200dde"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 10 columns, 24 rows, lp-optimum. Model status 4 (solve error) and run status -1 on an LP with a
 proven optimum. System choose, presolve off, crossover on."""
@@ -117,6 +123,7 @@ upstream = "1.16.1"
 entry = "crash-signal-23aeee2a"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 2 columns, 1 row, lp-infeasible. The worker dies from signal 11. System choose, presolve off,
 crossover off."""
@@ -127,6 +134,7 @@ upstream = "1.16.1"
 entry = "crash-signal-af44b162"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 3 columns, 2 rows, lp-infeasible. The worker dies from signal 11. System choose, presolve off,
 crossover off."""
@@ -167,6 +175,7 @@ upstream = "1.16.1"
 entry = "wrong-false-infeasible-139d74d2"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 1 column, 25 rows, lp-ray. "Infeasible" on a proven unbounded LP. System augmented,
 presolve off, crossover off."""
@@ -177,9 +186,22 @@ upstream = "1.16.1"
 entry = "wrong-false-infeasible-8fd101df"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 2 columns, 26 rows, lp-ray. "Infeasible" on a proven unbounded LP. System augmented,
 presolve off, crossover on."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-87a54029"
+bank = "bank/lp"
+solver = "highs-hipo"
+fixed = "5ecca27cf9a5ca89555b1d8c2cedb1da440bdc48"
+about = """
+9 columns, 33 rows, lp-optimum. "Infeasible" where a point of 374.5 is proven. After a NaN
+direction, one step blows the dual iterate up to about 1e266, and its residuals look small
+next to it. System choose, presolve off, crossover off. Found on the fork at ada5b4b7f."""
 
 [[skip]]
 kind = "wrong.false-infeasible-or-unbounded"
@@ -187,6 +209,7 @@ upstream = "1.16.1"
 entry = "wrong-false-infeasible-or-unbounded-24401f81"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 3 columns, 10 rows, lp-optimum. "Infeasible or unbounded" where z* = -98.375 is proven.
 System choose, presolve off, crossover off."""
@@ -197,6 +220,7 @@ upstream = "1.16.1"
 entry = "wrong-false-optimal-dc7675ec"
 bank = "bank/lp"
 solver = "highs-hipo"
+fixed = "ada5b4b7f9501f743ef878e35d5e320dbadcfd01"
 about = """
 23 columns, 21 rows, lp-optimum. "Optimal" with a bound of 127.75205 where a feasible point
 of 127.75 is proven. System augmented, presolve off, crossover off."""
