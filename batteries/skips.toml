@@ -280,8 +280,9 @@ row -512 z = 0 by 2.3e-5: the KKT check divides its residual by the largest acti
 # Bugs of upstream HiPO on Netlib reference BLAS, the arithmetic of the Rust port
 # (`toolchain/build.sh highs-hipo-ref`). 1.16.1 on OpenBLAS solves these texts except
 # d8816ccb, and the fork at ada5b4b7f on reference BLAS gives the same answers as upstream.
-# The fork at 5d73df037 fixes all but d8816ccb. Only the hipo-ref batteries skip them, and
-# hipo d8816ccb. One thread, a time limit of 5 seconds, rel_gap and abs_gap 0.
+# The fork at 5d73df037 fixes all but d8816ccb, and 385f386fa fixes d8816ccb. Only the
+# hipo-ref batteries skip them, and hipo d8816ccb. One thread, a time limit of 5 seconds,
+# rel_gap and abs_gap 0.
 
 [[skip]]
 kind = "incomplete.no-answer"
@@ -311,10 +312,13 @@ upstream = "1.16.1"
 entry = "wrong-false-optimal-d8816ccb"
 bank = "bank/lp"
 solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "385f386faccbd48892143bab8eeeb9b39ee7194a"
 about = """
 37 columns, 12 rows, lp-flow. "Optimal" with a bound of 3.13e-6 where a feasible point of 0
 is proven. System augmented, presolve choose, crossover off. Upstream on OpenBLAS gives the
-same answer, and so do the fork at 5d73df037 and the Rust port on reference BLAS."""
+same answer, and so do the fork at 5d73df037 and the Rust port on reference BLAS. Presolve
+moves about 1445 into the objective offset, and HiPO measured its gap relative to the
+objective less that offset, so a gap of 1e-5 looked like 7e-9."""
 
 [[skip]]
 kind = "wrong.infeasible-point"
