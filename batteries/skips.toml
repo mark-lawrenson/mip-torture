@@ -281,7 +281,7 @@ row -512 z = 0 by 2.3e-5: the KKT check divides its residual by the largest acti
 # (`toolchain/build.sh highs-hipo-ref`). 1.16.1 on OpenBLAS solves these texts except
 # d8816ccb, and the fork at ada5b4b7f on reference BLAS gives the same answers as upstream.
 # The fork at 5d73df037 fixes all but d8816ccb and 286a7f21, 385f386fa fixes d8816ccb, and
-# 286a7f21 stays open. Only the hipo-ref batteries skip them, and hipo d8816ccb. One thread,
+# 95053518e fixes 286a7f21. Only the hipo-ref batteries skip them, and hipo d8816ccb. One thread,
 # a time limit of 5 seconds, rel_gap and abs_gap 0.
 
 [[skip]]
@@ -359,10 +359,13 @@ upstream = "1.16.1"
 entry = "wrong-false-infeasible-286a7f21"
 bank = "bank/lp"
 solver = ["highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "95053518ecd52ee119a82debf781d613943d2928"
 about = """
 2 columns, 35 rows, lp-optimum. "Infeasible" where a feasible point of -312.875 is proven.
-System choose, presolve off, crossover on. The fork at 385f386fa and the Rust port on
-reference BLAS give the same answer; upstream on OpenBLAS solves it."""
+System choose, presolve off, crossover on. HiPO reaches the optimum and IPX, run from its
+point for crossover, diverges and claims primal infeasibility, which HiPO passed on. The
+fork at 385f386fa and the Rust port on reference BLAS give the same answer; upstream on
+OpenBLAS solves it. Fixed by certifying IPX's claim with its multipliers."""
 
 [[skip]]
 kind = "wrong.infeasible-point"
