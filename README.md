@@ -146,7 +146,10 @@ What the run found:
 - **Seven solver errors in the port.** The Rust build ends with "Solve error" and
   exit code 255 at the root or in the tree, where C++ carries on. Each repeats at
   the same node. C++ solved one of these models and returned a feasible point on
-  the other six; the port returned none.
+  the other six; the port returned none. The cause was a node LP that ended in an
+  error: C++ keeps that node open and the port ended the solve. Fixed in
+  [`bf43d63`](https://github.com/mark-lawrenson/HiGHS/commit/bf43d638a4946ac46ada6f90629b81d313aa4c7d),
+  where all seven run on to the time limit with the same tree as C++.
 - **One stop at an iteration limit nobody set.** On one model the port reports
   "Iteration limit reached" at the root after 460 seconds; C++ goes on to the time
   limit with the same bound.
