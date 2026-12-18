@@ -112,9 +112,52 @@ and [`18689e8`](https://github.com/mark-lawrenson/HiGHS/commit/18689e8e66a484240
 On `7a697918` upstream says "infeasible" for an LP whose optimum, -25/2, is proven
 exactly. The only open HiPO entry is a time limit (`ea704d42`).
 
-The safe Rust port on the `rust` branch carries the same stack and fixes. On
-reference BLAS it gives byte-identical answers to the C++ fork on the 41 Netlib
-LPs and on the bank.
+The safe Rust port on the `rust` branch carries the same stack and fixes. Its
+solver crate forbids `unsafe` code on every target. On reference BLAS it gives
+byte-identical answers to the C++ fork on the 41 Netlib LPs and on the bank.
+
+### The Rust port on the full MIPLIB 2017 benchmark
+
+**The safe Rust port gave no wrong answer and never panicked or crashed on the
+240 models of the MIPLIB 2017 benchmark set**, the set Mittelmann's MIP benchmark
+uses. It did stop with a solver error on 7 models where C++ carries on. We ran it
+once on 18 December 2026 to check that the port survives a full run, and we did
+not tune anything on it. The programme still never tunes on these models.
+
+Both builds ran every model at `--time_limit 600 --threads 1`, one solve per
+physical core of an 8-core Xeon at 2.6 GHz with 32 GiB. Mittelmann's own table uses
+7,200 seconds and 8 threads, so these numbers are a baseline for the port and not
+comparable with his. The C++ fork ran under identical settings for context. These
+times are not a speed verdict: only `speedup` gives one.
+
+| Build | Solved | Time limit | Solver error | Other stop | Overran the limit | Panic or signal | Wrong answer | Shifted geometric mean |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Rust [`d757a1a`](https://github.com/mark-lawrenson/HiGHS/commit/d757a1a683ee834fb16c1cc3c1075e64dc125312) | 107 | 124 | 7 | 1 | 1 | 0 | 0 | 228.1 s |
+| C++ [`18689e8`](https://github.com/mark-lawrenson/HiGHS/commit/18689e8e66a48424033fd4a13e49f73aa093a702) | 111 | 127 | 0 | 0 | 2 | 0 | 0 | 214.4 s |
+
+The mean counts every unsolved model at 600 seconds, with a shift of 10 seconds.
+Each point a solver returned was checked against the model with this harness's
+tolerances, and each objective, bound and status against the published MIPLIB
+optima. Every answer passed. On the 106 models both builds solved, they reached
+the same objective, and the same node count on 102 of them.
+
+What the run found:
+
+- **Seven solver errors in the port.** The Rust build ends with "Solve error" and
+  exit code 255 at the root or in the tree, where C++ carries on. Each repeats at
+  the same node. C++ solved one of these models and returned a feasible point on
+  the other six; the port returned none.
+- **One stop at an iteration limit nobody set.** On one model the port reports
+  "Iteration limit reached" at the root after 460 seconds; C++ goes on to the time
+  limit with the same bound.
+- **A time-limit overrun from upstream.** On one model both builds, and upstream
+  HiGHS 1.16.1, stay in the root rounding heuristic's propagation past the time
+  limit and had to be killed. C++ also overran by about 1,000 seconds on a second
+  model, in the root analytic-centre LP, which upstream also starts with an
+  iteration limit and no time limit. The port finished that model on time.
+
+The port's errors went to its maintainer and the overrun to the C++ lane. Fixes
+are checked on other models, so nothing here steers the solver toward this set.
 
 ## Quick start
 
