@@ -11,6 +11,10 @@
 # here and wants "no difference shown".
 solvers = ["baseline-t8", "candidate-t8"]
 processors = 8
+# A worker's address space is capped at `memory_mb`. Eight threads reserve a stack and a
+# malloc arena each, and on a neighbour of air04 upstream at eight threads peaks at 2.5 GB
+# resident: under the 4 GB default both builds died, and the pair was scored as a crash.
+memory_mb = 16384
 reference = "scip-exact"
 corpus = "{corpus}/long"
 neighbours = ["reprice", "drop-rows"]

@@ -1116,8 +1116,9 @@ mod tests {
                 assert_eq!(eight.remove("baseline"), Some("highs-t8".into()), "{name}");
                 assert_eq!(eight.remove("jobs"), Some(2.into()), "{name}");
             } else {
-                // A benchmark: every job on eight processors.
+                // A benchmark: every job on eight processors, with room for eight threads.
                 assert_eq!(eight.remove("processors"), Some(8.into()), "{name}");
+                assert_eq!(eight.remove("memory_mb"), Some(16384.into()), "{name}");
             }
             if name == "long-bench" {
                 assert_eq!((one.remove("at_least"), eight.remove("at_least")), (Some(30.into()), Some(20.into())));
