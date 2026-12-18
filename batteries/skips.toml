@@ -122,6 +122,18 @@ about = """
 proven optimum. System choose, presolve off, crossover on."""
 
 [[skip]]
+kind = "crash.error-status"
+upstream = "1.16.1"
+entry = "crash-error-status-103b99c3"
+bank = "bank/lp"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+about = """
+1 column, 8 rows, lp-ray. Model status 4 (solve error) and run status -1 on a proven unbounded
+LP. System normaleq, presolve off, crossover off. Upstream on OpenBLAS and on reference BLAS
+gives it, and so do the fork at 95b83d81c and the Rust port, byte for byte. Not fixed by
+ada5b4b7f, unlike 72200dde."""
+
+[[skip]]
 kind = "crash.signal"
 upstream = "1.16.1"
 entry = "crash-signal-23aeee2a"
