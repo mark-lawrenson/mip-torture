@@ -81,6 +81,41 @@ What did not hold is as much a result as what did:
 - Changes to branching, to how much time heuristics get, and to the clique table
   gained nothing beyond what a change of the solver's random seed does.
 
+### HiPO, the interior-point LP solver
+
+The fork's HiPO stack at
+[`9dd2cb4`](https://github.com/mark-lawrenson/HiGHS/commit/9dd2cb4ad2677b3eeb4ae16f12f41727d5046255)
+took **13% to 23% less time** than the fork before it (`0592079`) on every LP battery,
+the holdout included. It changes only `highs/ipm/hipo`: staged symbolic ordering,
+fused and refined factorisation kernels, and reuse of permuted patterns.
+
+| Date | Battery | Ratio (95% interval) | Pairs |
+| --- | --- | --- | --- |
+| 16 Dec 2026 | `hipo-corpus` | **0.7955** (0.747 to 0.851) | corpus LPs |
+| 17 Dec 2026 | `hipo-bench` | **0.8743** (0.8724 to 0.8764) | 7,087 generated |
+| 17 Dec 2026 | `hipo-energy` | **0.8529** (0.8082 to 0.9059) | 24, won 17, lost 2 |
+| 17 Dec 2026 | `hipo-holdout`, run once | **0.7734** (0.7343 to 0.8168) | 9 |
+
+Upstream HiPO in 1.16.1 gives wrong answers and errors on small generated LPs. Each
+is stored under `bank/lp/upstream/` with a skip. The fork has fixed them, and the few
+LPs it left without an answer, in order. Each change was gated so that no other bank
+entry changes and HiPO is not slower:
+[`ada5b4b`](https://github.com/mark-lawrenson/HiGHS/commit/ada5b4b7f9501f743ef878e35d5e320dbadcfd01),
+[`5ecca27`](https://github.com/mark-lawrenson/HiGHS/commit/5ecca27cf9a5ca89555b1d8c2cedb1da440bdc48),
+[`5d73df0`](https://github.com/mark-lawrenson/HiGHS/commit/5d73df037379776616a3d964b8d82a834bc0870d),
+[`385f386`](https://github.com/mark-lawrenson/HiGHS/commit/385f386faccbd48892143bab8eeeb9b39ee7194a),
+[`9505351`](https://github.com/mark-lawrenson/HiGHS/commit/95053518ecd52ee119a82debf781d613943d2928),
+[`95b83d8`](https://github.com/mark-lawrenson/HiGHS/commit/95b83d81ce75d2aa80d2d56ab29b45a0e1927469),
+[`1c93b7c`](https://github.com/mark-lawrenson/HiGHS/commit/1c93b7c9a5a2885e26b7e4db439d3968b6b8f5a7),
+[`2090a8e`](https://github.com/mark-lawrenson/HiGHS/commit/2090a8e5a25969b182d057656de840049c9b7a47)
+and [`18689e8`](https://github.com/mark-lawrenson/HiGHS/commit/18689e8e66a48424033fd4a13e49f73aa093a702).
+On `7a697918` upstream says "infeasible" for an LP whose optimum, -25/2, is proven
+exactly. The only open HiPO entry is a time limit (`ea704d42`).
+
+The safe Rust port on the `rust` branch carries the same stack and fixes. On
+reference BLAS it gives byte-identical answers to the C++ fork on the 41 Netlib
+LPs and on the bank.
+
 ## Quick start
 
 You need Linux with unprivileged user namespaces, Rust and `jq`. `./shards` and
