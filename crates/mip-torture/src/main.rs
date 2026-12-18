@@ -41,7 +41,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const USAGE: &str =
     "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--sanitize] [--allow-unsandboxed]
        mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N | --sample N] [--seconds S] [--jobs J] [--shift SECONDS] [--diagnostics]
-       mip-torture speedup [fast | long | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
+       mip-torture speedup [fast | long | t8 | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
        mip-torture selftest [--allow-unsandboxed]
@@ -520,21 +520,24 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
 /// exactly a single-process run. Lines a job prints are passed on as they come,
 /// except those of the `kept` events, which are returned per job.
 ///
-/// With `held`, each job is held on one of those processors, and its workers with it.
+/// With `held`, each job is held on `each` of those processors in turn, and its
+/// workers with it.
 fn spawn_jobs(
     context: &Context,
     args: &[String],
     jobs: u64,
     kept: &'static [&'static str],
     held: &[usize],
+    each: usize,
 ) -> Result<Vec<Vec<Value>>, String> {
     let exe = std::env::current_exe().map_err(|error| error.to_string())?;
     let mut children = Vec::new();
     for job in 0..jobs {
-        let mut command = match held.get(job as usize) {
-            Some(processor) => {
+        let mut command = match held.chunks(each.max(1)).nth(job as usize) {
+            Some(processors) => {
+                let list: Vec<String> = processors.iter().map(usize::to_string).collect();
                 let mut command = Command::new("taskset");
-                command.args(["-c", &processor.to_string()]).arg(&exe);
+                command.args(["-c", &list.join(",")]).arg(&exe);
                 command
             }
             None => Command::new(&exe),
@@ -589,7 +592,7 @@ fn fan_out(
     for (flag, value) in [("seed", seed), ("shard", shard), ("seconds", seconds)] {
         args.extend([format!("--{flag}"), value.to_string()]);
     }
-    let reports = spawn_jobs(context, &args, jobs, &["job-summary"], &[])?;
+    let reports = spawn_jobs(context, &args, jobs, &["job-summary"], &[], 1)?;
     let mut total = json!({"event": "summary", "battery": name, "seed": seed, "shard": shard, "jobs": jobs,
                            "sandboxed": context.sandbox.enabled, "findings_seen": {}, "findings_by_solver": {},
                            "findings_during_shrinking": {}, "skipped": {}, "first_of_each_kind": {}});
@@ -654,19 +657,22 @@ fn cores_first(allowed: &[usize], siblings: impl Fn(usize) -> Vec<usize>) -> Vec
     order
 }
 
-/// The processors the jobs of a benchmark are held on, one each. Two processes that
+/// The processors the jobs of a benchmark are held on, `each` per job. Two processes that
 /// take turns can sit on two processors for a whole run, and one processor can be the
 /// slower for all of it: the thread next to a busy one, or one the host gives less of.
 /// That reads as a difference between two solvers that are the same. A job held on one
 /// processor runs both solvers of every pair there. Empty where this cannot be done:
 /// the jobs then run where the scheduler puts them, and the output says so.
 /// The files are the locks of `take`: the processors are this benchmark's while they live.
-fn processors(jobs: u64) -> Result<(Vec<usize>, Vec<File>), String> {
+fn processors(jobs: u64, each: u64) -> Result<(Vec<usize>, Vec<File>), String> {
     let read = |path: String| std::fs::read_to_string(path).unwrap_or_default();
     let status = read("/proc/self/status".into());
     let allowed = status.lines().find_map(|line| line.strip_prefix("Cpus_allowed_list:")).map(listed).unwrap_or_default();
-    if !allowed.is_empty() && jobs > allowed.len() as u64 {
-        return Err(format!("--jobs {jobs} exceeds the number of allowed processors ({})", allowed.len()));
+    if !allowed.is_empty() && jobs * each > allowed.len() as u64 {
+        return Err(format!(
+            "--jobs {jobs} of {each} processors each exceeds the number of allowed processors ({})",
+            allowed.len()
+        ));
     }
     let siblings = |processor| listed(&read(format!("/sys/devices/system/cpu/cpu{processor}/topology/thread_siblings_list")));
     let order = cores_first(&allowed, siblings);
@@ -675,7 +681,7 @@ fn processors(jobs: u64) -> Result<(Vec<usize>, Vec<File>), String> {
         probe.is_ok_and(|output| output.status.success())
     };
     if order.first().is_some_and(holds) {
-        take(&order, jobs as usize, &std::env::temp_dir())
+        take(&order, (jobs * each) as usize, &std::env::temp_dir())
     } else {
         Ok((Vec::new(), Vec::new()))
     }
@@ -753,7 +759,8 @@ fn benchmark(
     }
     let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64);
     // Half the cores by default: a solver being timed should not have to fight for one.
-    let jobs = context.number("jobs")?.unwrap_or((cores / 2).max(1));
+    let each = battery.processors.max(1);
+    let jobs = context.number("jobs")?.unwrap_or((cores / 2 / each).max(1));
     if jobs == 0 {
         return Err("a benchmark needs at least one job".into());
     }
@@ -815,13 +822,13 @@ fn benchmark(
         corpus["sampled"] = json!(true);
         args.extend(["--sample".to_string(), count.to_string()]);
     }
-    let (held, _locks) = processors(jobs)?;
+    let (held, _locks) = processors(jobs, each)?;
     // The jobs take the files of a corpus from one queue: see `engine::Queue`.
     let queue = std::env::temp_dir().join(format!("mip-torture-queue-{}-{seed:016x}", std::process::id()));
     std::fs::create_dir_all(&queue).map_err(|error| format!("{}: {error}", queue.display()))?;
     args.extend(["--queue".to_string(), queue.to_string_lossy().into_owned()]);
     let started = Instant::now();
-    let reports = spawn_jobs(context, &args, jobs, &["timing"], &held);
+    let reports = spawn_jobs(context, &args, jobs, &["timing"], &held, each as usize);
     let _ = std::fs::remove_dir_all(&queue);
     let timings: Vec<Value> = reports?.into_iter().flatten().collect();
     // The raw measurements come first, so that anyone can redo the arithmetic.
@@ -855,7 +862,7 @@ fn benchmark(
                       "seconds": (started.elapsed().as_secs_f64() * 10.0).round() / 10.0, "time_limit": battery.time_limit,
                       "size": battery.size, "corpus": corpus, "candidate": context.candidate, "baseline": context.baseline,
                       "sandboxed": context.sandbox.enabled,
-                      "held_on": held});
+                      "held_on": held, "processors_per_job": each});
     println!("{line}");
     Ok((clean, comparisons))
 }
@@ -866,6 +873,9 @@ const UPSTREAM: &str = "upstream";
 const FAST: [&str; 2] = ["bench", "corpus-bench"];
 /// The battery of the long mode: neighbours of files that take upstream 20 seconds to minutes.
 const LONG: &str = "long-bench";
+/// The same three at eight threads, each job held on eight processors: `speedup t8`.
+const FAST_T8: [&str; 2] = ["bench-t8", "corpus-bench-t8"];
+const LONG_T8: &str = "long-bench-t8";
 
 /// One verdict on a claimed speedup. `fast` asks for "faster" on generated instances
 /// and on neighbours of the corpus both; `long` asks for it on neighbours of the long
@@ -882,6 +892,7 @@ fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
         [] => FAST.iter().map(|name| (*name, false)).chain([(LONG, true)]).collect(),
         ["fast"] => FAST.iter().map(|name| (*name, true)).collect(),
         ["long"] => vec![(LONG, true)],
+        ["t8"] => FAST_T8.iter().map(|name| (*name, false)).chain([(LONG_T8, true)]).collect(),
         named => named.iter().map(|name| (*name, true)).collect(),
     };
     let seed = mix(0, [fingerprint(&context.candidate.to_string_lossy())?, 0, 0]);
@@ -931,7 +942,7 @@ fn certify(context: &Context, name: &str) -> Result<bool, String> {
     if let Some(seconds) = asked {
         args.extend(["--seconds".to_string(), seconds.to_string()]);
     }
-    spawn_jobs(context, &args, jobs, &[], &[])?;
+    spawn_jobs(context, &args, jobs, &[], &[], 1)?;
     // Loaded again, so that what is reported is what the kernel accepts of what was written.
     let held = corpus(&Engine::new(battery, &context.solvers, &context.sandbox)?);
     println!("{}", json!({"event": "certify", "battery": name, "limit": limit, "corpus": held}));
@@ -1086,6 +1097,45 @@ mod tests {
         assert_eq!(acceptance.remove("corpus"), Some("{corpus}/long".into()));
         assert_eq!(extra.remove("corpus"), Some("{corpus}/long-extra".into()));
         assert_eq!(extra, acceptance);
+    }
+
+    #[test]
+    fn a_battery_at_eight_threads_changes_only_the_solvers_and_their_processors() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../batteries");
+        let bench = [("baseline", "baseline-t8"), ("candidate", "candidate-t8")];
+        let gate = [("highs-fast", "highs-t8"), ("candidate-fast", "candidate-t8")];
+        let pairs = [("bench", bench), ("corpus-bench", bench), ("long-bench", bench), ("light", gate), ("wide", gate)];
+        for (name, names) in pairs {
+            let mut one: toml::Table = parse(&dir.join(format!("{name}.toml"))).unwrap();
+            let mut eight: toml::Table = parse(&dir.join(format!("{name}-t8.toml"))).unwrap();
+            let solvers = |table: &mut toml::Table| table.remove("solvers").unwrap().try_into::<Vec<String>>().unwrap();
+            let rename = |solver: &String| names.iter().find(|(one, _)| one == solver).unwrap().1.to_string();
+            assert_eq!(solvers(&mut eight), solvers(&mut one).iter().map(rename).collect::<Vec<_>>(), "{name}");
+            if one.remove("baseline").is_some() {
+                // A gate: held against upstream at eight threads, on fewer jobs.
+                assert_eq!(eight.remove("baseline"), Some("highs-t8".into()), "{name}");
+                assert_eq!(eight.remove("jobs"), Some(2.into()), "{name}");
+            } else {
+                // A benchmark: every job on eight processors.
+                assert_eq!(eight.remove("processors"), Some(8.into()), "{name}");
+            }
+            if name == "long-bench" {
+                assert_eq!((one.remove("at_least"), eight.remove("at_least")), (Some(30.into()), Some(20.into())));
+            }
+            assert_eq!(eight, one, "{name}");
+        }
+        // The solvers at eight threads are those at one, but for the threads.
+        let solvers: toml::Table = parse(&dir.join("solvers.toml")).unwrap();
+        for (one, eight) in [("candidate", "candidate-t8"), ("baseline", "baseline-t8"), ("highs", "highs-t8")] {
+            let (mut one, mut eight) = (solvers[one].clone(), solvers[eight].clone());
+            for table in [&mut one, &mut eight] {
+                table.as_table_mut().unwrap()["options"].as_table_mut().unwrap().remove("threads");
+            }
+            assert_eq!(one, eight);
+        }
+        for eight in ["candidate-t8", "baseline-t8", "highs-t8"] {
+            assert_eq!(solvers[eight]["options"]["threads"], toml::Value::Array(vec!["8".into()]));
+        }
     }
 
     #[test]

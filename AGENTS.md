@@ -26,7 +26,7 @@ target/release/mip-torture selftest
 target/release/mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--sanitize]
 target/release/mip-torture bench <battery> [--seed N | --seed-from FILES] [--cases N] [--seconds S] [--jobs J]
                                    # each `timing` line has `instance`, a hash of the text that was timed
-target/release/mip-torture speedup [fast | long | <battery>...] [--seed N | --seed-from FILES] [--jobs J] [--shift SECONDS]
+target/release/mip-torture speedup [fast | long | t8 | <battery>...] [--seed N | --seed-from FILES] [--jobs J] [--shift SECONDS]
                                    # exit 0 only if the candidate is faster: see "Benchmarking"
 target/release/mip-torture replay bank/<id> [--solver NAME] [--sanitize]
 target/release/mip-torture certify <battery>      # store an exact point next to each file of its corpus
@@ -124,7 +124,7 @@ known bug is a skip in `batteries/skips.toml` until the fork fixes it.
   (`Engine::skipped`). The harness asks the baseline every time. The same kind on a
   text the baseline gets right fails as before.
 - A battery gets the skips only when its baseline is upstream (`highs`, `highs-fast`,
-  `highs-cli`, `highs-hipo`, `highs-hipo-ref`, `highs-hipo-ref64`), or, for a benchmark, its first solver. `light`, `wide`, `gate`, `corpus` and `smoke`
+  `highs-cli`, `highs-hipo`, `highs-hipo-ref`, `highs-hipo-ref64`, `highs-t8`), or, for a benchmark, its first solver. `light`, `wide`, `gate`, `corpus` and `smoke`
   name a baseline for this, and `hipo` names `highs-hipo` (`toolchain/build.sh highs-hipo`).
   `hipo-ref` and `hipo-ref64` are `hipo` for a candidate on Netlib reference BLAS, such as
   the Rust port, held against `highs-hipo-ref` and `highs-hipo-ref64`: upstream on that
@@ -336,6 +336,16 @@ instance is timed as a pair with the baseline on the identical text.
   and not "slower" on either fast battery. A speedup on large models alone holds; one
   bought with a slowdown on small ones fails.
 - To ask about one kind of instance alone, name the battery: `speedup corpus-bench`.
+- `speedup t8` is the same verdict at eight threads: `bench-t8` and `corpus-bench-t8`
+  must not say "slower" and `long-bench-t8` must say "faster". Each `-t8` battery is
+  its 1-thread battery with `candidate-t8` and `baseline-t8` (or `highs-t8`), which
+  differ from theirs only in `threads = 8`, and `long-bench-t8` brackets at 20 seconds,
+  not 30. A benchmark's `processors` (default 1) holds each job on that many
+  processors, taken as one processor is (`take`, `cores_first`), so the 1-thread
+  batteries keep one each. `light-t8` and `wide-t8` gate the parallel search against
+  upstream at eight threads. A change to the parallel search must pass `speedup t8`
+  and must not be "slower" in `speedup`; `./ci` holds upstream against itself in
+  `bench-t8` where the machine has eight processors.
 - What the long verdict can see is limited by the solver, not by the clock. Of the 29
   neighbours, 12 to 18 are in the bracket. Upstream against itself differs by 2% on
   such a pair. Upstream against upstream with another `random_seed` differs by about

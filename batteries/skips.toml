@@ -25,9 +25,9 @@
 
 # The solvers of `solvers.toml` that are upstream as it is; the candidate is one too
 # when no other was given. `highs-hipo` is upstream built with HiPO, and `highs-hipo-ref`
-# and `highs-hipo-ref64` the same on reference BLAS. A battery skips when one of them is its baseline, or its
-# first solver if it is a benchmark.
-solvers = ["highs", "highs-fast", "highs-cli", "highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+# and `highs-hipo-ref64` the same on reference BLAS. `highs-t8` is upstream at eight threads.
+# A battery skips when one of them is its baseline, or its first solver if it is a benchmark.
+solvers = ["highs", "highs-fast", "highs-cli", "highs-hipo", "highs-hipo-ref", "highs-hipo-ref64", "highs-t8"]
 
 [[skip]]
 kind = "wrong.false-optimal"

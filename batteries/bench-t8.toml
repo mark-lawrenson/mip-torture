@@ -1,0 +1,24 @@
+# `bench` at eight threads: the same instances, drawn the same way, with both solvers
+# at threads = 8 and each job of the benchmark held on eight processors, one thread of
+# a core each where the machine has eight cores (`processors`). No job shares one. On
+# a machine of eight cores and sixteen threads that is one job, as on Mittelmann's.
+# `mip-torture speedup t8` reads `bench-t8` and `corpus-bench-t8`, which must not say
+# "slower", and `long-bench-t8`, which must say "faster". The 1-thread batteries are
+# unchanged and still say whether a build is faster on one thread.
+#
+# HiGHS at eight threads gives the same nodes from run to run, so a pair differs by
+# where its threads wait, not by what they do. `./ci` times upstream against itself
+# here and wants "no difference shown".
+solvers = ["baseline-t8", "candidate-t8"]
+processors = 8
+families = ["planted-witness", "planted-optimum", "farkas-infeasible", "planted-ray",
+            "knapsack", "blocks", "set-cover", "big-m", "tolerance-trap"]
+size = 8
+time_limit = 10
+seconds = 120
+cases_per_round = 100
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

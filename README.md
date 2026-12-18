@@ -308,6 +308,27 @@ both. HiGHS 1.16.1 against itself showed no difference (ratio 0.9998, 95%
 interval 0.9840 to 1.0189). Other seeds can change both the count and the cost.
 Use two jobs on a machine this size: four ran out of memory.
 
+### Timing at eight threads
+
+`speedup t8` asks the same question with both builds at `threads = 8`, as on
+Mittelmann's machine: `bench-t8` and `corpus-bench-t8` must not say "slower", and
+`long-bench-t8` must say "faster". Each job of these benchmarks is held on eight
+processors, one thread of a core each where the machine has eight cores, and no
+other benchmark gets them. On a machine of 8 cores and 16 threads (an `a1.xxlarge`
+orb) that is one job. The long bracket is 20 seconds instead of 30, since eight
+threads take the long models in about 1/1.6 of the time one does.
+
+```sh
+target/release/mip-torture run light-t8   # the gates at eight threads, against upstream at eight
+target/release/mip-torture run wide-t8
+target/release/mip-torture speedup t8     # the verdict at eight threads
+target/release/mip-torture speedup        # and still not slower on one thread
+```
+
+A change to the parallel search must pass both verdicts. `./ci` times upstream
+against itself at eight threads where the machine has eight processors and wants
+"no difference shown". The 1-thread batteries are unchanged.
+
 ### Did the solver do different work?
 
 Before timing a patch, write down what it should change. Reusing a buffer should

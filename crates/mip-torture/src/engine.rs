@@ -117,6 +117,12 @@ pub struct Battery {
     /// With or without it, a pair that neither solver concluded on is not compared.
     #[serde(default)]
     pub at_least: f64,
+    /// The processors each job of a benchmark is held on. One by default: both solvers
+    /// of every pair run on the processor of their job. A battery that times solvers
+    /// with several threads gives each job as many processors as they use, one thread of
+    /// a core each where the machine has that many cores, and no other job gets them.
+    #[serde(default = "Battery::default_processors")]
+    pub processors: u64,
     /// How often a battery of corpus files alone takes each file before it is done.
     #[serde(default = "Battery::default_passes")]
     pub passes: u64,
@@ -183,6 +189,9 @@ impl Battery {
         1
     }
     fn default_passes() -> u64 {
+        1
+    }
+    fn default_processors() -> u64 {
         1
     }
     fn default_runs() -> [i64; 2] {

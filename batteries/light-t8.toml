@@ -1,0 +1,14 @@
+# `light` at eight threads: the gate of the parallel search, which a run at one, two or
+# four threads does not reach. Against upstream at eight threads, whose known bugs it
+# skips as `light` does. Two jobs, so that the threads of a run are not starved into
+# the time limit.
+solvers = ["candidate-t8"]
+baseline = "highs-t8"
+jobs = 2
+runs = [2, 3]
+seconds = 120
+cases_per_round = 300
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

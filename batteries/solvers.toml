@@ -123,6 +123,30 @@ presolve = ["choose", "off"]
 seed = ["0", "1", "2", "3"]
 mip_heuristic_run_feasibility_jump = ["false", "false", "false", "false", "false", "false", "false", "true"]
 
+# The same three at eight threads, for the `-t8` batteries: a gate of the parallel
+# search and its benchmark, whose jobs are each held on eight processors. Only the
+# thread count differs from `candidate`, `baseline` and `highs`.
+[candidate-t8]
+command = ["{candidate}"]
+[candidate-t8.options]
+threads = ["8"]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2", "3"]
+
+[baseline-t8]
+command = ["{baseline}"]
+[baseline-t8.options]
+threads = ["8"]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2", "3"]
+
+[highs-t8]
+command = ["{toolchain}/shim/highs-shim"]
+[highs-t8.options]
+threads = ["8"]
+presolve = ["choose", "off"]
+seed = ["0", "1", "2", "3"]
+
 [highs-cli]
 command = ["{self}", "worker", "highs-cli", "{toolchain}/highs-cli/bin/highs"]
 [highs-cli.options]

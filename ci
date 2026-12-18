@@ -137,6 +137,15 @@ if [ "${1:-}" != quick ]; then
         grep -q 'allowed processors' out/crowded.err
     fi
 
+    # At eight threads, each job held on eight processors of its own, where the machine has them.
+    if [ "$(nproc)" -ge 8 ]; then
+        step "benchmark of the control against itself at eight threads"
+        target/release/mip-torture bench bench-t8 --seconds 15 >out/bench-t8.jsonl
+        jq -c 'select(.event != "timing") | del(.by_family)' out/bench-t8.jsonl
+        jq -e 'select(.event == "bench") | .ok and (.held_on | length) == 8 and .processors_per_job == 8' out/bench-t8.jsonl >/dev/null
+        jq -e 'select(.event == "comparison") | .verdict == "no difference shown"' out/bench-t8.jsonl >/dev/null
+    fi
+
     # The benchmark must see a difference that is there: a solver held back by a quarter.
     step "benchmark of a slowed solver"
     target/release/mip-torture bench bench-selftest >out/bench-selftest.jsonl
