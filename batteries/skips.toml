@@ -127,6 +127,7 @@ upstream = "1.16.1"
 entry = "crash-error-status-103b99c3"
 bank = "bank/lp"
 solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "2090a8e5a25969b182d057656de840049c9b7a47"
 about = """
 1 column, 8 rows, lp-ray. Model status 4 (solve error) and run status -1 on a proven unbounded
 LP. System normaleq, presolve off, crossover off. Upstream on OpenBLAS and on reference BLAS
