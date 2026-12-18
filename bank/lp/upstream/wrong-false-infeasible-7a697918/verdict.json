@@ -1,0 +1,70 @@
+{
+  "battery": "hipo-ref",
+  "certificates": {
+    "dual": [
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "3",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "-2",
+      "1",
+      "0",
+      "0",
+      "-4",
+      "2",
+      "0",
+      "0",
+      "-5",
+      "-3",
+      "0",
+      "-4",
+      "0",
+      "0",
+      "0"
+    ],
+    "farkas": null,
+    "point": [
+      "3/4"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 1,
+  "detail": "claims z* >= +inf, but a proven feasible point has objective -12.5",
+  "family": "lp-optimum",
+  "harness": "0.1.0",
+  "id": "wrong-false-infeasible-7a697918",
+  "job": 1,
+  "kind": "wrong.false-infeasible",
+  "options": {
+    "abs_gap": "0",
+    "hipo_system": "choose",
+    "presolve": "off",
+    "rel_gap": "0",
+    "run_crossover": "off",
+    "solver": "hipo",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/lp/upstream/wrong-false-infeasible-7a697918",
+  "round": 2813,
+  "rows": 28,
+  "sandboxed": true,
+  "seed": 1797561788036728358,
+  "shard": 0,
+  "solver": "candidate-hipo",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

@@ -135,6 +135,21 @@ gives it, and so do the fork at 95b83d81c and the Rust port, byte for byte. Not 
 ada5b4b7f, unlike 72200dde."""
 
 [[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-7a697918"
+bank = "bank/lp"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "18689e8e66a48424033fd4a13e49f73aa093a702"
+about = """
+1 column, 28 rows, lp-optimum. "Infeasible" where x = 3/4 is exactly feasible at -12.5 and the
+stored row duals prove -12.5 a lower bound. System choose, presolve off, crossover off.
+Upstream on OpenBLAS and on reference BLAS gives it in a millisecond. The fork at 2090a8e5a
+makes no such claim, but on reference BLAS gives no answer at all
+(bank/lp/incomplete-must-solve-7a697918). Fixed by restarting the augmented system once
+when it stalls at the iterate the normal equations left it."""
+
+[[skip]]
 kind = "crash.signal"
 upstream = "1.16.1"
 entry = "crash-signal-23aeee2a"
