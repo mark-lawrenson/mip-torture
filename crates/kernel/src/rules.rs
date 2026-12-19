@@ -74,7 +74,7 @@ pub enum Status {
     Error,
 }
 
-/// What a solver reported, in the sense of the instance it was given. Untrusted.
+/// What a solver reported, in the sense of the instance it was given. Unchecked.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Claim {
     pub status: Status,

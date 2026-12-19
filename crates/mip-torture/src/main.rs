@@ -1,4 +1,4 @@
-//! mip-torture: an adversarial correctness harness for MILP solvers.
+//! mip-torture: a randomised correctness and speed test harness for MILP solvers.
 //!
 //! ```text
 //! mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--sanitize]
@@ -8,7 +8,7 @@
 //! mip-torture selftest
 //! mip-torture replay <bank entry> [--solver NAME] [--sanitize]
 //! mip-torture worker <kind> <solver binary>          (runs inside the sandbox)
-//! mip-torture saboteur <mode> <worker command...>    (runs inside the sandbox)
+//! mip-torture faulty <mode> <worker command...>      (runs inside the sandbox)
 //! ```
 //!
 //! `run` and `selftest` exit with 0 when nothing failed, 1 when something did, and
@@ -21,11 +21,11 @@ mod cliworker;
 mod engine;
 mod exact;
 mod family;
+mod faulty;
 mod import;
 mod neighbour;
 mod pool;
 mod protocol;
-mod saboteur;
 mod transform;
 
 use engine::{Battery, Engine, Failure, SolverSpec};
@@ -52,7 +52,8 @@ fn main() -> ExitCode {
     let io = |result: std::io::Result<()>| result.map(|()| true).map_err(|error| error.to_string());
     let result = match args.first().map(String::as_str) {
         Some("worker") if args.len() == 3 => io(cliworker::run(&args[1], &args[2])),
-        Some("saboteur") if args.len() >= 3 => io(saboteur::run(&args[1], &args[2..])),
+        // `saboteur` is the earlier name, kept for older solver files.
+        Some("faulty" | "saboteur") if args.len() >= 3 => io(faulty::run(&args[1], &args[2..])),
         Some("import") if args.len() == 2 => restate(&args[1]),
         Some("run" | "bench" | "speedup" | "certify" | "selftest" | "replay") => command(&args),
         _ => Err(USAGE.to_string()),
@@ -455,7 +456,7 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
     let mut round = 0;
     let until = started + Duration::from_secs(seconds);
     while Instant::now() < until && !engine.dealt() && !engine.exhausted() {
-        let primary = engine.fuzz(mix(seed, [shard, job, round]), battery.cases_per_round, Some(until));
+        let primary = engine.run_cases(mix(seed, [shard, job, round]), battery.cases_per_round, Some(until));
         for failure in primary.into_iter().chain(engine.take_incidental_crashes()) {
             failures += 1;
             engine.mark_reported(&failure);
@@ -574,7 +575,7 @@ fn spawn_jobs(
     Ok(out)
 }
 
-/// Fuzzes with one process per job and adds up what they report.
+/// Runs randomised cases with one process per job and adds up what they report.
 #[allow(clippy::too_many_arguments)]
 fn fan_out(
     context: &Context,
@@ -959,7 +960,7 @@ struct Trial {
     skipped: Option<String>,
     #[serde(default = "Trial::default_rounds")]
     rounds: u64,
-    /// Time the battery's solvers as a benchmark does, in place of fuzzing them: the
+    /// Time the battery's solvers as a benchmark does, in place of testing them: the
     /// kind it fails with is the first that a timed answer failed for.
     #[serde(default)]
     bench: bool,
@@ -1005,7 +1006,7 @@ fn selftest(context: &Context) -> Result<bool, String> {
                 }
                 continue;
             }
-            failure = engine.fuzz(mix(0x5e1f_7e57, [0, 0, round]), trial.battery.cases_per_round, None);
+            failure = engine.run_cases(mix(0x5e1f_7e57, [0, 0, round]), trial.battery.cases_per_round, None);
             if failure.is_some() {
                 break;
             }

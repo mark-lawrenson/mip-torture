@@ -1,4 +1,4 @@
-//! The fuzz loop: draw a case, run solvers on rewrites of it, and judge what they claim.
+//! The test loop: draw a case, run solvers on rewrites of it, and judge what they claim.
 //!
 //! The engine holds no mathematics. It moves instances to workers, hands their
 //! replies to the kernel, and applies the battery's policy to the kernel's findings.
@@ -45,7 +45,7 @@ const WARM: &str =
     "NAME warm\nROWS\n N obj\n G r\nCOLUMNS\n MARKER 'MARKER' 'INTORG'\n x obj 1\n x r 1\n MARKER 'MARKER' 'INTEND'\n \
                     y obj 1\n y r 1\nRHS\n RHS r 1.5\nBOUNDS\n LO BND x 0\n UP BND x 3\n LO BND y 0\n UP BND y 1\nENDATA\n";
 
-/// A worker command and the options to fuzz on it. Each option is sent with one of
+/// A worker command and the options to vary on it. Each option is sent with one of
 /// its values, drawn per run; a failure shrinks toward the first value.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -158,14 +158,14 @@ pub struct Battery {
     /// reference. A case on which two runs contradict each other always goes.
     #[serde(default = "Battery::default_reference_audit")]
     pub reference_audit: i64,
-    /// Processes to fuzz with, each on its own shard of the seed. Zero means one per core.
+    /// Processes to test with, each on its own shard of the seed. Zero means one per core.
     #[serde(default)]
     pub jobs: u64,
     /// The longest a failure is shrunk for, in seconds. What is kept is the smallest
     /// failing instance found by then.
     #[serde(default = "Battery::default_shrink_seconds")]
     pub shrink_seconds: f64,
-    /// The fuzzing budget in seconds.
+    /// The testing budget in seconds.
     #[serde(default = "Battery::default_seconds")]
     pub seconds: u64,
     #[serde(default = "Battery::default_cases")]
@@ -383,7 +383,7 @@ pub struct Engine {
     /// The solver being shrunk against, so that a failure cannot shrink into another solver's.
     culprit: Option<String>,
     last: Option<Failure>,
-    /// How many rounds have been fuzzed or timed. Every other fuzzed one draws as the
+    /// How many rounds have been tested or timed. Every other tested one draws as the
     /// benchmark does, and who is timed first changes with the round.
     rounds: u64,
     corpus: Vec<Case>,
@@ -705,7 +705,7 @@ impl Engine {
     /// instances of 250 columns they never drew one on which the presolve of HiGHS
     /// 1.16.0 is wrong, where moved draws gave three in 10,500. A moved case has no
     /// smaller neighbour to shrink to, so its failure is kept as it is.
-    pub fn fuzz(&mut self, seed: u64, cases: u64, until: Option<Instant>) -> Option<Failure> {
+    pub fn run_cases(&mut self, seed: u64, cases: u64, until: Option<Instant>) -> Option<Failure> {
         self.target = None;
         self.culprit = None;
         self.last = None;
@@ -772,9 +772,9 @@ impl Engine {
         match (self.last.take(), outcome) {
             (Some(failure), _) => Some(failure),
             (None, Ok(())) => None,
-            (None, Err(payload)) => Some(Failure {
+            (None, Err(panic)) => Some(Failure {
                 kind: HARNESS_ERROR.into(),
-                detail: hegel::run_lifecycle::panic_message(&payload),
+                detail: hegel::run_lifecycle::panic_message(&panic),
                 family: String::new(),
                 solver: String::new(),
                 options: Fields::new(),
@@ -1004,7 +1004,7 @@ impl Engine {
     /// Times every solver of the battery on the same `cases` drawn instances: each
     /// gets the identical text of one rewrite and the first value of each of its
     /// options, in an order that rotates from case to case. Every answer is judged
-    /// as in a fuzz run.
+    /// as in a test run.
     pub fn measure(&mut self, seed: u64, cases: u64, until: Option<Instant>) -> Result<Vec<Measured>, String> {
         self.measured.clear();
         self.rounds += 1;
@@ -1029,7 +1029,7 @@ impl Engine {
             };
             Hegel::new(test).settings(settings).run();
         });
-        let ended = std::panic::catch_unwind(run).map_err(|payload| hegel::run_lifecycle::panic_message(&payload));
+        let ended = std::panic::catch_unwind(run).map_err(|panic| hegel::run_lifecycle::panic_message(&panic));
         self.measuring = false;
         ended?;
         error.map_or(Ok(std::mem::take(&mut self.measured)), Err)
@@ -1243,7 +1243,7 @@ impl Engine {
         Ok(found)
     }
 
-    /// The latest a solver given `limit` seconds may answer, and the latest before it is killed.
+    /// The latest a solver given `limit` seconds may answer, and the latest before it is stopped.
     fn patience(&self, limit: f64) -> (f64, Duration) {
         (1.5 * limit + self.battery.grace / 2.0, Duration::from_secs_f64(4.0 * limit + self.battery.grace))
     }
@@ -1522,7 +1522,7 @@ mod tests {
         let specs = BTreeMap::from([("broken".into(), spec)]);
         let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256, sanitized: None };
         let mut engine = Engine::new(battery, &specs, &sandbox).unwrap();
-        let original = engine.fuzz(1, 1, None).unwrap();
+        let original = engine.run_cases(1, 1, None).unwrap();
         assert_eq!(original.kind, kind::ERROR_STATUS);
         assert_eq!(engine.stats.kinds, BTreeMap::from([(kind::ERROR_STATUS, 1)]));
         assert!(engine.stats.shrink_kinds[CRASH_SIGNAL] > 0);
@@ -1544,7 +1544,7 @@ mod tests {
         let specs = BTreeMap::from([("broken".into(), spec)]);
         let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256, sanitized: None };
         let mut engine = Engine::new(battery.clone(), &specs, &sandbox).unwrap();
-        let failure = engine.fuzz(1, 1, None).unwrap();
+        let failure = engine.run_cases(1, 1, None).unwrap();
         assert!(engine.exhausted());
         assert_eq!(engine.stats.runs, 17);
         assert_eq!(failure.kind, CRASH_EXIT);

@@ -14,7 +14,7 @@
 //! `reason`, `signal` or `code` for failures. Numbers are decimal text; the
 //! exact reference solver replies with rationals `n/d`.
 //!
-//! A reply is untrusted: these parsers accept only what they understand.
+//! A reply is unchecked input: these parsers accept only what they understand.
 
 use mt_kernel::num::{parse_rational, Ext, Q};
 use mt_kernel::rules::{Claim, Status};

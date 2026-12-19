@@ -165,7 +165,7 @@ What the run found:
   limit with the same bound.
 - **A time-limit overrun from upstream.** On one model both builds, and upstream
   HiGHS 1.16.1, stay in the root rounding heuristic's propagation past the time
-  limit and had to be killed. C++ also overran by about 1,000 seconds on a second
+  limit and had to be stopped. C++ also overran by about 1,000 seconds on a second
   model, in the root analytic-centre LP, which upstream also starts with an
   iteration limit and no time limit. The port finished that model on time.
 
@@ -503,7 +503,7 @@ accepted it 40 times.
 Each of these can be rerun from a checkout.
 
 - `./ci` runs 23 trials with solvers that are broken on purpose: a wrong bound, a
-  false "infeasible", a hang, a cheat that recognises models by name. Each must be
+  false "infeasible", a hang, a build that recognises models by name. Each must be
   reported with exactly the expected kind of failure, and a correct solver must be
   accused of nothing.
 - `run history` runs old HiGHS releases. The failures in `bank/` are proven wrong

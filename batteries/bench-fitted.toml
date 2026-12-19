@@ -9,7 +9,7 @@
 #
 # With `neighbours = []` the files themselves are timed, the second time each is
 # known, and the same solver is called "faster". That is the benchmark this one replaces.
-solvers = ["saboteur-drag", "saboteur-fitted"]
+solvers = ["faulty-drag", "faulty-fitted"]
 corpus = "{corpus}"
 passes = 2
 time_limit = 5

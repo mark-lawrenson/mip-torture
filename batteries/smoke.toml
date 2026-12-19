@@ -1,4 +1,4 @@
-# A short fuzz of every family against upstream HiGHS, through the shim and through
+# A short randomised run of every family against upstream HiGHS, through the shim and through
 # the command line, for `./ci`: it shows that the harness itself still works. It
 # gates no candidate.
 solvers = ["highs", "highs-cli"]

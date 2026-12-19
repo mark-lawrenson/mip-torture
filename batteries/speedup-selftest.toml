@@ -6,7 +6,7 @@
 #
 # the second battery is the same pair the other way round, and a speedup that one
 # battery shows and another does not is not one.
-solvers = ["saboteur-drag", "saboteur-none"]
+solvers = ["faulty-drag", "faulty-none"]
 families = ["knapsack", "set-cover", "blocks", "big-m"]
 size = 30
 time_limit = 10

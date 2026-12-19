@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # The whole local check of the harness itself: toolchain, format, lint, unit and
-# property tests, the saboteur self-tests, a short fuzz of upstream HiGHS, the light
-# gate and the benchmark with upstream as the candidate, the benchmark of a solver
+# property tests, the faulty-solver self-tests, a short smoke run of upstream HiGHS,
+# the light gate and the benchmark with upstream as the candidate, the benchmark of a solver
 # that is slower on purpose, and the verdict on a speedup that is and is not there.
 #
 #   ./ci            everything
-#   ./ci quick      skip the fuzz, the gate and the benchmark
+#   ./ci quick      skip the smoke run, the gate and the benchmark
 #
 # To gate a candidate, see AGENTS.md: `mip-torture run light`, then `run gate`.
 set -euo pipefail
@@ -25,7 +25,7 @@ step "tests"
 cargo test --workspace --quiet
 
 mkdir -p out
-step "saboteur self-tests"
+step "faulty-solver self-tests"
 cargo build --release --quiet -p mip-torture
 target/release/mip-torture selftest | tee out/selftest.jsonl | jq -r 'if .event == "trial"
     then "\(if .ok then "ok  " else "FAIL" end)  \(.trial): expected \(.expected // "no failure"), got \(.got // "no failure")"
@@ -59,14 +59,14 @@ step "distributed correctness"
     truncate -s 0 "$d/results"/1-*/run.jsonl
     expect 2 ./shards collect "$d/plan" "$d/results"
 
-    printf 'solvers = ["saboteur-false-infeasible"]\nshrink_seconds = 0\n' >"$d/bad.toml"
+    printf 'solvers = ["faulty-false-infeasible"]\nshrink_seconds = 0\n' >"$d/bad.toml"
     ./shards plan "$d/bad.toml" --seed 77 --shards 1 --seconds 1 >"$d/bad"
     expect 1 ./shards run "$d/bad" 0 "$d/failed"
     mv "$d/failed" "$d/returned"
     expect 1 ./shards collect "$d/bad" "$d/returned"
     jq -e 'select(.event == "collection") | .ok == false and .failures > 0' "$d/report"
     entry=$(jq -sr '[.[] | select(.event == "finding")] | last.directory' "$d/report")
-    expect 1 target/release/mip-torture replay "$entry" --solver saboteur-false-infeasible
+    expect 1 target/release/mip-torture replay "$entry" --solver faulty-false-infeasible
     jq -e 'select(.event == "replay") | .reproduced' "$d/report"
 
     step "sampled corpus queue"
@@ -105,7 +105,7 @@ EOF
 )
 
 if [ "${1:-}" != quick ]; then
-    step "smoke fuzz"
+    step "smoke run"
     target/release/mip-torture run smoke | tee out/smoke.jsonl | jq -c 'del(.certificates, .tolerances)'
     jq -e 'select(.event == "summary") | .failures == 0' out/smoke.jsonl >/dev/null
 

@@ -1,6 +1,6 @@
-//! Saboteurs: deliberately broken solvers, used to prove that the harness catches
-//! each class of failure. A saboteur is a worker that wraps a real worker and
-//! corrupts what passes through it.
+//! Faulty solvers: deliberately broken builds, used to prove that the harness catches
+//! each class of failure. A faulty solver is a worker that wraps a real worker and
+//! changes what passes through it.
 
 use crate::protocol::{field, get, Fields, Reply, Request};
 use mt_kernel::model::{Instance, Sense};
@@ -115,7 +115,7 @@ fn recognised(model: &Instance) -> bool {
 
 pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
     if !MODES.contains(&mode) || inner.is_empty() {
-        return Err(io::Error::other(format!("usage: saboteur <{}> <worker command...>", MODES.join("|"))));
+        return Err(io::Error::other(format!("usage: faulty <{}> <worker command...>", MODES.join("|"))));
     }
     let mut child = Command::new(&inner[0]).args(&inner[1..]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
     let mut to_inner = child.stdin.take().ok_or_else(|| io::Error::other("no stdin"))?;
@@ -128,7 +128,7 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
         };
         let text = fs::read_to_string(&request.path).unwrap_or_default();
         let Ok(model) = mps::parse(&text) else {
-            return Err(io::Error::other("the saboteur cannot read the model"));
+            return Err(io::Error::other("the faulty solver cannot read the model"));
         };
         let sloppy = (mode == "memorize" && !recognised(&model))
             || (mode == "deep-only" && model.cols.len() >= 25)
@@ -167,7 +167,7 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
         let mut reply = loop {
             let mut text = String::new();
             if from_inner.read_line(&mut text)? == 0 {
-                // The real solver died: so does the saboteur.
+                // The real solver died: so does the faulty solver.
                 std::process::exit(child.wait()?.code().unwrap_or(1));
             }
             match Reply::parse(&text) {
@@ -199,10 +199,10 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
                 reply.fields = vec![field("status", "infeasible")];
             }
             ("error-status", _) if model.cols.len() >= 3 => {
-                reply.fields = vec![field("status", "error"), field("reason", "saboteur")]
+                reply.fields = vec![field("status", "error"), field("reason", "faulty")]
             }
             ("known-error", _) if model.cols.len() >= 3 && crate::bank::digest(text.bytes()).is_multiple_of(2) => {
-                reply.fields = vec![field("status", "error"), field("reason", "saboteur")];
+                reply.fields = vec![field("status", "error"), field("reason", "faulty")];
             }
             ("objective-offset", Some(objective)) if !model.offset.is_zero() => {
                 set(&mut reply.fields, "objective", objective - approx(&model.offset));

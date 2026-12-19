@@ -20,7 +20,7 @@ toolchain/build.sh corpus          # a starting corpus of 50 MIPLIB files, into 
 toolchain/build.sh corpus-long     # 29 MIPLIB files of 20 seconds to minutes, into $MT_CORPUS/long
 toolchain/build.sh corpus-long-extra # 12 additional models for speedup long-extra --jobs 2, outside the acceptance set
 ./ci                               # the harness's own checks, about six minutes
-./ci quick                         # format, lint, tests and the saboteur self-tests only
+./ci quick                         # format, lint, tests and the faulty-solver self-tests only
 cargo test --workspace             # unit and property tests only
 target/release/mip-torture selftest
 target/release/mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--sanitize]
@@ -34,7 +34,7 @@ target/release/mip-torture import <file.mps>      # a file from the wild, restat
 ```
 
 Run `./ci quick` before calling any change done. A change to `crates/kernel`,
-`batteries/selftest.toml` or `saboteur.rs` also needs the full `./ci`.
+`batteries/selftest.toml` or `faulty.rs` also needs the full `./ci`.
 
 ## Gating a candidate
 
@@ -75,12 +75,12 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
 - `crates/mip-torture`: everything else, none of it trusted.
   - `family.rs` (generators), `transform.rs` (metamorphic rewrites), `case.rs`.
   - `neighbour.rs`: drawn changes that make another instance out of a corpus file.
-  - `engine.rs` (the fuzz loop and the timing loop), `pool.rs` (sandboxed workers),
+  - `engine.rs` (the randomised test loop and the timing loop), `pool.rs` (sandboxed workers),
     `protocol.rs`, `cliworker.rs` (HiGHS and SCIP command-line adapters).
   - `exact.rs`: an exact rational simplex and branch and bound that looks for
     certificates on cases their own certificates leave open.
   - `bench.rs` (the comparison and its interval), `import.rs` (MPS files from the wild).
-  - `saboteur.rs`, `bank.rs`, `main.rs`.
+  - `faulty.rs`, `bank.rs`, `main.rs`.
 - `workers/highs-shim/shim.cpp`: the persistent HiGHS worker. It uses only
   `highs_c_api.h`, so it builds against upstream, a fork or a sanitizer build.
 - `batteries/*.toml`: `solvers.toml` names the solvers; each other file is a battery.
@@ -429,13 +429,13 @@ rules. What keeps the answer from being fitted to:
   from the wild go through `import`, whose strict output is then the instance.
 - Never link a solver into the harness. Solvers are worker processes under
   bubblewrap: no network, read-only system, one scratch directory, and no view of
-  seeds, certificates or the bank. Everything a worker prints is untrusted input.
+  seeds, certificates or the bank. Everything a worker prints is unchecked input.
 - Every run sees fresh random names and row/column order unless a battery says otherwise.
 - A family returns an instance with certificates; `Case::certify` rejects any
   certificate the kernel cannot verify, and that is a harness bug, not a finding.
 - A transform must keep the min-form optimum exactly and say how certificates move.
   The engine checks on every use that moved certificates prove the same facts.
-- Every other round of a fuzz run draws as the benchmark does (`Draw::seeded`): each
+- Every other round of a test run draws as the benchmark does (`Draw::seeded`): each
   draw is moved by a number from the seed, so that every value of a range is as
   likely as any other. Hegel's own draws favour small and simple values, and what
   they do not draw the gate would never see. A failure of a moved round is stored
@@ -443,13 +443,13 @@ rules. What keeps the answer from being fitted to:
 - Draws are arranged so that smaller draws mean simpler instances; Hegel shrinks
   toward small draws. Use `Draw::int`, `flag` and `pick` in order of dependence, and
   `Draw::count` for how many columns, rows or blocks: a battery's `size` scales it.
-- A solver entry in `solvers.toml` lists the options to fuzz; the first value of
+- A solver entry in `solvers.toml` lists the options to vary; the first value of
   each is the one failures shrink toward and the one `bench` uses.
 - Hegel (`hegeltest`) is pinned to an exact version: it is in beta.
 - Tests state the expected value independently of the code under test. Do not make
-  a failing saboteur trial pass by changing what it expects.
-- A new failure class gets a saboteur and a trial in `selftest.toml` that proves the
-  harness catches it. A new kernel rule gets tests that kill its mutants:
+  a failing faulty-solver trial pass by changing what it expects.
+- A new failure class gets a faulty solver and a trial in `selftest.toml` that proves the
+  harness catches it. A new kernel rule gets tests that catch its mutants:
   `cargo mutants -p mt-kernel` should leave only equivalent ones.
 - No hosted CI. Everything must run on a small sandbox with `./ci`.
 

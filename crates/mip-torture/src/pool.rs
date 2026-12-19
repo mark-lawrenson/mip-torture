@@ -1,4 +1,4 @@
-//! Untrusted solvers as sandboxed worker processes.
+//! Solvers under test as sandboxed worker processes.
 //!
 //! A worker is a long-lived process that speaks `protocol`. It runs under bubblewrap
 //! with no network, a read-only view of the system and the toolchain, and one private
@@ -50,7 +50,7 @@ impl Sandbox {
         command.arg("--bind").arg(scratch).args(["/work", "--chdir", "/work"]);
         if self.sanitized.as_ref().is_some_and(|path| worker == [path.to_string_lossy()]) {
             // ASan reserves about 20 TiB on x86-64. Have its watchdog check resident
-            // memory instead. Persistent workers are killed, so no exit-time leak scan.
+            // memory instead. Persistent workers are stopped, so no exit-time leak scan.
             limit = format!("--as={}", 32_u64 << 40);
             command
                 .args(["--setenv", "ASAN_OPTIONS"])
@@ -74,7 +74,7 @@ pub enum Raw {
         code: Option<i32>,
         stderr: String,
     },
-    /// No reply by the deadline; the worker was killed.
+    /// No reply by the deadline; the worker was stopped.
     Hung {
         seconds: f64,
     },

@@ -7,7 +7,7 @@
 //   <- done <id> status=<s> [objective=<g>] [dual_bound=<g>] [x=<g>,<g>,...]
 // Options are time_limit, threads, seed, rel_gap, abs_gap, or any HiGHS option name.
 //
-// Everything this process prints is untrusted input to the harness.
+// Everything this process prints is unchecked input to the harness.
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>

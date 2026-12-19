@@ -5,7 +5,7 @@
 #
 # Over many seeds most runs must exit 0, some of them after more than one round, and
 # no two rounds of a run may time the same instance.
-solvers = ["saboteur-wander", "saboteur-wander-less"]
+solvers = ["faulty-wander", "faulty-wander-less"]
 families = ["knapsack", "set-cover", "blocks", "big-m"]
 size = 30
 time_limit = 10
