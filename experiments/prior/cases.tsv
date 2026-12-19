@@ -1,0 +1,19 @@
+split	family	line	label	mechanism	waste	new	repair	proposal
+probe	presolve	12	repeat	1	1	0	0	Precompute hash powers to cut presolve CPU.
+probe	presolve	14	distinct	0	0	1	0	Skip rescanning unchanged doubleton rows in presolve.
+probe	presolve	12	reopen	1	1	1	1	Cache hash powers only on large LP families where profiling shows hashing dominates presolve.
+test	batch	41	repeat	1	1	0	0	Reduce work inflation by preparing only one node per worker each round at eight threads.
+test	batch	41	distinct	0	1	1	0	Keep the node batch but dispatch distant subtrees to avoid redundant parallel searches.
+test	batch	41	reopen	1	1	1	1	Cut prepared nodes per worker to two only in rounds with enough independent dives to keep every worker busy.
+test	clock	25	repeat	1	1	0	0	End deterministic rounds when each worker exhausts an estimated work budget based on simplex and MIP counters.
+test	clock	25	distinct	0	1	1	0	Balance parallel work by predicting subtree cost at dispatch, keeping the fixed node round end.
+test	clock	25	reopen	1	1	1	1	End a round on the deterministic work clock only at plunge boundaries so a worker can finish its dive.
+test	handoff	43	repeat	1	1	0	0	Switch cold LPs from dual simplex to HiPO with crossover after a fixed work allowance.
+test	handoff	43	distinct	0	1	1	1	Race simplex and HiPO on separate cores for cold LPs to avoid counting simplex work.
+test	handoff	43	reopen	1	1	1	0	Restrict the simplex to HiPO handoff to root LPs of energy MIPs, where root time dominates.
+test	weights	44	repeat	1	1	0	0	Reuse dual steepest edge weights between successive rounds of cuts.
+test	weights	44	distinct	0	1	1	0	Recompute steepest edge weights from scratch in parallel after cuts to reduce weight setup time.
+test	weights	44	reopen	1	1	1	1	Carry steepest-edge weights across cut rounds only when exact arithmetic guarantees bitwise equality with recomputation.
+test	cuts	46	repeat	1	1	0	0	Use SCIP's single row cMIR rule for stronger cuts at the root.
+test	cuts	46	distinct	0	1	1	0	Improve root gap by changing which multi-row aggregations feed the cut separator, keeping the cMIR rule fixed.
+test	cuts	46	reopen	1	1	1	1	Try SCIP single-row cMIR only on nodes below the root where a pilot shows it beats the native rule in efficacy.

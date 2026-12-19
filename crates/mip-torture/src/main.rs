@@ -44,6 +44,7 @@ const USAGE: &str =
        mip-torture speedup [fast | long | t8 | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
+       mip-torture prior [--jev] <proposal>
        mip-torture selftest [--allow-unsandboxed]
        mip-torture replay <bank entry> [--solver NAME] [--sanitize] [--allow-unsandboxed]";
 
@@ -51,6 +52,12 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let io = |result: std::io::Result<()>| result.map(|()| true).map_err(|error| error.to_string());
     let result = match args.first().map(String::as_str) {
+        Some("prior") => Command::new("python3")
+            .args(["-B", concat!(env!("CARGO_MANIFEST_DIR"), "/../../experiments/prior/prior.py")])
+            .args(&args[1..])
+            .status()
+            .map(|status| status.success())
+            .map_err(|error| format!("prior needs python3: {error}")),
         Some("worker") if args.len() == 3 => io(cliworker::run(&args[1], &args[2])),
         Some("saboteur") if args.len() >= 3 => io(saboteur::run(&args[1], &args[2..])),
         Some("import") if args.len() == 2 => restate(&args[1]),
