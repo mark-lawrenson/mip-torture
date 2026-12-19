@@ -318,6 +318,43 @@ about = """
 row -512 z = 0 by 2.3e-5: the KKT check divides its residual by the largest active bound,
 1952. System choose, presolve off, crossover off. Found on the fork at 5ecca27cf."""
 
+[[skip]]
+kind = "incomplete.no-answer"
+upstream = "1.16.1"
+entry = "incomplete-no-answer-631bc8e9"
+bank = "bank/lp"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+about = """
+3 columns, 23 rows, lp-optimum, a maximisation. HiPO solves the presolved LP, and after
+postsolve HiGHS finds the point violates its tolerances by 5.5e4 relative and changes
+"optimal" to "unknown". Any system, presolve choose, crossover off; presolve off or crossover
+on solves it. Found on the fork at 706f70a0d, which gives the same answer, as 9487c0d57 does."""
+
+[[skip]]
+kind = "incomplete.no-answer"
+upstream = "1.16.1"
+entry = "incomplete-no-answer-92479e61"
+bank = "bank/lp"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+about = """
+5 columns, 20 rows, lp-optimum. As 631bc8e9: after postsolve the point violates the
+tolerances by 5e6 relative and "optimal" becomes "unknown". Any system, presolve choose,
+crossover off; presolve off or crossover on solves it. The fork at 706f70a0d and 9487c0d57
+gives the same answer."""
+
+[[skip]]
+kind = "wrong.infeasible-point"
+upstream = "1.16.1"
+entry = "wrong-infeasible-point-5f10a593"
+bank = "bank/lp"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+about = """
+10 columns, 35 rows, lp-optimum. "Optimal" at a point with a row violated by 1.97e-6
+(1.1e-6 scaled), already so before postsolve: HiGHS measures it as 2.5e-10 relative and keeps
+the claim. Any system, presolve choose, crossover off; presolve off or crossover on solves
+it, on OpenBLAS and on reference BLAS at 32 and 64 bits. Found on the fork at c8dc535ff,
+which gives the same answer, as 9487c0d57 does."""
+
 # Bugs of upstream HiPO on Netlib reference BLAS, the arithmetic of the Rust port
 # (`toolchain/build.sh highs-hipo-ref`). 1.16.1 on OpenBLAS solves these texts except
 # d8816ccb, and the fork at ada5b4b7f on reference BLAS gives the same answers as upstream.
