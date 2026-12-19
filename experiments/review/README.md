@@ -2,6 +2,34 @@
 
 `mip-torture review PLAN DIR` checks an unpacked handoff offline. Add `--live` to ask Jev about one self-contained claim. Run from a trusted repository root. Only `speedup` can qualify a speed improvement.
 
+## When the worker sends prose before the archive
+
+Use `mip-torture review --prose excerpt.json` to preview the two strings sent to Jev. Keep the qualifications in the claim and supply independent measurements or the original message in the evidence. With permission, add `--live` after the filename. This mode adds a fifth question about direct factual contradictions. It skips archive validation, reports `archive_checked: false` and `correctness_clean: null`, and exits 0 on successful review even with warnings. Never use that status to clear a gate.
+
+```json
+{
+  "claim": "The faster variant beat its nearest competitor by 10%.",
+  "evidence": "Times relative to baseline: A 0.90, B 0.91. A used 1.10% less time than B."
+}
+```
+
+### Real reports: useful for checking summaries, too early for a gate
+
+On 19 December 2026 I selected 16 actual progress updates and handoff excerpts from nine active research threads. I paired them with manually assembled evidence from measurements, earlier messages and trial plans. I classified them before inference and ran the original four questions and the expanded five on the same inputs. The new question was designed after inspecting the reports. This is a targeted retrospective sample, not a blind test or an estimate of the rate of mistakes. The source messages and request logs stay outside Git.
+
+| Excerpts | Original warnings | With mismatch question |
+|---|---:|---:|
+| Three factual discrepancies | 0/3 | 2/3 |
+| Ten supported statements | 0/10 | 0/10 |
+| One confidence claim later downgraded | 1/1 | 1/1 |
+| Two debatable estimates with caveats | 0/2 | 0/2 |
+
+The two catches were worker progress updates. One attributed a roughly 10% baseline improvement to beating nearby variants, which differed by only 0.88% and 1.53%. Another reversed an analyst's interpretation of seed noise. The missed coordinator summary turned four workload sets into four models; the plan actually drew three models per set. Jev returned 0.55, uncertain, below the warning threshold. The corresponding worker plan drew no warning.
+
+Both versions warned on a confident speed claim that coordination later softened after more seeds, and left the correction alone. The warning also fired with just the earlier evidence. I kept this separate from factual errors. The two ambiguous cases described a point estimate within seed noise and a combined opportunity partly based on a ceiling. Neither establishes measured savings, but both give caveats. Ten controls included partial reruns, option-specific path matches, an audit after a fix and a conditional plan. None triggered a warning.
+
+**The input matters.** Removing the calculated pairwise differences from the first comparison dropped its mismatch score from 0.90 to 0.69. With only the raw ratios, just one of the three discrepancies drew a warning. Compute comparisons before asking about wording. Keep counts, seeds and file integrity in code. No complete archives were supplied for this sample, so these results measure prose review alone. The five-question pass used 8,672 input tokens and 1.24 seconds of SDK time. Manual evidence preparation and coordinator time saved remain unmeasured.
+
 ## What to supply
 
 Put `handoff.json` and one unedited stdout log per battery (`light.jsonl`, `wide.jsonl`, `bench.jsonl`, etc.) in `DIR`. Use one sandboxed `run` per correctness log and one paired `bench` at the default shift. Keep the surrounding qualifications in `claim`; put workload, path observations and open issues in `observations`. For example, for an upstream control:

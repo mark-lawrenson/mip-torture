@@ -3,6 +3,25 @@ use sha2::{Digest, Sha256};
 use std::{fs, path::Path, process::Command};
 
 #[test]
+fn prose_never_certifies_an_archive_or_forwards_unrelated_fields() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.amp/in/orb-backup");
+    fs::create_dir_all(&dir).unwrap();
+    let file = dir.join(format!("excerpt-{}.json", std::process::id()));
+    let run = |input: Value| {
+        fs::write(&file, input.to_string()).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_mip-torture")).args(["review", "--prose"]).arg(&file).output().unwrap()
+    };
+    let out = run(json!({"claim":"Promising.","evidence":"One pair.","label":"private"}));
+    assert!(out.status.success());
+    let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["archive_checked"], false);
+    assert_eq!(report.get("correctness_clean"), Some(&Value::Null));
+    assert_eq!(report["state"], json!({"claim":"Promising.","evidence":"One pair."}));
+    assert_eq!(run(json!({"claim":"No evidence."})).status.code(), Some(2));
+    fs::remove_file(file).unwrap();
+}
+
+#[test]
 fn review_recomputes_even_when_the_checksums_match() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let dir = root.join(format!(".amp/in/orb-backup/review-test-{}", std::process::id()));

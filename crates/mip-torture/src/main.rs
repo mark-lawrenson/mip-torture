@@ -45,6 +45,7 @@ const USAGE: &str =
        mip-torture speedup [fast | long | t8 | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture review <plan.json> <directory> [--live]
+       mip-torture review --prose <excerpt.json> [--live]
        mip-torture import <file.mps>
        mip-torture selftest [--allow-unsandboxed]
        mip-torture replay <bank entry> [--solver NAME] [--sanitize] [--allow-unsandboxed]";

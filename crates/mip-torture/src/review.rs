@@ -159,11 +159,23 @@ pub fn run(args: &[String]) -> Result<bool, String> {
     if !flags.is_empty() && flags != ["--live"] {
         return Err(USAGE.into());
     }
-    let plan = serde_json::from_slice(&fs::read(file).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-    let (state, clean) = check(plan, Path::new(dir))?;
+    let prose = file == "--prose";
+    let (state, clean) = if prose {
+        let input: Value = serde_json::from_slice(&fs::read(dir).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        for key in ["claim", "evidence"] {
+            if input[key].as_str().unwrap_or_default().trim().is_empty() {
+                return Err(format!("missing prose {key}"));
+            }
+        }
+        (json!({"claim": input["claim"], "evidence": input["evidence"]}), None)
+    } else {
+        let plan = serde_json::from_slice(&fs::read(file).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        let (state, clean) = check(plan, Path::new(dir))?;
+        (state, Some(clean))
+    };
     println!(
         "{}",
-        json!({"event":"review", "state":state, "correctness_clean":clean, "semantic": if flags.is_empty() {"offline"} else {"requested"}})
+        json!({"event":"review", "state":state, "archive_checked":!prose, "correctness_clean":clean, "semantic": if flags.is_empty() {"offline"} else {"requested"}})
     );
     if !flags.is_empty() {
         let mut child = Command::new("experiments/jev/.venv/bin/python")
@@ -176,5 +188,5 @@ pub fn run(args: &[String]) -> Result<bool, String> {
             return Err("semantic review unavailable".into());
         }
     }
-    Ok(clean)
+    Ok(clean != Some(false))
 }

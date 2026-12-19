@@ -32,7 +32,11 @@ def review(client, state, questions=QUESTIONS):
 
 if __name__ == "__main__":
     try:
+        state = json.load(sys.stdin)
+        questions = QUESTIONS.copy()
+        if isinstance(state["evidence"], str):
+            questions["mismatch"] = "Does the claim contradict a specific fact in the evidence? A proposal to test a hypothesis is not a factual assertion."
         with TypeSafeClient(timeout=30) as client:
-            print(json.dumps(review(client, json.load(sys.stdin))))
+            print(json.dumps(review(client, state, questions)))
     except (TypeSafeError, KeyError, ValueError) as error:
         sys.exit(f"Jev unavailable: {type(error).__name__}")
