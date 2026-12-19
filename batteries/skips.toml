@@ -98,6 +98,19 @@ whose search at one thread the candidate did not change. After a restart at the 
 presolve strengthened the coefficients of a row with a fractional implied bound of an integer
 column (1.00000075 on [1, 2]), cut off the optimum and called the model infeasible."""
 
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-db242d40"
+fixed = "cf31fceb1c5529d61db82c839515e409cb3aa4bd"
+about = """
+201 columns, 143 rows, planted optimum, a maximisation. "Infeasible" where a point of
+352.5 is proven. Presolve off, feasibility jump off, one thread, seed 2. Found by `run wide`
+on the fork at 77c3c668e; wrong the same way on upstream 1.16.1 and on the fork at 9487c0d57.
+Probing found that a free integer column, narrowed to [0, 1] at the root, bounds a
+continuous column with no upper bound; the implied bound cut took that infinite bound as
+its big-M, entered the root LP with an infinite coefficient and made it infeasible."""
+
 # Bugs of upstream's interior-point solver HiPO, on LPs of `run hipo`. Each replays on
 # 1.16.1 with HiPO on OpenBLAS (`highs-hipo`) and on reference BLAS at 32 bits
 # (`highs-hipo-ref`); those that name `highs-hipo-ref64` replay at 64 bits too. Each was found on
