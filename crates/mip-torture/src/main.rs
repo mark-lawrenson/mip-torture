@@ -20,6 +20,7 @@ mod case;
 mod cliworker;
 mod engine;
 mod exact;
+mod explain;
 mod family;
 mod import;
 mod neighbour;
@@ -41,6 +42,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const USAGE: &str =
     "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--sanitize] [--allow-unsandboxed]
        mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N | --sample N] [--seconds S] [--jobs J] [--shift SECONDS] [--diagnostics]
+       mip-torture explain LOG HYPOTHESIS [--control LOG] [--live | --effects LIST]
        mip-torture speedup [fast | long | t8 | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
@@ -54,6 +56,7 @@ fn main() -> ExitCode {
         Some("worker") if args.len() == 3 => io(cliworker::run(&args[1], &args[2])),
         Some("saboteur") if args.len() >= 3 => io(saboteur::run(&args[1], &args[2..])),
         Some("import") if args.len() == 2 => restate(&args[1]),
+        Some("explain") => explain::run(&args[1..]),
         Some("run" | "bench" | "speedup" | "certify" | "selftest" | "replay") => command(&args),
         _ => Err(USAGE.to_string()),
     };
