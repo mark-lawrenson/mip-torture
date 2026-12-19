@@ -43,6 +43,16 @@ with its 95% interval. Below 1 is faster. The baseline changes as the fork impro
 | 12 Dec 2026 | [`e6a8d86`](https://github.com/mark-lawrenson/HiGHS/commit/e6a8d86c36fe41ef4c6213b9f05e3868579151fb) | `335ca35` | 1.0000 (0.9994 to 1.0006) | 0.9913 (0.9801 to 1.0026) | **0.9596** (0.9463 to 0.9723) |
 | 12 Dec 2026 | `e6a8d86` repeat | `335ca35` | 1.0018 (1.0012 to 1.0024) | 0.9898 (0.9783 to 1.0029) | **0.9699** (0.9626 to 0.9778) |
 | 12 Dec 2026 | `e6a8d86` vs upstream | HiGHS 1.16.1 | 0.9967 (0.9962 to 0.9972) | **0.9311** (0.9080 to 0.9563) | **0.7741** (0.7217 to 0.8271) |
+| 18 Dec 2026 | [`77c3c66`](https://github.com/mark-lawrenson/HiGHS/commit/77c3c668ee950023f7b4effb04fd7877c5c84acc), 8 threads, `mip_opportunistic_search` on | `d1febfb`, 8 threads | 0.995 (0.991 to 0.999) | 0.973 | **0.891** (0.847 to 0.937) |
+| 18 Dec 2026 | `77c3c66` repeat, 8 threads, option on | `d1febfb`, 8 threads | 0.9941 | 0.9775 | **0.8361** (0.7742 to 0.8960) |
+| 19 Dec 2026 | `77c3c66` vs upstream, 8 threads, option on | HiGHS 1.16.1, 8 threads | not run | not run | **0.624** (0.524 to 0.727) |
+
+The 8-thread rows time `speedup t8` (`bench-t8`, `corpus-bench-t8`, `long-bench-t8`),
+where a long pair counts when either build took 20 seconds or more. `77c3c66` adds
+`mip_opportunistic_search`, off by default: a round of the parallel tree search ends once
+max(4, n/2) of its n workers finish, so node counts vary between runs. With it off, every
+path is identical to `d1febfb`. Against 1.16.1 (seed `7573859908930740964`) the fork won
+all 15 decided long pairs and solved 18 of 18 within 300 seconds, where upstream solved 14.
 
 `e6a8d86` changed primal infeasibility checks, cut scaling and dual workspace reuse.
 Those three changes alone failed to repeat their speedup. With paired dense row
