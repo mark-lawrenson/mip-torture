@@ -361,12 +361,16 @@ upstream = "1.16.1"
 entry = "wrong-infeasible-point-5f10a593"
 bank = "bank/lp"
 solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "cecf8de0f59826efcb78ad04bf18027cd3310948"
 about = """
 10 columns, 35 rows, lp-optimum. "Optimal" at a point with a row violated by 1.97e-6
 (1.1e-6 scaled), already so before postsolve: HiGHS measures it as 2.5e-10 relative and keeps
 the claim. Any system, presolve choose, crossover off; presolve off or crossover on solves
 it, on OpenBLAS and on reference BLAS at 32 and 64 bits. Found on the fork at c8dc535ff,
-which gives the same answer, as 9487c0d57 does."""
+which gives the same answer, as 9487c0d57 does. Presolve substitutes a column out of row
+c60199, whose side grows from -1.80 to 64.4, and HiPO meets the presolved row to 3e-8 of
+that size. The fork at cecf8de0f holds the point after postsolve to each row of the LP and
+solves the original LP when it misses one."""
 
 # Bugs of upstream HiPO on Netlib reference BLAS, the arithmetic of the Rust port
 # (`toolchain/build.sh highs-hipo-ref`). 1.16.1 on OpenBLAS solves these texts except
