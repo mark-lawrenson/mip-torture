@@ -1,0 +1,65 @@
+{
+  "battery": "hipo-ref64",
+  "certificates": {
+    "dual": [
+      "0",
+      "0",
+      "0",
+      "-5",
+      "0",
+      "0",
+      "-3",
+      "4",
+      "0",
+      "0",
+      "0",
+      "0",
+      "-4",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "4"
+    ],
+    "farkas": null,
+    "point": [
+      "-1",
+      "-4",
+      "11",
+      "-13/4"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 4,
+  "detail": "the solver stopped without a conclusion",
+  "family": "lp-optimum",
+  "harness": "0.1.0",
+  "id": "incomplete-no-answer-b23073d3",
+  "job": 0,
+  "kind": "incomplete.no-answer",
+  "options": {
+    "abs_gap": "0",
+    "hipo_system": "normaleq",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "run_crossover": "off",
+    "solver": "hipo",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay /tmp/rh-lpbank24b/incomplete-no-answer-b23073d3",
+  "round": 1507,
+  "rows": 20,
+  "sandboxed": true,
+  "seed": 1797696535004697690,
+  "shard": 0,
+  "solver": "candidate-hipo",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

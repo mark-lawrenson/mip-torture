@@ -419,7 +419,48 @@ about = """
 19 columns, 34 rows, lp-optimum. HiPO stalls near the optimum and IPX ends imprecise with a
 primal residual of 1, so it stops without a conclusion, at 32 and 64 bits. System choose,
 presolve off, crossover off. Upstream on OpenBLAS solves it, as does the fork on OpenBLAS.
-Fixed by judging HiPO's stagnation by the step it takes, not by the size of its direction."""
+Fixed by judging HiPO's stagnation by the step it takes, not by the size of its direction.
+The fork at 9487c0d57 judges by the direction again and still solves it: after the stop,
+it restarts on the augmented system (18689e8e6)."""
+
+[[skip]]
+kind = "incomplete.no-answer"
+upstream = "1.16.1"
+entry = "incomplete-no-answer-167d2f6a"
+bank = "bank/lp"
+solver = ["highs-hipo-ref", "highs-hipo-ref64"]
+about = """
+2 columns, 25 rows, lp-optimum. HiPO finds a primal-dual feasible point and is ready for
+crossover, and crossover then runs to the time limit of 5 seconds, at 32 and 64 bits.
+System choose or normaleq with crossover on; the augmented system, or crossover off,
+solves it. Presolve off. Upstream on OpenBLAS solves it. The fork at 9487c0d57 on
+reference BLAS gives the same answer."""
+
+[[skip]]
+kind = "incomplete.no-answer"
+upstream = "1.16.1"
+entry = "incomplete-no-answer-0c879166"
+bank = "bank/lp"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+about = """
+14 columns, 4 rows, lp-ray: unbounded. HiPO says dual infeasible, and with crossover on
+HiGHS cleans up with simplex, which ends with 2 dual infeasibilities and status unknown.
+Any system, presolve off, crossover on, on OpenBLAS and on reference BLAS at 32 and 64
+bits; crossover off or presolve on concludes. Found by the Rust port's check of the fork at
+9487c0d57, which gives the same answer."""
+
+[[skip]]
+kind = "incomplete.no-answer"
+upstream = "1.16.1"
+entry = "incomplete-no-answer-b23073d3"
+bank = "bank/lp"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+about = """
+4 columns, 20 rows, lp-optimum. Presolve reduces the LP to empty, so HiPO never runs, and
+the postsolved point has a dual infeasibility of 10 (0.256 relative): "optimal" becomes
+"unknown". Any system, presolve choose, crossover off; presolve off or crossover on solves
+it. IPX ends the same way, simplex does not. Found by the Rust port's check of the fork at
+9487c0d57, which gives the same answer."""
 
 [[skip]]
 kind = "wrong.infeasible-point"
