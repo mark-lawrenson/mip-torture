@@ -1,0 +1,68 @@
+{
+  "battery": "hipo-ref",
+  "certificates": {
+    "dual": [
+      "80",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "-6",
+      "0",
+      "-1/32",
+      "0",
+      "0",
+      "0",
+      "-1",
+      "0",
+      "0",
+      "10",
+      "0",
+      "5/64",
+      "0",
+      "0",
+      "-64",
+      "-8",
+      "0"
+    ],
+    "farkas": null,
+    "point": [
+      "-21/8",
+      "21/4",
+      "-31/8",
+      "-31/4"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 4,
+  "detail": "no conclusion in 5 s, but highs-hipo-ref concluded \"optimal\" in 0.009 s with a limit of 0.5 s",
+  "family": "lp-optimum",
+  "harness": "0.1.0",
+  "id": "incomplete-must-solve-2584a628",
+  "job": 0,
+  "kind": "incomplete.must-solve",
+  "options": {
+    "abs_gap": "0",
+    "hipo_system": "normaleq",
+    "presolve": "off",
+    "rel_gap": "0",
+    "run_crossover": "off",
+    "solver": "hipo",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/lp/incomplete-must-solve-2584a628",
+  "round": 117,
+  "rows": 23,
+  "sandboxed": true,
+  "seed": 1797597987368581733,
+  "shard": 0,
+  "solver": "candidate-hipo",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
