@@ -1,0 +1,34 @@
+diff --git a/highs/mip/HighsDomain.cpp b/highs/mip/HighsDomain.cpp
+index 1390eb2bf..d6657fa2d 100644
+--- a/highs/mip/HighsDomain.cpp
++++ b/highs/mip/HighsDomain.cpp
+@@ -1607,13 +1607,13 @@ void HighsDomain::computeMaxActivity(HighsInt start, HighsInt end,
+ 
+ double HighsDomain::adjustedUb(HighsInt col, HighsCDouble boundVal,
+                                bool& accept) const {
+   double bound;
+ 
+   if (mipsolver->isColIntegral(col)) {
+-    bound = static_cast<double>(floor(boundVal + feastol()));
++    bound = static_cast<double>(floor(boundVal));
+     accept = bound < col_upper_[col] &&
+              col_upper_[col] - bound > 1000.0 * feastol() * std::fabs(bound);
+   } else {
+     if (abs(boundVal - col_lower_[col]) <= epsilon())
+       bound = col_lower_[col];
+     else
+@@ -1637,13 +1637,13 @@ double HighsDomain::adjustedUb(HighsInt col, HighsCDouble boundVal,
+ 
+ double HighsDomain::adjustedLb(HighsInt col, HighsCDouble boundVal,
+                                bool& accept) const {
+   double bound;
+ 
+   if (mipsolver->isColIntegral(col)) {
+-    bound = static_cast<double>(ceil(boundVal - feastol()));
++    bound = static_cast<double>(ceil(boundVal));
+     accept = bound > col_lower_[col] &&
+              bound - col_lower_[col] > 1000.0 * feastol() * std::fabs(bound);
+   } else {
+     if (abs(col_upper_[col] - boundVal) <= epsilon())
+       bound = col_upper_[col];
+     else

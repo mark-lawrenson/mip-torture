@@ -1,0 +1,21 @@
+diff --git a/highs/mip/HighsMipSolverData.cpp b/highs/mip/HighsMipSolverData.cpp
+index 5757596cf..b1b54a10a 100644
+--- a/highs/mip/HighsMipSolverData.cpp
++++ b/highs/mip/HighsMipSolverData.cpp
+@@ -236,14 +236,14 @@ bool HighsMipSolverData::trySolution(const std::vector<double>& solution,
+     HighsInt start = ARstart_[i];
+     HighsInt end = ARstart_[i + 1];
+ 
+     for (HighsInt j = start; j != end; ++j)
+       rowactivity += solution[ARindex_[j]] * ARvalue_[j];
+ 
+-    if (rowactivity > mipsolver.rowUpper(i) + feastol) return false;
+-    if (rowactivity < mipsolver.rowLower(i) - feastol) return false;
++    if (rowactivity > mipsolver.rowUpper(i) + 100 * feastol) return false;
++    if (rowactivity < mipsolver.rowLower(i) - 100 * feastol) return false;
+   }
+ 
+   return addIncumbent(solution, double(obj), solution_source);
+ }
+ 
+ bool HighsMipSolverData::solutionRowFeasible(

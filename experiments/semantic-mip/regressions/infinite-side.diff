@@ -1,0 +1,21 @@
+diff --git a/highs/mip/HighsDomain.cpp b/highs/mip/HighsDomain.cpp
+index 1390eb2bf..e097b18f6 100644
+--- a/highs/mip/HighsDomain.cpp
++++ b/highs/mip/HighsDomain.cpp
+@@ -1394,14 +1394,14 @@ void HighsDomain::ObjectivePropagation::propagate() {
+     // Scan non-binary columns for infinite bound contribution until the one
+     // column that contributes with an infinite bound is found which is the only
+     // column that can be propagated
+     HighsInt numCol = static_cast<HighsInt>(objNonzeros.size());
+     for (HighsInt i = objFunc->getNumBinariesInObjective(); i < numCol; ++i) {
+       HighsInt col = objNonzeros[i];
+-      if ((cost[col] > 0 && domain->col_lower_[col] != -kHighsInf) ||
+-          (cost[col] < 0 && domain->col_upper_[col] != kHighsInf))
++      if ((cost[col] > 0 && domain->col_upper_[col] != kHighsInf) ||
++          (cost[col] < 0 && domain->col_lower_[col] != -kHighsInf))
+         continue;
+       domain->checkChangeBound(
+           cost[col] > 0 ? HighsBoundType::kUpper : HighsBoundType::kLower, col,
+           capacity / cost[col], Reason::objective());
+       break;
+     }
