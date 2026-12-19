@@ -89,11 +89,14 @@ with presolve on, 1.12.0 to 1.15.1 with presolve off, 1.16.0 neither way."""
 kind = "wrong.false-optimal"
 upstream = "1.16.1"
 entry = "wrong-false-optimal-96ad1462"
+fixed = "b0bb223a4770d645337d49b463d59482c1d60f4a"
 about = """
 26 columns, 19 rows, planted optimum. "Optimal" with a bound of 239.917 where a point of
 239.25 is proven. One thread, presolve choose, seed 2. Found by `run gate` on a candidate of
 the parallel search; wrong the same way on upstream 1.16.1 and on the fork at 18689e8e6,
-whose search at one thread the candidate did not change."""
+whose search at one thread the candidate did not change. After a restart at the root,
+presolve strengthened the coefficients of a row with a fractional implied bound of an integer
+column (1.00000075 on [1, 2]), cut off the optimum and called the model infeasible."""
 
 # Bugs of upstream's interior-point solver HiPO, on LPs of `run hipo`. Each replays on
 # 1.16.1 with HiPO on OpenBLAS (`highs-hipo`) and on reference BLAS at 32 bits
