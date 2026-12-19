@@ -1,0 +1,170 @@
+name = "lot_sizing"
+purpose = "Plan weekly production of several products on shared machines over a 12-week horizon, meeting demand from stock or production at least cost."
+
+[sets.P]
+noun = "product"
+[sets.M]
+noun = "machine"
+[sets.T]
+noun = "week"
+ordered = true
+
+[params.demand]
+index = ["P", "T"]
+text = "the units of {1} ordered for delivery in {2}"
+integer = true
+[params.hours]
+index = ["P", "M"]
+text = "the machine hours one unit of {1} needs on {2}"
+[params.avail]
+index = ["M", "T"]
+text = "the hours {1} is available in {2}"
+[params.setup_hours]
+index = ["P", "M"]
+text = "the hours lost to setting up {2} for {1}"
+[params.bigM]
+index = ["P", "M", "T"]
+text = "the most units of {1} that {2} could make in {3}"
+[params.init_stock]
+index = ["P"]
+text = "the units of {1} in stock before the first week"
+[params.prod_cost]
+index = ["P", "M"]
+text = "the cost of making one unit of {1} on {2}"
+[params.hold_cost]
+index = ["P"]
+text = "the cost of holding one unit of {1} in stock for a week"
+[params.setup_cost]
+index = ["P", "M"]
+text = "the cost of setting up {2} for {1}"
+[params.store_cap]
+index = []
+text = "the warehouse capacity in units"
+
+[vars.make]
+index = ["P", "M", "T"]
+type = "continuous"
+text = "the units of {1} made on {2} in {3}"
+[vars.stock]
+index = ["P", "T"]
+type = "continuous"
+text = "the units of {1} in stock at the end of {2}"
+[vars.setup]
+index = ["P", "M", "T"]
+type = "binary"
+text = "whether {2} is set up for {1} in {3}"
+
+[objective]
+description = "Minimise the total cost: production cost, the cost of holding stock at the end of each week, and setup costs."
+expr = "minimize sum{p in P, m in M, t in T} prod_cost[p,m]*make[p,m,t] + sum{p in P, t in T} hold_cost[p]*stock[p,t] + sum{p in P, m in M, t in T} setup_cost[p,m]*setup[p,m,t]"
+
+[[constraints]]
+id = "balance"
+description = "Stock of each product at the end of a week is the stock from the end of the previous week plus everything made that week on all machines, less that week's demand."
+expr = "forall{p in P, t in T | t > 1}: stock[p,t] == stock[p,t-1] + sum{m in M} make[p,m,t] - demand[p,t]"
+
+[[constraints]]
+id = "balance_first"
+description = "In the first week, closing stock is the initial stock plus first-week production less first-week demand."
+expr = "forall{p in P}: stock[p,1] == init_stock[p] + sum{m in M} make[p,m,1] - demand[p,1]"
+
+[[constraints]]
+id = "capacity"
+description = "On each machine in each week, production hours plus setup hours cannot exceed the hours the machine is available."
+expr = "forall{m in M, t in T}: sum{p in P} hours[p,m]*make[p,m,t] + sum{p in P} setup_hours[p,m]*setup[p,m,t] <= avail[m,t]"
+
+[[constraints]]
+id = "setup_link"
+description = "A machine can only make a product in a week if it is set up for that product that week."
+expr = "forall{p in P, m in M, t in T}: make[p,m,t] <= bigM[p,m,t]*setup[p,m,t]"
+
+[[constraints]]
+id = "one_setup"
+description = "Each machine can be set up for at most two products in any week."
+expr = "forall{m in M, t in T}: sum{p in P} setup[p,m,t] <= 2"
+
+[[constraints]]
+id = "storage"
+description = "Total stock across all products at the end of each week must fit in the warehouse."
+expr = "forall{t in T}: sum{p in P} stock[p,t] <= store_cap"
+
+[[cases]]
+target = "balance"
+label = "bug"
+bug = "sign_flip"
+expr = "forall{p in P, t in T | t > 1}: stock[p,t] == stock[p,t-1] + sum{m in M} make[p,m,t] + demand[p,t]"
+note = "demand added instead of subtracted"
+
+[[cases]]
+target = "balance"
+label = "bug"
+bug = "wrong_index"
+expr = "forall{p in P, t in T | t < card(T)}: stock[p,t] == stock[p,t+1] + sum{m in M} make[p,m,t] - demand[p,t]"
+note = "next week's stock in place of last week's"
+
+[[cases]]
+target = "balance"
+label = "valid"
+expr = "forall{p in P, t in T | t > 1}: stock[p,t-1] + sum{m in M} make[p,m,t] - stock[p,t] == demand[p,t]"
+note = "same balance with the terms rearranged"
+
+[[cases]]
+target = "capacity"
+label = "bug"
+bug = "missing_term"
+expr = "forall{m in M, t in T}: sum{p in P} hours[p,m]*make[p,m,t] <= avail[m,t]"
+note = "setup hours left out"
+
+[[cases]]
+target = "capacity"
+label = "bug"
+bug = "missing_index"
+expr = "forall{m in M}: sum{p in P, t in T} hours[p,m]*make[p,m,t] + sum{p in P, t in T} setup_hours[p,m]*setup[p,m,t] <= sum{t in T} avail[m,t]"
+note = "capacity pooled over the horizon instead of per week"
+
+[[cases]]
+target = "capacity"
+label = "valid"
+expr = "forall{m in M, t in T}: avail[m,t] - sum{p in P} hours[p,m]*make[p,m,t] >= sum{p in P} setup_hours[p,m]*setup[p,m,t]"
+note = "slack form of the same limit"
+
+[[cases]]
+target = "setup_link"
+label = "bug"
+bug = "sign_flip"
+expr = "forall{p in P, m in M, t in T}: make[p,m,t] <= bigM[p,m,t]*(1 - setup[p,m,t])"
+note = "production allowed only when not set up"
+
+[[cases]]
+target = "one_setup"
+label = "bug"
+bug = "off_by_one"
+expr = "forall{m in M, t in T}: sum{p in P} setup[p,m,t] < 2"
+note = "strict inequality allows only one product"
+
+[[cases]]
+target = "one_setup"
+label = "valid"
+expr = "forall{m in M, t in T}: sum{p in P} setup[p,m,t] < 3"
+note = "integer count below 3 is at most 2"
+
+[[cases]]
+target = "storage"
+label = "bug"
+bug = "sign_flip"
+expr = "forall{t in T}: sum{p in P} stock[p,t] >= store_cap"
+note = "warehouse limit reversed into a minimum"
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+expr = "maximize sum{p in P, m in M, t in T} prod_cost[p,m]*make[p,m,t] + sum{p in P, t in T} hold_cost[p]*stock[p,t] + sum{p in P, m in M, t in T} setup_cost[p,m]*setup[p,m,t]"
+note = "maximises cost"
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "missing_term"
+expr = "minimize sum{p in P, m in M, t in T} prod_cost[p,m]*make[p,m,t] + sum{p in P, t in T} hold_cost[p]*stock[p,t]"
+note = "setup cost left out"
