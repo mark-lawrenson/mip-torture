@@ -12,3 +12,4 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"
 num-traits = "0.2"
+sha2 = "0.10"

@@ -25,6 +25,7 @@ mod import;
 mod neighbour;
 mod pool;
 mod protocol;
+mod review;
 mod saboteur;
 mod transform;
 
@@ -43,6 +44,7 @@ const USAGE: &str =
        mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N | --sample N] [--seconds S] [--jobs J] [--shift SECONDS] [--diagnostics]
        mip-torture speedup [fast | long | t8 | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
        mip-torture certify <battery> [--seconds S] [--jobs J]
+       mip-torture review <plan.json> <directory> [--live]
        mip-torture import <file.mps>
        mip-torture selftest [--allow-unsandboxed]
        mip-torture replay <bank entry> [--solver NAME] [--sanitize] [--allow-unsandboxed]";
@@ -54,6 +56,7 @@ fn main() -> ExitCode {
         Some("worker") if args.len() == 3 => io(cliworker::run(&args[1], &args[2])),
         Some("saboteur") if args.len() >= 3 => io(saboteur::run(&args[1], &args[2..])),
         Some("import") if args.len() == 2 => restate(&args[1]),
+        Some("review") => review::run(&args[1..]),
         Some("run" | "bench" | "speedup" | "certify" | "selftest" | "replay") => command(&args),
         _ => Err(USAGE.to_string()),
     };
