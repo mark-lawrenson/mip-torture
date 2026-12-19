@@ -20,11 +20,12 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKERS = Path(os.environ.get("MT_TOOLCHAIN", Path.home() / ".cache/mip-torture")) / "regressions"
 
 
-def one(name, arm, battery, seed, seconds, out):
-    tag = out / f"{name}.{arm}.{seed}"
-    env = dict(os.environ, MT_CANDIDATE=str(WORKERS / name / "highs-shim"))
+def one(name, arm, battery, seed, args):
+    tag = args.out / f"{name}.{arm}.{seed}"
+    env = dict(os.environ, MT_CANDIDATE=str(args.worker or WORKERS / name / "highs-shim"))
     command = [str(ROOT / "target/release/mip-torture"), "run", str(battery), "--seed", str(seed),
-               "--jobs", "1", "--seconds", str(seconds), "--bank", f"{tag}.bank"]
+               "--jobs", "1", "--seconds", str(args.seconds), "--bank", f"{tag}.bank"]
+    command += ["--no-skips"] * args.no_skips
     first, kinds, summary = None, set(), {}
     started = time.monotonic()
     with open(f"{tag}.jsonl", "w") as log, subprocess.Popen(command, env=env, cwd=ROOT, text=True,
@@ -51,6 +52,8 @@ def main():
     parser.add_argument("--seeds", default="1-8")
     parser.add_argument("--seconds", type=int, default=20)
     parser.add_argument("--parallel", type=int, default=1)
+    parser.add_argument("--worker", type=Path, help="one worker for every name, such as upstream for real fixes")
+    parser.add_argument("--no-skips", action="store_true", help="fail on known upstream bugs too")
     args = parser.parse_args()
     low, high = map(int, args.seeds.split("-"))
     args.out.mkdir(parents=True)
@@ -60,7 +63,7 @@ def main():
             for arm, battery in [("undirected", ROOT / "batteries/light.toml"),
                                  ("directed", args.plans / name / "focused.toml")]]
     with ThreadPoolExecutor(args.parallel) as pool:
-        for result in pool.map(lambda run: one(*run, args.seconds, args.out), runs):
+        for result in pool.map(lambda run: one(*run, args), runs):
             print(json.dumps(result), flush=True)
 
 

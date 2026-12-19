@@ -1,0 +1,79 @@
+{
+  "cutoff-grid": {
+    "answers": {
+      "infinite_bound": 0.02,
+      "integer_rounding": 0.6,
+      "row_feasibility": 0.02,
+      "objective_cutoff": 0.94,
+      "unbounded_status": 0.15,
+      "clique_fixing": 0.04
+    },
+    "input_tokens": 763
+  },
+  "infinite-side": {
+    "answers": {
+      "infinite_bound": 0.96,
+      "integer_rounding": 0.04,
+      "row_feasibility": 0.02,
+      "objective_cutoff": 0.62,
+      "unbounded_status": 0.62,
+      "clique_fixing": 0.19
+    },
+    "input_tokens": 844
+  },
+  "round-exact": {
+    "answers": {
+      "infinite_bound": 0.05,
+      "integer_rounding": 0.97,
+      "row_feasibility": 0.09,
+      "objective_cutoff": 0.08,
+      "unbounded_status": 0.23,
+      "clique_fixing": 0.37
+    },
+    "input_tokens": 939
+  },
+  "round-nearest": {
+    "answers": {
+      "infinite_bound": 0.04,
+      "integer_rounding": 0.98,
+      "row_feasibility": 0.09,
+      "objective_cutoff": 0.12,
+      "unbounded_status": 0.24,
+      "clique_fixing": 0.45
+    },
+    "input_tokens": 948
+  },
+  "round-sign": {
+    "answers": {
+      "infinite_bound": 0.04,
+      "integer_rounding": 0.97,
+      "row_feasibility": 0.1,
+      "objective_cutoff": 0.11,
+      "unbounded_status": 0.23,
+      "clique_fixing": 0.33
+    },
+    "input_tokens": 947
+  },
+  "row-slack": {
+    "answers": {
+      "infinite_bound": 0.01,
+      "integer_rounding": 0.02,
+      "row_feasibility": 0.98,
+      "objective_cutoff": 0.07,
+      "unbounded_status": 0.05,
+      "clique_fixing": 0.06
+    },
+    "input_tokens": 798
+  },
+  "row-slack-1e3": {
+    "answers": {
+      "infinite_bound": 0.01,
+      "integer_rounding": 0.02,
+      "row_feasibility": 0.98,
+      "objective_cutoff": 0.06,
+      "unbounded_status": 0.08,
+      "clique_fixing": 0.05
+    },
+    "input_tokens": 800
+  }
+}
