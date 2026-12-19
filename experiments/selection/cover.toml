@@ -1,0 +1,12 @@
+# Training history only. bench takes the first value of each option.
+solvers = ["highs", "highs-fast"]
+families = ["set-cover"]
+size = 8
+time_limit = 10
+seconds = 30
+cases_per_round = 100
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

@@ -1,0 +1,7 @@
+{
+  "business": "Every night we plan depot coverage for 500 independent districts. We care about when the whole batch finishes. Some districts can take longer than others.",
+  "columns": 42,
+  "binary_columns": 42,
+  "rows": 30,
+  "formulation": "open_depot = model.addVars(depots, vtype=BINARY)\nfor zone in zones:\n    model.addConstr(sum(open_depot[d] for d in nearby[zone]) >= 1)\nmodel.setObjective(sum(rent[d] * open_depot[d] for d in depots), MINIMIZE)"
+}

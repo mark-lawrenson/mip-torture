@@ -1,0 +1,7 @@
+{
+  "answers": {
+    "priority_stated": {"type": "noul", "noul": 0.95},
+    "priority": {"type": "choice", "probabilities": {"batch": 0.9, "individual": 0.1}},
+    "match": {"type": "score", "probabilities": {"0": 0.02, "1": 0.08, "2": 0.9}}
+  }
+}
