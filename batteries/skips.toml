@@ -87,6 +87,17 @@ about = """
 with presolve on, 1.12.0 to 1.15.1 with presolve off, 1.16.0 neither way."""
 
 [[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-c2d4a351"
+about = """
+291 columns, 189 rows, `blocks` family. "Infeasible" where a point of 470 is proven. Found by
+`run wide-t8` on a candidate of the fork; presolve itself says "Infeasible". Wrong the same way
+with presolve on at seeds 0 to 5, one and eight threads, on upstream 1.16.1 and on the fork at
+abda32f4e and 2f28a4282; right with presolve off. On upstream, turning off the enumeration rule
+alone (presolve_rule_off bit 16) gives the optimum, so the enumeration presolve cuts it off."""
+
+[[skip]]
 kind = "wrong.false-optimal"
 upstream = "1.16.1"
 entry = "wrong-false-optimal-96ad1462"
