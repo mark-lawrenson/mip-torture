@@ -1,0 +1,37 @@
+diff --git a/highs/mip/HighsDomain.cpp b/highs/mip/HighsDomain.cpp
+index 1390eb2bf..6abd99585 100644
+--- a/highs/mip/HighsDomain.cpp
++++ b/highs/mip/HighsDomain.cpp
+@@ -2834,12 +2834,13 @@ double HighsDomain::getColUpperPos(HighsInt col, HighsInt stackpos,
+ void HighsDomain::conflictAnalysis(HighsConflictPool& conflictPool,
+                                    HighsDomain& globaldom,
+                                    HighsPseudocost& pseudocost) {
+   if (&globaldom == this) return;
+   if (globaldom.infeasible() || !infeasible_) return;
+ 
++  // Not sure how this should be modified for the workers.
+   globaldom.propagate();
+   if (globaldom.infeasible()) return;
+ 
+   ConflictSet conflictSet(*this, globaldom);
+ 
+   conflictSet.conflictAnalysis(conflictPool, pseudocost);
+@@ -3800,14 +3801,16 @@ bool HighsDomain::ConflictSet::explainBoundChange(
+       localdom.objProp_.getPropagationConstraint(domchg.pos, vals, inds, len,
+                                                  rhs, domchg.domchg.column);
+ 
+       HighsInt ninfmin;
+       HighsCDouble minAct;
+       globaldom.computeMinActivity(0, len, inds, vals, ninfmin, minAct);
+-      // todo: treat case with a single infinite contribution
+-      if (ninfmin > 0) return false;
++      assert(ninfmin <= 1);
++      // todo: treat case with a single infinite contribution that propagated a
++      // bound
++      if (ninfmin == 1) return false;
+ 
+       return explainBoundChangeLeq(currentFrontier, domchg, inds, vals, len,
+                                    rhs, static_cast<double>(minAct));
+     }
+     default:
+       assert(localdom.domchgreason_[domchg.pos].type >= 0);

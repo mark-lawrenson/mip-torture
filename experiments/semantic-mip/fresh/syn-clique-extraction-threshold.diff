@@ -1,0 +1,19 @@
+diff --git a/highs/mip/HighsCliqueTable.cpp b/highs/mip/HighsCliqueTable.cpp
+index c139ff50b..9b56447ff 100644
+--- a/highs/mip/HighsCliqueTable.cpp
++++ b/highs/mip/HighsCliqueTable.cpp
+@@ -1047,13 +1047,13 @@ void HighsCliqueTable::extractCliques(
+     // printf("extracted this clique:\n");
+     // printClique(clique);
+     return;
+   }
+ 
+   for (HighsInt k = nbin - 1; k != 0; --k) {
+-    double mincliqueval = rhs - vals[perm[k]] + feastol;
++    double mincliqueval = rhs - vals[perm[k]] - feastol;
+     auto cliqueend = std::partition_point(
+         perm.begin(), perm.begin() + k,
+         [&](HighsInt p) { return vals[p] > mincliqueval; });
+ 
+     // no clique for this variable
+     if (cliqueend == perm.begin()) continue;

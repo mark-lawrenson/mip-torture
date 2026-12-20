@@ -1,0 +1,21 @@
+diff --git a/highs/presolve/HPresolveVarBndAggregation.cpp b/highs/presolve/HPresolveVarBndAggregation.cpp
+index d190f4bf8..e48558ddb 100644
+--- a/highs/presolve/HPresolveVarBndAggregation.cpp
++++ b/highs/presolve/HPresolveVarBndAggregation.cpp
+@@ -172,16 +172,12 @@ void HPresolve::aggregateVarBounds() {
+       ub = std::floor(ub + mipsolver->mipdata_->feastol);
+     }
+ 
+     // nothing to aggregate if the column has no VLBs and VUBs
+     if (lb <= -kHighsInf && ub >= kHighsInf) continue;
+ 
+-    // nothing to aggregate if the tightened bounds fix the column or cross; the
+-    // latter indicates infeasibility, which is left to other reductions
+-    if (lb >= ub) continue;
+-
+     // compute range
+     double range = kHighsInf;
+     if (lb > -kHighsInf && ub < kHighsInf)
+       range = static_cast<double>(static_cast<HighsCDouble>(ub) - lb);
+ 
+     // number of VLBs (VUBs) whose origin row could be rewritten

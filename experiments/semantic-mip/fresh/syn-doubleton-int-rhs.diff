@@ -1,0 +1,19 @@
+diff --git a/highs/presolve/HPresolve.cpp b/highs/presolve/HPresolve.cpp
+index 0af7c335f..35b027da6 100644
+--- a/highs/presolve/HPresolve.cpp
++++ b/highs/presolve/HPresolve.cpp
+@@ -2357,13 +2357,13 @@ HPresolve::Result HPresolve::doubletonEq(HighsPostsolveStack& postsolve_stack,
+       model->integrality_[staycol] == HighsVarType::kInteger) {
+     // check integrality conditions
+     double roundCoef = std::round(staycoef / substcoef) * substcoef;
+     if (std::fabs(roundCoef - staycoef) > options->small_matrix_value)
+       return Result::kOk;
+     staycoef = roundCoef;
+-    double roundRhs = std::round(rhs / substcoef) * substcoef;
++    double roundRhs = std::round(rhs / staycoef) * staycoef;
+     if (std::fabs(rhs - roundRhs) > primal_feastol)
+       return Result::kPrimalInfeasible;
+     rhs = roundRhs;
+   }
+ 
+   double oldStayLower = model->col_lower_[staycol];

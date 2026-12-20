@@ -1,0 +1,19 @@
+diff --git a/highs/presolve/HPresolveUtils.cpp b/highs/presolve/HPresolveUtils.cpp
+index f8f086b0e..5a30727a6 100644
+--- a/highs/presolve/HPresolveUtils.cpp
++++ b/highs/presolve/HPresolveUtils.cpp
+@@ -26,13 +26,13 @@ SingletonRowResult computeSingletonRowBounds(
+     double& ub, bool& lowerTightened, bool& upperTightened) {
+   if (val > 0) {
+     if (colUpper * val <= rowUpper + primalFeastol &&
+         colLower * val >= rowLower - primalFeastol)
+       return SingletonRowResult::kRedundant;
+   } else {
+-    if (colLower * val <= rowUpper + primalFeastol &&
++    if (colUpper * val <= rowUpper + primalFeastol &&
+         colUpper * val >= rowLower - primalFeastol)
+       return SingletonRowResult::kRedundant;
+   }
+ 
+   double newColUpper = kHighsInf;
+   double newColLower = -kHighsInf;

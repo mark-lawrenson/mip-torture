@@ -1,0 +1,21 @@
+diff --git a/highs/mip/HighsRedcostFixing.cpp b/highs/mip/HighsRedcostFixing.cpp
+index 2c7e7db69..7e041d464 100644
+--- a/highs/mip/HighsRedcostFixing.cpp
++++ b/highs/mip/HighsRedcostFixing.cpp
+@@ -104,14 +104,14 @@ void HighsRedcostFixing::propagateRedCost(const HighsMipSolver& mipsolver,
+     double maxIncrease = lpredcost[col] * (localdomain.col_upper_[col] -
+                                            localdomain.col_lower_[col]);
+     if (maxIncrease > gap) {
+       assert(localdomain.col_lower_[col] != -kHighsInf);
+       assert(lpredcost[col] > tolerance);
+       double newub =
+-          double(floor(gap / lpredcost[col] + localdomain.col_lower_[col] +
+-                       mipsolver.mipdata_->feastol));
++          double(floor(gap / lpredcost[col] + localdomain.col_lower_[col] -
++                       0.5));
+       if (newub >= localdomain.col_upper_[col]) continue;
+       assert(newub < localdomain.col_upper_[col]);
+ 
+       if (globaldom.isBinary(col)) {
+         boundChanges.emplace_back(
+             HighsDomainChange{newub, col, HighsBoundType::kUpper});

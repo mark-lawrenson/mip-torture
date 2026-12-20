@@ -3,7 +3,7 @@
 # that patch alone, and prints `<name> <worker>` lines. Incremental: one HiGHS build
 # tree, recompiled per patch.
 #
-#   experiments/semantic-mip/build_regressions.sh <HiGHS worktree at ae2dc9ee> [names...]
+#   [REGRESSIONS=<dir of .diff>] experiments/semantic-mip/build_regressions.sh <HiGHS worktree at ae2dc9ee> [names...]
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 shim=$here/../../workers/highs-shim/shim.cpp
@@ -19,11 +19,12 @@ if [ ! -f "$build/build.ninja" ]; then
     cmake --build "$build" -j "$(nproc)" >&2
     cmake --install "$build" >/dev/null
 fi
-[ $# -eq 0 ] && set -- $(cd "$here/regressions" && ls *.diff | sed 's/\.diff$//')
+dir=${REGRESSIONS:-$here/regressions}
+[ $# -eq 0 ] && set -- $(cd "$dir" && ls *.diff | sed 's/\.diff$//')
 for name in "$@"; do
     out=$root/$name
     mkdir -p "$out"
-    git -C "$tree" apply "$here/regressions/$name.diff"
+    git -C "$tree" apply "$dir/$name.diff"
     trap 'git -C "$tree" checkout -q -- highs' EXIT
     cmake --build "$build" -j "$(nproc)" >&2
     g++ -O2 -std=c++17 -Wall -Wextra "$shim" -I"$root/install/include/highs" -L"$build/lib" -lhighs -lpthread \

@@ -94,6 +94,21 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
     ("lp-flow", lp_flow),
 ];
 
+/// Families that only a battery naming them draws, so that `light`, `wide` and the gates
+/// draw as they did. Each aims at one mechanism of a MIP solver; the Jev-directed
+/// experiment in `experiments/semantic-mip` names them.
+pub const EXTRA_FAMILIES: [(&str, Family); 9] = [
+    ("near-miss", near_miss),
+    ("decimal-bounds", decimal_bounds),
+    ("free-optimum", free_optimum),
+    ("free-ray", free_ray),
+    ("scaled-grid", scaled_grid),
+    ("clique-packing", clique_packing),
+    ("strengthen", strengthen),
+    ("doubleton", doubleton),
+    ("twin-columns", twin_columns),
+];
+
 fn fin(value: Q) -> Ext {
     Ext::Finite(value)
 }
@@ -119,6 +134,12 @@ struct Planted {
 }
 
 fn columns(draw: &Draw, count: usize, finite: bool, continuous: bool) -> Planted {
+    columns_bounded(draw, count, finite, continuous, 3)
+}
+
+/// `columns` where a side of a non-binary column has a bound when `draw.int(0, 3)` is
+/// below `bounded`: 3 in the families of the gates, fewer for mostly free columns.
+fn columns_bounded(draw: &Draw, count: usize, finite: bool, continuous: bool, bounded: i64) -> Planted {
     let mut planted = Planted { cols: Vec::new(), x: Vec::new(), limits: Vec::new() };
     for index in 0..count {
         // 0 continuous, 1 integer, 2 binary.
@@ -126,8 +147,8 @@ fn columns(draw: &Draw, count: usize, finite: bool, continuous: bool) -> Planted
         let (low, high, value) = if kind == 2 {
             (fin(q(0)), fin(q(1)), q(draw.int(0, 1)))
         } else {
-            let has_low = finite || draw.int(0, 3) < 3;
-            let has_high = finite || draw.int(0, 3) < 3;
+            let has_low = finite || draw.int(0, 3) < bounded;
+            let has_high = finite || draw.int(0, 3) < bounded;
             let (base, width) = (draw.int(-5, 5), draw.int(0, 10));
             // Continuous values move in eighths, which are exact in binary and in decimal.
             let step = if kind == 0 { 8 } else { 1 };
@@ -203,7 +224,11 @@ fn planted_witness(draw: &Draw) -> Result<Case, String> {
 /// reduced costs that are complementary to the planted point, so weak duality proves
 /// that no point is better.
 fn planted_optimum<const LP: bool>(draw: &Draw) -> Result<Case, String> {
-    let mut planted = columns(draw, draw.count(1, 8), false, LP);
+    optimum(draw, LP, 3, if LP { "lp-optimum" } else { "planted-optimum" })
+}
+
+fn optimum(draw: &Draw, lp: bool, bounded: i64, family: &str) -> Result<Case, String> {
+    let mut planted = columns_bounded(draw, draw.count(1, 8), false, lp, bounded);
     let rows = satisfied_rows(draw, draw.count(0, 6), &planted.x);
     // A multiplier may be non-zero only on a tight side, with that side's sign.
     let signed = |at_low: bool, at_high: bool| match (at_low, at_high) {
@@ -230,11 +255,8 @@ fn planted_optimum<const LP: bool>(draw: &Draw) -> Result<Case, String> {
         col.cost = if sense == Sense::Min { cost } else { -cost };
     }
     let instance = instance(sense, q(draw.int(-5, 5)), planted.cols, rows);
-    let case = Case::certify(
-        if LP { "lp-optimum" } else { "planted-optimum" },
-        instance,
-        Certificates { point: Some(planted.x), dual: Some(dual), ..Certificates::default() },
-    )?;
+    let case =
+        Case::certify(family, instance, Certificates { point: Some(planted.x), dual: Some(dual), ..Certificates::default() })?;
     if case.facts.lower != case.facts.upper {
         return Err("a planted optimum is not proven optimal".into());
     }
@@ -299,8 +321,12 @@ fn farkas_infeasible<const LP: bool>(draw: &Draw) -> Result<Case, String> {
 /// Unbounded by construction: a feasible point and a direction that every row and
 /// bound allows and that improves the objective for ever.
 fn planted_ray<const LP: bool>(draw: &Draw) -> Result<Case, String> {
+    ray(draw, LP, 3, if LP { "lp-ray" } else { "planted-ray" })
+}
+
+fn ray(draw: &Draw, lp: bool, bounded: i64, family: &str) -> Result<Case, String> {
     let count = draw.count(1, 6);
-    let mut planted = columns(draw, count, false, LP);
+    let mut planted = columns_bounded(draw, count, false, lp, bounded);
     // The ray moves each column only toward a side it has no bound on.
     let mut ray: Vec<Q> = Vec::new();
     for col in &planted.cols {
@@ -339,7 +365,7 @@ fn planted_ray<const LP: bool>(draw: &Draw) -> Result<Case, String> {
     }
     let instance = instance(sense, q(draw.int(-5, 5)), planted.cols, rows);
     let certificates = Certificates { point: Some(planted.x), ray: Some(ray), ..Certificates::default() };
-    Case::certify(if LP { "lp-ray" } else { "planted-ray" }, instance, certificates)
+    Case::certify(family, instance, certificates)
 }
 
 /// A capacitated flow on a ring with random shortcuts. Node potentials price the
@@ -615,6 +641,232 @@ fn tolerance_trap(draw: &Draw) -> Result<Case, String> {
     Case::certify("tolerance-trap", instance, Certificates::default())
 }
 
+/// Integer programs with a point that misses a row by 1e-5 to 9e-5, between HiGHS's
+/// tolerance and a loosened one. Decimal coefficients keep the activity off any grid, so
+/// no rounding of the side removes the miss, and sides stay below 9, so the kernel
+/// convicts the point. Solved by enumeration.
+fn near_miss(draw: &Draw) -> Result<Case, String> {
+    let count = draw.int(1, 3) as usize;
+    let (mut cols, mut tempting) = (Vec::new(), Vec::new());
+    for index in 0..count {
+        let most = draw.int(1, 3);
+        cols.push(Col {
+            name: format!("x{index}"),
+            lower: fin(q(0)),
+            upper: fin(q(most)),
+            integer: true,
+            cost: q(draw.int(1, 9)),
+        });
+        tempting.push(q(draw.int(0, most)));
+    }
+    let mut rows = Vec::new();
+    for index in 0..draw.int(1, 2) as usize {
+        let coefs: Vec<(usize, Q)> = (0..count).map(|col| (col, ratio(draw.int(11, 99), 100))).collect();
+        let excess = ratio(draw.pick(&[1, 3, 6, 9]), 100_000);
+        rows.push(row(index, fin(activity(&coefs, &tempting) + excess), Ext::PosInf, coefs));
+    }
+    Case::certify("near-miss", instance(Sense::Min, q(0), cols, rows), Certificates::default())
+}
+
+/// Integer columns whose implied bounds are integers in exact arithmetic and not in
+/// doubles: in `0.1 x + ... <= 0.3` the bound on x is 3, and 0.3 / 0.1 is
+/// 2.9999999999999996. Rounding such a bound without a tolerance cuts off the optimum.
+/// Mirrored columns, at or below zero, turn the bounds into lower bounds. Solved by
+/// enumeration.
+fn decimal_bounds(draw: &Draw) -> Result<Case, String> {
+    let count = draw.int(1, 4) as usize;
+    let sign = if draw.flag() { -1 } else { 1 };
+    let reach: Vec<i64> = (0..count).map(|_| draw.int(1, 4)).collect();
+    let mut cols = Vec::new();
+    for (index, reach) in reach.iter().enumerate() {
+        let most = reach + draw.int(1, 3);
+        let (lower, upper) = if sign < 0 { (fin(q(-most)), fin(q(0))) } else { (fin(q(0)), fin(q(most))) };
+        cols.push(Col { name: format!("x{index}"), lower, upper, integer: true, cost: q(sign * draw.int(1, 9)) });
+    }
+    // Each column gets a row that bounds it at its reach; the other columns of the row
+    // add activity of the same sign, so the least activity of the rest is zero.
+    let mut rows = Vec::new();
+    for (index, reach) in reach.iter().enumerate() {
+        let coef = ratio(draw.pick(&[1, 2, 3, 6, 7, 11]), draw.pick(&[10, 100]));
+        let side = &coef * q(*reach);
+        let mut coefs = vec![(index, &coef * q(sign))];
+        for other in (0..count).filter(|other| *other != index) {
+            if draw.flag() {
+                coefs.push((other, ratio(sign * draw.int(1, 9), 10)));
+            }
+        }
+        coefs.sort_by_key(|(col, _)| *col);
+        rows.push(row(index, Ext::NegInf, fin(side), coefs));
+    }
+    Case::certify("decimal-bounds", instance(Sense::Max, q(0), cols, rows), Certificates::default())
+}
+
+/// A planted optimum whose columns mostly lack one bound or both.
+fn free_optimum(draw: &Draw) -> Result<Case, String> {
+    optimum(draw, false, 1, "free-optimum")
+}
+
+/// A planted ray whose columns mostly lack one bound or both.
+fn free_ray(draw: &Draw) -> Result<Case, String> {
+    ray(draw, false, 1, "free-ray")
+}
+
+/// A knapsack, cover or blocks case with its objective times 1/8 to 3: the objective
+/// takes values on a grid other than the integers, which a cutoff below an incumbent
+/// must respect.
+fn scaled_grid(draw: &Draw) -> Result<Case, String> {
+    let base: Family = draw.pick(&[knapsack as Family, set_cover, blocks]);
+    let case = base(draw)?;
+    let scale = draw.pick(&[ratio(1, 8), ratio(1, 4), ratio(1, 2), ratio(3, 2), q(3)]);
+    let mut instance = case.instance;
+    for col in &mut instance.cols {
+        col.cost *= &scale;
+    }
+    instance.offset *= &scale;
+    let certificates =
+        Certificates { point: case.certificates.point, relaxed: case.certificates.relaxed, ..Certificates::default() };
+    Case::certify("scaled-grid", instance, certificates)
+}
+
+/// Weighted set packing on up to 12 binaries: cliques over a few literals, some of them
+/// complemented (`x - y <= 0` is the clique of x and not y), and sometimes a partition
+/// row that asks for exactly one. Solved by enumeration.
+fn clique_packing(draw: &Draw) -> Result<Case, String> {
+    let count = draw.int(3, 12) as usize;
+    let cols = (0..count)
+        .map(|i| Col { name: format!("x{i}"), lower: fin(q(0)), upper: fin(q(1)), integer: true, cost: q(draw.int(1, 20)) })
+        .collect();
+    let mut rows = Vec::new();
+    for _ in 0..draw.int(1, 8) {
+        let members: Vec<usize> = (0..count).filter(|_| draw.int(0, count as i64 / 3) == 0).collect();
+        if members.len() < 2 {
+            continue;
+        }
+        let partition = draw.int(0, 4) == 0;
+        let mut complemented = 0;
+        let mut coefs = Vec::new();
+        for col in members {
+            if !partition && draw.int(0, 3) == 0 {
+                complemented += 1;
+                coefs.push((col, q(-1)));
+            } else {
+                coefs.push((col, q(1)));
+            }
+        }
+        let side = fin(q(1 - complemented));
+        rows.push(row(rows.len(), if partition { side.clone() } else { Ext::NegInf }, side, coefs));
+    }
+    Case::certify("clique-packing", instance(Sense::Max, q(0), cols, rows), Certificates::default())
+}
+
+/// Rows with one big coefficient on a binary next to small decimal ones on integer
+/// columns whose stated bounds are fractional: tightening the coefficient or the side
+/// must use the rounded bounds. Solved by enumeration.
+fn strengthen(draw: &Draw) -> Result<Case, String> {
+    let (integers, binaries) = (draw.int(1, 4) as usize, draw.int(1, 2) as usize);
+    let (mut cols, mut x) = (Vec::new(), Vec::new());
+    for index in 0..integers + binaries {
+        let (low, width) = if index < integers { (draw.int(-2, 1), draw.int(1, 3)) } else { (0, 1) };
+        let pad = if index < integers { ratio(draw.int(0, 3), 4) } else { q(0) };
+        cols.push(Col {
+            name: format!("x{index}"),
+            lower: fin(q(low) - &pad),
+            upper: fin(q(low + width) + &pad),
+            integer: true,
+            cost: q(draw.int(-9, 9)),
+        });
+        x.push(q(draw.int(low, low + width)));
+    }
+    let mut rows = Vec::new();
+    for index in 0..draw.int(1, 3) as usize {
+        let mut coefs: Vec<(usize, Q)> = (0..integers).map(|col| (col, ratio(draw.int(-50, 50), 10))).collect();
+        let big = draw.pick(&[20, 50, 100, 1000]) * if draw.flag() { 1 } else { -1 };
+        coefs.push((integers + draw.int(0, binaries as i64 - 1) as usize, q(big)));
+        coefs.retain(|(_, coef)| !coef.is_zero());
+        let (lower, upper) = sides(draw, &activity(&coefs, &x));
+        rows.push(row(index, lower, upper, coefs));
+    }
+    Case::certify(
+        "strengthen",
+        instance(Sense::Min, q(0), cols, rows),
+        Certificates { point: Some(x), ..Certificates::default() },
+    )
+}
+
+/// Equations in two integer columns, `a x + b y = c`, chained through shared columns,
+/// with a planted integer solution: presolve substitutes them out, and a substitution
+/// that divides must keep the integers. Solved by enumeration.
+fn doubleton(draw: &Draw) -> Result<Case, String> {
+    let count = draw.int(2, 5) as usize;
+    let (mut cols, mut x) = (Vec::new(), Vec::new());
+    for index in 0..count {
+        let (low, width) = (draw.int(-3, 0), draw.int(1, 4));
+        cols.push(Col {
+            name: format!("x{index}"),
+            lower: fin(q(low)),
+            upper: fin(q(low + width)),
+            integer: true,
+            cost: q(draw.int(-9, 9)),
+        });
+        x.push(q(draw.int(low, low + width)));
+    }
+    let mut rows = Vec::new();
+    for _ in 0..draw.int(1, count as i64 - 1) {
+        let first = draw.int(0, count as i64 - 1) as usize;
+        let second = (first + draw.int(1, count as i64 - 1) as usize) % count;
+        let factor = [1, -1, 2, -2, 3, -3, 4];
+        let mut coefs = vec![(first, q(draw.pick(&factor))), (second, q(draw.pick(&factor)))];
+        coefs.sort_by_key(|(col, _)| *col);
+        let side = fin(activity(&coefs, &x));
+        rows.push(row(rows.len(), side.clone(), side, coefs));
+    }
+    for extra in satisfied_rows(draw, draw.int(0, 2) as usize, &x) {
+        if !extra.coefs.is_empty() {
+            rows.push(row(rows.len(), extra.lower, extra.upper, extra.coefs));
+        }
+    }
+    let sense = draw.pick(&[Sense::Min, Sense::Max]);
+    Case::certify("doubleton", instance(sense, q(0), cols, rows), Certificates { point: Some(x), ..Certificates::default() })
+}
+
+/// Columns in pairs with the same coefficients in every row, or one twice the other,
+/// and different costs and bounds: dominated-column and dual-fixing reductions compare
+/// them. Solved by enumeration.
+fn twin_columns(draw: &Draw) -> Result<Case, String> {
+    let pairs = draw.int(1, 3) as usize;
+    let (mut cols, mut x, mut scales) = (Vec::new(), Vec::new(), Vec::new());
+    for index in 0..2 * pairs {
+        let (low, width) = (draw.int(-1, 1), draw.int(1, 3));
+        cols.push(Col {
+            name: format!("x{index}"),
+            lower: fin(q(low)),
+            upper: fin(q(low + width)),
+            integer: true,
+            cost: q(draw.int(-9, 9)),
+        });
+        x.push(q(draw.int(low, low + width)));
+        scales.push(if index % 2 == 1 { draw.pick(&[1, 1, 2]) } else { 1 });
+    }
+    let mut rows = Vec::new();
+    for _ in 0..draw.int(1, 3) {
+        let mut coefs = Vec::new();
+        for pair in 0..pairs {
+            let coef = draw.int(-5, 5);
+            if coef != 0 {
+                coefs.push((2 * pair, q(coef)));
+                coefs.push((2 * pair + 1, q(coef * scales[2 * pair + 1])));
+            }
+        }
+        if coefs.is_empty() {
+            continue;
+        }
+        let (lower, upper) = sides(draw, &activity(&coefs, &x));
+        rows.push(row(rows.len(), lower, upper, coefs));
+    }
+    let sense = draw.pick(&[Sense::Min, Sense::Max]);
+    Case::certify("twin-columns", instance(sense, q(0), cols, rows), Certificates { point: Some(x), ..Certificates::default() })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -706,6 +958,27 @@ mod tests {
             other => panic!("no promise is stated for {other}"),
         }
         assert!(lower <= upper);
+    }
+
+    #[hegel::test(test_cases = 300)]
+    fn every_extra_family_proves_what_it_promises(tc: TestCase) {
+        let draw = Draw::sized(&tc, 3);
+        let (name, family) = draw.pick(&EXTRA_FAMILIES);
+        let case = family(&draw).unwrap_or_else(|error| panic!("{name}: {error}"));
+        assert_eq!(case.family, name);
+        assert_eq!(mps::parse(&mps::write(&case.instance).unwrap()).unwrap(), case.instance);
+        let (lower, upper) = (&case.facts.lower, &case.facts.upper);
+        match name {
+            "free-ray" => assert_eq!(upper, &Ext::NegInf),
+            "free-optimum" => assert!(lower == upper && lower.finite().is_some()),
+            // Planted points: feasible and settled by enumeration.
+            "decimal-bounds" | "strengthen" | "doubleton" | "twin-columns" => assert!(lower == upper && lower.finite().is_some()),
+            // May be infeasible, never unbounded, always settled.
+            "near-miss" | "clique-packing" => assert!(lower == upper && *lower != Ext::NegInf),
+            // Large covers are not enumerated, as in set-cover.
+            "scaled-grid" => assert!(upper.finite().is_some()),
+            other => panic!("no promise is stated for {other}"),
+        }
     }
 
     #[hegel::test(test_cases = 30)]

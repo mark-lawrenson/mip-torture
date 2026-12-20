@@ -1,0 +1,31 @@
+diff --git a/highs/mip/HighsImplications.h b/highs/mip/HighsImplications.h
+index cfacca06d..ca11e8656 100644
+--- a/highs/mip/HighsImplications.h
++++ b/highs/mip/HighsImplications.h
+@@ -53,22 +53,18 @@ class HighsImplications {
+   struct VarBound {
+     double coef;
+     double constant;
+     HighsInt origin;
+ 
+     double minValue() const {
+-      double m = std::min(coef, 0.0);
+-      if (std::abs(constant) >= kHighsInf || std::abs(m) >= kHighsInf)
+-        return constant + m;
+-      return static_cast<double>(static_cast<HighsCDouble>(constant) + m);
++      return static_cast<double>(static_cast<HighsCDouble>(constant) +
++                                 std::min(coef, 0.0));
+     }
+     double maxValue() const {
+-      double m = std::max(coef, 0.0);
+-      if (std::abs(constant) >= kHighsInf || std::abs(m) >= kHighsInf)
+-        return constant + m;
+-      return static_cast<double>(static_cast<HighsCDouble>(constant) + m);
++      return static_cast<double>(static_cast<HighsCDouble>(constant) +
++                                 std::max(coef, 0.0));
+     }
+   };
+ 
+  private:
+   std::vector<HighsHashTree<HighsInt, VarBound>> vubs;
+   std::vector<HighsHashTree<HighsInt, VarBound>> vlbs;

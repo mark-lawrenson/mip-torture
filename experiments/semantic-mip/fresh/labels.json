@@ -1,0 +1,102 @@
+{
+  "syn-domprop-lb-rounding": {
+    "mechanism": "integer lower-bound rounding in domain propagation (adjustedLb rounds up past an exact integer)",
+    "expected_wrong_answer": "Lower bounds implied by rows are pushed one unit too high when the implied value is an exact integer. Expect wrong 'optimal' values and false 'infeasible' verdicts on pure or mixed integer models with integer coefficients.",
+    "source": "synthetic"
+  },
+  "syn-cutoff-integral-objective": {
+    "mechanism": "objective cutoff for models with an integral objective (new upper limit set one step too low)",
+    "expected_wrong_answer": "After the first incumbent, nodes that could hold a solution exactly one objective step better are pruned. Expect 'optimal' at a value worse than a feasible point when the costs are integer and every cost column is integer.",
+    "source": "synthetic"
+  },
+  "syn-dualfix-lock-count": {
+    "mechanism": "lock counting in presolve dual fixing (early stop when one direction has two locks)",
+    "expected_wrong_answer": "Counting stops as soon as one direction has two locks, so the other direction can wrongly read zero locks and the column is fixed at a bound that is not safe. Expect wrong 'optimal' values or false 'infeasible' on models whose columns appear in several inequalities.",
+    "source": "synthetic"
+  },
+  "syn-domcol-ranged-row": {
+    "mechanism": "dominated-column check on equality and ranged rows (one-sided instead of parallel coefficients)",
+    "expected_wrong_answer": "An equality or ranged row lets one column dominate another when its coefficient is only smaller, not equal. The wrong column is fixed, so expect 'optimal' at a suboptimal value or false 'infeasible' on models with equality rows.",
+    "source": "synthetic"
+  },
+  "syn-doubleton-int-rhs": {
+    "mechanism": "right-hand-side integrality test in the doubleton equation reduction for two integer columns",
+    "expected_wrong_answer": "The rhs is rounded to a multiple of the staying column's coefficient, not the substituted one's. Expect false 'infeasible' on models with an equation a*x + k*a*y = b over integers, k != +-1.",
+    "source": "synthetic"
+  },
+  "syn-strengthen-maxviolation": {
+    "mechanism": "maximum activity in presolve coefficient strengthening (positive terms use the lower bound)",
+    "expected_wrong_answer": "The maximum activity of a row is underestimated, so coefficients and sides are tightened too far and feasible points are cut off. Expect 'optimal' at a worse value or false 'infeasible' on knapsack-like inequalities with integer columns.",
+    "source": "synthetic"
+  },
+  "syn-clique-extraction-threshold": {
+    "mechanism": "clique extraction threshold from a knapsack row (tolerance sign)",
+    "expected_wrong_answer": "A pair of binaries whose coefficients sum exactly to the rhs is put in a clique, so both cannot be 1, though that is feasible. Expect wrong 'optimal' or false 'infeasible' on binary knapsack rows such as 3x + 2y + z <= 3.",
+    "source": "synthetic"
+  },
+  "syn-cmir-coefficient-rounding": {
+    "mechanism": "integer coefficient rounding in the cMIR cut formula",
+    "expected_wrong_answer": "Integer coefficients of the cut are rounded to nearest instead of down plus the MIR fraction term, which gives cuts that remove integer-feasible points. Expect 'optimal' at a worse value or false 'infeasible' on mixed models where root cuts are separated.",
+    "source": "synthetic"
+  },
+  "syn-redcost-ub-rounding": {
+    "mechanism": "reduced-cost fixing of upper bounds (round to nearest instead of down)",
+    "expected_wrong_answer": "The upper bound derived from the reduced cost and the gap is rounded to nearest, so an integer value that is still within the gap is excluded. Expect 'optimal' at a value worse than a feasible point once an incumbent exists.",
+    "source": "synthetic"
+  },
+  "syn-postsolve-forcing-col": {
+    "mechanism": "integer rounding of a forcing column's value in postsolve",
+    "expected_wrong_answer": "An integer forcing column gets its value rounded to nearest, not toward the feasible side, so a row it forces can be violated. Expect a returned point that violates a row by up to half a coefficient, or a wrong status when the original-space check refuses it, on models with an integer column with one infinite bound and zero cost.",
+    "source": "synthetic"
+  },
+  "syn-singleton-row-redundant": {
+    "mechanism": "redundancy test for a singleton row with a negative coefficient",
+    "expected_wrong_answer": "A singleton row with a negative coefficient is called redundant using the wrong column bound and deleted. Expect a returned point that violates that row (for integer columns), or 'optimal' at an infeasible point or wrong value.",
+    "source": "synthetic"
+  },
+  "syn-conflict-explanation-target": {
+    "mechanism": "target activity used to explain infeasibility in conflict analysis (tolerance sign)",
+    "expected_wrong_answer": "Conflict explanations stop before the row is actually infeasible, so learned conflicts cut off feasible subtrees. Expect 'optimal' at a worse value or false 'infeasible' on models where the search branches and propagation proves infeasible nodes.",
+    "source": "synthetic"
+  },
+  "up-18bf99ea7": {
+    "mechanism": "conflict analysis explaining a bound change through a row with more than one infinite activity contribution",
+    "expected_wrong_answer": "Conflicts are built from a finite partial activity although two or more terms are unbounded, giving invalid conflicts. Expect wrong 'optimal' or false 'infeasible' on models with several unbounded (often continuous) columns in a row.",
+    "source": "18bf99ea7 Add fix (PR #3275, fix-3273)"
+  },
+  "up-8e1240710": {
+    "mechanism": "objective offset of an empty column removed in the initial presolve sweep",
+    "expected_wrong_answer": "The cost of an empty column fixed at a bound is dropped from the presolved offset, so the solver's dual bound and objective in the reduced space are shifted. Expect a wrong dual bound or an objective inconsistent with the point on models with an empty column of nonzero cost and finite bound.",
+    "source": "8e1240710 Added one-line fix to HPresolveInitialSweep::emptyCol and issue-3545 passes (PR #3548)"
+  },
+  "up-95a2b5beb": {
+    "mechanism": "order of coefficient update and implied-bound bookkeeping in presolve addToMatrix and scaleStoredRow",
+    "expected_wrong_answer": "Activities and implied bounds are updated with stale coefficients, and integral row sides are rounded without updating implied bounds, so presolve tightens or removes on wrong data. Expect false 'infeasible', wrong 'optimal' or a point that violates a row on models where substitutions add coefficients.",
+    "source": "95a2b5beb Store new coefficient before matrixNonZeroChanged in addToMatrix; complete scaling before removing tiny coefficients and round sides with utilities in scaleStoredRow (fix-3772)"
+  },
+  "up-aa55afc3d": {
+    "mechanism": "implied bounds read during simple probing on a row while columns are substituted",
+    "expected_wrong_answer": "Bounds are read after earlier substitutions changed them, so later substitutions are invalid. Expect wrong 'optimal' or a point violating a row on models with an equation over binaries and other columns.",
+    "source": "aa55afc3d Add snapshot so detection values match substituted values (branch simple-probing-invalid-implied-bounds)"
+  },
+  "up-325d37657": {
+    "mechanism": "variable bound substitution in the cut transformation when a variable bound is redundant",
+    "expected_wrong_answer": "A redundant variable upper or lower bound stays selected after cleanup, so the transformed row and the cuts from it can be invalid. Expect 'optimal' at a worse value or false 'infeasible' on mixed models with variable-bound rows y <= u*x.",
+    "source": "325d37657 Add handling of redundant variable bounds (fix-3170)"
+  },
+  "up-d06117eeb": {
+    "mechanism": "variable-bound aggregation in presolve when tightened bounds meet or cross",
+    "expected_wrong_answer": "A column whose tightened bounds are equal or crossed is still aggregated with zero or negative range, which produces wrong variable bounds. Expect wrong 'optimal' or false 'infeasible' on models with several variable bounds on one column.",
+    "source": "d06117eeb Add an explicit check for empty range and/or infeasibility (PR #3562, fix-3544)"
+  },
+  "up-798ead2ec": {
+    "mechanism": "presolve substitution with a zero scale (column equal to a constant)",
+    "expected_wrong_answer": "A substitution x = offset + 0*y adds zero coefficients and merges clique and integrality data with a column it does not depend on. Expect wrong answers or status on models where dual-fixing substitution or doubleton handling meets equal bounds.",
+    "source": "798ead2ec Redirect substitute to fixedCol if scale is 0 (PR #3714, fix-3633)"
+  },
+  "up-536a59595": {
+    "mechanism": "infinite constant or coefficient in variable-bound min/max values (compensated arithmetic gives NaN)",
+    "expected_wrong_answer": "minValue/maxValue of a variable bound with an infinite part return NaN, so bound comparisons in var-bound aggregation and cleanup go wrong. Expect wrong bounds leading to false 'infeasible' or a wrong 'optimal' on models with unbounded columns in variable-bound rows.",
+    "source": "536a59595 Handle infinite coefficients and bounds in minValue/maxValue (branch aggregatedImplications)"
+  }
+}

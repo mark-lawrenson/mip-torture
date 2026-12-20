@@ -1,0 +1,19 @@
+diff --git a/highs/presolve/HPresolveStrengthenIneq.cpp b/highs/presolve/HPresolveStrengthenIneq.cpp
+index 8e4f90910..58891c28a 100644
+--- a/highs/presolve/HPresolveStrengthenIneq.cpp
++++ b/highs/presolve/HPresolveStrengthenIneq.cpp
+@@ -97,13 +97,13 @@ HPresolve::Result HPresolve::strengthenInequalities(
+       double weight = Avalue[pos] * scale;
+       HighsCDouble ub = static_cast<HighsCDouble>(model->col_upper_[col]) -
+                         static_cast<HighsCDouble>(model->col_lower_[col]);
+       if (weight > 0) {
+         comp = 1;
+         maxviolation +=
+-            static_cast<HighsCDouble>(model->col_upper_[col]) * weight;
++            static_cast<HighsCDouble>(model->col_lower_[col]) * weight;
+       } else {
+         comp = -1;
+         maxviolation +=
+             static_cast<HighsCDouble>(model->col_lower_[col]) * weight;
+         weight = -weight;
+       }

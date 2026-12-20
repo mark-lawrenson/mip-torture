@@ -1,0 +1,19 @@
+diff --git a/highs/mip/HighsDomain.cpp b/highs/mip/HighsDomain.cpp
+index 1390eb2bf..da1cbecb0 100644
+--- a/highs/mip/HighsDomain.cpp
++++ b/highs/mip/HighsDomain.cpp
+@@ -3721,13 +3721,13 @@ bool HighsDomain::ConflictSet::explainInfeasibilityLeq(const HighsInt* inds,
+     resolveBuffer.push_back(cand);
+   }
+ 
+   pdqsort(resolveBuffer.begin(), resolveBuffer.end());
+ 
+   // compute the lower bound of M that is necessary
+-  double Mlower = rhs + std::max(10.0, std::fabs(rhs)) * localdom.feastol();
++  double Mlower = rhs - std::max(10.0, std::fabs(rhs)) * localdom.feastol();
+ 
+   return resolveLinearLeq(minAct, Mlower, vals);
+ }
+ 
+ bool HighsDomain::ConflictSet::explainBoundChange(
+     const std::set<LocalDomChg>& currentFrontier, LocalDomChg domchg) {

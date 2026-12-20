@@ -1,0 +1,19 @@
+diff --git a/highs/presolve/HighsPostsolveStack.cpp b/highs/presolve/HighsPostsolveStack.cpp
+index 6d64d9ef9..8118f6da1 100644
+--- a/highs/presolve/HighsPostsolveStack.cpp
++++ b/highs/presolve/HighsPostsolveStack.cpp
+@@ -275,13 +275,13 @@ void HighsPostsolveStack::ForcingColumn::undo(
+                                 : HighsBasisStatus::kUpper;
+       }
+     }
+     // round solution value if column is integer-constrained
+     if (nonbasicRow != -1 && colIntegral)
+       colValFromNonbasicRow =
+-          direction * std::ceil(direction * colValFromNonbasicRow -
++          direction * std::round(direction * colValFromNonbasicRow -
+                                 options.mip_feasibility_tolerance);
+   };
+ 
+   if (atInfiniteUpper) {
+     // choose largest value as then all rows are feasible
+     computeColVal(HighsInt{1});

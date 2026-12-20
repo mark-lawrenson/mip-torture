@@ -1,0 +1,19 @@
+diff --git a/highs/presolve/HPresolveDualFixing.cpp b/highs/presolve/HPresolveDualFixing.cpp
+index 334dc54f2..674373f19 100644
+--- a/highs/presolve/HPresolveDualFixing.cpp
++++ b/highs/presolve/HPresolveDualFixing.cpp
+@@ -267,13 +267,13 @@ HPresolve::Result HPresolve::dualFixing(HighsPostsolveStack& postsolve_stack,
+     if (hasDownLock) {
+       numDownLocks++;
+       downLockRow = row;
+     }
+     // stop early if there are locks in both directions, since the variable
+     // cannot be fixed in this case.
+-    return numDownLocks > 1 && numUpLocks > 1;
++    return numDownLocks > 1 || numUpLocks > 1;
+   };
+   // compute locks
+   computeLocks(col, true, lockCallback);
+ 
+   // If there are no up (down) locks, the variable must/can be fixed
+   // at its upper (lower) bound. Note that if there are no up (down)

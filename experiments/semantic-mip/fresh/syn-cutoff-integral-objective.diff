@@ -1,0 +1,19 @@
+diff --git a/highs/mip/HighsMipSolverData.cpp b/highs/mip/HighsMipSolverData.cpp
+index 5757596cf..9ffb572cd 100644
+--- a/highs/mip/HighsMipSolverData.cpp
++++ b/highs/mip/HighsMipSolverData.cpp
+@@ -632,13 +632,13 @@ double HighsMipSolverData::limitsToGap(const double use_lower_bound,
+ 
+ double HighsMipSolverData::computeNewUpperLimit(double ub, double mip_abs_gap,
+                                                 double mip_rel_gap) const {
+   double new_upper_limit;
+   if (objectiveFunction.isIntegral()) {
+     new_upper_limit =
+-        (std::floor(objectiveFunction.integralScale() * ub - 0.5) /
++        (std::floor(objectiveFunction.integralScale() * ub - 1.5) /
+          objectiveFunction.integralScale());
+ 
+     if (mip_rel_gap != 0.0)
+       new_upper_limit = std::min(
+           new_upper_limit,
+           ub - std::ceil(mip_rel_gap * fabs(ub + mipsolver.model_->offset_) *

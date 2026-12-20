@@ -1,6 +1,7 @@
 """Compare routing on historical edits, stripped comments and reversions."""
 
 import argparse
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -43,8 +44,10 @@ def main():
             out = args.output / rev / variant
             selected = plan.write_plan(plan.request(text), out, live=args.live)
             if args.live:
-                match = selected == ([label] if label else [])
-                print(rev, variant, "match" if match else "miss", label, selected, flush=True)
+                # Labels name the first six mechanisms; the others may overlap them.
+                first = plan.mechanisms(json.loads((out / "answers.json").read_text()), plan.V1)
+                match = first == ([label] if label else [])
+                print(rev, variant, "match" if match else "miss", label, first, selected, flush=True)
 
 
 if __name__ == "__main__":

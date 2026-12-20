@@ -1,0 +1,19 @@
+diff --git a/highs/presolve/HPresolveDominatedCols.cpp b/highs/presolve/HPresolveDominatedCols.cpp
+index a395546cc..152da41ea 100644
+--- a/highs/presolve/HPresolveDominatedCols.cpp
++++ b/highs/presolve/HPresolveDominatedCols.cpp
+@@ -97,13 +97,13 @@ HPresolve::Result HPresolve::dominatedColumns(
+ 
+   auto checkDominationNonZero = [&](HighsInt row, double aj, double ak) {
+     if (isRanged(row)) {
+       // the row is an equality or ranged row, therefore the coefficients must
+       // be parallel, otherwise one of the inequalities given by the row rules
+       // out domination
+-      if (std::abs(aj - ak) > options->small_matrix_value) return false;
++      if (aj - ak > options->small_matrix_value) return false;
+       return true;
+     }
+ 
+     // normalize row to a <= constraint
+     if (model->row_upper_[row] == kHighsInf) {
+       aj = -aj;

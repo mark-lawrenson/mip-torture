@@ -1,0 +1,52 @@
+diff --git a/highs/presolve/HPresolve.cpp b/highs/presolve/HPresolve.cpp
+index 0af7c335f..302198122 100644
+--- a/highs/presolve/HPresolve.cpp
++++ b/highs/presolve/HPresolve.cpp
+@@ -2838,44 +2838,32 @@ HPresolve::Result HPresolve::rowPresolve(HighsPostsolveStack& postsolve_stack,
+ 
+         if (binCol != -1) {
+           // found binary column for substituting all other columns
+           // printf("simple probing case on row of size %" HIGHSINT_FORMAT
+           // "\n", rowsize[row]);
+ 
+-          // Snapshot bounds as they may change when removing or substituting
+-          // a column, which would make future substitutions invalid
+-          std::vector<std::pair<double, double>> implVarSnapshot;
+-          implVarSnapshot.reserve(rowpositions.size());
+-          for (HighsInt rowiter : rowpositions) {
+-            HighsInt col = Acol[rowiter];
+-            implVarSnapshot.emplace_back(
+-                impliedRowBounds.getImplVarLower(row, col),
+-                impliedRowBounds.getImplVarUpper(row, col));
+-          }
+-
+           // iterate over non-zero positions instead of iterating over the
+           // HighsMatrixSlice (provided by HPresolve::getStoredRow) because the
+           // latter contains pointers to Acol and Avalue that may be invalidated
+           // if these vectors are reallocated (see std::vector::push_back
+           // performed in HPresolve::addToMatrix).
+-          for (size_t i = 0; i < rowpositions.size(); ++i) {
+-            HighsInt rowiter = rowpositions[i];
++          for (HighsInt rowiter : rowpositions) {
+             HighsInt col = Acol[rowiter];
+             assert(Arow[rowiter] == row);
+ 
+             // skip binary column
+             if (col == binCol) continue;
+ 
+             // Use eliminateCol rather than substituteCol to avoid
+             // cascading clique fixings that could corrupt this loop
+             presolveCliqueTable.eliminateCol(col);
+ 
+             // get column lower and upper bounds used to compute bounds on row
+             // activities
+-            double col_lower = implVarSnapshot[i].first;
+-            double col_upper = implVarSnapshot[i].second;
++            double col_lower = impliedRowBounds.getImplVarLower(row, col);
++            double col_upper = impliedRowBounds.getImplVarUpper(row, col);
+             assert(col_lower != -kHighsInf);
+             assert(col_upper != kHighsInf);
+ 
+             if (model->col_lower_[col] == model->col_upper_[col]) {
+               postsolve_stack.removedFixedCol(col, model->col_lower_[col], 0.0,
+                                               HighsEmptySlice());

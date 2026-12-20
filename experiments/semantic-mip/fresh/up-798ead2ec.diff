@@ -1,0 +1,21 @@
+diff --git a/highs/presolve/HPresolve.cpp b/highs/presolve/HPresolve.cpp
+index 0af7c335f..7bcce5f49 100644
+--- a/highs/presolve/HPresolve.cpp
++++ b/highs/presolve/HPresolve.cpp
+@@ -4821,16 +4821,12 @@ HighsModelStatus HPresolve::run(HighsPostsolveStack& postsolve_stack) {
+   return HighsModelStatus::kNotset;
+ }
+ 
+ HPresolve::Result HPresolve::substitute(HighsInt substcol, HighsInt staycol,
+                                         double offset, double scale,
+                                         HighsInt row) {
+-  if (scale == 0.0) {
+-    if (row != -1) removeRow(row);
+-    return removeFixedCol(substcol, offset);
+-  }
+   HPRESOLVE_CHECKED_CALL(
+       updateCliqueTableSubstituteCol(substcol, staycol, offset, scale));
+   markColDeleted(substcol);
+   if (row != -1) removeRow(row);
+ 
+   // Preserve explicit integrality, i.e., upgrade implied integral

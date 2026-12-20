@@ -1,0 +1,19 @@
+{
+  "infinite_bound": 0.04,
+  "integer_rounding": 0.98,
+  "row_feasibility": 0.07,
+  "objective_cutoff": 0.12,
+  "unbounded_status": 0.26,
+  "clique_fixing": 0.4,
+  "bound_tolerance": 0.77,
+  "objective_grid": 0.07,
+  "infeasible_status": 0.69,
+  "coefficient_tightening": 0.48,
+  "activity_propagation": 0.31,
+  "equation_substitution": 0.14,
+  "column_domination": 0.08,
+  "cut_generation": 0.15,
+  "reduced_cost_fixing": 0.49,
+  "conflict_learning": 0.36,
+  "postsolve": 0.29
+}

@@ -1,0 +1,18 @@
+diff --git a/highs/presolve/HPresolveInitialSweep.cpp b/highs/presolve/HPresolveInitialSweep.cpp
+index 634a8b49f..ec161b80f 100644
+--- a/highs/presolve/HPresolveInitialSweep.cpp
++++ b/highs/presolve/HPresolveInitialSweep.cpp
+@@ -89,13 +89,12 @@ HPresolveInitialSweep::Result HPresolveInitialSweep::emptyCol(
+   } else {
+     fixval = 0.0;
+   }
+   assert(fixval != kHighsInf);
+   postsolve_stack.removedModelFixedCol(col, fixval, cost, col_nnz, nullptr,
+                                        nullptr);
+-  lp_.offset_ += cost * fixval;
+   if (col == lp_.fme_obj_col_) lp_.fme_obj_col_ = -1;
+   return Result::kOk;
+ }
+ 
+ void HPresolveInitialSweep::removeFixedCol(HighsInt col) {
+   double fixval = lp_.col_lower_[col];

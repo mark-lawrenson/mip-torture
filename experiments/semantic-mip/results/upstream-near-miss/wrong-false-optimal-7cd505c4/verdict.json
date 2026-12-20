@@ -1,0 +1,40 @@
+{
+  "battery": "out/v2/extra.toml",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "1",
+      "0",
+      "0"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 3,
+  "detail": "claims z* >= 20, but a proven feasible point has objective 6",
+  "family": "near-miss",
+  "harness": "0.1.0",
+  "id": "wrong-false-optimal-7cd505c4",
+  "kind": "wrong.false-optimal",
+  "options": {
+    "abs_gap": "0",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "off",
+    "rel_gap": "0",
+    "seed": "2",
+    "threads": "2",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay out/v2/up-extra/bank/upstream/wrong-false-optimal-7cd505c4",
+  "round": 26,
+  "rows": 1,
+  "seed": 11,
+  "skipped": "highs-fast",
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

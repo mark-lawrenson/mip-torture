@@ -1,8 +1,8 @@
 """Time to first failure: Jev-directed against undirected generation on the same broken builds.
 
 Each run is `mip-torture run` on one job, with its own fresh bank, for paired seeds.
-The undirected arm is `light`; the directed arm is the `focused.toml` that plan.py
-wrote from Jev's answers for that regression's diff. Prints one JSON line per run.
+The arm `light` is undirected `light`; any other arm is `<plans>/<name>/<arm>.toml`, as
+plan.py wrote it from Jev's answers for that regression's diff. Prints one JSON line per run.
 
   python experiments/semantic-mip/compare.py <plans dir> <out dir> --seeds 1-8 --seconds 20 \
       --parallel 4 name...
@@ -52,6 +52,7 @@ def main():
     parser.add_argument("--seeds", default="1-8")
     parser.add_argument("--seconds", type=int, default=20)
     parser.add_argument("--parallel", type=int, default=1)
+    parser.add_argument("--arms", default="light,v1,v2,all")
     parser.add_argument("--worker", type=Path, help="one worker for every name, such as upstream for real fixes")
     parser.add_argument("--no-skips", action="store_true", help="fail on known upstream bugs too")
     args = parser.parse_args()
@@ -60,8 +61,8 @@ def main():
     runs = [(name, arm, battery, seed)
             for name in args.names
             for seed in range(low, high + 1)
-            for arm, battery in [("undirected", ROOT / "batteries/light.toml"),
-                                 ("directed", args.plans / name / "focused.toml")]]
+            for arm in args.arms.split(",")
+            for battery in [ROOT / "batteries/light.toml" if arm == "light" else args.plans / name / f"{arm}.toml"]]
     with ThreadPoolExecutor(args.parallel) as pool:
         for result in pool.map(lambda run: one(*run, args), runs):
             print(json.dumps(result), flush=True)
