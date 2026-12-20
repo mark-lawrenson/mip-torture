@@ -1,0 +1,19 @@
+diff --git a/highs/mip/HighsDomain.cpp b/highs/mip/HighsDomain.cpp
+index 1390eb2bf..4659ba929 100644
+--- a/highs/mip/HighsDomain.cpp
++++ b/highs/mip/HighsDomain.cpp
+@@ -1669,13 +1669,13 @@ HighsInt HighsDomain::propagateRowUpper(const HighsInt* Rindex,
+                                         const double* Rvalue, HighsInt Rlen,
+                                         double Rupper,
+                                         const HighsCDouble& minactivity,
+                                         HighsInt ninfmin,
+                                         HighsDomainChange* boundchgs) const {
+   assert(std::isfinite(static_cast<double>(minactivity)));
+-  if (ninfmin > 1) return 0;
++  if (ninfmin > 2) return 0;
+   HighsInt numchgs = 0;
+   for (HighsInt i = 0; i != Rlen; ++i) {
+     HighsCDouble minresact;
+     HighsCDouble actcontribution = activityContributionMin(
+         Rvalue[i], col_lower_[Rindex[i]], col_upper_[Rindex[i]]);
+     if (ninfmin == 1) {

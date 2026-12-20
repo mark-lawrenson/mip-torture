@@ -1,0 +1,19 @@
+diff --git a/highs/mip/HighsImplications.cpp b/highs/mip/HighsImplications.cpp
+index 20c3a002c..191b68cc8 100644
+--- a/highs/mip/HighsImplications.cpp
++++ b/highs/mip/HighsImplications.cpp
+@@ -463,13 +463,13 @@ bool HighsImplications::runProbing(HighsInt col, HighsInt& numReductions) {
+           substitution.offset = lbDown;
+           substitution.scale = lbUp - lbDown;
+           substitutions.push_back(substitution);
+           colsubstituted[implcol] = true;
+           ++numReductions;
+         } else if (!mipsolver.mipdata_->parallelLockActive()) {
+-          double lb = std::min(lbDown, lbUp);
++          double lb = std::max(lbDown, lbUp);
+           double ub = std::max(ubDown, ubUp);
+ 
+           if (lb > globaldomain.col_lower_[implcol]) {
+             globaldomain.changeBound(HighsBoundType::kLower, implcol, lb,
+                                      HighsDomain::Reason::unspecified());
+             ++numReductions;

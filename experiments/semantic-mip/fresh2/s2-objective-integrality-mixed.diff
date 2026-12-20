@@ -1,0 +1,19 @@
+diff --git a/highs/mip/HighsObjectiveFunction.cpp b/highs/mip/HighsObjectiveFunction.cpp
+index 08be70f41..61f18c14e 100644
+--- a/highs/mip/HighsObjectiveFunction.cpp
++++ b/highs/mip/HighsObjectiveFunction.cpp
+@@ -110,13 +110,13 @@ void HighsObjectiveFunction::setupCliquePartition(
+     for (HighsInt i = 0; i < numBinary; ++i)
+       objectiveVals[i] = model->col_cost_[objectiveNonzeros[i]];
+   }
+ }
+ 
+ void HighsObjectiveFunction::checkIntegrality(double epsilon) {
+-  if (numIntegral == (HighsInt)objectiveNonzeros.size()) {
++  if (numIntegral != 0) {
+     if (numIntegral) {
+       objIntScale =
+           HighsIntegers::integralScale(objectiveVals, epsilon, epsilon);
+       if (objIntScale * kHighsTiny > epsilon) objIntScale = 0.0;
+     } else
+       objIntScale = 1.0;

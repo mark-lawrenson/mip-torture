@@ -1,0 +1,19 @@
+diff --git a/highs/presolve/HPresolveParallelRowsAndCols.cpp b/highs/presolve/HPresolveParallelRowsAndCols.cpp
+index 6e190b445..dad484782 100644
+--- a/highs/presolve/HPresolveParallelRowsAndCols.cpp
++++ b/highs/presolve/HPresolveParallelRowsAndCols.cpp
+@@ -579,13 +579,13 @@ HPresolve::Result HPresolve::detectParallelRowsAndCols(
+         double newLower;
+         if (rowScale > 0) {
+           newUpper = model->row_upper_[i] * rowScale;
+           newLower = model->row_lower_[i] * rowScale;
+         } else {
+           newLower = model->row_upper_[i] * rowScale;
+-          newUpper = model->row_lower_[i] * rowScale;
++          newUpper = model->row_upper_[i] * rowScale;
+         }
+ 
+         if (newUpper < model->row_upper_[parallelRowCand]) {
+           if (newUpper < model->row_lower_[parallelRowCand] - primal_feastol)
+             return Result::kPrimalInfeasible;
+ 

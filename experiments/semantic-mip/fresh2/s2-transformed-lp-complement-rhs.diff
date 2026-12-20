@@ -1,0 +1,19 @@
+diff --git a/highs/mip/HighsTransformedLp.cpp b/highs/mip/HighsTransformedLp.cpp
+index 9281c43b7..2e0c901b2 100644
+--- a/highs/mip/HighsTransformedLp.cpp
++++ b/highs/mip/HighsTransformedLp.cpp
+@@ -455,13 +455,13 @@ bool HighsTransformedLp::transform(std::vector<double>& vals,
+         solval[j] = lbDist[col];
+         break;
+       }
+       case BoundType::kSimpleUb: {
+         // complement (upper bound)
+         assert(ub != kHighsInf);
+-        tmpRhs -= ub * vals[j];
++        tmpRhs -= lb * vals[j];
+         vals[j] = -vals[j];
+         solval[j] = ubDist[col];
+         break;
+       }
+       case BoundType::kVariableLb: {
+         solval[j] = lbDist[col];

@@ -17,8 +17,20 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from plan import GATE_FAMILIES
+
 ROOT = Path(__file__).resolve().parents[2]
 WORKERS = Path(os.environ.get("MT_TOOLCHAIN", Path.home() / ".cache/mip-torture")) / "regressions"
+
+
+def without(battery, drop, path):
+    """`battery` with the families in `drop` left out; light's families are the gate families."""
+    text = battery.read_text()
+    head, _, rest = text.partition("\n") if text.startswith("families = ") else ("", "", text)
+    families = json.loads(head.removeprefix("families = ")) if head else GATE_FAMILIES
+    kept = [family for family in families if family not in drop]
+    Path(path).write_text(f"families = {json.dumps(kept)}\n" + rest)
+    return Path(path)
 
 
 def one(name, arm, seed, args):
@@ -34,6 +46,9 @@ def one(name, arm, seed, args):
         segments = [(battery, args.seconds / 2) for battery in (halves if seed % 2 else halves[::-1])]
     else:
         segments = [(plans / f"{arm}.toml", args.seconds)]
+    if args.drop:
+        segments = [(without(battery, args.drop, f"{tag}.{part}.toml"), seconds)
+                    for part, (battery, seconds) in enumerate(segments)]
     first, kinds, found, cases, failures, code = None, set(), [], 0, 0, 0
     offset = 0.0
     with open(f"{tag}.jsonl", "w") as log:
@@ -73,6 +88,8 @@ def main():
     parser.add_argument("--arms", default="light,v1,v2,all")
     parser.add_argument("--worker", type=Path, help="one worker for every name, such as upstream for real fixes")
     parser.add_argument("--no-skips", action="store_true", help="fail on known upstream bugs too")
+    parser.add_argument("--drop", type=lambda text: text.split(","), default=[], help="comma-separated " "families to leave out of every arm: the harness "
+                        "reports one failure per kind, so a family that trips a bug of the worker's own hides others")
     args = parser.parse_args()
     low, high = map(int, args.seeds.split("-"))
     args.out.mkdir(parents=True)

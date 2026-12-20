@@ -1,0 +1,19 @@
+diff --git a/highs/mip/HighsCliqueTable.cpp b/highs/mip/HighsCliqueTable.cpp
+index c139ff50b..de189f3e7 100644
+--- a/highs/mip/HighsCliqueTable.cpp
++++ b/highs/mip/HighsCliqueTable.cpp
+@@ -113,13 +113,13 @@ HighsInt HighsCliqueTable::findCommonCliqueId(int64_t& numQueries, CliqueVar v1,
+   return -1;
+ }
+ 
+ void HighsCliqueTable::resolveSubstitution(CliqueVar& v) const {
+   while (colsubstituted[v.col]) {
+     Substitution subst = substitutions[colsubstituted[v.col] - 1];
+-    v = v.val == 1 ? subst.replace : subst.replace.complement();
++    v = v.val == 0 ? subst.replace : subst.replace.complement();
+   }
+ }
+ 
+ void HighsCliqueTable::resolveSubstitution(HighsInt& col, double& val,
+                                            double& offset) const {
+   while (colsubstituted[col]) {

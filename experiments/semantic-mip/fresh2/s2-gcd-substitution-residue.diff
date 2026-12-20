@@ -1,0 +1,19 @@
+diff --git a/highs/presolve/HPresolve.cpp b/highs/presolve/HPresolve.cpp
+index 0af7c335f..813ea3427 100644
+--- a/highs/presolve/HPresolve.cpp
++++ b/highs/presolve/HPresolve.cpp
+@@ -3032,13 +3032,13 @@ HPresolve::Result HPresolve::rowPresolve(HighsPostsolveStack& postsolve_stack,
+                 int64_t a1 = std::round(intScale * Avalue[x1Pos]);
+                 a1 = HighsIntegers::mod(a1, d);
+                 int64_t a1Inverse = HighsIntegers::modularInverse(a1, d);
+ 
+                 // now compute b = a1^-1 rhs (mod d)
+                 double b =
+-                    HighsIntegers::mod(a1Inverse * rhs, static_cast<double>(d));
++                    HighsIntegers::mod(a1 * rhs, static_cast<double>(d));
+ 
+                 // printf(
+                 //     "substitute integral column x with integral column z with
+                 //     " "x = %ld * z + %g\n", d, b);
+ 
+                 // before we substitute, we check whether the resulting variable

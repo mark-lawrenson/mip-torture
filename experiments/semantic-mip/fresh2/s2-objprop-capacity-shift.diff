@@ -1,0 +1,19 @@
+diff --git a/highs/mip/HighsDomain.cpp b/highs/mip/HighsDomain.cpp
+index 1390eb2bf..5ba63d65d 100644
+--- a/highs/mip/HighsDomain.cpp
++++ b/highs/mip/HighsDomain.cpp
+@@ -1484,13 +1484,13 @@ void HighsDomain::ObjectivePropagation::propagate() {
+            i < numObjNzs; ++i) {
+         HighsInt col = objNonzeros[i];
+ 
+         if (cost[col] > 0) {
+           if (domain->checkChangeBound(
+                   HighsBoundType::kUpper, col,
+-                  (capacity +
++                  (capacity -
+                    static_cast<HighsCDouble>(domain->col_lower_[col]) *
+                        cost[col]) /
+                       cost[col],
+                   Reason::objective()))
+             numBoundChanges++;
+         } else {

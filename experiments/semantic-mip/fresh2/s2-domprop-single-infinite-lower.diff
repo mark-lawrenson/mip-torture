@@ -1,0 +1,19 @@
+diff --git a/highs/mip/HighsDomain.cpp b/highs/mip/HighsDomain.cpp
+index 1390eb2bf..84af6851f 100644
+--- a/highs/mip/HighsDomain.cpp
++++ b/highs/mip/HighsDomain.cpp
+@@ -1719,13 +1719,13 @@ HighsInt HighsDomain::propagateRowLower(const HighsInt* Rindex,
+   HighsInt numchgs = 0;
+   for (HighsInt i = 0; i != Rlen; ++i) {
+     HighsCDouble maxresact;
+     HighsCDouble actcontribution = activityContributionMax(
+         Rvalue[i], col_lower_[Rindex[i]], col_upper_[Rindex[i]]);
+     if (ninfmax == 1) {
+-      if (actcontribution != kHighsInf) continue;
++      if (actcontribution == kHighsInf) continue;
+ 
+       maxresact = maxactivity;
+     } else {
+       maxresact = maxactivity - actcontribution;
+     }
+ 

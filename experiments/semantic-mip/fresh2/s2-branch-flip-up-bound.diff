@@ -1,0 +1,19 @@
+diff --git a/highs/mip/HighsSearch.cpp b/highs/mip/HighsSearch.cpp
+index 62a783c8d..8b13c5f3d 100644
+--- a/highs/mip/HighsSearch.cpp
++++ b/highs/mip/HighsSearch.cpp
+@@ -175,13 +175,13 @@ void HighsSearch::flipBranchingDecision(NodeData& currnode) {
+     currnode.branchingdecision.boundtype = HighsBoundType::kUpper;
+     currnode.branchingdecision.boundval =
+         std::floor(currnode.branchingdecision.boundval - 0.5);
+   } else {
+     currnode.branchingdecision.boundtype = HighsBoundType::kLower;
+     currnode.branchingdecision.boundval =
+-        std::ceil(currnode.branchingdecision.boundval + 0.5);
++        std::ceil(currnode.branchingdecision.boundval + 1.5);
+   }
+ 
+   if (fallbackbranch)
+     currnode.branching_point = currnode.branchingdecision.boundval;
+ }
+ 

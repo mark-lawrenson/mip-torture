@@ -1,0 +1,19 @@
+diff --git a/highs/presolve/HPresolveDualFixing.cpp b/highs/presolve/HPresolveDualFixing.cpp
+index 334dc54f2..ce37592d2 100644
+--- a/highs/presolve/HPresolveDualFixing.cpp
++++ b/highs/presolve/HPresolveDualFixing.cpp
+@@ -229,13 +229,13 @@ HPresolve::Result HPresolve::dualFixing(HighsPostsolveStack& postsolve_stack,
+   };
+ 
+   // lambda for computing tighter bounds
+   auto hasTighterBound = [&](HighsInt col, HighsInt direction,
+                              double currentBound, double& newBound) {
+     // return if objective coefficient has wrong sign
+-    if (direction * model->col_cost_[col] < 0) return false;
++    if (direction * model->col_cost_[col] > 0) return false;
+ 
+     // do not accept huge bounds
+     double hugeBound = primal_feastol / kHighsTiny;
+ 
+     // compute worst-case bounds (direction = 1: lower bound,
+     // direction = -1: upper bound)

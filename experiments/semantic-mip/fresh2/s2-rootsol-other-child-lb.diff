@@ -1,0 +1,19 @@
+diff --git a/highs/mip/HighsSearch.cpp b/highs/mip/HighsSearch.cpp
+index 62a783c8d..249395742 100644
+--- a/highs/mip/HighsSearch.cpp
++++ b/highs/mip/HighsSearch.cpp
+@@ -1196,13 +1196,13 @@ HighsSearch::NodeResult HighsSearch::branch() {
+               downPrio *= (1.0 + (rootsol - currnode.branching_point));
+             }
+           }
+           if (upPrio + getEpsilon() >= downPrio) {
+             currnode.branchingdecision.boundtype = HighsBoundType::kLower;
+             currnode.branchingdecision.boundval = upVal;
+-            currnode.other_child_lb = downNodeLb;
++            currnode.other_child_lb = upNodeLb;
+             childLb = upNodeLb;
+           } else {
+             currnode.branchingdecision.boundtype = HighsBoundType::kUpper;
+             currnode.branchingdecision.boundval = downVal;
+             currnode.other_child_lb = upNodeLb;
+             childLb = downNodeLb;

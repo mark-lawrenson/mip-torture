@@ -1,0 +1,20 @@
+diff --git a/highs/presolve/HighsPostsolveStack.cpp b/highs/presolve/HighsPostsolveStack.cpp
+index 6d64d9ef9..91255add3 100644
+--- a/highs/presolve/HighsPostsolveStack.cpp
++++ b/highs/presolve/HighsPostsolveStack.cpp
+@@ -53,14 +53,14 @@ void HighsPostsolveStack::compressColIndexMap(
+     const std::vector<HighsInt>& newColIndex) {
+   compressIndexMap(newColIndex, this->origColIndex);
+ }
+ 
+ void HighsPostsolveStack::LinearTransform::undo(const HighsOptions& options,
+                                                 HighsSolution& solution) const {
+-  solution.col_value[col] *= scale;
+   solution.col_value[col] += constant;
++  solution.col_value[col] *= scale;
+ 
+   if (solution.dual_valid) solution.col_dual[col] /= scale;
+ }
+ 
+ void HighsPostsolveStack::LinearTransform::transformToPresolvedSpace(
+     std::vector<double>& primalSol) const {

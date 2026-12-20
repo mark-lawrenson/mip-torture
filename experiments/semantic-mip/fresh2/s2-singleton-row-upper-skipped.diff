@@ -1,0 +1,19 @@
+diff --git a/highs/presolve/HPresolve.cpp b/highs/presolve/HPresolve.cpp
+index 0af7c335f..f04093fe0 100644
+--- a/highs/presolve/HPresolve.cpp
++++ b/highs/presolve/HPresolve.cpp
+@@ -2487,13 +2487,13 @@ HPresolve::Result HPresolve::singletonRow(HighsPostsolveStack& postsolve_stack,
+   if (lowerTightened) HPRESOLVE_CHECKED_CALL(changeColLower(col, lb));
+   // update bounds, or remove as fixed column directly
+   if (ub == lb) {
+     postsolve_stack.removedFixedCol(col, lb, model->col_cost_[col],
+                                     getColumnVector(col));
+     HPRESOLVE_CHECKED_CALL(removeFixedCol(col));
+-  } else if (upperTightened)
++  } else if (lowerTightened)
+     HPRESOLVE_CHECKED_CALL(changeColUpper(col, ub));
+ 
+   if (!colDeleted[col] && colsize[col] == 0) {
+     Result result = emptyCol(postsolve_stack, col);
+     analysis_.logging_on_ = logging_on;
+     if (logging_on) analysis_.stopPresolveRuleLog(kPresolveRuleSingletonRow);

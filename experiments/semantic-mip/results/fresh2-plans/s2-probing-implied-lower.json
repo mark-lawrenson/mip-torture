@@ -1,0 +1,20 @@
+{
+  "infinite_bound": 0.03,
+  "integer_rounding": 0.06,
+  "row_feasibility": 0.02,
+  "objective_cutoff": 0.02,
+  "unbounded_status": 0.17,
+  "clique_fixing": 0.38,
+  "bound_tolerance": 0.04,
+  "objective_grid": 0.02,
+  "infeasible_status": 0.59,
+  "coefficient_tightening": 0.66,
+  "activity_propagation": 0.9,
+  "equation_substitution": 0.09,
+  "column_domination": 0.31,
+  "cut_generation": 0.03,
+  "reduced_cost_fixing": 0.12,
+  "conflict_learning": 0.19,
+  "postsolve": 0.12,
+  "model": "jev-1.16.0"
+}
