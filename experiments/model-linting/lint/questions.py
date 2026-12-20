@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typesafe_sdk import Choice, Noul, NoulCriteria
 
-MODEL = "jev-1.16.0"
+MODEL = "jev-preview"  # alias; each result records the version that answered (response.model)
 YES = 0.7  # a Noul above this reads as yes
 NO = 0.3  # below this as no; between them the question is not settled
 PICK = 0.7  # a Choice's top option counts when its probability is above this

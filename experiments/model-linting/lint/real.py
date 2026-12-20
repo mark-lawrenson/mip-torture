@@ -58,7 +58,8 @@ async def gate_item(client, sem, it: Item) -> dict:
     except Exception as e:  # a failed call is an error, never an answer
         return rec | {"error": f"{type(e).__name__}: {e}"}
     r = got["response"]
-    return rec | {"p_ok": r.answers["ok"].noul, "latency": got["latency"], "tokens": r.usage.input_tokens}
+    return rec | {"p_ok": r.answers["ok"].noul, "latency": got["latency"], "tokens": r.usage.input_tokens,
+                  "served_by": r.model}
 
 
 async def one(client, sem, it: Item) -> dict:
@@ -119,6 +120,8 @@ def summarise(recs: list[dict]) -> dict:
     }
     ptoks = sum(r["pipeline"]["tokens"] for r in both) + sum(r["formula"]["tokens"] for r in both)
     out["other_tokens"] = ptoks
+    out["requested_model"] = Q.MODEL
+    out["served_by"] = sorted({r["gate"]["served_by"] for r in ok} | {r["pipeline"]["served_by"] for r in both})
     return out
 
 

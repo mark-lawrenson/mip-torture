@@ -79,7 +79,8 @@ async def baseline_item(client, sem, it: Item) -> dict:
     except Exception as e:
         return rec | {"error": f"{type(e).__name__}: {e}"}
     r = got["response"]
-    return rec | {"p_ok": r.answers["ok"].noul, "latency": got["latency"], "tokens": r.usage.input_tokens}
+    return rec | {"p_ok": r.answers["ok"].noul, "latency": got["latency"], "tokens": r.usage.input_tokens,
+                  "served_by": r.model}
 
 
 def rates(pairs: list[tuple[bool, bool]]) -> dict:
@@ -116,6 +117,7 @@ def summarise(recs: list[dict], base: list[dict]) -> dict:
     out["questions_per_item"] = round(statistics.mean(r["questions"] for r in ok), 1)
     out["input_tokens"] = {"total": toks, "per_item": round(toks / len(ok))}
     out["cost_usd"] = {"now": round(toks * PRICE_NOW, 5), "standard": round(toks * PRICE_STANDARD, 5)}
+    out["requested_model"] = Q.MODEL
     out["served_by"] = sorted({r["served_by"] for r in ok})
     bok = [b for b in base if "error" not in b]
     if bok:

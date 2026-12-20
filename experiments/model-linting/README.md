@@ -108,4 +108,4 @@ uv run --locked python -m lint.run bench/heldout/*.toml --baseline --out results
 uv run --locked python -m lint.controls bench/heldout/*.toml
 ```
 
-`TYPESAFE_API_KEY` must be set. The model is pinned to `jev-1.16.0`.
+`TYPESAFE_API_KEY` must be set. The client requests `jev-preview`; every result records the version that answered. All runs so far were answered by `jev-1.16.0`.
