@@ -96,7 +96,8 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   `selftest-corpus/` is the one-file corpus of two trials.
 - `bank/<id>/`: one stored failure: `instance.mps`, `verdict.json`, `repro.sh`.
   `replay` gives the reference, the search and the baseline the limits of the battery
-  that found it.
+  that found it. A `simplex_iteration_limit` the entry records is kept on a replay with
+  simplex, so a stop at a limit replays deterministically, and dropped for another method.
   An empty file `bank/<id>/quarantined` keeps an entry replaying without failing a run.
   Only a person adds that file.
   The entries here are wrong answers of old HiGHS releases and of floating-point

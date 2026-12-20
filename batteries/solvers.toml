@@ -36,6 +36,17 @@ threads = ["1"]
 presolve = ["choose", "off"]
 simplex_strategy = ["1", "4"]
 
+# Upstream's simplex stopped after a few iterations, for the selftest of a run that
+# sets an iteration limit.
+[highs-simplex-counted]
+command = ["{toolchain}/shim/highs-shim"]
+[highs-simplex-counted.options]
+solver = ["simplex"]
+threads = ["1"]
+presolve = ["off", "choose"]
+simplex_strategy = ["4", "1"]
+simplex_iteration_limit = ["3", "10"]
+
 [baseline-hipo]
 command = ["{baseline}"]
 [baseline-hipo.options]

@@ -232,6 +232,18 @@ expect = "incomplete.must-solve"
 solvers = ["faulty-dodge"]
 baseline = "highs"
 
+# A run that sets an iteration limit asks to be stopped: its stop is neither a missing
+# answer nor one the baseline could have given sooner. Only its point is judged.
+[[trial]]
+name = "iteration-limit"
+[trial.battery]
+solvers = ["highs-simplex-counted"]
+baseline = "highs-simplex"
+families = ["lp-optimum", "lp-infeasible", "lp-ray", "lp-flow"]
+runs = [2, 3]
+[trial.battery.policy]
+"numerical.*" = "record"
+
 # A solver that is only wrong when there is a real tree to search. No instance small
 # enough to enumerate shows it: the proof is the blocks' own, and the failure has to
 # stay above 25 columns while it shrinks.

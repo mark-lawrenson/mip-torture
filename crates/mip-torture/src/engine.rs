@@ -652,13 +652,21 @@ impl Engine {
 
     /// LP methods share a bank. Keep shared settings such as presolve when switching
     /// methods. For other incompatible workers only the standard fields transfer.
+    /// An iteration limit the entry records is part of what was run: a stop at a
+    /// limit is deterministic only by its count. It is kept for the method that
+    /// counted it, and means nothing to another.
     pub fn replay_options(&self, solver: &str, recorded: &Fields) -> Fields {
         const STANDARD: [&str; 3] = ["time_limit", "rel_gap", "abs_gap"];
+        const COUNTED: [(&str, &str); 1] = [("simplex_iteration_limit", "simplex")];
         let declared = self.solvers.iter().find(|(name, _, _)| name == solver).map(|(_, spec, _)| &spec.options);
         let known = |key: &String| STANDARD.contains(&key.as_str()) || declared.is_some_and(|options| options.contains_key(key));
         let mut options: Fields =
             if let Some(method) = declared.and_then(|options| options.get("solver")).and_then(|choices| choices.first()) {
-                let mut shared: Fields = recorded.iter().filter(|(key, _)| key != "solver" && known(key)).cloned().collect();
+                let counted = |key: &String| {
+                    COUNTED.iter().any(|(limit, by)| key == limit && by == method && get(recorded, "solver") == Some(*by))
+                };
+                let mut shared: Fields =
+                    recorded.iter().filter(|(key, _)| key != "solver" && (known(key) || counted(key))).cloned().collect();
                 shared.push(field("solver", method));
                 shared
             } else if recorded.iter().all(|(key, _)| known(key)) {
@@ -1176,7 +1184,9 @@ impl Engine {
                 |key: &str| get(&run.options, key).and_then(parse_decimal).ok_or_else(|| format!("option {key} is not a number"));
             let gap = Gap { relative: number("rel_gap")?, absolute: number("abs_gap")? };
             let assessment = assess(&run.instance, &claim, &gap);
-            if claim.status == Status::Limit {
+            // A stop at an iteration limit the run set is what it asked for, and only
+            // its point is judged.
+            if claim.status == Status::Limit && get(&run.options, "simplex_iteration_limit").is_none() {
                 silent.push((Some(index), finding(NO_ANSWER, "the solver stopped without a conclusion".into())));
                 found.extend(self.must_solve(run)?.map(|finding| (Some(index), finding)));
             }
@@ -1496,6 +1506,25 @@ mod tests {
             assert_eq!(get(&options, "solver"), Some(to));
             assert_eq!(get(&options, "presolve"), Some("off"));
             assert_eq!(get(&options, specific), None);
+        }
+    }
+
+    #[test]
+    fn replay_keeps_an_iteration_limit_for_the_method_that_counted_it() {
+        let specs = toml::from_str(include_str!("../../../batteries/solvers.toml")).unwrap();
+        let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256, sanitized: None };
+        let recorded = |method: &str| vec![field("solver", method), field("simplex_iteration_limit", "65400")];
+        for (from, solver, kept) in [
+            ("simplex", "candidate-simplex", true),
+            ("simplex", "highs-simplex", true),
+            ("simplex", "candidate-hipo", false),
+            ("hipo", "candidate-simplex", false),
+            ("simplex", "candidate", false),
+        ] {
+            let battery = toml::from_str(&format!("solvers = ['{solver}']")).unwrap();
+            let engine = Engine::new(battery, &specs, &sandbox).unwrap();
+            let options = engine.replay_options(solver, &recorded(from));
+            assert_eq!(get(&options, "simplex_iteration_limit").is_some(), kept, "{from} replayed on {solver}");
         }
     }
 
