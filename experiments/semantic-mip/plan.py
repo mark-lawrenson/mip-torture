@@ -7,6 +7,8 @@ Jev answers one Noul per mechanism about the diff. Code reads them:
   family, of the gates and the extra ones, keeps one. A wrong map then costs a constant
   factor, where v1 could leave out the family that finds the bug.
 - all.toml: every family once, whatever Jev says. The control for the extra families.
+- focus.toml: the families the v2 questions select, alone; every family when none is selected.
+  compare.py's `split` arm runs half its time on all.toml and half on this.
 
 A mechanism is selected above THRESHOLD. With none selected, v1 is `light` and v2 is all.
 """
@@ -138,12 +140,13 @@ def mechanisms(probabilities, keys=TARGETS):
 
 
 def batteries(probabilities):
-    """The families line of each battery: v1, v2 and all."""
+    """The families line of each battery: v1, v2, all, and focus (v2's selected families alone)."""
     v1 = sorted({name for key in mechanisms(probabilities, V1) for name in V1[key]})
     chosen = {name for key in mechanisms(probabilities) for name in TARGETS[key][1]}
     every = GATE_FAMILIES + EXTRA_FAMILIES
     v2 = [name for name in every for _ in range(WEIGHT if name in chosen else 1)]
-    return {"v1": v1, "v2": v2, "all": every}
+    focus = [name for name in every if name in chosen] or every
+    return {"v1": v1, "v2": v2, "all": every, "focus": focus}
 
 
 def write_plan(payload, output, *, live=False, answers=None):

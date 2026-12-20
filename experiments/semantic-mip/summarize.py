@@ -15,7 +15,8 @@ from math import comb
 
 TIE = 0.5
 INF = float("inf")
-PAIRS = [("v2", "light"), ("v2", "all"), ("all", "light"), ("v1", "light"), ("directed", "undirected")]
+PAIRS = [("split", "all"), ("split", "light"), ("focus", "all"), ("all", "light"), ("focus", "light"),
+         ("v2", "light"), ("v2", "all"), ("v1", "light"), ("directed", "undirected")]
 
 
 def sign_test(wins, losses):

@@ -56,6 +56,7 @@ class PlannerTest(unittest.TestCase):
             self.assertEqual(set(weights), set(plan.GATE_FAMILIES + plan.EXTRA_FAMILIES))
             self.assertEqual({name for name, count in weights.items() if count == plan.WEIGHT}, chosen)
             self.assertEqual(set(weights.values()), {1, plan.WEIGHT})
+            self.assertEqual(set(read("focus")["families"]), chosen)
 
 
 if __name__ == "__main__":
