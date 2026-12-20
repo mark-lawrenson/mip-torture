@@ -25,9 +25,10 @@
 
 # The solvers of `solvers.toml` that are upstream as it is; the candidate is one too
 # when no other was given. `highs-hipo` is upstream built with HiPO, and `highs-hipo-ref`
-# and `highs-hipo-ref64` the same on reference BLAS. `highs-t8` is upstream at eight threads.
+# and `highs-hipo-ref64` the same on reference BLAS. `highs-t8` is upstream at eight threads,
+# and `highs-simplex` upstream's simplex for `lp`.
 # A battery skips when one of them is its baseline, or its first solver if it is a benchmark.
-solvers = ["highs", "highs-fast", "highs-cli", "highs-hipo", "highs-hipo-ref", "highs-hipo-ref64", "highs-t8"]
+solvers = ["highs", "highs-fast", "highs-cli", "highs-hipo", "highs-hipo-ref", "highs-hipo-ref64", "highs-t8", "highs-simplex"]
 
 [[skip]]
 kind = "wrong.false-optimal"
@@ -502,6 +503,19 @@ HiGHS cleans up with simplex, which ends with 2 dual infeasibilities and status 
 Any system, presolve off, crossover on, on OpenBLAS and on reference BLAS at 32 and 64
 bits; crossover off or presolve on concludes. Found by the Rust port's check of the fork at
 9487c0d57, which gives the same answer."""
+
+[[skip]]
+kind = "incomplete.no-answer"
+upstream = "1.16.1"
+entry = "incomplete-no-answer-af78ca0c"
+bank = "bank/lp"
+solver = "highs-simplex"
+about = """
+14 columns, 4 rows, lp-ray: unbounded. Dual simplex with presolve off ends with status
+unknown, which is why HiPO's clean-up on the same text ends unknown
+(incomplete-no-answer-0c879166). Simplex strategy 0 or 1; primal simplex (strategy 4), or
+presolve on, says unbounded. Found when `lp` replayed 0c879166 on its simplex. The fork at
+cecf8de0f gives the same answer."""
 
 [[skip]]
 kind = "incomplete.no-answer"

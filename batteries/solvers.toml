@@ -27,6 +27,15 @@ threads = ["1"]
 presolve = ["choose", "off"]
 simplex_strategy = ["1", "4"]
 
+# Upstream's simplex, which `lp` asks about a finding of a kind that skips.toml lists for it.
+[highs-simplex]
+command = ["{toolchain}/shim/highs-shim"]
+[highs-simplex.options]
+solver = ["simplex"]
+threads = ["1"]
+presolve = ["choose", "off"]
+simplex_strategy = ["1", "4"]
+
 [baseline-hipo]
 command = ["{baseline}"]
 [baseline-hipo.options]
