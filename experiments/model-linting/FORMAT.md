@@ -77,3 +77,52 @@ t)" or "the night shift". Do not repeat the noun around it: write "the units of
 
 Check a file with `uv run --locked python -m lint.bench bench/<dir>/*.toml`
 from `experiments/model-linting`. Every item must parse.
+
+## Real models
+
+Files under `bench/real/` hold rules taken from open-source models. They use the
+format above, with these additions, and no `[[cases]]` until bugs are injected.
+
+```toml
+name = "pulp_computer_plant"
+purpose = "One plain sentence written by the transcriber."
+
+[source]
+repo = "coin-or/pulp"
+commit = "15ceb811e9e013033c61240967fd408faae5c7f9"
+path = "examples/ComputerPlantProblem.py"
+license = "MIT"
+header = """The file's own opening comment, docstring or tutorial intro, verbatim, up to ~800 characters."""
+declarations = """Verbatim code that declares the sets, data and variables, with their own comments.
+Shorten long data tables to their first rows and write  ...  where you cut."""
+
+[objective]
+description = "verbatim documentation of the objective"
+doc = "comment"     # comment | docstring | name | prose | math | none
+code = """verbatim code of the objective"""
+lines = "60-65"
+expr = "minimize ..."   # transcription in the grammar above; "" if it cannot be expressed
+
+[[constraints]]
+id = "supply"
+description = "The Supply maximum constraints are added for each supply node (plant)"
+doc = "comment"
+code = """for i in Plants:
+    prob += (...)"""
+lines = "67-72"
+expr = "forall{p in P}: ..."
+```
+
+- `description` is the documentation exactly as the developer wrote it, with
+  comment markers removed and lines joined. Never improve, complete or fix it.
+- `doc` says where it came from: an adjacent `comment`, a `docstring`, only the
+  constraint's `name` string, `prose` from a tutorial's text, a `math` line of a
+  tutorial's formulation, or `none`. When there is none, `description = ""`.
+- `code` is the verbatim source of the rule, including its loop.
+- The glossary `text` of sets, params and vars is the transcriber's own wording,
+  based only on names, comments and how the code uses them.
+- `expr = ""` when the rule cannot be written in the grammar; it is still
+  linted from its code.
+
+Cases in real files add `code` beside `expr`: the bug written in the source
+language, changed exactly as the transcribed `expr` is changed.

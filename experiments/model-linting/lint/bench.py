@@ -30,7 +30,7 @@ def items(path: Path) -> list[Item]:
             Item(
                 f"{model.name}/{base.id}#{n}",
                 model,
-                replace(base, expr=case["expr"]),
+                replace(base, expr=case["expr"], code=case.get("code", base.code)),
                 case["label"],
                 case.get("bug"),
                 case.get("note", ""),
@@ -50,6 +50,9 @@ def main(paths: list[str]) -> int:
     bad = 0
     for p in paths:
         for it in items(Path(p)):
+            if not it.rule.expr:
+                print(f"      {it.label:5} {it.bug or '':16} {it.id}  (no transcription; linted from code only)")
+                continue
             try:
                 c = parse(it)
             except (SyntaxError, KeyError) as e:

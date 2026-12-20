@@ -40,6 +40,8 @@ class Rule:
     id: str
     description: str
     expr: str
+    code: str = ""  # verbatim source, for rules from real models
+    doc: str = ""  # where the description came from (real models)
 
 
 @dataclass
@@ -70,8 +72,11 @@ def load(path: Path) -> Model:
         purpose=raw["purpose"],
         sets=sets,
         entities=entities,
-        objective=Rule("objective", obj["description"], obj["expr"]),
-        constraints=[Rule(c["id"], c["description"], c["expr"]) for c in raw.get("constraints", [])],
+        objective=Rule("objective", obj["description"], obj["expr"], obj.get("code", ""), obj.get("doc", "")),
+        constraints=[
+            Rule(c["id"], c["description"], c["expr"], c.get("code", ""), c.get("doc", ""))
+            for c in raw.get("constraints", [])
+        ],
         raw=raw,
     )
 

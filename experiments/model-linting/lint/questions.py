@@ -145,6 +145,16 @@ def objective_role(quantity: str) -> Choice:
 # -------------------------------------------------------------- one-question baseline
 
 
+def from_code(code: str, where: str = "rule") -> Noul:
+    """The single question for real models: verbatim code against verbatim documentation."""
+    return Noul(
+        instructions={
+            "code": code,
+            "question": f"Does `code` correctly implement `{where}` using the definitions in `declarations`?",
+        },
+    )
+
+
 def baseline(formula: str) -> Noul:
     return Noul(
         instructions={"formula": formula, "question": "Does `formula` correctly implement `rule` using the definitions in `glossary`?"},
