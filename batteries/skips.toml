@@ -520,6 +520,32 @@ cecf8de0f gives the same answer."""
 [[skip]]
 kind = "incomplete.no-answer"
 upstream = "1.16.1"
+entry = "incomplete-no-answer-26aff4dd"
+bank = "bank/lp"
+solver = "highs-simplex"
+about = """
+32 columns, 9 rows, lp-flow: optimal. Primal simplex (strategy 4) with presolve off reaches
+a primal feasible point after 21 iterations with one dual infeasibility left, cleans up
+with primal simplex again, and ends unknown. Strategies 0, 1 and 2, or presolve on, say
+optimal. A different trigger from af78ca0c, whose dual simplex ends unknown and whose
+primal simplex solves it. Found by `run lp` on the fork; the fork gives the same answer."""
+
+[[skip]]
+kind = "incomplete.no-answer"
+upstream = "1.16.1"
+entry = "incomplete-no-answer-36fd040b"
+bank = "bank/lp"
+solver = "highs-simplex"
+about = """
+19 columns, 3 rows, lp-infeasible. Primal simplex (strategy 4) with presolve off stops in
+phase 1 after 3 iterations, still primal infeasible, and ends unknown instead of
+infeasible. Strategies 0, 1 and 2, or presolve on, say infeasible. The same trigger as
+26aff4dd, primal simplex with presolve off, not that of af78ca0c. Found by `run lp` on the
+fork; the fork gives the same answer."""
+
+[[skip]]
+kind = "incomplete.no-answer"
+upstream = "1.16.1"
 entry = "incomplete-no-answer-b23073d3"
 bank = "bank/lp"
 solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
