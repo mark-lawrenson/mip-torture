@@ -1,0 +1,22 @@
+# `mip-energy` at eight threads: the same instances, drawn the same way, with both
+# solvers at threads = 8 and each job held on eight processors, as `long-bench-t8` is
+# to `long-bench`. `mip-torture speedup mip-energy-t8` must say "faster". It exists for
+# changes that act on the energy models, where the 8-thread headline is measured.
+solvers = ["baseline-t8", "candidate-t8"]
+processors = 8
+# As in `long-bench-t8`: eight threads reserve a stack and an arena each.
+memory_mb = 16384
+reference = "scip-exact"
+corpus = "{corpus}/mip-energy"
+neighbours = ["reprice"]
+time_limit = 300
+reference_time_limit = 60
+reference_audit = 0
+search = 0
+seconds = 28800
+cases_per_round = 1
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"
+"reference.unavailable" = "record"
