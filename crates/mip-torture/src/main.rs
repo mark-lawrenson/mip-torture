@@ -74,6 +74,9 @@ struct Context {
     candidate: PathBuf,
     /// What a benchmark times the candidate against: `$MT_BASELINE`, or upstream.
     baseline: PathBuf,
+    /// The build profile of each, from the `profile` file `toolchain/build.sh` writes
+    /// beside a worker: `portable`, or `best-<id>`. A worker without one is portable.
+    profiles: [String; 2],
     /// Where `{corpus}` in a battery points: `$MT_CORPUS`. No worker can see it.
     corpus: PathBuf,
     /// The solvers that are the toolchain's own shim, which is upstream, because
@@ -331,7 +334,12 @@ fn command(args: &[String]) -> Result<bool, String> {
         }
     }
     let sandbox = pool::Sandbox { enabled, read_only, memory_mb: 4096, sanitized: sanitize.then(|| candidate.clone()) };
-    let context = Context { toolchain, candidate, baseline, corpus, upstream, solvers, sandbox, flags };
+    let profile = |worker: &Path| {
+        let file = worker.parent().map(|dir| dir.join("profile"));
+        file.and_then(|file| std::fs::read_to_string(file).ok()).map_or("portable".to_string(), |text| text.trim().to_string())
+    };
+    let profiles = [profile(&candidate), profile(&baseline)];
+    let context = Context { toolchain, candidate, baseline, profiles, corpus, upstream, solvers, sandbox, flags };
     match (args[0].as_str(), positional.as_slice()) {
         ("run", [battery]) => run(&context, battery),
         ("bench", [battery]) => Ok(benchmark(&context, battery, seed(&context, None)?, 0, Some(bench::SURE), &mut Vec::new())?.0),
@@ -875,6 +883,7 @@ fn benchmark(
     let line = json!({"event": "bench", "battery": name, "seed": seed, "round": round + 1, "jobs": jobs, "cases": cases, "ok": clean,
                       "seconds": (started.elapsed().as_secs_f64() * 10.0).round() / 10.0, "time_limit": battery.time_limit,
                       "size": battery.size, "corpus": corpus, "candidate": context.candidate, "baseline": context.baseline,
+                      "profiles": {"candidate": context.profiles[0], "baseline": context.profiles[1]},
                       "sandboxed": context.sandbox.enabled,
                       "held_on": held, "processors_per_job": each});
     println!("{line}");
@@ -935,6 +944,13 @@ fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
         }
         (None, rounds) => rounds,
     };
+    // A build with other flags is faster or slower for its flags, not for its change.
+    if context.profiles[0] != context.profiles[1] {
+        return Err(format!(
+            "the candidate is built with profile {} and the baseline with {}: build both with the same MT_BUILD_PROFILE",
+            context.profiles[0], context.profiles[1]
+        ));
+    }
     let panel = context.flags.contains_key("panel").then(Panel::load).transpose()?;
     let seed = seed(context, Some(mix(0, [fingerprint(&context.candidate.to_string_lossy())?, 0, 0])))?;
     if seed == Panel::load()?.seed {
@@ -967,6 +983,7 @@ fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
     line["not_run"] = json!(plan[parts.len()..].iter().map(|(name, _)| name).collect::<Vec<_>>());
     line["held"] = json!(line["held"] == true && parts.len() == plan.len());
     line["mode"] = json!(if fixed.is_some() { "fixed" } else { "sequential" });
+    line["profile"] = json!(context.profiles[0]);
     line["width"] = json!(if fixed.is_some() { bench::FIXED_WIDTH } else { bench::SURE });
     if let Some(rounds) = fixed {
         line["planned_rounds"] = json!(rounds);

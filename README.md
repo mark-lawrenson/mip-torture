@@ -385,6 +385,25 @@ Seed-changed upstream, which is no faster, was called faster in 0.3% to 0.9% of
 fixed verdicts. A speedup under 8% is refused: on the 29 long files no
 affordable number of rounds shows it.
 
+### Building upstream as the best it can be
+
+Headline runs compare like for like against the best build of upstream, not against
+its portable default. `MT_BUILD_PROFILE=best` builds upstream 1.16.1, the baseline and
+the candidate with the same flags: x86-64-v3, link-time optimisation, and
+profile-guided optimisation trained on one recorded set of corpus files, for upstream
+too.
+
+```sh
+eval "$(MT_BUILD_PROFILE=best toolchain/build.sh upstream)"                              # MT_BASELINE
+eval "$(MT_BUILD_PROFILE=best CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"
+target/release/mip-torture speedup t8 --effect 0.15
+```
+
+The `bench` line names the profile of both workers, and `speedup` refuses two workers
+built with different profiles. Inner-loop runs keep the default `portable` profile,
+which is unchanged. A `best` build needs an x86-64-v3 processor and takes two builds
+and a training run, about twice as long as a portable one.
+
 ### A fixed panel for a running tally
 
 `--panel` also times the long battery of the verdict on the tracking panel of

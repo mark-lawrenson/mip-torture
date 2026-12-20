@@ -109,6 +109,15 @@ EOF
     cp "${MT_TOOLCHAIN:-$HOME/.cache/mip-torture}/shim/highs-shim" "$d/base/worker"
     MT_CANDIDATE="$d/candidate" MT_BASELINE="$d/base/worker" expect 0 "${bench[@]}" --jobs 1 --sample 1
     jq -e 'select(.event == "bench") | .sandboxed and .ok and .cases == 1' "$d/report"
+
+    step "workers of two build profiles are named, and not compared by speedup"
+    mkdir "$d/best"
+    cp "$d/base/worker" "$d/best/highs-shim"
+    echo best-test >"$d/best/profile"
+    MT_CANDIDATE="$d/best/highs-shim" expect 0 "${bench[@]}" --jobs 1 --sample 1
+    jq -e 'select(.event == "bench") | .profiles == {"candidate": "best-test", "baseline": "portable"}' "$d/report"
+    MT_CANDIDATE="$d/best/highs-shim" expect 2 target/release/mip-torture speedup "$d/sample.toml" --jobs 1
+    grep -q "profile best-test and the baseline with portable" "$d/errors"
     rm -rf "$d"
 )
 

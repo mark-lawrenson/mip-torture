@@ -4,7 +4,10 @@
 #   toolchain/build.sh [target...]     targets: deps highs highs-cli scip shim (default: all these),
 #                                               prebuilt, soplex, highs-old, candidate, sanitize, baseline,
 #                                               corpus, corpus-long, corpus-long-extra, candidate-hipo, baseline-hipo,
-#                                               highs-hipo, highs-hipo-ref
+#                                               highs-hipo, highs-hipo-ref, upstream
+#
+# MT_BUILD_PROFILE=best builds `upstream`, `candidate` and `baseline` with one flag set
+# (x86-64-v3, LTO, PGO on recorded corpus files) for headline runs; see `best_build`.
 #
 # `CANDIDATE_SRC=<a HiGHS source tree> toolchain/build.sh candidate` builds that tree and
 # the worker shim against it, and prints the MT_CANDIDATE to export.
@@ -34,6 +37,30 @@ HIGHS_CLI_TGZ=highs-1.16.1-x86_64-linux-gnu-static-mit.tar.gz
 HIGHS_CLI_SHA256=c642f5d8115eed942be9a94f625eef05469a36a7bb93aeb7fb428a55bd906f5f
 
 log() { printf '\n== %s\n' "$*" >&2; }
+
+# Build profiles of upstream, the baseline and the candidate. `portable` (the default) is
+# what inner-loop `speedup` times and is unchanged. `best` (MT_BUILD_PROFILE=best) builds
+# each of the three alike as the best it can be, for headline runs: `upstream`, `baseline`
+# and `candidate` under it share one flag set, one PGO training set and one compiler.
+# Each worker's directory holds a `profile` file, and `speedup` refuses two workers whose
+# profiles differ. The flags follow the propagation thread's variants (x86-64-v3, LTO,
+# PGO on corpus files only, no floating-point contraction); its final list replaces them
+# here, and any change makes another profile id.
+PROFILE=${MT_BUILD_PROFILE:-portable}
+case $PROFILE in portable | best) ;; *) echo "MT_BUILD_PROFILE is portable or best, not $PROFILE" >&2; exit 2 ;; esac
+BEST_FLAGS="-march=x86-64-v3 -ffp-contract=off -flto=auto -ffat-lto-objects"
+# PGO trains on these files of `corpus`, as they are: the 29 of 50 that are in no MIPLIB
+# benchmark set and no Mittelmann table, and none of long, energy or holdout.
+# Each is solved once at 1 and once at 8 threads, random_seed 0, at most 30 seconds.
+PGO_TRAINING="aflow30a air03 blend2 cap6000 dcmulti dsbmip enlight8 fiber flugpl gen gt2 h50x2450
+ic97_tension khb05250 lectsched-4-obj mik-250-20-75-1 mik-250-20-75-2 mik-250-20-75-3 mik-250-20-75-5
+misc07 mitre mod010 neos18 p0201 pigeon-10 qnet1 qnet1_o rentacar rout"
+PGO_OPTIONS="random_seed = 0
+time_limit = 30"
+profile_id() { # what `best` is: its flags, training set and compiler
+    if [ "$PROFILE" = portable ]; then echo portable; return; fi
+    printf 'best-%s\n' "$( { echo "$BEST_FLAGS"; echo "$PGO_TRAINING"; echo "$PGO_OPTIONS"; g++ --version | head -1; } | sha256sum | cut -c1-12)"
+}
 
 fetch() { # fetch <repo> <tag> <sha> <dir>
     local repo=$1 tag=$2 sha=$3 dir=$4
@@ -335,7 +362,7 @@ shim() {
     out=$ROOT/shim/highs-shim
     highs
     # The release upstream is here, which the skips of batteries/skips.toml are for.
-    mkdir -p "$ROOT/shim" && echo "${HIGHS_TAG#v}" >"$ROOT/shim/version"
+    mkdir -p "$ROOT/shim" && echo "${HIGHS_TAG#v}" >"$ROOT/shim/version" && echo portable >"$ROOT/shim/profile"
     [ "$out" -nt "$source" ] && [ "$out" -nt "$ROOT/highs-release/.built-$HIGHS_SHA" ] && return
     log "building the HiGHS worker shim"
     mkdir -p "$ROOT/shim"
@@ -368,6 +395,37 @@ highs_hipo_ref() {
     done
 }
 
+# best_build <tree> <prefix>: HiGHS built with BEST_FLAGS twice, first instrumented and
+# trained on PGO_TRAINING, then with the profile it recorded.
+best_build() {
+    local tree=$1 prefix=$2 pgo=$2/pgo build=$2/build name file highs threads
+    local dir=${MT_CORPUS:-$HOME/.local/share/mip-torture/corpus}
+    corpus "$(grep -wFf <(tr ' ' '\n' <<<"$PGO_TRAINING" | sed '/^$/d') <<<"$CORPUS")"
+    local cmake=(cmake -S "$tree" -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix/install"
+        -DBUILD_SHARED_LIBS=OFF -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF -DZLIB=OFF
+        "-DCMAKE_AR=$(command -v gcc-ar)" "-DCMAKE_RANLIB=$(command -v gcc-ranlib)")
+    rm -rf "$pgo" "$build"
+    log "building $tree instrumented ($(profile_id))"
+    "${cmake[@]}" "-DCMAKE_C_FLAGS=$BEST_FLAGS -fprofile-generate=$pgo -fprofile-update=atomic" \
+        "-DCMAKE_CXX_FLAGS=$BEST_FLAGS -fprofile-generate=$pgo -fprofile-update=atomic" >/dev/null
+    cmake --build "$build" -j "$JOBS" >&2
+    highs=$(find "$build" -type f -name highs -perm -u+x | head -1)
+    [ -n "$highs" ] || { echo "no highs binary in $build to train" >&2; exit 2; }
+    log "training on ${PGO_TRAINING//$'\n'/ }"
+    for name in $PGO_TRAINING; do
+        for threads in 1 8; do
+            file=$prefix/train.opt
+            printf '%s\nthreads = %s\n' "$PGO_OPTIONS" "$threads" >"$file"
+            (cd "$prefix" && "$highs" --model_file "$dir/$name.mps" --options_file "$file" >/dev/null) || true
+        done
+    done
+    log "building $tree with its profile"
+    "${cmake[@]}" "-DCMAKE_C_FLAGS=$BEST_FLAGS -fprofile-use=$pgo -fprofile-partial-training -Wno-missing-profile" \
+        "-DCMAKE_CXX_FLAGS=$BEST_FLAGS -fprofile-use=$pgo -fprofile-partial-training -Wno-missing-profile" >/dev/null
+    cmake --build "$build" -j "$JOBS" >&2
+    cmake --install "$build" >/dev/null
+}
+
 # The solver under test: any source tree that builds like HiGHS and keeps highs_c_api.h.
 # Each state of the tree gets its own directory, so two candidates can be compared.
 # `baseline` builds a tree the same way as what a candidate is timed against: for a
@@ -380,6 +438,13 @@ candidate() {
     id=$( { git -C "$tree" rev-parse HEAD 2>/dev/null; git -C "$tree" diff HEAD 2>/dev/null; echo "$tree"; } | sha256sum | cut -c1-12)
     prefix=$ROOT/candidate/$id
     local cmake_flags=() shim_flags=(-O2) libs=()
+    if [ "$PROFILE" = best ]; then
+        if [ -n "${3:-}" ] || [ "$variable" = MT_SANITIZED ]; then
+            echo "the best profile builds plain MIP workers only, not ${3:-sanitize}" >&2; exit 2
+        fi
+        prefix=$ROOT/best/$id-$(profile_id)
+        read -ra shim_flags <<<"-O2 $BEST_FLAGS"
+    fi
     if [ "${3:-}" = hipo-ref ] || [ "${3:-}" = hipo-ref64 ]; then
         prefix=$ROOT/$3/$id
         # Netlib reference BLAS, the arithmetic of the Rust port's own BLAS, linked by its
@@ -404,7 +469,10 @@ candidate() {
         cmake_flags=(-DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DBUILD_CXX_EXE=OFF
             "-DCMAKE_C_FLAGS_RELEASE=${shim_flags[*]} -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=${shim_flags[*]} -DNDEBUG")
     fi
-    if [ "$variable" = MT_SANITIZED ] || [ ! -e "$prefix/.built" ]; then
+    if [ "$PROFILE" = best ] && [ ! -e "$prefix/.built" ]; then
+        best_build "$tree" "$prefix"
+        touch "$prefix/.built"
+    elif [ "$variable" = MT_SANITIZED ] || [ ! -e "$prefix/.built" ]; then
         log "building $variable from $tree"
         cmake -S "$tree" -B "$prefix/build" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix/install" \
@@ -417,6 +485,7 @@ candidate() {
         g++ "${shim_flags[@]}" -std=c++17 -Wall -Wextra "$source" -I"$prefix/install/include/highs" \
             -L"$prefix/install/lib" -lhighs "${libs[@]}" -lpthread -o "$prefix/highs-shim"
     fi
+    profile_id >"$prefix/profile"
     echo "export $variable=$prefix/highs-shim"
 }
 
@@ -441,12 +510,16 @@ for target in "$@"; do
                 "the hipo batteries will exit 2 until toolchain/build.sh highs-hipo builds it" >&2
             candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" hipo ;;
         baseline-hipo) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" hipo ;;
+        # Upstream built as a baseline is, under the profile asked for: `MT_BUILD_PROFILE=best
+        # toolchain/build.sh upstream` is the baseline of a headline run against upstream.
+        upstream)
+            fetch ERGO-Code/HiGHS "$HIGHS_TAG" "$HIGHS_SHA" "$SRC/highs"
+            candidate MT_BASELINE "$SRC/highs" ;;
         candidate) candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;
         sanitize) candidate MT_SANITIZED "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;
         baseline) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" ;;
         corpus) corpus "$CORPUS" ;;
         corpus-long) corpus "$CORPUS_LONG" long ;;
-        corpus-long-extra) corpus "$CORPUS_LONG_EXTRA" long-extra ;;
         *) echo "unknown target: $target" >&2; exit 2 ;;
     esac
 done

@@ -48,6 +48,7 @@ For a separate diagnostic build, use `toolchain/build.sh sanitize` as described 
 ```sh
 eval "$(CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"   # builds the fork and its shim, sets MT_CANDIDATE
 eval "$(BASELINE_SRC=~/src/highs-main toolchain/build.sh baseline)"     # for a change to a fork: the fork as it was, sets MT_BASELINE
+eval "$(MT_BUILD_PROFILE=best toolchain/build.sh upstream)"            # headline runs: upstream as the best it can be, sets MT_BASELINE
 target/release/mip-torture run light      # every change: 2 minutes, no reference solver
 target/release/mip-torture run wide       # every change: 2 minutes, instances of a few hundred columns
 target/release/mip-torture run gate       # before accepting: 30 minutes, reference and must-solve
@@ -401,6 +402,15 @@ needs a fresh-draw `speedup t8` against upstream.
   noise: accepted in 84 of 300, at 2.9 rounds a run. A small speedup on long models
   is expensive to show, and most of the time it is not shown.
 
+- Build profiles: `portable` (the default, unchanged, for every inner-loop `speedup`)
+  and `best` (`MT_BUILD_PROFILE=best`), for headline runs against "the best upstream
+  can be". Under `best`, `toolchain/build.sh upstream`, `baseline` and `candidate`
+  build with one flag set (`BEST_FLAGS`: x86-64-v3, LTO, no floating-point
+  contraction) and PGO trained on one recorded set (`PGO_TRAINING`: the 29 `corpus`
+  files in no MIPLIB benchmark set and no Mittelmann table, at 1 and 8 threads). Each
+  worker's directory has a `profile` file (`portable`, or `best-<hash of flags,
+  training and compiler>`); the `bench` line names both, and `speedup` exits 2 when
+  they differ.
 - The fixed-round mode (`--effect F` or `--rounds N`) sets, before anything is timed,
   how many rounds each battery that must show the speedup gets: `bench::FIXED` maps
   an expected speedup to the rounds that show it 80% of the time on the long models.
