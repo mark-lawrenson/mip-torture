@@ -26,7 +26,7 @@ def one(name, arm, battery, seed, args):
     command = [str(ROOT / "target/release/mip-torture"), "run", str(battery), "--seed", str(seed),
                "--jobs", "1", "--seconds", str(args.seconds), "--bank", f"{tag}.bank"]
     command += ["--no-skips"] * args.no_skips
-    first, kinds, summary = None, set(), {}
+    first, kinds, summary, found = None, set(), {}, []
     started = time.monotonic()
     with open(f"{tag}.jsonl", "w") as log, subprocess.Popen(command, env=env, cwd=ROOT, text=True,
                                                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as run:
@@ -35,13 +35,13 @@ def one(name, arm, battery, seed, args):
             event = json.loads(line)
             if event.get("event") == "failure":
                 kinds.add(event["kind"])
-                if first is None:
-                    first = {"seconds": round(time.monotonic() - started, 2), "kind": event["kind"],
-                             "family": event.get("family")}
+                found.append({"seconds": round(time.monotonic() - started, 2), "kind": event["kind"],
+                              "family": event.get("family"), "dir": event.get("dir")})
+                first = first or found[-1]
             elif event.get("event") == "summary":
                 summary = event
     return {"regression": name, "arm": arm, "seed": seed, "first": first, "kinds": sorted(kinds),
-            "failures": summary.get("failures"), "cases": summary.get("cases"), "exit": run.returncode}
+            "failures": summary.get("failures"), "cases": summary.get("cases"), "exit": run.returncode, "found": found}
 
 
 def main():

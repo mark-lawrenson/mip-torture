@@ -1,100 +1,157 @@
 # Jev-directed property-based MIP test generation
 
-Jev reads one HiGHS C++ diff and says which mechanisms it touches. Code maps those
-mechanisms to generator families and runs `light` on those families alone. On HiGHS
-1.16.1 that found injected regressions faster on three of four, and rediscovered
-three real bugs that undirected `light` missed at the same seeds and budget. It was
-slower where the family map in code is wrong. The routing itself was nearly always
-right: the map needs the work.
+**Weighting generation by Jev's reading of a HiGHS diff did not find regressions faster on a
+held-out set. Nine new families did.** On 18 regressions written without sight of the map,
+every family drawn evenly (`all`) found the first failure sooner than `light` in 51 pairs and
+later in 30 (p 0.026). Weighting the families Jev selected (`v2`) was no better than `light`
+(45 to 37, p 0.44) and worse than `all` (29 to 50, p 0.024). Jev named the mechanism of an
+edit almost every time. The failures, however, mostly came from generic families
+(`blocks`, `knapsack`, `planted-witness`, `big-m`), whatever mechanism the edit touched.
+On three real bugs of upstream, only the first trial's narrow design, which runs Jev's
+selected families alone, found any: three of 24 runs, against none for every other arm.
 
-This is an **extra** run. `light`, `wide` and the acceptance gates do not change.
-Jev sees a diff and nothing else: no generated problem, no solver answer, no
-commit message. The Rust harness still owns generation, rewrites, certificates,
-shrinking, verdicts and replay.
+Everything here is an extra run. `light`, `wide` and the gates draw as before: the new
+families are drawn only by a battery that names them. Jev sees one diff and nothing else.
+All of its answers came from `jev-1.16.0`. `plan.py` now asks for `jev-preview`, which
+resolves to that version today, and records the version that answered.
 
-## How it works
+## What was built
 
-`plan.py` asks six Nouls about the diff, one per mechanism (`TARGETS`). Code takes the
-union of families for every answer above 0.7. If no answer is above 0.7, the run is
-ordinary `light`. A failed call stops planning; it is never read as "no".
+- Nine families in `EXTRA_FAMILIES` (`crates/mip-torture/src/family.rs`), each certified by
+  the kernel like the others:
 
-| Mechanism | Families |
-| --- | --- |
-| infinite_bound | planted-witness, planted-optimum, planted-ray |
-| integer_rounding | planted-optimum, tolerance-trap |
-| row_feasibility | tolerance-trap, big-m |
-| objective_cutoff | odd-cycles, blocks, knapsack |
-| unbounded_status | planted-ray |
-| clique_fixing | odd-cycles, cycle-cutoff |
+  | Family | What it exercises |
+  | --- | --- |
+  | near-miss | A point that misses a row by 1e-5 to 9e-5, between HiGHS's tolerance and a loosened one |
+  | decimal-bounds | Implied integer bounds that are exact integers in rationals but not in doubles (0.3 / 0.1) |
+  | free-optimum, free-ray | Planted optima and rays on mostly unbounded columns |
+  | scaled-grid | Knapsack, cover and blocks with the objective scaled by 1/8 to 3 |
+  | clique-packing | Set packing with complemented literals and partition rows |
+  | strengthen | A big coefficient on a binary beside small decimal coefficients and fractional bounds |
+  | doubleton | Chains of two-column integer equations |
+  | twin-columns | Columns that are equal or proportional in every row |
 
-The questions and this map are as the earlier threads left them, frozen before any
-of the runs below.
+- `plan.py` v2: 17 Nouls, the first trial's six word for word. Selected families get four
+  draws each, and every other family keeps one.
+- `validate.py`: replays every stored failure on upstream 1.16.1 and drops it if upstream
+  fails the same way.
 
-## Jev routed 45 of 46 diffs correctly
+## The new families closed both gaps of the first trial
 
-On the seven synthetic regressions, the intended mechanism was the only answer above
-0.7 every time (0.94 to 0.98; `results/synthetic-routing.json`). On 13 real fork commits,
-as the diff, with its comments stripped and reversed, 38 of 39 matched their labels,
-including all 21 non-matching edits (`results/real-routing.log`). The miss is the
-reversed clique fix `d6a9d7da6`, which selected nothing and so falls back to `light`.
-Those labels come from the thread that wrote the questions, which may have seen some of
-them; the synthetic diffs were written afterwards.
+On the first trial's regressions, a 25 s run of the matching family caught what no family
+had caught before. `near-miss` caught both loosened incumbent row checks (1e-4 and 1e-3).
+`decimal-bounds` caught rounding with no tolerance and rounding with the tolerance on the
+wrong side. `round-nearest` is still uncaught, and no family can catch it. `floor(x + 0.5)`
+is never below `floor(x + 1e-6)`, so the edit only weakens bounds.
 
-All requests together used about 72,000 input tokens.
+## The held-out test
 
-## Directing found three injected regressions faster and one slower
+A subagent that saw neither this directory nor the families wrote 20 regressions
+(`fresh/`, labels in `fresh/labels.json`). Twelve are one-line edits to 1.16.1. Eight
+reverse real upstream bug fixes. The map, the questions and the analysis were committed in
+`fresh/PLAN.md` before any of them ran. Two edits overlap regressions the map had been
+revised after, so they are reported but kept out of the pooled tests. The protocol was
+the same for every run: seeds 1 to 10, one job, 20 s, a fresh bank. A run's time is its
+first failure that upstream gets right; a miss counts as infinitely slow.
 
-Each regression in `regressions/` is one edit to 1.16.1. Every run is one job, 20 s,
-with its own bank, on seeds 1 to 16 for both arms (`results/synthetic-compare.jsonl`).
-Times include shrinking, which the harness does before it prints a failure; uncaught
-runs count as 20 s. The p-value is a two-sided sign test over seeds that did not tie.
+| Comparison, 18 regressions × 10 seeds | First sooner / second sooner / tie | p |
+| --- | --- | --- |
+| v2 (Jev-weighted) against light | 45 / 37 / 98 | 0.44 |
+| all (every family, no Jev) against light | 51 / 30 / 99 | 0.026 |
+| v2 against all | 29 / 50 / 101 | 0.024 |
+| v1 (first trial's design) against light | 15 / 18 / 147 | 0.73 |
 
-| Regression | Edit | Caught, undirected | Caught, directed | Median s, undirected | Median s, directed | Directed first / undirected first / tie | p |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| infinite-side | Objective propagation tests the wrong side's bound for infinity | 15/16 | 16/16 | 11.1 | 3.3 | 14 / 2 / 0 | 0.004 |
-| round-sign | Integer bounds rounded with the tolerance on the wrong side | 16/16 | 16/16 | 1.8 | 0.8 | 9 / 1 / 6 | 0.02 |
-| round-exact | Integer bounds rounded with no tolerance | 13/16 | 16/16 | 12.4 | 6.8 | 9 / 5 / 2 | 0.42 |
-| cutoff-grid | Cutoff skips the next value of an integral objective | 15/15 | 15/15 | 2.8 | 7.9 | 3 / 7 / 5 | 0.34 |
+Per regression (caught out of 10, median seconds):
 
-`cutoff-grid` is slower because the map is wrong, not the routing. Undirected runs
-caught it first on `tolerance-trap`, `set-cover` and `planted-optimum`, all outside
-the objective_cutoff families.
+| Regression | light | v1 | v2 | all |
+| --- | --- | --- | --- | --- |
+| syn-clique-extraction-threshold | 10, 22.0 | **0**, none | 10, 10.8 | 10, 2.9 |
+| syn-cmir-coefficient-rounding | 10, 22.1 | 10, 18.0 | 10, 14.8 | 10, 10.6 |
+| syn-conflict-explanation-target | 7, 16.6 | 8, 16.5 | 8, 21.3 | 8, 19.4 |
+| syn-domcol-ranged-row | 10, 5.6 | 10, 5.8 | 10, 7.8 | 10, 3.4 |
+| syn-doubleton-int-rhs | 10, 6.4 | 10, 6.2 | 10, 2.2 | 10, 2.2 |
+| syn-dualfix-lock-count | 10, 6.0 | 10, 6.2 | 10, 10.4 | 10, 7.1 |
+| syn-postsolve-forcing-col | 7, 15.3 | 10, 1.4 | 10, 4.1 | 10, 5.9 |
+| syn-redcost-ub-rounding | 1, none | 0, none | 1, none | 0, none |
+| syn-singleton-row-redundant | 10, 1.4 | 10, 1.4 | 10, 1.7 | 10, 1.2 |
+| syn-strengthen-maxviolation | 10, 23.6 | 10, 23.3 | 10, 24.5 | 10, 22.0 |
+| 8 reversed upstream fixes | 0 each | 0 each | 0 each | 0 each |
+| *Overlap:* syn-cutoff-integral-objective | 10, 3.0 | 10, 5.4 | 10, 2.5 | 10, 2.9 |
+| *Overlap:* syn-domprop-lb-rounding | 10, 2.4 | 10, 1.2 | 10, 1.4 | 10, 0.8 |
 
-Three more regressions went uncaught in all 48 runs of either arm, so they say
-nothing about direction:
+v1 ran the selected families alone and missed the clique edit on every seed. Jev routed
+that edit to clique fixing, and `blocks` found it in 13 of 20 runs of `light` and `all`.
 
-- `round-nearest` rounds integer bounds to the nearest integer.
-- `row-slack` and `row-slack-1e3` let the incumbent check accept row violations of
-  1e-4 and 1e-3. The only sign was more recorded `numerical.tolerance-gain`, about
-  8,700 against 900 on upstream. `tolerance-trap` misses each row by 1e-4 to 5e-4,
-  and no family draws a near-miss between 1e-6 and 1e-4.
+## Jev mostly routes right; mechanism-to-family is the weak link
 
-## Directing rediscovered three real upstream bugs that undirected runs missed
+Jev's selected mechanisms included the subagent's own label on 9 of 12 synthetic edits.
+It sent the cMIR edit to rounding and tightening rather than cut generation, the doubleton
+edit to infeasibility and tightening rather than substitution, and the dual-fixing edit to
+reduced-cost fixing. On the earlier set of 13 real commits, the first
+six questions now match all 39 variants (`results/real-routing-v2.log`).
 
-Upstream 1.16.1 still has the bugs that these fork commits fixed. With `--no-skips`,
-it stands in for a build that reverted them. Each Jev plan for the original diff ran
-against undirected `light`, 8 seeds, 60 s, one job (`results/real-compare.jsonl`).
+The trouble is the step after routing. For each synthetic edit, the table below counts how
+many first failures in `light` and `all` came from a family v2 had weighted:
 
-| Fix | Plan | Undirected | Directed |
-| --- | --- | --- | --- |
-| `3bdad90f9` unbounded leaf LP | planted-ray | 0/8 | 2/8, at 32 s and 27 s |
-| `4fc76ccdc` implied-bound rounding | planted-optimum, tolerance-trap | 0/8 | 1/8, at 73 s after shrinking |
-| `cf31fceb1` infinite implied bounds | planted-witness, planted-optimum, planted-ray | 0/8 | 0/8 |
+| Edit | First failures from weighted families | Families that found it |
+| --- | --- | --- |
+| clique extraction | 2 of 20 | blocks 13 |
+| cMIR rounding | 3 of 20 | knapsack 6, blocks 3, odd-cycles 3 |
+| singleton row | 0 of 20 | big-m 7, planted-witness 4 |
+| doubleton rounding | 0 of 20 | doubleton 6, planted-witness 6 |
+| postsolve forcing column | 16 of 17 | free-optimum 8, planted-optimum 8 |
 
-Every hit was replayed on 1.16.1 plus its own fix alone and on 1.16.1 plus the other
-fix alone. Each passed only with its own. The `4fc76ccdc` hit is the stored entry
-`wrong-false-optimal-d4b59521` itself. The undirected arm ran 24 times on the same 8
-seeds and found nothing. `cf31fceb1` was first found in `wide`; `light`'s instances
-may be too small for it.
+A wrong reduction shows on any model that reaches the code, and the broad families reach
+most code. A weight on three or four families takes draws from the families that would have
+found the bug.
 
-## The map, not Jev, limits the gain
+## The upstream reverts went uncaught by every arm
 
-The stored entries show which family exposed each real bug. The plan's families
-include it for four of six fixes. Both misses are `planted-optimum`: `ba29f9316`
-(objective cutoff) and `d6a9d7da6` (clique fixing). With `cutoff-grid`, that is three
-cutoff or clique cases where the map routes away from the family that finds the bug.
-Fixing the map on these cases would be fitting it to them. A fair test needs a map
-revised on its stated reasons, judged on regressions that neither of us has seen.
+None of 320 runs on the eight reversed upstream fixes found a failure that upstream 1.16.1
+gets right. Two runs did fail, but upstream 1.16.1 fails the same instances. A skip
+excuses a kind of upstream's only where upstream fails in the same place of the run, so
+these failures still counted until `validate.py` replayed them. These bugs came from user
+models in issues; 20 s on 1 to 70 columns does not reach them.
+
+## Upstream 1.16.1 fails two near-miss instances
+
+`near-miss` found a wrong answer in upstream itself (`results/upstream-near-miss/`). The
+model is three integer columns and one row, with presolve off. HiGHS says "optimal" at 34,
+yet 16 is exactly feasible and 11 is feasible within 1e-6. A rewrite scaled the row down
+until its miss fell below 1e-6. No skip has been added for it.
+
+## Real bugs of the fork, again
+
+Upstream 1.16.1 run with `--no-skips` stands in for builds that revert three fork fixes,
+with 8 seeds and 60 s per run (`results/real-compare.jsonl`, `results/real-compare-v2.jsonl`).
+A hit counts only if upstream with that fix applied gets the instance right.
+
+| Fix | light | v1 | v2 | all |
+| --- | --- | --- | --- | --- |
+| `3bdad90f9` unbounded leaf LP | 0/8 | 2/8, 31 s and 29 s | 0/8 | 0/8 |
+| `4fc76ccdc` implied-bound rounding | 0/8 | 1/8, 75 s | 0/8 | 0/8 |
+| `cf31fceb1` infinite implied bounds | 0/8 | 0/8 | 0/8 | 0/8 |
+
+Only v1, which runs the selected families alone, found these bugs, on the same seeds as
+in the first trial. v2 and `all` failed 12 runs on `near-miss`, but each of those was
+upstream's own near-miss bug above, and replay on the fixed build dropped it. Narrow focus
+pays when a mechanism maps to one family, as unbounded status does to `planted-ray`, and
+fails when it does not, as with the clique edit. Spreading draws over twenty families
+gives up that focus.
+
+## Next
+
+Split each run's time: half on `all`, half on the families Jev selects, alone. On this
+evidence that would keep v1's hits on the real bugs and `all`'s speed on the rest. It
+needs its own held-out set; this one has been seen.
+
+
+## The first trial, for reference
+
+On the four regressions the first trial wrote itself, directed runs were faster: 35 to 16,
+p 0.011 (`results/synthetic-compare.jsonl`; replay found no upstream failures among them).
+That trial's map and questions were written by the same thread as the regressions. The
+held-out test above is the one to believe.
 
 ## Reproduce
 
@@ -102,19 +159,18 @@ From the repository root, with the toolchain built and a HiGHS worktree at 1.16.
 
 ```sh
 git -C ../repos/HiGHS worktree add --detach ../highs-1.16.1 ae2dc9ee986af5687dc9c0bf2759f3d5e8b558da
-experiments/semantic-mip/build_regressions.sh ../highs-1.16.1
+REGRESSIONS=$PWD/experiments/semantic-mip/fresh experiments/semantic-mip/build_regressions.sh ../highs-1.16.1
 py="uv run --project experiments/jev --locked python"
-for d in experiments/semantic-mip/regressions/*.diff; do
-  $py experiments/semantic-mip/plan.py "$d" out/live/synthetic/$(basename "$d" .diff) --live
+for d in experiments/semantic-mip/fresh/*.diff; do
+  $py experiments/semantic-mip/plan.py "$d" out/plans/$(basename "$d" .diff) --live
 done
-$py experiments/semantic-mip/compare.py out/live/synthetic out/compare --seeds 1-16 --seconds 20 \
-  --parallel 4 infinite-side round-exact round-sign cutoff-grid > out/compare.jsonl
-python3 experiments/semantic-mip/summarize.py out/compare.jsonl
-(cd experiments/semantic-mip && $py study.py ../../../repos/HiGHS ../../out/live/study --live)
+$py experiments/semantic-mip/compare.py out/plans out/fresh --seeds 1-10 --seconds 20 --parallel 4 \
+  --arms light,v1,v2,all $(cd experiments/semantic-mip/fresh && ls *.diff | sed 's/\.diff$//') > out/fresh.jsonl
+$py experiments/semantic-mip/validate.py out/fresh.jsonl out/fresh > out/fresh-validated.jsonl
+python3 experiments/semantic-mip/summarize.py out/fresh-validated.jsonl
 $py -m unittest discover -s experiments/semantic-mip
 ```
 
-For the real fixes, link `out/live/study/<rev>/original` as `<plans>/<rev>`, then run
-`compare.py` with `--worker ~/.cache/mip-torture/shim/highs-shim --no-skips --seconds 60`.
 `--live` sends one request per diff to TypeSafe with `TYPESAFE_API_KEY`, without retries.
-Replay its `answers.json` with `--answers` to plan offline.
+Replay its `answers.json` with `--answers` to plan offline. All requests in both trials used
+about 180,000 input tokens, under a cent.

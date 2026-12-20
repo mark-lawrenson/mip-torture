@@ -1,0 +1,96 @@
+{"regression": "3bdad90f9", "arm": "light", "seed": 1, "first": null, "kinds": [], "failures": 0, "cases": 7923, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v1", "seed": 1, "first": null, "kinds": [], "failures": 0, "cases": 9637, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v2", "seed": 1, "first": {"seconds": 29.27, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/3bdad90f9.v2.1.bank/wrong-false-optimal-2342ba31"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 11326, "exit": 1, "found": [{"seconds": 29.27, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/3bdad90f9.v2.1.bank/wrong-false-optimal-2342ba31"}]}
+{"regression": "3bdad90f9", "arm": "all", "seed": 1, "first": null, "kinds": [], "failures": 0, "cases": 9959, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "light", "seed": 2, "first": null, "kinds": [], "failures": 0, "cases": 8404, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v1", "seed": 2, "first": {"seconds": 31.41, "kind": "wrong.false-optimal", "family": "planted-ray", "dir": "out/real2/3bdad90f9.v1.2.bank/wrong-false-optimal-860f62f0"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 20764, "exit": 1, "found": [{"seconds": 31.41, "kind": "wrong.false-optimal", "family": "planted-ray", "dir": "out/real2/3bdad90f9.v1.2.bank/wrong-false-optimal-860f62f0"}]}
+{"regression": "3bdad90f9", "arm": "v2", "seed": 2, "first": null, "kinds": [], "failures": 0, "cases": 10188, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "all", "seed": 2, "first": {"seconds": 35.6, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/3bdad90f9.all.2.bank/wrong-false-optimal-fab7a02c"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 10510, "exit": 1, "found": [{"seconds": 35.6, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/3bdad90f9.all.2.bank/wrong-false-optimal-fab7a02c"}]}
+{"regression": "3bdad90f9", "arm": "light", "seed": 3, "first": null, "kinds": [], "failures": 0, "cases": 8881, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v1", "seed": 3, "first": null, "kinds": [], "failures": 0, "cases": 13707, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v2", "seed": 3, "first": {"seconds": 10.2, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/3bdad90f9.v2.3.bank/wrong-false-optimal-c4749171"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 12116, "exit": 1, "found": [{"seconds": 10.2, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/3bdad90f9.v2.3.bank/wrong-false-optimal-c4749171"}]}
+{"regression": "3bdad90f9", "arm": "all", "seed": 3, "first": null, "kinds": [], "failures": 0, "cases": 8331, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "light", "seed": 4, "first": null, "kinds": [], "failures": 0, "cases": 9083, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v1", "seed": 4, "first": null, "kinds": [], "failures": 0, "cases": 18719, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v2", "seed": 4, "first": {"seconds": 20.84, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/3bdad90f9.v2.4.bank/wrong-false-optimal-a46a3b7a"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 12146, "exit": 1, "found": [{"seconds": 20.84, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/3bdad90f9.v2.4.bank/wrong-false-optimal-a46a3b7a"}]}
+{"regression": "3bdad90f9", "arm": "all", "seed": 4, "first": null, "kinds": [], "failures": 0, "cases": 9613, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "light", "seed": 5, "first": null, "kinds": [], "failures": 0, "cases": 9175, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v1", "seed": 5, "first": null, "kinds": [], "failures": 0, "cases": 15011, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v2", "seed": 5, "first": {"seconds": 10.93, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/3bdad90f9.v2.5.bank/wrong-false-optimal-ded3dc4f"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 12227, "exit": 1, "found": [{"seconds": 10.93, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/3bdad90f9.v2.5.bank/wrong-false-optimal-ded3dc4f"}]}
+{"regression": "3bdad90f9", "arm": "all", "seed": 5, "first": null, "kinds": [], "failures": 0, "cases": 10969, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "light", "seed": 6, "first": null, "kinds": [], "failures": 0, "cases": 9073, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v1", "seed": 6, "first": null, "kinds": [], "failures": 0, "cases": 21072, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v2", "seed": 6, "first": {"seconds": 33.23, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/3bdad90f9.v2.6.bank/wrong-false-optimal-c4749171"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 12642, "exit": 1, "found": [{"seconds": 33.23, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/3bdad90f9.v2.6.bank/wrong-false-optimal-c4749171"}]}
+{"regression": "3bdad90f9", "arm": "all", "seed": 6, "first": null, "kinds": [], "failures": 0, "cases": 10492, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "light", "seed": 7, "first": null, "kinds": [], "failures": 0, "cases": 9128, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v1", "seed": 7, "first": null, "kinds": [], "failures": 0, "cases": 13530, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v2", "seed": 7, "first": null, "kinds": [], "failures": 0, "cases": 12210, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "all", "seed": 7, "first": null, "kinds": [], "failures": 0, "cases": 10464, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "light", "seed": 8, "first": null, "kinds": [], "failures": 0, "cases": 8977, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "v1", "seed": 8, "first": {"seconds": 29.16, "kind": "wrong.false-optimal", "family": "planted-ray", "dir": "out/real2/3bdad90f9.v1.8.bank/wrong-false-optimal-13a50952"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 21685, "exit": 1, "found": [{"seconds": 29.16, "kind": "wrong.false-optimal", "family": "planted-ray", "dir": "out/real2/3bdad90f9.v1.8.bank/wrong-false-optimal-13a50952"}]}
+{"regression": "3bdad90f9", "arm": "v2", "seed": 8, "first": null, "kinds": [], "failures": 0, "cases": 11830, "exit": 0, "found": []}
+{"regression": "3bdad90f9", "arm": "all", "seed": 8, "first": null, "kinds": [], "failures": 0, "cases": 10578, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "light", "seed": 1, "first": null, "kinds": [], "failures": 0, "cases": 8202, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v1", "seed": 1, "first": {"seconds": 75.06, "kind": "wrong.false-optimal", "family": "planted-optimum", "dir": "out/real2/4fc76ccdc.v1.1.bank/wrong-false-optimal-d4b59521"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 29866, "exit": 1, "found": [{"seconds": 75.06, "kind": "wrong.false-optimal", "family": "planted-optimum", "dir": "out/real2/4fc76ccdc.v1.1.bank/wrong-false-optimal-d4b59521"}]}
+{"regression": "4fc76ccdc", "arm": "v2", "seed": 1, "first": null, "kinds": [], "failures": 0, "cases": 11130, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "all", "seed": 1, "first": null, "kinds": [], "failures": 0, "cases": 10304, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "light", "seed": 2, "first": null, "kinds": [], "failures": 0, "cases": 8211, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v1", "seed": 2, "first": null, "kinds": [], "failures": 0, "cases": 19521, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v2", "seed": 2, "first": {"seconds": 47.68, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/4fc76ccdc.v2.2.bank/wrong-false-optimal-c4749171"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 12783, "exit": 1, "found": [{"seconds": 47.68, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/4fc76ccdc.v2.2.bank/wrong-false-optimal-c4749171"}]}
+{"regression": "4fc76ccdc", "arm": "all", "seed": 2, "first": {"seconds": 36.28, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/4fc76ccdc.all.2.bank/wrong-false-optimal-fab7a02c"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 10294, "exit": 1, "found": [{"seconds": 36.28, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/4fc76ccdc.all.2.bank/wrong-false-optimal-fab7a02c"}]}
+{"regression": "4fc76ccdc", "arm": "light", "seed": 3, "first": null, "kinds": [], "failures": 0, "cases": 8788, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v1", "seed": 3, "first": null, "kinds": [], "failures": 0, "cases": 16421, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v2", "seed": 3, "first": null, "kinds": [], "failures": 0, "cases": 11025, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "all", "seed": 3, "first": null, "kinds": [], "failures": 0, "cases": 8331, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "light", "seed": 4, "first": null, "kinds": [], "failures": 0, "cases": 9077, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v1", "seed": 4, "first": null, "kinds": [], "failures": 0, "cases": 20203, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v2", "seed": 4, "first": null, "kinds": [], "failures": 0, "cases": 11329, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "all", "seed": 4, "first": null, "kinds": [], "failures": 0, "cases": 9466, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "light", "seed": 5, "first": null, "kinds": [], "failures": 0, "cases": 8892, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v1", "seed": 5, "first": null, "kinds": [], "failures": 0, "cases": 19985, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v2", "seed": 5, "first": null, "kinds": [], "failures": 0, "cases": 10939, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "all", "seed": 5, "first": null, "kinds": [], "failures": 0, "cases": 10576, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "light", "seed": 6, "first": null, "kinds": [], "failures": 0, "cases": 8616, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v1", "seed": 6, "first": null, "kinds": [], "failures": 0, "cases": 19189, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v2", "seed": 6, "first": null, "kinds": [], "failures": 0, "cases": 10784, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "all", "seed": 6, "first": null, "kinds": [], "failures": 0, "cases": 10059, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "light", "seed": 7, "first": null, "kinds": [], "failures": 0, "cases": 9159, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v1", "seed": 7, "first": null, "kinds": [], "failures": 0, "cases": 20031, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v2", "seed": 7, "first": null, "kinds": [], "failures": 0, "cases": 11578, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "all", "seed": 7, "first": null, "kinds": [], "failures": 0, "cases": 10557, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "light", "seed": 8, "first": null, "kinds": [], "failures": 0, "cases": 9191, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v1", "seed": 8, "first": null, "kinds": [], "failures": 0, "cases": 20250, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "v2", "seed": 8, "first": null, "kinds": [], "failures": 0, "cases": 11640, "exit": 0, "found": []}
+{"regression": "4fc76ccdc", "arm": "all", "seed": 8, "first": null, "kinds": [], "failures": 0, "cases": 10874, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "light", "seed": 1, "first": null, "kinds": [], "failures": 0, "cases": 8373, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v1", "seed": 1, "first": null, "kinds": [], "failures": 0, "cases": 13259, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v2", "seed": 1, "first": null, "kinds": [], "failures": 0, "cases": 12591, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "all", "seed": 1, "first": null, "kinds": [], "failures": 0, "cases": 10223, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "light", "seed": 2, "first": null, "kinds": [], "failures": 0, "cases": 8172, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v1", "seed": 2, "first": null, "kinds": [], "failures": 0, "cases": 14604, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v2", "seed": 2, "first": null, "kinds": [], "failures": 0, "cases": 11808, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "all", "seed": 2, "first": {"seconds": 37.32, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/cf31fceb1.all.2.bank/wrong-false-optimal-fab7a02c"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 10094, "exit": 1, "found": [{"seconds": 37.32, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/cf31fceb1.all.2.bank/wrong-false-optimal-fab7a02c"}]}
+{"regression": "cf31fceb1", "arm": "light", "seed": 3, "first": null, "kinds": [], "failures": 0, "cases": 8767, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v1", "seed": 3, "first": null, "kinds": [], "failures": 0, "cases": 16366, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v2", "seed": 3, "first": null, "kinds": [], "failures": 0, "cases": 12010, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "all", "seed": 3, "first": null, "kinds": [], "failures": 0, "cases": 8331, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "light", "seed": 4, "first": null, "kinds": [], "failures": 0, "cases": 9224, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v1", "seed": 4, "first": null, "kinds": [], "failures": 0, "cases": 16677, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v2", "seed": 4, "first": null, "kinds": [], "failures": 0, "cases": 12565, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "all", "seed": 4, "first": null, "kinds": [], "failures": 0, "cases": 9810, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "light", "seed": 5, "first": null, "kinds": [], "failures": 0, "cases": 9036, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v1", "seed": 5, "first": null, "kinds": [], "failures": 0, "cases": 16621, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v2", "seed": 5, "first": null, "kinds": [], "failures": 0, "cases": 12562, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "all", "seed": 5, "first": null, "kinds": [], "failures": 0, "cases": 10766, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "light", "seed": 6, "first": null, "kinds": [], "failures": 0, "cases": 8720, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v1", "seed": 6, "first": null, "kinds": [], "failures": 0, "cases": 13480, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v2", "seed": 6, "first": {"seconds": 24.14, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/cf31fceb1.v2.6.bank/wrong-false-optimal-1eaeec29"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 12103, "exit": 1, "found": [{"seconds": 24.14, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/cf31fceb1.v2.6.bank/wrong-false-optimal-1eaeec29"}]}
+{"regression": "cf31fceb1", "arm": "all", "seed": 6, "first": null, "kinds": [], "failures": 0, "cases": 9907, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "light", "seed": 7, "first": null, "kinds": [], "failures": 0, "cases": 8796, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v1", "seed": 7, "first": null, "kinds": [], "failures": 0, "cases": 16858, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v2", "seed": 7, "first": null, "kinds": [], "failures": 0, "cases": 12437, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "all", "seed": 7, "first": null, "kinds": [], "failures": 0, "cases": 10450, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "light", "seed": 8, "first": null, "kinds": [], "failures": 0, "cases": 9007, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v1", "seed": 8, "first": null, "kinds": [], "failures": 0, "cases": 13955, "exit": 0, "found": []}
+{"regression": "cf31fceb1", "arm": "v2", "seed": 8, "first": {"seconds": 14.59, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/cf31fceb1.v2.8.bank/wrong-false-optimal-c4749171"}, "kinds": ["wrong.false-optimal"], "failures": 1, "cases": 12272, "exit": 1, "found": [{"seconds": 14.59, "kind": "wrong.false-optimal", "family": "near-miss", "dir": "out/real2/cf31fceb1.v2.8.bank/wrong-false-optimal-c4749171"}]}
+{"regression": "cf31fceb1", "arm": "all", "seed": 8, "first": null, "kinds": [], "failures": 0, "cases": 10261, "exit": 0, "found": []}

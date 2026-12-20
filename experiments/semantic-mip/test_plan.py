@@ -47,7 +47,7 @@ class PlannerTest(unittest.TestCase):
                 sys, "argv", ["plan.py", str(source), str(out), "--live"]
             ):
                 plan.main()
-            self.assertEqual(json.loads((out / "answers.json").read_text()), answers)
+            self.assertEqual(json.loads((out / "answers.json").read_text()), answers | {"model": plan.MODEL})
             light = tomllib.loads(plan.LIGHT.read_text())
             read = lambda name: tomllib.loads((out / f"{name}.toml").read_text())
             self.assertEqual(read("v1"), light | {"families": ["big-m", "cycle-cutoff", "odd-cycles", "tolerance-trap"]})

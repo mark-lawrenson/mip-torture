@@ -19,6 +19,9 @@ from typesafe_sdk import RetryPolicy, TypeSafeClient
 
 
 LIGHT = Path(__file__).resolve().parents[2] / "batteries/light.toml"
+# The alias Mark asked for: jev-1.16.0 or newer. The version that answered is kept in
+# answers.json, because the alias can move.
+MODEL = "jev-preview"
 THRESHOLD = 0.7
 WEIGHT = 4
 GATE_FAMILIES = ["planted-witness", "planted-optimum", "farkas-infeasible", "planted-ray", "knapsack", "blocks",
@@ -116,7 +119,7 @@ def request(diff):
     if not diff.startswith("diff --git ") or "\n@@ " not in diff or len(diff.encode()) > 16_000:
         raise ValueError("Supply a focused git diff with context (up to 16,000 bytes)")
     return {
-        "model": "jev-1.16.0",
+        "model": MODEL,
         "state": {
             "solver": "HiGHS mixed-integer solver. feastol is the feasibility tolerance; kHighsInf denotes infinity.",
             "edit": "Lines marked - are removed, + are added. Unmarked context is unchanged.",
@@ -151,6 +154,7 @@ def write_plan(payload, output, *, live=False, answers=None):
             response = client.system_one(**payload)
         (output / "response.json").write_text(response.model_dump_json(indent=2) + "\n")
         probabilities = {key: answer.noul for key, answer in response.answers.items()}
+        probabilities["model"] = response.model
     elif answers:
         probabilities = json.loads(answers.read_text())
     else:
