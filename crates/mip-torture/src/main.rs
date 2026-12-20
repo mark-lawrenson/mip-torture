@@ -1242,16 +1242,6 @@ mod tests {
     }
 
     #[test]
-    fn the_long_supplement_changes_only_the_corpus() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../batteries");
-        let mut acceptance: toml::Table = parse(&dir.join("long-bench.toml")).unwrap();
-        let mut extra: toml::Table = parse(&dir.join("long-extra.toml")).unwrap();
-        assert_eq!(acceptance.remove("corpus"), Some("{corpus}/long".into()));
-        assert_eq!(extra.remove("corpus"), Some("{corpus}/long-extra".into()));
-        assert_eq!(extra, acceptance);
-    }
-
-    #[test]
     fn a_battery_at_eight_threads_changes_only_the_solvers_and_their_processors() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../batteries");
         let bench = [("baseline", "baseline-t8"), ("candidate", "candidate-t8")];

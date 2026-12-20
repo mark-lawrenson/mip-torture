@@ -1,15 +1,14 @@
 # Additional benchmarks
 
 Choose a workload before trying a patch. These sets extend coverage without
-changing the default verdict. The 103 additional files include related variants,
+changing the default verdict. The 74 additional files include related variants,
 so a win on several PyPSA configurations is not evidence from independent families.
 
 | Battery | Files | What varies |
 | --- | ---: | --- |
 | `lp-extra`, `hipo-extra` | 17 | More Netlib families including Kennington. Reprice only. |
 | `lp-energy`, `hipo-energy` | 24 | Dispatch, storage, investment and transmission LPs. Reprice only. |
-| `mip-energy` | 27 | Energy MIPs including unit commitment and gas networks. Reprice only. |
-| `mip-extra` | 28 | Additional MIPLIB problems with repricing and optional row removal. |
+| `mip-energy` | 26 | Energy MIPs including unit commitment and gas networks. Reprice only. |
 | `mip-holdout` | 7 | Same perturbations, reserved for a frozen build. Both satellite variants stay together. |
 
 ## Running a screen
@@ -19,8 +18,8 @@ sets. `toolchain/expanded.sh` installs the other four directories, or just those
 named on the command line. Both check existing files as well as downloads.
 
 ```sh
-toolchain/expanded.sh lp-energy mip-energy mip-extra
-target/release/mip-torture bench mip-extra --jobs 1 --sample 5 --diagnostics
+toolchain/expanded.sh lp-energy mip-energy
+target/release/mip-torture bench mip-energy --jobs 1 --sample 5 --diagnostics
 target/release/mip-torture bench lp-energy --jobs 1 --sample 3 --seed 38471
 # With both HiPO workers configured, compare the same models and perturbations:
 target/release/mip-torture bench hipo-energy --jobs 1 --sample 3 --seed 38471
@@ -47,10 +46,12 @@ the result as independent evidence.
 
 - [Netlib](https://netlib.org/lp/data/readme) and its Kennington collection:
   see `toolchain/lp-corpus.sh` for the decoder and hashes.
-- [MIPLIB 2017](https://miplib.zib.de/): screened additional models using
+- [MIPLIB 2017](https://miplib.zib.de/): the holdout was screened using
   [published HiGHS times](https://plato.asu.edu/ftp/milp_tables/12threads.res),
-  file size, successful import and at least 20 priced columns. The screen used
-  public results, not local candidate timings. The holdout is public too.
+  file size, successful import and at least 20 priced columns. It stays sealed.
+  `mip-extra`, screened the same way, was dropped on 2026-12-20: all 28 of its
+  files are MIPLIB 2017 benchmark files, and its screen used Mittelmann's
+  per-instance times. `mip-energy` dropped `irish-electricity`, a benchmark file.
 - [Open Energy Benchmark](https://openenergybenchmark.org/dashboard/benchmark-problem-set),
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credits: Daniele
   Lerede and Fabrizio Finozzi (PyPSA), Vamsi Priya Goli (FINE, OEMOF and SWITCH),

@@ -5,7 +5,7 @@ root=${MT_CORPUS:-$HOME/.local/share/mip-torture/corpus}
 highs=$(realpath -m "${MT_TOOLCHAIN:-$HOME/.cache/mip-torture}/highs-release/bin/highs")
 manifest=$(dirname "$0")/expanded.sha256
 if (($# == 0)); then
-    set -- mip-extra mip-energy lp-energy mip-holdout
+    set -- mip-energy lp-energy mip-holdout
 fi
 mkdir -p "$root"
 tmp=$(mktemp -d "$root/.expanded.XXXXXXXX")
@@ -13,7 +13,7 @@ trap 'rm -rf "$tmp"' EXIT
 declare -A expected
 for suite in "$@"; do
     case $suite in
-        mip-extra|mip-holdout) url=https://miplib.zib.de/WebData/instances ;;
+        mip-holdout) url=https://miplib.zib.de/WebData/instances ;;
         lp-energy|mip-energy) url=https://storage.googleapis.com/solver-benchmarks/instances ;;
         *) echo "Unknown suite: $suite" >&2; exit 2 ;;
     esac
@@ -47,6 +47,11 @@ for suite in "$@"; do
         mv "$tmp/model.mps" "$file"
     done <"$manifest"
     shopt -s dotglob
+    # A MIPLIB 2017 benchmark file an older manifest installed, which no run here may use.
+    if [[ -f $dir/irish-electricity.mps ]]; then
+        mkdir -p "$dir/retired" && mv "$dir/irish-electricity.mps" "$dir/retired/"
+        echo "$suite: retired irish-electricity, a MIPLIB 2017 benchmark file" >&2
+    fi
     for file in "$dir"/*.mps; do
         [[ ${expected[$file]:-} ]] || { echo "Unexpected model: $file" >&2; exit 1; }
     done

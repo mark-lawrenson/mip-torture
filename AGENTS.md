@@ -16,9 +16,8 @@
 ```sh
 toolchain/build.sh                 # pinned HiGHS 1.16.1, SCIP 10.1.0 exact, the worker shim (idempotent)
 toolchain/build.sh highs-old       # eight older HiGHS releases, for the history battery
-toolchain/build.sh corpus          # a starting corpus of 50 MIPLIB files, into $MT_CORPUS
-toolchain/build.sh corpus-long     # 29 MIPLIB files of 20 seconds to minutes, into $MT_CORPUS/long
-toolchain/build.sh corpus-long-extra # 12 additional models for speedup long-extra --jobs 2, outside the acceptance set
+toolchain/build.sh corpus          # a starting corpus of 29 MIPLIB files, into $MT_CORPUS
+toolchain/build.sh corpus-long     # 11 MIPLIB files of 20 seconds to minutes, into $MT_CORPUS/long
 ./ci                               # the harness's own checks, about six minutes
 ./ci quick                         # format, lint, tests and the faulty-solver self-tests only
 cargo test --workspace             # unit and property tests only
@@ -93,7 +92,6 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   is called faster, and `speedup-slight` whether a small speedup gets its rounds;
   both are for many seeds and not in `./ci`. `corpus` and `corpus-bench` gate and time it on neighbours of the files of
   `$MT_CORPUS`, `long-bench` times it on neighbours of the files of `$MT_CORPUS/long`,
-  `long-extra` applies the same rules separately to `$MT_CORPUS/long-extra`,
   `bench-fitted` checks that fitting a solver to those files wins nothing;
   `selftest-corpus/` is the one-file corpus of two trials.
 - `bank/<id>/`: one stored failure: `instance.mps`, `verdict.json`, `repro.sh`.
@@ -222,7 +220,7 @@ draws come from the seed. Read any failure, replay it and fix it.
 - A battery that lists `reprice` refuses a file with a cost on fewer than 20 columns
   (`neighbour::REPRICED`) and lists it under `corpus.refused`: with one such column
   repricing only scales the objective, and with a few a draw often touches none.
-  That leaves 44 of the 50 files to `corpus-bench`. `corpus.toml` takes all 50.
+  That leaves 25 of the 29 files to `corpus-bench`. `corpus.toml` takes all 29.
 - Each keeps the stored point feasible, so it still proves an upper bound; `fix`
   keeps it optimal if it was. `corpus.toml` uses `fix` alone for that reason, the
   benchmark all three.
@@ -378,7 +376,8 @@ needs a fresh-draw `speedup t8` against upstream.
   and must not be "slower" in `speedup`; `./ci` holds upstream against itself in
   `bench-t8` where the machine has eight processors.
 - What the long verdict can see is limited by the solver, not by the clock. Of the 29
-  neighbours, 12 to 18 are in the bracket. Upstream against itself differs by 2% on
+  neighbours of the long set before its MIPLIB benchmark files were dropped, 12 to
+  18 were in the bracket; the 11 files left put about 6 in a round. Upstream against itself differs by 2% on
   such a pair. Upstream against upstream with another `random_seed` differs by about
   30%: it takes another path through the search, as a changed solver does. Read as it
   is, the 95% interval over a dozen such pairs calls one such solver in thirty "faster".
@@ -520,7 +519,7 @@ rules. What keeps the answer from being fitted to:
 
 - A pass is evidence, not a proof: the solver was right on every instance it was
   shown. Generated instances have up to about 70 columns in `light` and `gate`, 260
-  in `wide` and 100 in the benchmark. The starting corpus is 50 MIPLIB files that upstream solves in 20
+  in `wide` and 100 in the benchmark. The starting corpus is 29 MIPLIB files that upstream solves in 20
   seconds, and the gates run nothing longer. The long corpus is timed, not gated:
   its answers are audited and held against upstream's, with no stored point.
   Nothing here runs models for hours.

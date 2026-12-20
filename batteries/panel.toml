@@ -15,5 +15,5 @@ seed = 7670370915188266814
 rounds = 1
 
 [digest]
-long-bench = "7d828cb294fbe5f1"
-long-bench-t8 = "7d828cb294fbe5f1"
+long-bench = "979b1ca893735e08"
+long-bench-t8 = "979b1ca893735e08"
