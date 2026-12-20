@@ -275,20 +275,31 @@ neos-1456979 neos-1582420 neos-3216931-puriri neos5 nexp-150-20-8-5 ns1830653 pg
 # The long corpus: of the 112 MIPLIB 2017 collection files under 4 MB that HiGHS 1.16.0 does not
 # conclude on in 20 seconds, the 43 it solves in five minutes on one thread, less
 # the 14 with a cost on fewer than 20 columns, which repricing does not change, and less the 18
-# that are MIPLIB 2017 benchmark files. Refills come from the screen of the collection: upstream
-# 1.16.1 takes 20 s to 300 s at one thread. Each line is a name and the sha256 of its archive. It goes into $MT_CORPUS/long, for batteries/long-bench.toml.
+# that are MIPLIB 2017 benchmark files. Refills come from a seeded screen of the collection
+# (seed 20261220): upstream 1.16.1 takes 20 s to 300 s at one thread. Siblings of benchmark
+# files (the same MIPLIB group) are allowed, since option A bans only the named files; files
+# of a holdout family are not, since the holdout is the real test. ab67-40-100, mc7, mkc1,
+# n7-3, neos-1430701, neos-3703351-marne, neos-885086 and uccase8 came from that screen. Each line is a name and the sha256 of its archive. It goes into $MT_CORPUS/long, for batteries/long-bench.toml.
 CORPUS_LONG="
+ab67-40-100 ba172496d9ad20174d2271ae090c345bbbb74cd579ad120f70dd51749818dd23
 aflow40b a02d2c9222b3de7c7c7b3416694b1cfea6646363a61fbd61b39c8ab64dbb48c3
 air04 54f5958f9d3395c45b7dfe70507117777ad914f42f4cd07d50d291bdb6a324a6
 g200x740 6ce1bdbf921fc8dc561d5f6e720c9ce2fabc5ea09559d3a76c82528d3a8c1a1d
+mc7 c37aa39d18e28419b39a61a1bc1a104ca00dd3ca92d84821f860fa7ec9e24e0f
 mine-166-5 5c02fc60f58acb8b5d5242c7aadd276bd2d5eb42b9b9341c304aaa43b0f78a6e
 mine-90-10 917855ca305ab7f9ec6c3c89d0bd903dee91c67e2d8f736147b69d6bda73b6a8
+mkc1 c52697588e9dae981a4add877a63a8cede2c9750aa534a3be89528bbebd108db
 mod011 73ab054b046a80b84201b156884d888d08cf3d896edbf75c4121efbf883ab6c3
+n7-3 54b409652118a56d2f4d6413e1dbd44a639527fad0047c15ed61e455796ab632
+neos-1430701 cef33f7658f8d772ce106c6da28a52fc6eb2290ab2e553a0e5145f65d65caf3a
+neos-3703351-marne 758b36b98fefe2b973abf71d90b52b91e322de461c6fedcd047343a11bb5f2dc
+neos-885086 7d4ad7ab54384c5aa798928805ad10b203aeeb3a1084830d1ef375620010aa8f
 noswot f4ac4805801d06bd12e7f67204101928413f7df27fa347bfca1c918e29bca86b
 qiu 2670e7e9f5d1d29a4d1dc4a4c188a3dd71f28cfcf33a6bf4b6622e65395f9254
 ran12x21 15ad9b8724f5ba4f6ac958e442040a68abab37943e6a0a4cdf59f8a24e03e2b6
 ran13x13 ddf6f7b055f8cc7442c39a5f3853c3813a8b1f18ae66378d752938337b9cc579
 rmatr100-p5 f26d3dd6fdecd9794d9574fc7516f010e03a9815b52da5a36303170caff60c32
+uccase8 90109cdf0a8f211e7fc587bdf16d00a88ee3765141e15417bbcfcf993cbd5b00
 "
 # END long corpus
 

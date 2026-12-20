@@ -17,7 +17,7 @@
 toolchain/build.sh                 # pinned HiGHS 1.16.1, SCIP 10.1.0 exact, the worker shim (idempotent)
 toolchain/build.sh highs-old       # eight older HiGHS releases, for the history battery
 toolchain/build.sh corpus          # a starting corpus of 29 MIPLIB files, into $MT_CORPUS
-toolchain/build.sh corpus-long     # 11 MIPLIB files of 20 seconds to minutes, into $MT_CORPUS/long
+toolchain/build.sh corpus-long     # 19 MIPLIB files of 20 seconds to minutes, into $MT_CORPUS/long
 ./ci                               # the harness's own checks, about six minutes
 ./ci quick                         # format, lint, tests and the faulty-solver self-tests only
 cargo test --workspace             # unit and property tests only
@@ -377,7 +377,7 @@ needs a fresh-draw `speedup t8` against upstream.
   `bench-t8` where the machine has eight processors.
 - What the long verdict can see is limited by the solver, not by the clock. Of the 29
   neighbours of the long set before its MIPLIB benchmark files were dropped, 12 to
-  18 were in the bracket; the 11 files left put about 6 in a round. Upstream against itself differs by 2% on
+  18 were in the bracket; the 19 files of today put about 10 in a round. Upstream against itself differs by 2% on
   such a pair. Upstream against upstream with another `random_seed` differs by about
   30%: it takes another path through the search, as a changed solver does. Read as it
   is, the 95% interval over a dozen such pairs calls one such solver in thirty "faster".

@@ -192,7 +192,7 @@ cargo build --release -p mip-torture
 ./ci                                     # the harness checks itself: six minutes
 
 toolchain/build.sh corpus                # 29 small MIPLIB models
-toolchain/build.sh corpus-long           # 11 MIPLIB models that take 20 seconds to minutes
+toolchain/build.sh corpus-long           # 19 MIPLIB models that take 20 seconds to minutes
 target/release/mip-torture certify corpus
 
 eval "$(CANDIDATE_SRC=~/src/HiGHS toolchain/build.sh candidate)"   # build the solver to test
@@ -363,7 +363,7 @@ fixed verdicts. Two other readings were considered, with false "faster" rates ov
 | 1.5 times | 0.08% to 0.33% | 20 / 12 / 4 | chosen |
 
 A speedup under 8% is refused: on the 29 long files no affordable number of rounds
-showed it. The table was sized on those 29; the long set now has 11 files, without
+showed it. The table was sized on those 29; the long set now has 19 files, without
 MIPLIB benchmark files, and is redone as refills are screened.
 
 A difference still has to be more than 1%. Only the batteries that must show the speedup get the
@@ -650,7 +650,7 @@ fork benchmarks use the C API. The smoke test still fails if it draws this bug.
 - The long models are timed and their answers are checked against upstream's, but
   no correctness run solves a model for longer than 20 seconds.
 - No generator here draws a model that takes minutes. The long benchmark uses
-  changed versions of 11 public files, so a solver tuned to the kinds of model among
+  changed versions of 19 public files, so a solver tuned to the kinds of model among
   them could pass it.
 - On long models a small speedup is hard to see. A change that alters the search
   needs to be about 20% faster to be accepted most of the time.
