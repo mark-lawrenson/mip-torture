@@ -191,8 +191,9 @@ toolchain/build.sh                       # upstream HiGHS 1.16.1, exact SCIP 10.
 cargo build --release -p mip-torture
 ./ci                                     # the harness checks itself: six minutes
 
-toolchain/build.sh corpus                # 29 small MIPLIB models
+toolchain/build.sh corpus                # 50 small MIPLIB models
 toolchain/build.sh corpus-long           # 19 MIPLIB models that take 20 seconds to minutes
+toolchain/build.sh corpus-long-wide      # 40 more, for acceptance verdicts only (long-wide-t8)
 target/release/mip-torture certify corpus
 
 eval "$(CANDIDATE_SRC=~/src/HiGHS toolchain/build.sh candidate)"   # build the solver to test

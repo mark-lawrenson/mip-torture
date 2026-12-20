@@ -16,8 +16,9 @@
 ```sh
 toolchain/build.sh                 # pinned HiGHS 1.16.1, SCIP 10.1.0 exact, the worker shim (idempotent)
 toolchain/build.sh highs-old       # eight older HiGHS releases, for the history battery
-toolchain/build.sh corpus          # a starting corpus of 29 MIPLIB files, into $MT_CORPUS
+toolchain/build.sh corpus          # a starting corpus of 50 MIPLIB files, into $MT_CORPUS
 toolchain/build.sh corpus-long     # 19 MIPLIB files of 20 seconds to minutes, into $MT_CORPUS/long
+toolchain/build.sh corpus-long-wide # 40 more, into $MT_CORPUS/long-wide: long-wide-t8, acceptance verdicts only
 ./ci                               # the harness's own checks, about six minutes
 ./ci quick                         # format, lint, tests and the faulty-solver self-tests only
 cargo test --workspace             # unit and property tests only
@@ -220,7 +221,7 @@ draws come from the seed. Read any failure, replay it and fix it.
 - A battery that lists `reprice` refuses a file with a cost on fewer than 20 columns
   (`neighbour::REPRICED`) and lists it under `corpus.refused`: with one such column
   repricing only scales the objective, and with a few a draw often touches none.
-  That leaves 25 of the 29 files to `corpus-bench`. `corpus.toml` takes all 29.
+  That leaves 46 of the 50 files to `corpus-bench`. `corpus.toml` takes all 50.
 - Each keeps the stored point feasible, so it still proves an upper bound; `fix`
   keeps it optimal if it was. `corpus.toml` uses `fix` alone for that reason, the
   benchmark all three.
@@ -527,7 +528,7 @@ rules. What keeps the answer from being fitted to:
 
 - A pass is evidence, not a proof: the solver was right on every instance it was
   shown. Generated instances have up to about 70 columns in `light` and `gate`, 260
-  in `wide` and 100 in the benchmark. The starting corpus is 29 MIPLIB files that upstream solves in 20
+  in `wide` and 100 in the benchmark. The starting corpus is 50 MIPLIB files that upstream solves in 20
   seconds, and the gates run nothing longer. The long corpus is timed, not gated:
   its answers are audited and held against upstream's, with no stored point.
   Nothing here runs models for hours.

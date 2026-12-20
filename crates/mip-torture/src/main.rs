@@ -1261,6 +1261,18 @@ mod tests {
     }
 
     #[test]
+    fn the_wide_long_set_changes_only_the_corpus_and_the_time_it_may_take() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../batteries");
+        let mut long: toml::Table = parse(&dir.join("long-bench-t8.toml")).unwrap();
+        let mut wide: toml::Table = parse(&dir.join("long-wide-t8.toml")).unwrap();
+        assert_eq!(long.remove("corpus"), Some("{corpus}/long".into()));
+        assert_eq!(wide.remove("corpus"), Some("{corpus}/long-wide".into()));
+        long.remove("seconds");
+        wide.remove("seconds");
+        assert_eq!(wide, long);
+    }
+
+    #[test]
     fn a_battery_at_eight_threads_changes_only_the_solvers_and_their_processors() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../batteries");
         let bench = [("baseline", "baseline-t8"), ("candidate", "candidate-t8")];
