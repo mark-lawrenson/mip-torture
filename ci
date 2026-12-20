@@ -149,6 +149,17 @@ for worker in "$tc"/shim-hipo/highs-shim "$tc"/hipo-openblas-*/*/highs-shim ${MT
     checked=$((checked + 1))
 done
 echo "$checked HiPO workers link a thread-safe OpenBLAS"
+# ldd above runs outside the sandbox. A worker that cannot load its OpenBLAS inside it
+# fails its warm-up, and the harness exits 2.
+if [ -x "$tc/shim-hipo/highs-shim" ]; then
+    code=0
+    MT_CANDIDATE="$tc/shim-hipo/highs-shim" target/release/mip-torture run hipo --seconds 1 --jobs 1 >out/hipo-sandbox.jsonl 2>&1 || code=$?
+    if [ "$code" = 2 ]; then
+        tail -3 out/hipo-sandbox.jsonl >&2
+        echo "HiPO workers cannot start in the sandbox" >&2
+        exit 1
+    fi
+fi
 # Upstream's HiPO, at 8 threads with the parallel tree forced, answers one LP twice alike.
 highs=
 for prefix in "$tc"/hipo-openblas-*/*; do

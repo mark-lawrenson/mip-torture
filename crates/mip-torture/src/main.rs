@@ -291,6 +291,15 @@ fn command(args: &[String]) -> Result<bool, String> {
             return Err(format!("expected a worker file: {}", path.display()));
         }
     }
+    // HiPO workers find the pinned threaded OpenBLAS through RUNPATH; its directory holds only the library.
+    if let Ok(entries) = std::fs::read_dir(&toolchain) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with("openblas-") && name.ends_with("-pthread") {
+                read_only.push(entry.path().join("lib"));
+            }
+        }
+    }
     for part in solvers.values_mut().flat_map(|spec| &mut spec.command) {
         if let Some(binary) = part.strip_prefix("{toolchain}/") {
             read_only.push(toolchain.join(binary));
