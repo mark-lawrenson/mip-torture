@@ -964,6 +964,8 @@ struct Trial {
     /// kind it fails with is the first that a timed answer failed for.
     #[serde(default)]
     bench: bool,
+    /// The harness must refuse the battery, with an error that says this, and run nothing.
+    refused: Option<String>,
     battery: Battery,
 }
 
@@ -993,6 +995,17 @@ fn selftest(context: &Context) -> Result<bool, String> {
             trial.battery.policy = selftest.policy.clone();
         }
         let started = Instant::now();
+        if let Some(wanted) = &trial.refused {
+            let error = Engine::new(trial.battery.clone(), &context.solvers, &context.sandbox).err();
+            let ok = error.as_ref().is_some_and(|error| error.contains(wanted.as_str()));
+            println!(
+                "{}",
+                json!({"event": "trial", "trial": trial.name, "expected": format!("refused: {wanted}"),
+                                  "got": error.map(|error| format!("refused: {error}")), "ok": ok})
+            );
+            passed &= ok;
+            continue;
+        }
         let mut engine = Engine::new(trial.battery.clone(), &context.solvers, &context.sandbox)?;
         let mut failure: Option<Failure> = None;
         let mut timed = None;

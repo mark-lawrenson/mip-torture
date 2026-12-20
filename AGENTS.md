@@ -135,6 +135,13 @@ known bug is a skip in `batteries/skips.toml` until the fork fixes it.
   depend on the BLAS, and upstream on OpenBLAS shares one of their skips of their own.
   A skip with `solver` is for the batteries held against that solver alone: the HiPO
   skips excuse nothing in the MIP gates.
+- A battery whose baseline worker is missing, or does not answer the two-column model
+  every worker is warmed up on, is not run: `run`, `bench` and `speedup` exit 2
+  (`Engine::new`). Run anyway, each bug of upstream it was there to excuse would fail
+  the candidate: a missing `shim-hipo` turned the HiPO bugs a candidate shares with
+  upstream into its own failures. `toolchain/build.sh candidate-hipo` warns when
+  `shim-hipo` is absent. The `baseline-missing` and `baseline-dead` trials of
+  `selftest.toml` check it.
 - A skip is for one release. `toolchain/build.sh` writes the release it built to
   `$MT_TOOLCHAIN/shim/version`, and a skip for another release does not apply. After
   a change of the pin, show each bug again or delete its skip.

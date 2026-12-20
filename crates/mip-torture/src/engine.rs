@@ -444,7 +444,19 @@ impl Engine {
             return Err("a battery needs at least one solver and at least one run per case".into());
         }
         let reference = battery.reference.as_ref().map(spawn).transpose()?.map(|(_, _, worker)| worker);
-        let baseline = battery.baseline.as_ref().map(spawn).transpose()?;
+        let mut baseline = battery.baseline.as_ref().map(spawn).transpose()?;
+        // A baseline that cannot answer shares no bug, so every bug of upstream it was
+        // there to excuse would fail the solver under test: the harness cannot do its job.
+        if let Some((name, spec, worker)) = &mut baseline {
+            let options: Fields = spec.options.iter().filter_map(|(key, values)| Some(field(key, values.first()?))).collect();
+            let missing = spec.command.first().filter(|path| path.starts_with('/') && !std::path::Path::new(path).exists());
+            match (missing, worker.solve(WARM, &options, Duration::from_secs(60))) {
+                (None, Ok(Raw::Reply { .. })) => {}
+                (Some(path), _) => return Err(format!("the baseline {name} is missing: no worker at {path}")),
+                (None, Ok(raw)) => return Err(format!("the baseline {name} failed its warm-up solve: {raw:?}")),
+                (None, Err(error)) => return Err(format!("the baseline {name} failed its warm-up solve: {error}")),
+            }
+        }
         let (mut corpus, mut refused) = (Vec::new(), Vec::new());
         if let Some(dir) = &battery.corpus {
             let reprices = battery.neighbours.iter().any(|name| name == "reprice");

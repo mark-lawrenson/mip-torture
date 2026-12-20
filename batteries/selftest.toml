@@ -289,3 +289,21 @@ solvers = ["faulty-none"]
 corpus = "batteries/selftest-corpus"
 neighbours = ["fix"]
 cases_per_round = 20
+
+# A battery whose baseline cannot answer is not run: `run` and `bench` exit 2. Run
+# anyway, every bug of upstream it was there to excuse would fail the solver under test.
+[[trial]]
+name = "baseline-missing"
+refused = "the baseline faulty-missing is missing"
+[trial.battery]
+solvers = ["faulty-known-bug"]
+baseline = "faulty-missing"
+skip = ["wrong.false-infeasible"]
+
+[[trial]]
+name = "baseline-dead"
+refused = "the baseline faulty-dead failed its warm-up solve"
+[trial.battery]
+solvers = ["faulty-known-bug"]
+baseline = "faulty-dead"
+skip = ["wrong.false-infeasible"]

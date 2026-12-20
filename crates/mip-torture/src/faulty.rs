@@ -12,7 +12,7 @@ use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-pub const MODES: [&str; 23] = [
+pub const MODES: [&str; 24] = [
     // The control: nothing is changed.
     "none",
     // Solves with feasibility and integrality tolerances of 1e-3.
@@ -68,6 +68,9 @@ pub const MODES: [&str; 23] = [
     "wander-too",
     // That one, 15% less late: a speedup that is there and that one round can miss.
     "wander-less",
+    // Exits before it reads a request: a worker that cannot answer anything, such as a
+    // build whose libraries are gone. As a baseline it must stop the harness.
+    "dead",
 ];
 
 fn set(fields: &mut Fields, key: &str, value: impl ToString) {
@@ -116,6 +119,9 @@ fn recognised(model: &Instance) -> bool {
 pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
     if !MODES.contains(&mode) || inner.is_empty() {
         return Err(io::Error::other(format!("usage: faulty <{}> <worker command...>", MODES.join("|"))));
+    }
+    if mode == "dead" {
+        std::process::exit(3);
     }
     let mut child = Command::new(&inner[0]).args(&inner[1..]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
     let mut to_inner = child.stdin.take().ok_or_else(|| io::Error::other("no stdin"))?;

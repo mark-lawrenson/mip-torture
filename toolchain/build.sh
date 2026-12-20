@@ -434,7 +434,12 @@ for target in "$@"; do
         highs-old) highs_old ;;
         highs-hipo) highs_hipo ;;
         highs-hipo-ref) highs_hipo_ref ;;
-        candidate-hipo) candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" hipo ;;
+        candidate-hipo)
+            # The hipo batteries ask upstream's HiPO about each of its known bugs. Without it they
+            # exit 2, where before they failed the candidate for every bug it shares with upstream.
+            [ -x "$ROOT/shim-hipo/highs-shim" ] || echo "warning: no upstream HiPO worker at $ROOT/shim-hipo/highs-shim;" \
+                "the hipo batteries will exit 2 until toolchain/build.sh highs-hipo builds it" >&2
+            candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" hipo ;;
         baseline-hipo) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" hipo ;;
         candidate) candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;
         sanitize) candidate MT_SANITIZED "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;

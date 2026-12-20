@@ -69,6 +69,14 @@ step "distributed correctness"
     expect 1 target/release/mip-torture replay "$entry" --solver faulty-false-infeasible
     jq -e 'select(.event == "replay") | .reproduced' "$d/report"
 
+    step "a candidate-hipo build without upstream HiPO is warned about"
+    mkdir -p "$d/tc"
+    expect 1 env MT_TOOLCHAIN="$d/tc" CANDIDATE_SRC="$d/no-tree" toolchain/build.sh candidate-hipo
+    grep -q "warning: no upstream HiPO worker" "$d/errors"
+    mkdir -p "$d/tc/shim-hipo" && printf '#!/bin/sh\n' >"$d/tc/shim-hipo/highs-shim" && chmod +x "$d/tc/shim-hipo/highs-shim"
+    expect 1 env MT_TOOLCHAIN="$d/tc" CANDIDATE_SRC="$d/no-tree" toolchain/build.sh candidate-hipo
+    if grep -q "warning: no upstream HiPO worker" "$d/errors"; then exit 1; fi
+
     step "sampled corpus queue"
     unset MT_BASELINE
     mkdir "$d/models"
