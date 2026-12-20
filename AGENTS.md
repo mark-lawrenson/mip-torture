@@ -43,7 +43,7 @@ The solver under test is the `candidate` entry of `batteries/solvers.toml`: the 
 that `$MT_CANDIDATE` points at. Without it the candidate is the upstream shim, which
 is the control and must pass.
 
-For a separate diagnostic build, use `toolchain/build.sh sanitize` as described in the README. Use `MT_SANITIZED` only with `run` and `replay`; keep instrumented builds out of timings.
+For a separate diagnostic build, use `toolchain/build.sh sanitize` as described in `HARNESS.md`. Use `MT_SANITIZED` only with `run` and `replay`; keep instrumented builds out of timings.
 
 ```sh
 eval "$(CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"   # builds the fork and its shim, sets MT_CANDIDATE

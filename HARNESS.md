@@ -1,0 +1,302 @@
+# Harness guide and detailed run notes
+
+Operating reference for `mip-torture`, advanced benchmarking modes, and the
+historical per-commit benchmark logs. For the project overview see
+[README.md](README.md); for the live research board and regression log see
+[experiments/README.md](experiments/README.md); for tolerances and full rules see
+[AGENTS.md](AGENTS.md).
+
+## Contents
+
+- [Setup and solver cache](#setup-and-solver-cache)
+- [Correctness gates, sanitizers, and sharding](#correctness-gates-sanitizers-and-sharding)
+- [Benchmarking modes and workflows](#benchmarking-modes-and-workflows)
+- [Reproducing the CLI solution-export bug](#reproducing-the-cli-solution-export-bug)
+- [Historical benchmark log](#historical-benchmark-log)
+
+## Setup and solver cache
+
+Requirements: Linux with unprivileged user namespaces, Rust, `jq`, and Python
+3.11+ (for `./shards` and `./ci`). `toolchain/build.sh` installs CMake, Ninja, a
+C++ compiler, GMP, MPFR, Boost, zlib, and bubblewrap via `apt`.
+
+On Debian 13 amd64, `.agents/setup` fetches the
+[prebuilt solver cache](https://github.com/mark-lawrenson/mip-torture/releases/tag/orb-solvers-v1),
+checks its SHA-256, and falls back to building from source if the download fails
+or a solver pin changes. The shim and harness always build locally. To force a
+full source build, run `toolchain/build.sh` with an empty `MT_TOOLCHAIN`.
+
+## Correctness gates, sanitizers, and sharding
+
+```sh
+target/release/mip-torture run light     # 2 min, generated models
+target/release/mip-torture run wide      # 2 min, a few hundred columns
+target/release/mip-torture run cycles    # 2 min, up to 1,200 binaries
+target/release/mip-torture run gate      # 30 min, full reference gate
+target/release/mip-torture run corpus    # 4 min, real MIPLIB models
+target/release/mip-torture run light-t8  # 8-thread gates vs upstream at 8 threads
+target/release/mip-torture run wide-t8
+```
+
+Exit codes: `0` clean, `1` finding, `2` harness or setup error.
+
+### Larger planted models (`run cycles`)
+
+`run cycles` builds independent-set models from pentagons joined by random edges
+that preserve one optimal choice (2 vertices per pentagon). The kernel checks
+that point and enumerates each pentagon separately to prove the bound, while the
+LP relaxation scores 25% higher by taking half of every vertex. `light` and
+`gate` draw smaller versions; benchmark batteries keep their original mix.
+
+### Sanitizer builds (ASan and UBSan)
+
+```sh
+eval "$(CANDIDATE_SRC=~/src/HiGHS toolchain/build.sh sanitize)"
+toolchain/check-sanitize.sh
+target/release/mip-torture run light --sanitize
+```
+
+`check-sanitize.sh` runs generated models and one replay. Full `run` treats the
+instrumented build as a candidate even when built from upstream (HiGHS 1.16.1
+fails stored cases the fork fixed).
+
+- Only `run` and `replay` accept `--sanitize` (requires bubblewrap and uses
+  `MT_SANITIZED`; pass `--solver candidate` when replaying older bank entries).
+- Because ASan reserves a huge virtual address range, this worker uses ASan's
+  periodic RSS check instead of the normal address-space cap (not a hard limit).
+- Benchmarks ignore `MT_SANITIZED`.
+
+### Sandbox and worker crash limits
+
+Bubblewrap mounts worker binaries individually, not their parent directories, so
+supply self-contained executables. Keep experiment data out of system directories
+and historical HiGHS library directories, which workers can read.
+
+After a crash or missed deadline, the next request spawns a fresh worker, up to
+16 replacements per job (including shrinking; clean replies do not reset the
+count). Exhausting replacements stops the job and keeps the last failing case for
+replay. If a worker crashes while shrinking another failure, the bank keeps both.
+Summaries separate `findings_seen` from `findings_during_shrinking`.
+
+### Multi-machine sharding (`./shards`)
+
+Generate one plan after setting `MT_CANDIDATE`, copy the same plan, checkout,
+binaries, bank, and (for `corpus`) corpus to each machine, then run one shard per
+machine and collect the results:
+
+```sh
+./shards plan light --seed 38471 --shards 2 --jobs 4 >plan.json
+./shards run plan.json 0 results    # machine A
+./shards run plan.json 1 results    # machine B
+# Copy every results/* directory intact into one fresh results/ folder.
+./shards collect plan.json results
+```
+
+- Pass `--seconds` on `plan` to override duration per shard; reusing a plan and
+  shard repeats the random streams, while a new plan starts a separate run.
+- Return every shard directory **even on failure** (it holds `run.jsonl`, a
+  receipt, and new failures in its private bank copy).
+- Replay stored failures with `mip-torture replay <directory> --solver <solver>`
+  from the collector's `finding` line, and copy new entries into the main bank
+  before the next plan.
+- Only `collect` gives the verdict (`0` clean, `1` findings, `2` missing,
+  duplicate, mismatched, or damaged shards). Sharding is for correctness runs
+  only, not `speedup`.
+
+## Benchmarking modes and workflows
+
+### Running a quiet comparison
+
+Run an A/A control of the baseline against itself before timing a change:
+
+```sh
+MT_CANDIDATE="$MT_BASELINE" target/release/mip-torture bench bench --jobs 2 > control.jsonl
+target/release/mip-torture speedup --jobs 2 > comparison.jsonl
+```
+
+Verify `no difference shown`, `sandboxed: true`, and distinct CPUs in `held_on`
+before starting the second command. `taskset` and lock files keep concurrent
+benchmarks on separate CPUs, though other apps or compilers can still interfere.
+
+One long 1-thread round takes 40–60 minutes on four cores (up to four rounds).
+On an [Amp Box](https://ampcode.com/docs/boxes), use a dedicated machine and a
+background service (`amp boxes exec --as-app` caps at one hour), write JSONL to
+persistent disk, and discard interrupted runs.
+
+### Timing at eight threads (`speedup t8`)
+
+`speedup t8` times `bench-t8`, `corpus-bench-t8`, and `long-bench-t8` at
+`threads = 8` (long bracket 20 s instead of 30 s). Each job pins 8 processors
+(one thread per physical core where available; 1 job on an 8-core `a1.xxlarge`
+orb). Parallel-search changes must pass `speedup t8` and not regress `speedup`.
+
+```sh
+target/release/mip-torture speedup t8     # 8-thread verdict
+target/release/mip-torture speedup        # 1-thread guard
+```
+
+### Fixed-round planning (`--effect` / `--rounds`)
+
+Default sequential `speedup` adds rounds (up to four) when a result leans one way
+and reads at `2.0×` interval width + 1% margin. Fixed-round mode sets rounds
+before timing and reads each must-win battery once after its last round at
+`1.5×` width + 1% margin (minimum 2 rounds; guard batteries stay at 1 round,
+`2.0×`).
+
+```sh
+target/release/mip-torture speedup t8 --effect 0.15   # rounds for a 15% speedup
+target/release/mip-torture speedup t8 --rounds 9      # explicit round count
+```
+
+`--effect` maps expected speedup to `bench::FIXED` (sized at 8 threads on
+seed-changed upstream noise; effects under 8% are refused):
+
+| Expected speedup | Rounds | Power (8t / 1t) | Sequential power (8t / 1t) |
+| ---: | ---: | --- | --- |
+| 20% | 2 | 83% / 77% | 93% / 83% |
+| 15% | 4 | 83% / 70% | 56% / 43% |
+| 10% | 12 | 87% / 77% | 16% / 11% |
+| 8% | 20 | 85% / 79% | 7% / 5% |
+
+Width choice against a 1% false-"faster" ceiling on seed-changed upstream (2–20
+rounds, 8 threads):
+
+| Width | False "faster" | Rounds for 80% power (8% / 10% / 15%) | Decision |
+| --- | --- | --- | --- |
+| Plain 95% | 0.8%–2.3% | 10 / 6 / 3 | Above 1% ceiling |
+| 1.25× | 0.28%–0.88% | 16 / 10 / 3 | Too close to ceiling |
+| 1.5× | 0.08%–0.33% | 20 / 12 / 4 | Chosen |
+
+This table was sized on the earlier 29-file long set; `corpus-long` now holds 19
+non-benchmark MIPLIB collection files, with 40 more in `corpus-long-wide`
+(`long-wide-t8`).
+
+### Headline builds (`MT_BUILD_PROFILE=best`)
+
+Headline comparisons build upstream 1.16.1, baseline, and candidate with the same
+flags (`-march=x86-64-v3`, LTO, `-ffp-contract=off`) and two-pass PGO trained on
+29 recorded non-benchmark `corpus` files:
+
+```sh
+eval "$(MT_BUILD_PROFILE=best toolchain/build.sh upstream)"                              # MT_BASELINE
+eval "$(MT_BUILD_PROFILE=best CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"
+target/release/mip-torture speedup t8 --effect 0.15
+```
+
+`speedup` exits `2` if candidate and baseline profiles differ. Inner-loop runs
+use the default `portable` profile.
+
+### Tracking panel (`--panel` and `--track`)
+
+`--panel` adds one round on the fixed panel in `batteries/panel.toml` (a fixed
+seed `speedup` refuses for verdicts) so small 1% gains stay visible without
+affecting verdicts or exit codes (unless an answer is wrong). `"frozen": true`
+confirms the texts match the recorded digest. Milestone claims still require
+fresh-draw `speedup t8` against upstream 1.16.1.
+
+On pairs where neither build finishes in time, `--track` (on automatically for
+the panel, or via `bench --track`) reports the primal-dual integral ratio and
+when the candidate first reached the baseline's final gap (or `"never"`). These
+metrics are tracking-only.
+
+### Search-path diagnostics (`--diagnostics`)
+
+Check whether a patch changed the search tree separately from timing (collecting
+counters adds overhead, so only `bench` supports `--diagnostics`):
+
+```sh
+target/release/mip-torture bench bench --diagnostics --jobs 1 --cases 500 --seed 38471 > comparison.jsonl
+jq 'select(.event == "comparison") | {rounds, ratio, verdict, diagnostics}' comparison.jsonl
+```
+
+`timing` lines report `nodes`, `lp_iterations`, `ipm_iterations`,
+`crossover_iterations`, and an `answer` hash (status, objective, bound, point)
+with baseline first. First five completed pairs with differing node counts:
+
+```sh
+jq -c 'select(.event == "timing" and .states == ["solved","solved"] and
+       (.nodes | all(. != null)) and .nodes[0] != .nodes[1]) |
+       {family, instance, seconds, nodes, lp_iterations, answer}' comparison.jsonl | head -5
+```
+
+Equal counts can still hide different trees. Use a fixed seed to inspect, then a
+fresh `speedup` seed to decide.
+
+### LP and HiPO workflows
+
+`run lp` tests primal/dual simplex and `run hipo` tests interior point and
+crossover against a separate `bank/lp`. Every HiPO worker (`highs-hipo`,
+`candidate-hipo`, `baseline-hipo`) links a pinned pthread OpenBLAS 0.3.29 built
+from source via `RUNPATH` because Debian's `openblas-serial` lacks locking and
+corrupts 8-thread HiPO factors (`./ci` enforces this).
+
+```sh
+toolchain/lp-corpus.sh
+target/release/mip-torture run lp
+target/release/mip-torture speedup lp-bench lp-corpus
+
+toolchain/build.sh highs-hipo
+toolchain/build.sh highs-hipo-ref   # only for reference-BLAS candidates (hipo-ref, hipo-ref64)
+eval "$(BASELINE_SRC=~/src/highs-before CANDIDATE_SRC=~/src/highs-after toolchain/build.sh baseline-hipo candidate-hipo)"
+target/release/mip-torture run hipo
+target/release/mip-torture speedup hipo-bench hipo-corpus
+```
+
+The 15 `lp-corpus` Netlib LPs have no stored proofs. Reserve `lp-holdout` and
+`hipo-holdout` (9 separate Netlib families) for frozen finalists and log every
+look in [experiments/README.md](experiments/README.md).
+
+### Sampling additional suites (`--sample`)
+
+The [additional suites](experiments/benchmarks.md) add 74 LP, energy MIP, and
+holdout models. Sample three repriced energy LPs:
+
+```sh
+toolchain/expanded.sh lp-energy
+target/release/mip-torture bench lp-energy --sample 3 --jobs 1 --diagnostics
+```
+
+`--sample` draws files without replacement before loading them; reuse the printed
+`--seed` to repeat selection and perturbations. `speedup` refuses `--sample`.
+
+## Reproducing the CLI solution-export bug
+
+On [this 8-column model](bank/cli/wrong-infeasible-point-233e5862/instance.mps),
+HiGHS 1.16.1's C API returns `~2.5e-14` for `x52568`, whereas its CLI solution
+file writes `0`. With coefficient `-320,000,000`, the exported point violates row
+`a16924` by `8e-6` while still calling it feasible. Fork commit
+[`50f7188`](https://github.com/mark-lawrenson/HiGHS/commit/50f718821af2e66c7e942189c664ba872f0d482e)
+preserves all eight values (worst violation drops to `3.2e-22`). Reproduce on
+upstream with `sh bank/cli/wrong-infeasible-point-233e5862/repro.sh` (pass
+`--solver highs` instead of `highs-cli` to check the C API).
+
+## Historical benchmark log
+
+Ratios are candidate time divided by baseline time on identical drawn models,
+with 95% intervals (below `1` is faster). All runs used the C API.
+
+| Date | Fork commit | Baseline | Generated models | Small MIPLIB | Long MIPLIB |
+| --- | --- | --- | --- | --- | --- |
+| 10 Dec 2026 | [`d8141fa`](https://github.com/mark-lawrenson/HiGHS/commit/d8141faf06f8abe2f71f012d12a20418c9a1fa2f) | HiGHS 1.16.1 | 0.996 (0.995–0.997) | 0.983 (0.961–1.005) | **0.861** (0.786–0.920) |
+| 12 Dec 2026 | [`42c3b75`](https://github.com/mark-lawrenson/HiGHS/commit/42c3b75673383e6782814fbe1515fda459be8081) | `d8141fa` | 1.0010 (1.0002–1.0017) | 0.9822 (0.9697–0.9951) | **0.9236** (0.8949–0.9495) |
+| 12 Dec 2026 | `42c3b75` repeat | `d8141fa` | 1.0008 (1.0001–1.0014) | 0.9858 (0.9702–1.0040) | **0.9086** (0.8834–0.9342) |
+| 12 Dec 2026 | [`50f7188`](https://github.com/mark-lawrenson/HiGHS/commit/50f718821af2e66c7e942189c664ba872f0d482e) (export fix) | `42c3b75` | 1.0002 (0.9997–1.0007) | 1.0063 (0.9963–1.0210) | 0.9982 (0.9903–1.0059) |
+| 12 Dec 2026 | [`335ca35`](https://github.com/mark-lawrenson/HiGHS/commit/335ca358e6760604b52dc470759cecba420c4c4b) | `50f7188` | 0.9986 (0.9980–0.9991) | 0.9827 (0.9736–0.9920) | **0.9418** (0.9187–0.9631) |
+| 12 Dec 2026 | `335ca35` repeat | `50f7188` | 1.0004 (0.9998–1.0011) | 0.9887 (0.9725–1.0079) | **0.9427** (0.9183–0.9642) |
+| 12 Dec 2026 | `335ca35` vs upstream | HiGHS 1.16.1 | 0.9957 (0.9950–0.9964) | **0.9439** (0.9265–0.9622) | **0.7787** (0.7258–0.8278) |
+| 12 Dec 2026 | [`e6a8d86`](https://github.com/mark-lawrenson/HiGHS/commit/e6a8d86c36fe41ef4c6213b9f05e3868579151fb) | `335ca35` | 1.0000 (0.9994–1.0006) | 0.9913 (0.9801–1.0026) | **0.9596** (0.9463–0.9723) |
+| 12 Dec 2026 | `e6a8d86` repeat | `335ca35` | 1.0018 (1.0012–1.0024) | 0.9898 (0.9783–1.0029) | **0.9699** (0.9626–0.9778) |
+| 12 Dec 2026 | `e6a8d86` vs upstream | HiGHS 1.16.1 | 0.9967 (0.9962–0.9972) | **0.9311** (0.9080–0.9563) | **0.7741** (0.7217–0.8271) |
+| 18 Dec 2026 | [`77c3c66`](https://github.com/mark-lawrenson/HiGHS/commit/77c3c668ee950023f7b4effb04fd7877c5c84acc), 8t opportunistic | `d1febfb`, 8t | 0.995 (0.991–0.999) | 0.973 | **0.891** (0.847–0.937) |
+| 18 Dec 2026 | `77c3c66` repeat, 8t opportunistic | `d1febfb`, 8t | 0.9941 | 0.9775 | **0.8361** (0.7742–0.8960) |
+| 19 Dec 2026 | `77c3c66` vs upstream, 8t opportunistic | HiGHS 1.16.1, 8t | not run | not run | **0.624** (0.524–0.727) |
+| 20 Dec 2026 | [`cecf8de`](https://github.com/mark-lawrenson/HiGHS/commit/cecf8de0f59826efcb78ad04bf18027cd3310948) vs upstream, 8t deterministic | HiGHS 1.16.1, 8t | 1.0015 (0.9987–1.0040) | **0.9262** (0.8950–0.9645) | **0.7616** (0.6641–0.8383) |
+
+Build notes:
+
+- `cecf8de` (20 Dec 2026, 8t deterministic): `speedup t8` vs HiGHS 1.16.1 (`mip_opportunistic_search` off). Won 16 of 20 bracketed long pairs, lost 0; 8,799 generated and 43 small corpus pairs.
+- `77c3c66` (18–19 Dec 2026, 8t opportunistic): adds `mip_opportunistic_search` (off by default; ends a round once `max(4, n/2)` workers finish; off matches `d1febfb`). Vs 1.16.1 (seed `7573859908930740964`), won 15 of 15 decided long pairs and solved 18 of 18 within 300 s (upstream solved 14).
+- `e6a8d86` (12 Dec 2026): primal infeasibility checks, cut scaling, dual workspace reuse, and paired dense row pricing (the first three alone failed to repeat). 188,371 correctness cases, 0 skips. Vs `335ca35`: seed `14480351874079429821` took 2 rounds (27/29 faster across 20 files), seed `38471` took 1 round (13/14 faster). Vs 1.16.1 (`speedup --seed 14480351874079429821`): won 11/11 qualifying long pairs and 34/42 small pairs; 16/29 long models finished under 30 s on both, 2 timed out on both, and the fork solved a `neos-1456979` variant where upstream timed out.
+- `335ca35` (12 Dec 2026): eight changes to row aggregation, bound calculations, conflict scans, and simplex routines ([harness `8623eac`](https://github.com/mark-lawrenson/mip-torture/commit/8623eacb139c8b3c1aaf2dd762b42ddadd80a45d)). 188,168 correctness cases, 0 skips. Vs `50f7188`: 13/14 long pairs (seed `5294956184316531844`) and 15/15 (seed `92741`), 1 round each. Direct upstream run used seed `641953`.
+- `42c3b75` (12 Dec 2026): simplex iterations, factorisation, cut generation, and conflict handling (harness `8623eac`). Won 26/26 long pairs across seeds `15582175495213194488` (14 pairs) and `81373` (12 pairs); generated models +0.1% (under 1% margin).
+- `d8141fa` (10 Dec 2026): mod-k separation, vector routine, cMIR heuristic, and four simplex routines; 19/19 long models faster. Other machines: seed `202` passed in 1 round (`0.908`, `0.875–0.935`), seed `303` in 4 (`0.870`, `0.790–0.927`); seed `101` (`0.873`, 18/19 faster) missed the threshold after 4 rounds. Without those seven changes, ratios were `0.998` and `0.997`.
