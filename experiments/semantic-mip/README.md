@@ -11,6 +11,8 @@ drawn evenly (`all`) found the first failure sooner than `light` in 134 pairs an
 | v2: Jev's families weighted 4 to 1 | 29 / 50, p 0.024 (worse) | first |
 | focus: Jev's families alone | 67 / 66, p 1, and missed 12 runs `all` caught | second |
 | split: half `all`, half focus | 39 / 33, p 0.56 (pre-registered primary) | second |
+| split, run afterwards | 26 / 31, p 0.60 | first (seen; secondary) |
+| focus, run afterwards | 39 / 45, p 0.59 | first (seen; secondary) |
 
 Jev names the edited mechanism well. The failures, however, mostly come from broad
 families (`planted-witness`, `knapsack`, `blocks`, `set-cover`, `big-m`) whatever the
@@ -142,6 +144,10 @@ tests were committed in `fresh2/PLAN.md` before any ran. Same protocol: seeds 1 
 | focus against all | 67 / 66 / 67 | 0 / 12 | 1 |
 | all against light | 83 / 62 / 55 | 5 / 1 | 0.096 |
 | v1 against light (exploratory) | 10 / 20 / 170 | 0 / 11 | 0.099 |
+
+On the first held-out set, run after it had been seen, split and focus also tied `all`
+(26 to 31 and 39 to 45; `results/fresh-split-compare-validated.jsonl`). Over both sets
+split against `all` is 65 to 64.
 
 Many split pairs tie because on odd seeds split runs `all` first, with the same draws.
 Per regression, `focus` won big where Jev's families held the bug (singleton row 0.1 s
