@@ -46,6 +46,7 @@ with its 95% interval. Below 1 is faster. The baseline changes as the fork impro
 | 18 Dec 2026 | [`77c3c66`](https://github.com/mark-lawrenson/HiGHS/commit/77c3c668ee950023f7b4effb04fd7877c5c84acc), 8 threads, `mip_opportunistic_search` on | `d1febfb`, 8 threads | 0.995 (0.991 to 0.999) | 0.973 | **0.891** (0.847 to 0.937) |
 | 18 Dec 2026 | `77c3c66` repeat, 8 threads, option on | `d1febfb`, 8 threads | 0.9941 | 0.9775 | **0.8361** (0.7742 to 0.8960) |
 | 19 Dec 2026 | `77c3c66` vs upstream, 8 threads, option on | HiGHS 1.16.1, 8 threads | not run | not run | **0.624** (0.524 to 0.727) |
+| 20 Dec 2026 | [`cecf8de`](https://github.com/mark-lawrenson/HiGHS/commit/cecf8de0f59826efcb78ad04bf18027cd3310948) vs upstream, 8 threads, deterministic (option off) | HiGHS 1.16.1, 8 threads | 1.0015 (0.9987 to 1.0040) | 0.9262 (0.8950 to 0.9645) | **0.7616** (0.6641 to 0.8383) |
 
 The 8-thread rows time `speedup t8` (`bench-t8`, `corpus-bench-t8`, `long-bench-t8`),
 where a long pair counts when either build took 20 seconds or more. `77c3c66` adds
