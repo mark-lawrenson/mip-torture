@@ -13,6 +13,25 @@ Use `mip-torture review --prose excerpt.json` to preview the two strings sent to
 }
 ```
 
+### Interval direction is separate from formal qualification
+
+Live review requests `jev-preview` explicitly. `request.model` records the requested alias and `response_model` records the version returned by TypeSafe. When the evidence has one supported ratio interval, code adds `request.state.ratio_interval` with the endpoints and direction. Jev gets a separate `direction` question about the wording. An interval that touches or crosses 1 establishes neither a winner nor equality. An interval entirely below 1 favors the candidate on the measured metric. It does not by itself pass the harness's doubled-width test, and fewer iterations do not establish lower wall time.
+
+Archive review uses the recomputed comparison. In prose, write the metric and orientation explicitly, for example `candidate/base time ratio 1.03 [0.96, 1.10]` or `LP iterations, on over off, 0.89 ± 0.04`. The live adapter recognizes candidate over base or baseline and on over off, with a slash or the word `over`. Use one bracketed pair, one labeled CI or interval, or one absolute margin (`±`, `+/-`, `plus or minus`). Margins describe the supplied range; the reviewer cannot establish its confidence level. This is a narrow text parser: keep unrelated ranges and different metrics in separate excerpts. It skips the extra question when orientation is missing, multiple intervals match, or the ratio is reversed. Check the logged interpretation before acting.
+
+### Preview trial, 20 December 2026
+
+All 102 final requests returned `jev-1.16.0`, including the archive control. The warning threshold stayed above 0.7. On the coordinator's five excerpts the count discrepancy still warned (0.97). The unsupported regression and no-improvement statements now drew direction warnings (0.98 and 0.92). Neither control warned; one still had an uncertain win score. These five motivated the change and do not count as held out.
+
+| Fresh synthetic interval pairs | Errors warned | Controls warned |
+|---|---:|---:|
+| Previous five questions, same preview version | 5/8 | 0/8 |
+| With computed interval and direction question | 8/8 | 0/8 |
+
+The comparison counts any warning per excerpt. All eight errors also drew the intended direction warning. One control had an uncertain direction score. The fresh pairs include reversed wording, a threshold miss despite a gain, parity at an endpoint, and equal point estimates. Two earlier eight-pair sets were development data: an early version mistook an inconclusive verdict for equality, and another mixed up the target and baseline. Both sets finished at 8/8 with no controls warned. These small, constructed sets do not measure prevalence in worker reports.
+
+The 16 real excerpts retained the same three warnings, including two of three factual discrepancies and no warnings on ten controls. None had a ratio interval with an explicit supported orientation, so this tests compatibility only. The historical ledger pilot, held-out and stress runs still caught 4/4, 8/8 and 4/4 respectively with no control warnings under the original scoring protocol.
+
 ### Real reports: useful for checking summaries, too early for a gate
 
 On 19 December 2026 I selected 16 actual progress updates and handoff excerpts from nine active research threads. I paired them with manually assembled evidence from measurements, earlier messages and trial plans. I classified them before inference and ran the original four questions and the expanded five on the same inputs. The new question was designed after inspecting the reports. This is a targeted retrospective sample, not a blind test or an estimate of the rate of mistakes. The source messages and request logs stay outside Git.
@@ -71,12 +90,13 @@ With `TYPESAFE_API_KEY` configured and permission to disclose the prose:
 uv sync --project experiments/jev --locked
 cargo run --release -- review plan.json archive --live
 mkdir -p out
-for split in pilot held-out stress; do
+experiments/jev/.venv/bin/python -B experiments/review/test_direction.py
+for split in pilot held-out stress direction direction-target direction-held; do
     experiments/jev/.venv/bin/python -B experiments/review/evaluate.py "$split" >"out/review-$split.jsonl"
 done
 ```
 
-The offline `state` previews what `--live` sends: claim, observations and selected evidence, without worker paths, seeds, SHAs or raw logs. The second JSON line includes the request, input tokens, time and four Noul probabilities. Treat output as sensitive. Above 0.7 warns; 0.3 through 0.7 stays visible as uncertain. A reviewer decides what to do.
+The offline `state` previews the source data for `--live`: claim, observations and selected evidence, without worker paths, seeds, SHAs or raw logs. The second JSON line includes the full request with any derived interval, response model, input tokens, time and Noul probabilities. Treat output as sensitive. Above 0.7 warns; 0.3 through 0.7 stays visible as uncertain. A reviewer decides what to do.
 
 ## Live test, 2026-12-19
 
