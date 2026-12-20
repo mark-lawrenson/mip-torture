@@ -1,0 +1,172 @@
+name = "capital_budgeting"
+purpose = "Select a portfolio of capital projects over a multi-year plan, with yearly budgets topped up by limited borrowing, to maximise net present value less borrowing cost."
+
+[sets.J]
+noun = "project"
+members = ["warehouse", "automation", "erp_upgrade", "erp_new"]
+
+[sets.Y]
+noun = "year"
+ordered = true
+
+[sets.C]
+noun = "category"
+plural = "categories"
+
+[params.npv]
+index = ["J"]
+text = "the net present value of {1}"
+
+[params.spend]
+index = ["J", "Y"]
+text = "the capital that {1} needs in {2}"
+
+[params.budget]
+index = ["Y"]
+text = "the capital budget of {1}"
+
+[params.maxborrow]
+index = []
+text = "the most that may be borrowed in one year"
+
+[params.rate]
+index = []
+text = "the cost of borrowing one unit of capital"
+
+[params.member]
+index = ["J", "C"]
+text = "whether {1} belongs to {2} (1 or 0)"
+integer = true
+
+[params.mincat]
+index = ["C"]
+text = "the minimum number of projects to select in {1}"
+integer = true
+
+[params.minproj]
+index = []
+text = "the threshold on the total number of selected projects"
+integer = true
+
+[vars.x]
+index = ["J"]
+type = "binary"
+text = "whether {1} is selected"
+
+[vars.borrow]
+index = ["Y"]
+type = "continuous"
+text = "the capital borrowed in {1}"
+
+[objective]
+description = "Maximise the total net present value of the selected projects minus the borrowing cost, rate per unit borrowed, summed over all years."
+expr = "maximize sum{j in J} npv[j]*x[j] - rate*sum{y in Y} borrow[y]"
+
+[[constraints]]
+id = "budget"
+description = "In each year, the capital spent on the selected projects must not exceed that year's budget plus the amount borrowed in that year."
+expr = "forall{y in Y}: sum{j in J} spend[j,y]*x[j] <= budget[y] + borrow[y]"
+
+[[constraints]]
+id = "borrow_limit"
+description = "Borrowing in any one year must not exceed maxborrow."
+expr = "forall{y in Y}: borrow[y] <= maxborrow"
+
+[[constraints]]
+id = "borrow_window"
+description = "Within any 2 consecutive years, combined borrowing cannot exceed 1.5 times maxborrow (stated for each pair of years ending in year 2 or later)."
+expr = "forall{y in Y | y >= 2}: sum{y2 in y-1..y} borrow[y2] <= 1.5*maxborrow"
+
+[[constraints]]
+id = "precedence"
+description = "The automation project can only be selected if the warehouse project is also selected."
+expr = "x['automation'] <= x['warehouse']"
+
+[[constraints]]
+id = "erp_exclusive"
+description = "The two ERP options are mutually exclusive: at most one of erp_upgrade and erp_new may be selected."
+expr = "x['erp_upgrade'] + x['erp_new'] <= 1"
+
+[[constraints]]
+id = "category_min"
+description = "For each category, at least mincat of the selected projects must belong to it."
+expr = "forall{c in C}: sum{j in J} member[j,c]*x[j] >= mincat[c]"
+
+[[constraints]]
+id = "portfolio_size"
+description = "More than minproj projects must be selected in total."
+expr = "sum{j in J} x[j] > minproj"
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_term"
+expr = "maximize sum{j in J} npv[j]*x[j] + rate*sum{y in Y} borrow[y]"
+note = "The borrowing cost has the wrong sign: borrowing is rewarded, so the optimum borrows the maximum every year whether or not it is needed."
+
+[[cases]]
+target = "precedence"
+label = "bug"
+bug = "sign_flip"
+expr = "x['automation'] >= x['warehouse']"
+note = "The inequality points the wrong way: it says the warehouse can only be selected if automation is."
+
+[[cases]]
+target = "borrow_window"
+label = "bug"
+bug = "wrong_bound"
+expr = "forall{y in Y | y >= 2}: sum{y2 in y-1..y} borrow[y2] <= maxborrow"
+note = "The two-year limit uses maxborrow instead of 1.5 times maxborrow, which is tighter than the policy."
+
+[[cases]]
+target = "borrow_window"
+label = "bug"
+bug = "off_by_one"
+expr = "forall{y in Y | y >= 3}: sum{y2 in y-2..y} borrow[y2] <= 1.5*maxborrow"
+note = "The window covers 3 years, y-2 to y, instead of 2 consecutive years: any three consecutive years together are held to 1.5 times maxborrow, tighter than the policy, which limits only each pair of adjacent years."
+
+[[cases]]
+target = "budget"
+label = "bug"
+bug = "missing_index"
+expr = "sum{j in J, y in Y} spend[j,y]*x[j] <= sum{y in Y} (budget[y] + borrow[y])"
+note = "The yearly budget is pooled over the plan: an overspend in one year may be covered by an unspent budget of another year."
+
+[[cases]]
+target = "erp_exclusive"
+label = "bug"
+bug = "extra_term"
+expr = "x['erp_upgrade'] + x['erp_new'] + x['automation'] <= 1"
+note = "Adds the automation project to the exclusion, which the description does not mention: selecting automation now rules out both ERP options."
+
+[[cases]]
+target = "portfolio_size"
+label = "bug"
+bug = "off_by_one"
+expr = "sum{j in J} x[j] >= minproj"
+note = "More than minproj means at least minproj + 1; >= minproj allows exactly minproj projects."
+
+[[cases]]
+target = "erp_exclusive"
+label = "bug"
+bug = "equality_mismatch"
+expr = "x['erp_upgrade'] + x['erp_new'] == 1"
+note = "The description says at most one; == 1 forces one of the two ERP options to be selected."
+
+[[cases]]
+target = "precedence"
+label = "valid"
+expr = "x['automation'] + (1 - x['warehouse']) <= 1"
+note = "Complement form: automation and not-warehouse cannot both hold; it simplifies to x_automation <= x_warehouse."
+
+[[cases]]
+target = "portfolio_size"
+label = "valid"
+expr = "sum{j in J} x[j] >= minproj + 1"
+note = "The count and minproj are integers, so more than minproj is the same as at least minproj + 1."
+
+[[cases]]
+target = "erp_exclusive"
+label = "valid"
+expr = "x['erp_upgrade'] <= 1 - x['erp_new']"
+note = "Complement form of the pairwise exclusion: erp_upgrade only if not erp_new; the same as their sum being at most 1."

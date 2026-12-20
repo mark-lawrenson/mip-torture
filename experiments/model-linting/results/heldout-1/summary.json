@@ -1,0 +1,88 @@
+{
+ "items": 135,
+ "errors": [],
+ "pipeline": {
+  "tp": 42,
+  "fp": 18,
+  "fn": 10,
+  "tn": 65,
+  "precision": 0.7,
+  "recall": 0.808
+ },
+ "pipeline_with_review": {
+  "tp": 45,
+  "fp": 25,
+  "fn": 7,
+  "tn": 58,
+  "precision": 0.643,
+  "recall": 0.865
+ },
+ "code_only": {
+  "tp": 0,
+  "fp": 0,
+  "fn": 52,
+  "tn": 83,
+  "precision": null,
+  "recall": 0.0
+ },
+ "recall_by_bug": {
+  "equality_mismatch": "5/5",
+  "extra_term": "4/4",
+  "missing_index": "5/5",
+  "missing_term": "6/6",
+  "objective_sense": "3/3",
+  "objective_term": "3/3",
+  "off_by_one": "3/8",
+  "sign_flip": "6/7",
+  "wrong_bound": "4/5",
+  "wrong_index": "3/6"
+ },
+ "latency_s": {
+  "p50": 0.053,
+  "p95": 0.128,
+  "max": 0.152
+ },
+ "questions_per_item": 17.6,
+ "input_tokens": {
+  "total": 256761,
+  "per_item": 1902
+ },
+ "cost_usd": {
+  "now": 0.00539,
+  "standard": 0.01078
+ },
+ "served_by": [
+  "jev-1.16.0"
+ ],
+ "baseline": {
+  "flag_below_0.3": {
+   "tp": 50,
+   "fp": 1,
+   "fn": 2,
+   "tn": 82,
+   "precision": 0.98,
+   "recall": 0.962
+  },
+  "flag_below_0.5": {
+   "tp": 51,
+   "fp": 1,
+   "fn": 1,
+   "tn": 82,
+   "precision": 0.981,
+   "recall": 0.981
+  },
+  "flag_below_0.7": {
+   "tp": 51,
+   "fp": 3,
+   "fn": 1,
+   "tn": 80,
+   "precision": 0.944,
+   "recall": 0.981
+  },
+  "input_tokens": 82435,
+  "latency_p50": 0.046,
+  "errors": []
+ },
+ "wall_s": 2.05,
+ "concurrency": 8
+}

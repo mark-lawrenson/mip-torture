@@ -1,0 +1,145 @@
+name = "exam_timetable"
+purpose = "Assign every exam of the session to one period and one room so that no student group has clashes or too many exams close together, keeping exams early and rooms well filled."
+
+[sets.E]
+noun = "exam"
+
+[sets.P]
+noun = "period"
+ordered = true
+
+[sets.D]
+noun = "day"
+ordered = true
+
+[sets.R]
+noun = "room"
+
+[sets.S]
+noun = "student group"
+
+[params.enrol]
+index = ["E"]
+text = "the number of students enrolled in {1}"
+integer = true
+
+[params.cap]
+index = ["R"]
+text = "the number of exam seats in {1}"
+integer = true
+
+[params.takes]
+index = ["S", "E"]
+text = "whether {1} sits {2} (1 or 0)"
+integer = true
+
+[params.inday]
+index = ["P", "D"]
+text = "whether {1} falls on {2} (1 or 0); each period falls on exactly one day"
+integer = true
+
+[params.kmax]
+index = []
+text = "the largest number of exams a student group may sit on one day"
+integer = true
+
+[params.pen]
+index = ["P"]
+text = "the lateness penalty per student for an exam held in {1}"
+
+[params.wastew]
+index = []
+text = "the penalty per empty seat in the room of an exam"
+
+[vars.x]
+index = ["E", "P", "R"]
+type = "binary"
+text = "whether {1} is held in {2} in {3}"
+
+[objective]
+description = "Minimise the lateness penalty, pen per enrolled student of an exam held in a period, plus wastew for every empty seat (room capacity minus enrolment) in the room each exam is given."
+expr = "minimize sum{e in E, p in P, r in R} (pen[p]*enrol[e] + wastew*(cap[r] - enrol[e]))*x[e,p,r]"
+
+[[constraints]]
+id = "once"
+description = "Every exam is scheduled exactly once: in exactly one period and one room."
+expr = "forall{e in E}: sum{p in P, r in R} x[e,p,r] == 1"
+
+[[constraints]]
+id = "room_one"
+description = "A room holds at most one exam in any period."
+expr = "forall{p in P, r in R}: sum{e in E} x[e,p,r] <= 1"
+
+[[constraints]]
+id = "room_cap"
+description = "An exam may only be put in a room that seats all of its enrolled students."
+expr = "forall{e in E, p in P, r in R}: enrol[e]*x[e,p,r] <= cap[r]"
+
+[[constraints]]
+id = "no_clash"
+description = "A student group can sit at most one exam in any one period."
+expr = "forall{s in S, p in P}: sum{e in E, r in R} takes[s,e]*x[e,p,r] <= 1"
+
+[[constraints]]
+id = "per_day"
+description = "No student group may have more than kmax exams on the same day."
+expr = "forall{s in S, d in D}: sum{e in E, p in P, r in R} takes[s,e]*inday[p,d]*x[e,p,r] <= kmax"
+
+[[constraints]]
+id = "spread"
+description = "Within any 3 consecutive periods, a student group sits no more than 2 exams (stated for the windows ending at period 3 and later)."
+expr = "forall{s in S, p in P | p >= 3}: sum{e in E, r in R, p2 in p-2..p} takes[s,e]*x[e,p2,r] <= 2"
+
+[[cases]]
+target = "per_day"
+label = "bug"
+bug = "missing_index"
+expr = "forall{s in S}: sum{e in E, p in P, r in R, d in D} takes[s,e]*inday[p,d]*x[e,p,r] <= kmax"
+note = "The per-day limit is pooled over the whole session: each group may sit only kmax exams in total, not kmax per day."
+
+[[cases]]
+target = "spread"
+label = "bug"
+bug = "off_by_one"
+expr = "forall{s in S, p in P | p >= 3}: sum{e in E, r in R, p2 in p-2..p} takes[s,e]*x[e,p2,r] < 2"
+note = "Strict < 2 on an integer count allows only one exam in any 3 consecutive periods instead of two."
+
+[[cases]]
+target = "spread"
+label = "bug"
+bug = "wrong_index"
+expr = "forall{s in S, p in P | p >= 3}: sum{e in E, r in R, p2 in p-2..p} takes[s,e]*x[e,p,r] <= 2"
+note = "The body uses the window's end period p instead of the summed period p2, so it counts the exams of period p three times and ignores periods p-2 and p-1; a group can then sit no exam at all from period 3 on."
+
+[[cases]]
+target = "room_cap"
+label = "bug"
+bug = "missing_term"
+expr = "forall{e in E, p in P, r in R}: x[e,p,r] <= cap[r]"
+note = "The enrolment enrol[e] is dropped, so the left side is a 0/1 value and the capacity check never binds."
+
+[[cases]]
+target = "once"
+label = "bug"
+bug = "equality_mismatch"
+expr = "forall{e in E}: sum{p in P, r in R} x[e,p,r] <= 1"
+note = "The description says exactly once; <= 1 allows an exam to be left out, and since every placement costs something the optimum schedules nothing."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_term"
+expr = "minimize sum{e in E, p in P, r in R} (pen[p]*enrol[e] + wastew*(enrol[e] - cap[r]))*x[e,p,r]"
+note = "The empty-seat term has the wrong sign: enrol minus cap is minus the number of empty seats, so the objective rewards putting small exams in large rooms."
+
+[[cases]]
+target = "spread"
+label = "valid"
+expr = "forall{s in S, p in P | p >= 3}: sum{e in E, r in R, p2 in p-2..p} takes[s,e]*x[e,p2,r] < 3"
+note = "takes and x are integers, so the count is an integer and < 3 is the same as <= 2."
+
+[[cases]]
+target = "room_cap"
+label = "valid"
+expr = "forall{e in E, p in P, r in R}: enrol[e] - cap[r] <= enrol[e]*(1 - x[e,p,r])"
+note = "Complement form: enrol - cap <= enrol - enrol*x rearranges to enrol*x <= cap. When x = 0 it reads enrol - cap <= enrol, always true; when x = 1 it requires enrol <= cap."

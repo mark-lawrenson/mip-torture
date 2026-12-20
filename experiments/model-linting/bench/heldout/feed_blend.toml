@@ -1,0 +1,138 @@
+name = "feed_blend"
+purpose = "Choose the kilograms of each ingredient in one batch of poultry feed so that the batch meets its nutrient specification at least cost."
+
+[sets.F]
+noun = "ingredient"
+members = ["corn", "soymeal", "wheat", "limestone", "dical", "premix"]
+
+[sets.N]
+noun = "nutrient"
+members = ["protein", "fibre", "calcium", "phosphorus"]
+
+[params.cost]
+index = ["F"]
+text = "the price per kilogram of {1}"
+
+[params.content]
+index = ["F", "N"]
+text = "the kilograms of {2} in one kilogram of {1}"
+
+[params.minfrac]
+index = ["N"]
+text = "the minimum share of the batch weight that must be {1}, as a fraction"
+
+[params.maxfrac]
+index = ["N"]
+text = "the maximum share of the batch weight that may be {1}, as a fraction"
+
+[params.stock]
+index = ["F"]
+text = "the kilograms of {1} in stock"
+
+[params.B]
+index = []
+text = "the batch weight in kilograms"
+
+[vars.q]
+index = ["F"]
+type = "continuous"
+text = "the kilograms of {1} put into the batch"
+
+[objective]
+description = "Minimise the cost of the ingredients in the batch."
+expr = "minimize sum{f in F} cost[f]*q[f]"
+
+[[constraints]]
+id = "batch_size"
+description = "The batch must weigh exactly B kilograms."
+expr = "sum{f in F} q[f] == B"
+
+[[constraints]]
+id = "nutrient_min"
+description = "For each nutrient separately, the kilograms of that nutrient in the batch must be at least minfrac of the total batch weight."
+expr = "forall{n in N}: sum{f in F} content[f,n]*q[f] >= minfrac[n]*sum{f in F} q[f]"
+
+[[constraints]]
+id = "nutrient_max"
+description = "For each nutrient separately, the kilograms of that nutrient in the batch must not exceed maxfrac of the total batch weight."
+expr = "forall{n in N}: sum{f in F} content[f,n]*q[f] <= maxfrac[n]*sum{f in F} q[f]"
+
+[[constraints]]
+id = "stock"
+description = "The amount of each ingredient used cannot exceed what is in stock."
+expr = "forall{f in F}: q[f] <= stock[f]"
+
+[[constraints]]
+id = "corn_share"
+description = "Corn may make up no more than 40% of the batch weight."
+expr = "q['corn'] <= 0.4*sum{f in F} q[f]"
+
+[[constraints]]
+id = "premix_share"
+description = "The vitamin premix must be at least 0.5% of the batch weight."
+expr = "q['premix'] >= 0.005*sum{f in F} q[f]"
+
+[[constraints]]
+id = "ca_p_ratio"
+description = "The calcium in the batch must be at least 1.2 times its phosphorus, both measured in kilograms."
+expr = "sum{f in F} content[f,'calcium']*q[f] >= 1.2*sum{f in F} content[f,'phosphorus']*q[f]"
+
+[[cases]]
+target = "nutrient_max"
+label = "bug"
+bug = "wrong_bound"
+expr = "forall{n in N}: sum{f in F} content[f,n]*q[f] <= minfrac[n]*sum{f in F} q[f]"
+note = "The upper limit uses the minimum share minfrac instead of maxfrac; with nutrient_min this pins every nutrient to exactly its minimum share."
+
+[[cases]]
+target = "nutrient_max"
+label = "bug"
+bug = "missing_index"
+expr = "sum{f in F, n in N} content[f,n]*q[f] <= sum{n in N} maxfrac[n]*sum{f in F} q[f]"
+note = "The per-nutrient maximum is pooled over all nutrients: one nutrient may exceed its limit as long as others are below theirs."
+
+[[cases]]
+target = "corn_share"
+label = "bug"
+bug = "sign_flip"
+expr = "q['corn'] >= 0.4*sum{f in F} q[f]"
+note = "The inequality points the wrong way: corn is required to be at least 40% of the batch instead of at most 40%."
+
+[[cases]]
+target = "corn_share"
+label = "bug"
+bug = "extra_term"
+expr = "q['corn'] + q['soymeal'] <= 0.4*sum{f in F} q[f]"
+note = "Soymeal is added to the left-hand side, which the description does not mention: the 40% cap now applies to corn and soymeal together."
+
+[[cases]]
+target = "ca_p_ratio"
+label = "bug"
+bug = "wrong_index"
+expr = "sum{f in F} content[f,'phosphorus']*q[f] >= 1.2*sum{f in F} content[f,'calcium']*q[f]"
+note = "The two nutrients are swapped: this requires phosphorus to be at least 1.2 times calcium."
+
+[[cases]]
+target = "premix_share"
+label = "bug"
+bug = "wrong_bound"
+expr = "q['premix'] >= 0.05*sum{f in F} q[f]"
+note = "0.05 is 5%, ten times the 0.5% the description asks for."
+
+[[cases]]
+target = "corn_share"
+label = "valid"
+expr = "0.6*q['corn'] - 0.4*sum{f in F | f != 'corn'} q[f] <= 0"
+note = "q_corn <= 0.4*(q_corn + rest) is the same as 0.6*q_corn <= 0.4*rest, the ratio written with corn taken out of the total."
+
+[[cases]]
+target = "nutrient_min"
+label = "valid"
+expr = "forall{n in N}: sum{f in F} (content[f,n] - minfrac[n])*q[f] >= 0"
+note = "The share constraint with the total moved inside the sum: sum content*q - minfrac*sum q >= 0, term by term."
+
+[[cases]]
+target = "nutrient_min"
+label = "valid"
+expr = "forall{n in N}: sum{f in F} content[f,n]*q[f] >= minfrac[n]*B"
+note = "batch_size fixes the total weight to B, so minfrac times B is the same as minfrac times the total of q; equivalent in this model."

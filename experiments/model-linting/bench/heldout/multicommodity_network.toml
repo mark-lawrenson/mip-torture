@@ -1,0 +1,138 @@
+name = "multicommodity_network"
+purpose = "Route several product families from plants to depots over a network of candidate lanes, choosing which lanes to open (fixed charge) and how much of each product flows on each, at least total cost."
+
+[sets.N]
+noun = "node"
+
+[sets.K]
+noun = "commodity"
+plural = "commodities"
+
+[params.sup]
+index = ["N", "K"]
+text = "the tonnes of {2} produced at {1}"
+
+[params.dem]
+index = ["N", "K"]
+text = "the tonnes of {2} required at {1}"
+
+[params.cap]
+index = ["N", "N"]
+text = "the capacity in tonnes of the lane from {1} to {2}"
+
+[params.ucost]
+index = ["N", "N"]
+text = "the cost per tonne shipped on the lane from {1} to {2}"
+
+[params.fixc]
+index = ["N", "N"]
+text = "the fixed cost of opening the lane from {1} to {2}"
+
+[params.maxdeg]
+index = []
+text = "the bound on the number of opened lanes leaving one node"
+integer = true
+
+[params.maxlanes]
+index = []
+text = "the largest number of lanes that may be opened in the whole network"
+integer = true
+
+[vars.f]
+index = ["N", "N", "K"]
+type = "continuous"
+text = "the tonnes of {3} shipped on the lane from {1} to {2}"
+
+[vars.open]
+index = ["N", "N"]
+type = "binary"
+text = "whether the lane from {1} to {2} is opened"
+
+[objective]
+description = "Minimise the total cost: the per-tonne shipping cost of every commodity on every lane, plus the fixed cost of every lane that is opened."
+expr = "minimize sum{i in N, j in N, k in K | i != j} ucost[i,j]*f[i,j,k] + sum{i in N, j in N | i != j} fixc[i,j]*open[i,j]"
+
+[[constraints]]
+id = "balance"
+description = "Flow conservation, at every node and for every commodity separately: the tonnes shipped out of the node minus the tonnes shipped into it equal the node's production of that commodity minus its requirement."
+expr = "forall{n in N, k in K}: sum{j in N | j != n} f[n,j,k] - sum{i in N | i != n} f[i,n,k] == sup[n,k] - dem[n,k]"
+
+[[constraints]]
+id = "capacity"
+description = "On every lane, the combined flow of all commodities must not exceed the lane's capacity, and is zero unless the lane is opened."
+expr = "forall{i in N, j in N | i != j}: sum{k in K} f[i,j,k] <= cap[i,j]*open[i,j]"
+
+[[constraints]]
+id = "commodity_share"
+description = "No single commodity may take up more than 60% of a lane's capacity."
+expr = "forall{i in N, j in N, k in K | i != j}: f[i,j,k] <= 0.6*cap[i,j]"
+
+[[constraints]]
+id = "degree"
+description = "Each node must have fewer than maxdeg opened outgoing lanes."
+expr = "forall{n in N}: sum{j in N | j != n} open[n,j] < maxdeg"
+
+[[constraints]]
+id = "lane_budget"
+description = "Up to maxlanes lanes may be opened in total."
+expr = "sum{i in N, j in N | i != j} open[i,j] <= maxlanes"
+
+[[cases]]
+target = "balance"
+label = "bug"
+bug = "wrong_index"
+expr = "forall{n in N, k in K}: sum{j in N | j != n} f[n,j,k] - sum{i in N | i != n} f[n,i,k] == sup[n,k] - dem[n,k]"
+note = "The inflow sum uses f[n,i,k], the lanes leaving n, instead of f[i,n,k]; the left side is identically zero, so it only requires production to equal requirement at every node."
+
+[[cases]]
+target = "balance"
+label = "bug"
+bug = "sign_flip"
+expr = "forall{n in N, k in K}: sum{j in N | j != n} f[n,j,k] - sum{i in N | i != n} f[i,n,k] == sup[n,k] + dem[n,k]"
+note = "The requirement is added instead of subtracted, so depots must send out their requirement instead of receiving it."
+
+[[cases]]
+target = "capacity"
+label = "bug"
+bug = "missing_term"
+expr = "forall{i in N, j in N | i != j}: sum{k in K} f[i,j,k] <= cap[i,j]"
+note = "The open[i,j] factor is dropped, so flow may use a lane that was never opened and the fixed charge is avoided by never opening anything."
+
+[[cases]]
+target = "degree"
+label = "bug"
+bug = "missing_index"
+expr = "sum{n in N, j in N | j != n} open[n,j] < maxdeg"
+note = "The per-node limit is pooled over all nodes: the whole network may open fewer than maxdeg lanes in total."
+
+[[cases]]
+target = "degree"
+label = "bug"
+bug = "off_by_one"
+expr = "forall{n in N}: sum{j in N | j != n} open[n,j] <= maxdeg"
+note = "The description says fewer than maxdeg; <= allows maxdeg opened outgoing lanes, one too many."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+expr = "maximize sum{i in N, j in N, k in K | i != j} ucost[i,j]*f[i,j,k] + sum{i in N, j in N | i != j} fixc[i,j]*open[i,j]"
+note = "Maximises the total cost instead of minimising it."
+
+[[cases]]
+target = "objective"
+label = "valid"
+expr = "maximize -sum{i in N, j in N, k in K | i != j} ucost[i,j]*f[i,j,k] - sum{i in N, j in N | i != j} fixc[i,j]*open[i,j]"
+note = "Maximising the negated total cost has the same optimal solutions as minimising the cost."
+
+[[cases]]
+target = "capacity"
+label = "valid"
+expr = "forall{i in N, j in N | i != j}: sum{k in K} f[i,j,k] - cap[i,j]*open[i,j] <= 0"
+note = "The big-M capacity written with the capacity term on the left: the same inequality."
+
+[[cases]]
+target = "degree"
+label = "valid"
+expr = "forall{n in N}: sum{j in N | j != n} open[n,j] <= maxdeg - 1"
+note = "The count of opened lanes and maxdeg are integers, so fewer than maxdeg is the same as at most maxdeg - 1."

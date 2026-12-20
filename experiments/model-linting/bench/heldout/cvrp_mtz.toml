@@ -1,0 +1,134 @@
+name = "cvrp_mtz"
+purpose = "Route a fleet of identical vehicles of capacity Q from a single depot (node 1) to serve every customer (nodes 2 onwards) once, at least total distance, with Miller-Tucker-Zemlin load variables to rule out subtours."
+
+[sets.N]
+noun = "node"
+ordered = true
+
+[params.dist]
+index = ["N", "N"]
+text = "the driving distance in km from {1} to {2}"
+
+[params.demand]
+index = ["N"]
+text = "the number of crates ordered by the customer at {1}"
+integer = true
+
+[params.Q]
+index = []
+text = "the number of crates one vehicle can carry"
+integer = true
+
+[params.nveh]
+index = []
+text = "the number of vehicles available at the depot"
+integer = true
+
+[vars.x]
+index = ["N", "N"]
+type = "binary"
+text = "whether a vehicle drives directly from {1} to {2}"
+
+[vars.u]
+index = ["N"]
+type = "continuous"
+text = "the cumulative number of crates delivered on its route by the time the vehicle leaves {1}"
+
+[objective]
+description = "Minimise the total distance driven: the distance of every arc between two different nodes, counted once for each arc that is used."
+expr = "minimize sum{i in N, j in N | i != j} dist[i,j]*x[i,j]"
+
+[[constraints]]
+id = "enter_once"
+description = "Every customer (every node other than the depot, node 1) is entered exactly once: exactly one used arc leads into it from some other node."
+expr = "forall{j in N | j >= 2}: sum{i in N | i != j} x[i,j] == 1"
+
+[[constraints]]
+id = "leave_once"
+description = "Every customer is left exactly once: exactly one used arc leads out of it to some other node."
+expr = "forall{i in N | i >= 2}: sum{j in N | j != i} x[i,j] == 1"
+
+[[constraints]]
+id = "fleet_out"
+description = "No more than nveh vehicles may leave the depot: the number of used arcs from node 1 to a customer must not exceed the fleet size."
+expr = "sum{j in N | j >= 2} x[1,j] <= nveh"
+
+[[constraints]]
+id = "fleet_balance"
+description = "Every vehicle that leaves the depot comes back to it: the number of used arcs out of node 1 equals the number of used arcs into node 1."
+expr = "sum{j in N | j >= 2} x[1,j] == sum{i in N | i >= 2} x[i,1]"
+
+[[constraints]]
+id = "mtz"
+description = "Subtour elimination (MTZ): for every ordered pair of distinct customers i and j, if a vehicle drives directly from i to j, the cumulative load on leaving j is at least the cumulative load on leaving i plus j's own demand. The term Q*(1 - x[i,j]) switches the rule off when that arc is not used."
+expr = "forall{i in N, j in N | i >= 2 and j >= 2 and i != j}: u[j] >= u[i] + demand[j] - Q*(1 - x[i,j])"
+
+[[constraints]]
+id = "load_lower"
+description = "The cumulative load on leaving a customer is at least that customer's own demand, since its crates are on the vehicle's tally by then."
+expr = "forall{i in N | i >= 2}: u[i] >= demand[i]"
+
+[[constraints]]
+id = "load_upper"
+description = "The cumulative load on leaving any customer must not exceed the vehicle capacity Q."
+expr = "forall{i in N | i >= 2}: u[i] <= Q"
+
+[[cases]]
+target = "enter_once"
+label = "bug"
+bug = "wrong_index"
+expr = "forall{j in N | j >= 2}: sum{i in N | i != j} x[j,i] == 1"
+note = "x[j,i] counts the arcs leaving customer j, not entering it, so this repeats leave_once and nothing forces every customer to be entered exactly once."
+
+[[cases]]
+target = "mtz"
+label = "bug"
+bug = "sign_flip"
+expr = "forall{i in N, j in N | i >= 2 and j >= 2 and i != j}: u[j] >= u[i] - demand[j] - Q*(1 - x[i,j])"
+note = "The demand of j is subtracted instead of added, so the load may fall along an arc and cycles among customers are no longer ruled out."
+
+[[cases]]
+target = "mtz"
+label = "bug"
+bug = "missing_term"
+expr = "forall{i in N, j in N | i >= 2 and j >= 2 and i != j}: u[j] >= u[i] + demand[j]"
+note = "The switch-off term Q*(1 - x[i,j]) is dropped, so the load ordering is imposed on every pair of customers in both directions whether or not the arc is used; with two or more customers the model is infeasible."
+
+[[cases]]
+target = "fleet_out"
+label = "bug"
+bug = "off_by_one"
+expr = "sum{j in N | j >= 2} x[1,j] < nveh"
+note = "Strict < on an integer count of arcs allows at most nveh - 1 vehicles, one fewer than the fleet."
+
+[[cases]]
+target = "load_upper"
+label = "bug"
+bug = "wrong_bound"
+expr = "forall{i in N | i >= 2}: u[i] <= demand[i]"
+note = "The cumulative load is capped by the customer's own demand instead of the vehicle capacity Q; with load_lower this pins every u[i] to demand[i], which together with MTZ forbids any route serving two customers."
+
+[[cases]]
+target = "load_lower"
+label = "bug"
+bug = "equality_mismatch"
+expr = "forall{i in N | i >= 2}: u[i] == demand[i]"
+note = "The description says at least the customer's demand; fixing u[i] to it means no arc between two customers can satisfy MTZ, so every route serves a single customer."
+
+[[cases]]
+target = "mtz"
+label = "valid"
+expr = "forall{i in N, j in N | i >= 2 and j >= 2 and i != j}: u[i] - u[j] + Q*x[i,j] <= Q - demand[j]"
+note = "The textbook MTZ form: expanding u[j] >= u[i] + demand[j] - Q + Q*x[i,j] and moving terms gives exactly this inequality."
+
+[[cases]]
+target = "fleet_balance"
+label = "valid"
+expr = "sum{i in N | i >= 2} x[i,1] - sum{j in N | j >= 2} x[1,j] == 0"
+note = "Both sums moved to one side with the sides exchanged; the same equation."
+
+[[cases]]
+target = "fleet_out"
+label = "valid"
+expr = "sum{j in N | j >= 2} x[1,j] < nveh + 1"
+note = "The count of arcs and nveh are integers, so < nveh + 1 is the same as <= nveh."

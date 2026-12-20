@@ -1,0 +1,148 @@
+name = "single_machine_tardiness"
+purpose = "Sequence jobs on one machine, with release dates and due dates, to minimise weighted tardiness, using big-M disjunctions on pairwise ordering variables."
+
+[sets.J]
+noun = "job"
+ordered = true
+
+[params.p]
+index = ["J"]
+text = "the processing time in minutes of {1}"
+integer = true
+
+[params.r]
+index = ["J"]
+text = "the release time in minutes of {1}, the earliest minute its material is available"
+integer = true
+
+[params.d]
+index = ["J"]
+text = "the due time in minutes of {1}"
+integer = true
+
+[params.w]
+index = ["J"]
+text = "the penalty per minute that {1} finishes late"
+
+[params.M]
+index = []
+text = "a big-M constant longer than the whole schedule"
+integer = true
+
+[params.maxlate]
+index = []
+text = "the largest number of minutes any job may finish after its due time"
+integer = true
+
+[params.eps]
+index = []
+text = "a small tie-breaking weight per minute of start time"
+
+[vars.s]
+index = ["J"]
+type = "integer"
+text = "the start time in minutes of {1}"
+
+[vars.y]
+index = ["J", "J"]
+type = "binary"
+text = "whether {1} is processed before {2}"
+
+[vars.tard]
+index = ["J"]
+type = "continuous"
+text = "the number of minutes by which {1} finishes after its due time"
+
+[objective]
+description = "Minimise the total weighted tardiness (w[j] per minute that job j is late), plus a tie-breaker of eps per minute of each job's start time so that, among equally tardy schedules, jobs start as early as possible."
+expr = "minimize sum{j in J} w[j]*tard[j] + eps*sum{j in J} s[j]"
+
+[[constraints]]
+id = "release"
+description = "No job may start before its release time; starting exactly at the release time is allowed."
+expr = "forall{j in J}: s[j] >= r[j]"
+
+[[constraints]]
+id = "order"
+description = "For every ordered pair of distinct jobs i and j: if i is processed before j, then j cannot start until i has finished, i.e. until i's start time plus i's processing time. The big-M term M*(1 - y[i,j]) relaxes the rule when i is not before j."
+expr = "forall{i in J, j in J | i != j}: s[j] >= s[i] + p[i] - M*(1 - y[i,j])"
+
+[[constraints]]
+id = "pair"
+description = "For every pair of distinct jobs, exactly one of the two goes first."
+expr = "forall{i in J, j in J | i < j}: y[i,j] + y[j,i] == 1"
+
+[[constraints]]
+id = "tardiness"
+description = "A job's tardiness is at least the amount by which its completion time (start time plus processing time) exceeds its due time."
+expr = "forall{j in J}: tard[j] >= s[j] + p[j] - d[j]"
+
+[[constraints]]
+id = "tard_nonneg"
+description = "Tardiness is never negative: a job that finishes early has zero tardiness, not a credit."
+expr = "forall{j in J}: tard[j] >= 0"
+
+[[constraints]]
+id = "max_late"
+description = "No job may be completed more than maxlate minutes after its due time: its start time plus its processing time must not exceed the due time plus maxlate."
+expr = "forall{j in J}: s[j] + p[j] <= d[j] + maxlate"
+
+[[cases]]
+target = "order"
+label = "bug"
+bug = "wrong_index"
+expr = "forall{i in J, j in J | i != j}: s[j] >= s[i] + p[j] - M*(1 - y[i,j])"
+note = "Uses the processing time of the later job j instead of the earlier job i, so j may start before i has finished whenever p[j] < p[i]."
+
+[[cases]]
+target = "order"
+label = "bug"
+bug = "sign_flip"
+expr = "forall{i in J, j in J | i != j}: s[j] >= s[i] + p[i] - M*(y[i,j] - 1)"
+note = "-M*(y - 1) equals +M*(1 - y): the big-M term has the wrong sign, so when i is not before j the rule demands a gap of at least M instead of switching off; with pair this makes every schedule infeasible."
+
+[[cases]]
+target = "tardiness"
+label = "bug"
+bug = "equality_mismatch"
+expr = "forall{j in J}: tard[j] == s[j] + p[j] - d[j]"
+note = "The description says at least; with equality and tard_nonneg every job is forced to finish at or after its due time, so finishing early becomes infeasible."
+
+[[cases]]
+target = "max_late"
+label = "bug"
+bug = "missing_term"
+expr = "forall{j in J}: s[j] <= d[j] + maxlate"
+note = "The processing time p[j] is left out, so the limit applies to the start time rather than the completion time and jobs may finish up to p[j] minutes later than allowed."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_term"
+expr = "minimize sum{j in J} w[j]*tard[j] - eps*sum{j in J} s[j]"
+note = "The tie-breaker has the wrong sign: it rewards late start times, so among equally tardy schedules it prefers idle time before jobs."
+
+[[cases]]
+target = "release"
+label = "bug"
+bug = "off_by_one"
+expr = "forall{j in J}: s[j] > r[j]"
+note = "Start times and release times are whole minutes, so strict > means s[j] >= r[j] + 1: a job can no longer start exactly at its release time, which the description allows."
+
+[[cases]]
+target = "order"
+label = "valid"
+expr = "forall{i in J, j in J | i != j}: s[i] - s[j] + M*y[i,j] <= M - p[i]"
+note = "The big-M disjunction in its usual linear form: s[j] >= s[i] + p[i] - M + M*y[i,j] rearranged with all variables on the left."
+
+[[cases]]
+target = "pair"
+label = "valid"
+expr = "forall{i in J, j in J | i < j}: y[j,i] == 1 - y[i,j]"
+note = "Complement form of y[i,j] + y[j,i] == 1: j goes first exactly when i does not."
+
+[[cases]]
+target = "release"
+label = "valid"
+expr = "forall{j in J}: -s[j] <= -r[j]"
+note = "Both sides negated and the relation reversed: the same as s[j] >= r[j]."

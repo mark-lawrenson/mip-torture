@@ -1,0 +1,134 @@
+name = "bin_packing"
+purpose = "Pack chemical drums into as few identical pallets (bins) as possible, respecting weight capacity, a drum count per pallet, a minimum fill and a separation rule, with pallets used in order to break symmetry."
+
+[sets.I]
+noun = "item"
+members = ["acid", "bleach"]
+
+[sets.B]
+noun = "bin"
+ordered = true
+
+[params.w]
+index = ["I"]
+text = "the weight in kg of {1}"
+
+[params.C]
+index = []
+text = "the weight capacity in kg of one bin"
+
+[params.maxitems]
+index = []
+text = "the largest number of items one bin can hold"
+integer = true
+
+[vars.a]
+index = ["I", "B"]
+type = "binary"
+text = "whether {1} is packed in {2}"
+
+[vars.y]
+index = ["B"]
+type = "binary"
+text = "whether {1} is used"
+
+[objective]
+description = "Minimise the number of bins used."
+expr = "minimize sum{b in B} y[b]"
+
+[[constraints]]
+id = "assign"
+description = "Every item is packed in exactly one bin."
+expr = "forall{i in I}: sum{b in B} a[i,b] == 1"
+
+[[constraints]]
+id = "capacity"
+description = "The total weight packed in a bin must not exceed the bin capacity C, and a bin that is not used holds nothing."
+expr = "forall{b in B}: sum{i in I} w[i]*a[i,b] <= C*y[b]"
+
+[[constraints]]
+id = "max_items"
+description = "A bin can hold up to maxitems items."
+expr = "forall{b in B}: sum{i in I} a[i,b] <= maxitems"
+
+[[constraints]]
+id = "min_fill"
+description = "A bin that is used must be filled to at least 50% of its capacity by weight."
+expr = "forall{b in B}: sum{i in I} w[i]*a[i,b] >= 0.5*C*y[b]"
+
+[[constraints]]
+id = "separate"
+description = "The acid and the bleach must not share a bin: in each bin, at most one of the two."
+expr = "forall{b in B}: a['acid',b] + a['bleach',b] <= 1"
+
+[[constraints]]
+id = "symmetry"
+description = "Symmetry breaking: bins are used in order, so bin b+1 may be used only if bin b is used."
+expr = "forall{b in B | b < card(B)}: y[b] >= y[b+1]"
+
+[[cases]]
+target = "symmetry"
+label = "bug"
+bug = "sign_flip"
+expr = "forall{b in B | b < card(B)}: y[b] <= y[b+1]"
+note = "The inequality points the wrong way: using bin b now forces bin b+1 to be used, so bins fill from the last one backwards, the opposite of the stated order."
+
+[[cases]]
+target = "capacity"
+label = "bug"
+bug = "missing_term"
+expr = "forall{b in B}: sum{i in I} w[i]*a[i,b] <= C"
+note = "The y[b] factor is dropped, so items may be packed in a bin that is not counted as used; the objective can then be driven to zero."
+
+[[cases]]
+target = "max_items"
+label = "bug"
+bug = "off_by_one"
+expr = "forall{b in B}: sum{i in I} a[i,b] < maxitems"
+note = "Strict < on an integer count allows only maxitems - 1 items per bin; the description says up to maxitems."
+
+[[cases]]
+target = "max_items"
+label = "bug"
+bug = "wrong_bound"
+expr = "forall{b in B}: sum{i in I} a[i,b] <= C"
+note = "The item count is bounded by the weight capacity C instead of maxitems."
+
+[[cases]]
+target = "max_items"
+label = "bug"
+bug = "extra_term"
+expr = "forall{b in B}: sum{i in I} a[i,b] + y[b] <= maxitems"
+note = "y[b] is added to the item count, which the description does not mention: a used bin can then hold only maxitems - 1 items."
+
+[[cases]]
+target = "separate"
+label = "bug"
+bug = "equality_mismatch"
+expr = "forall{b in B}: a['acid',b] + a['bleach',b] == 1"
+note = "The description says at most one of the two per bin; == 1 forces one of them into every bin, which with assign is infeasible beyond two bins."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+expr = "maximize sum{b in B} y[b]"
+note = "Maximises the number of bins used instead of minimising it."
+
+[[cases]]
+target = "symmetry"
+label = "valid"
+expr = "forall{b in B | b > 1}: y[b-1] >= y[b]"
+note = "The same chain reindexed: stated for b and b-1 with the domain starting at the second bin, it covers every consecutive pair exactly once."
+
+[[cases]]
+target = "symmetry"
+label = "valid"
+expr = "forall{b in B | b < card(B)}: y[b+1] - y[b] <= 0"
+note = "Terms moved to one side: y[b+1] - y[b] <= 0 is y[b] >= y[b+1]."
+
+[[cases]]
+target = "min_fill"
+label = "valid"
+expr = "forall{b in B}: -sum{i in I} w[i]*a[i,b] <= -0.5*C*y[b]"
+note = "Both sides negated and the relation reversed: the same 50% minimum fill."
