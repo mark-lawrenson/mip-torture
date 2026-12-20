@@ -171,5 +171,25 @@ if [ "${1:-}" != quick ]; then
     fi
     jq -c 'select(.event == "speedup")' out/speedup-failed.jsonl
     jq -e 'select(.event == "speedup") | .parts[0].shown and (.parts[1].shown | not) and (.held | not)' out/speedup-failed.jsonl >/dev/null
+
+    # The fixed-round mode reads a battery once, after the rounds set before the run, and
+    # says so. The panel beside it is the same texts every time and decides nothing.
+    step "a fixed-round verdict and the tracking panel"
+    fixed=(target/release/mip-torture speedup speedup-selftest --cases 50 --jobs 1 --panel)
+    "${fixed[@]}" --rounds 2 >out/speedup-fixed.jsonl
+    jq -c 'select(.event == "speedup" or .event == "panel")' out/speedup-fixed.jsonl
+    jq -e 'select(.event == "speedup") | .held and .mode == "fixed" and .width == 1.5 and .planned_rounds == 2 and .parts[0].rounds == 2' \
+        out/speedup-fixed.jsonl >/dev/null
+    jq -es '[.[] | select(.event == "comparison")] | length == 2' out/speedup-fixed.jsonl >/dev/null
+    jq -e 'select(.event == "panel") | .ok and (.claims | test("fresh-draw")) and (.comparisons[0] | has("verdict") | not)' \
+        out/speedup-fixed.jsonl >/dev/null
+    "${fixed[@]}" >out/speedup-panel.jsonl
+    jq -e 'select(.event == "speedup") | .mode == "sequential"' out/speedup-panel.jsonl >/dev/null
+    diff <(jq -r 'select(.event == "panel") | .digest' out/speedup-fixed.jsonl) \
+        <(jq -r 'select(.event == "panel") | .digest' out/speedup-panel.jsonl)
+    status=0
+    target/release/mip-torture speedup speedup-selftest --seed "$(sed -n 's/^seed = //p' batteries/panel.toml)" \
+        >/dev/null 2>out/speedup-panel-seed.err || status=$?
+    test "$status" = 2
 fi
 step "all checks passed"

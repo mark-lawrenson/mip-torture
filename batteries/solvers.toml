@@ -167,6 +167,23 @@ threads = ["8"]
 presolve = ["choose", "off"]
 seed = ["0", "1", "2", "3"]
 
+# Upstream on another path: `highs` and `highs-t8` with another random seed first, the
+# one a benchmark uses. It is no faster, and `long-seed` and `long-seed-t8` time it against
+# upstream so that a verdict can be seen not to call it so.
+[highs-seed1]
+command = ["{toolchain}/shim/highs-shim"]
+[highs-seed1.options]
+threads = ["1"]
+presolve = ["choose"]
+seed = ["1"]
+
+[highs-t8-seed1]
+command = ["{toolchain}/shim/highs-shim"]
+[highs-t8-seed1.options]
+threads = ["8"]
+presolve = ["choose"]
+seed = ["1"]
+
 [highs-cli]
 command = ["{self}", "worker", "highs-cli", "{toolchain}/highs-cli/bin/highs"]
 [highs-cli.options]

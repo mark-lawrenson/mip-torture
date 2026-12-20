@@ -1,0 +1,26 @@
+# The seed-changed control of `long-bench`: upstream against upstream with another
+# random seed, on the same drawn neighbours of $MT_CORPUS/long. It is no faster and
+# takes another path through the search, as a changed solver does, so a verdict must
+# not call it "faster" in either mode of `speedup`:
+#
+#   mip-torture speedup long-seed                    must exit 1
+#   mip-torture speedup long-seed --effect 0.10      must exit 1
+#
+# Its pairs are what the fixed-round mode's table of rounds was checked against: see
+# `bench::FIXED`.
+solvers = ["highs", "highs-seed1"]
+reference = "scip-exact"
+corpus = "{corpus}/long"
+neighbours = ["reprice", "drop-rows"]
+time_limit = 300
+at_least = 30
+reference_time_limit = 60
+reference_audit = 0
+search = 0
+seconds = 28800
+cases_per_round = 1
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"
+"reference.unavailable" = "record"

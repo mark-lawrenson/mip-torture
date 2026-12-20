@@ -42,6 +42,7 @@ const USAGE: &str =
     "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--sanitize] [--allow-unsandboxed]
        mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N | --sample N] [--seconds S] [--jobs J] [--shift SECONDS] [--diagnostics]
        mip-torture speedup [fast | long | t8 | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
+                           [--effect FRACTION | --rounds N] [--panel]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
        mip-torture selftest [--allow-unsandboxed]
@@ -249,7 +250,7 @@ fn command(args: &[String]) -> Result<bool, String> {
     let mut rest = args[1..].iter();
     while let Some(arg) = rest.next() {
         match arg.strip_prefix("--") {
-            Some(flag @ ("allow-unsandboxed" | "no-replay" | "no-skips" | "sanitize" | "diagnostics")) => {
+            Some(flag @ ("allow-unsandboxed" | "no-replay" | "no-skips" | "sanitize" | "diagnostics" | "panel")) => {
                 drop(flags.insert(flag.to_string(), String::new()))
             }
             Some(flag) => drop(flags.insert(flag.to_string(), rest.next().ok_or(USAGE)?.clone())),
@@ -333,7 +334,7 @@ fn command(args: &[String]) -> Result<bool, String> {
     let context = Context { toolchain, candidate, baseline, corpus, upstream, solvers, sandbox, flags };
     match (args[0].as_str(), positional.as_slice()) {
         ("run", [battery]) => run(&context, battery),
-        ("bench", [battery]) => Ok(benchmark(&context, battery, None, 0, &mut Vec::new())?.0),
+        ("bench", [battery]) => Ok(benchmark(&context, battery, seed(&context, None)?, 0, Some(bench::SURE), &mut Vec::new())?.0),
         ("speedup", batteries) => speedup(&context, batteries),
         ("certify", [battery]) => certify(&context, battery),
         ("selftest", []) => selftest(&context),
@@ -728,29 +729,36 @@ fn fingerprint(path: &str) -> Result<u64, String> {
     Ok(bank::digest(bytes.into_iter()))
 }
 
-/// Times the solvers of a battery against its first one for one round, adds the
-/// timings to `pool`, and returns whether every timed answer of the pool passed and
-/// the comparisons over it. Without `--seed` or `--seed-from` the seed is `unseeded`,
-/// or the clock. Every round after the first has a seed of its own, made of that one.
-fn benchmark(
-    context: &Context,
-    name: &str,
-    unseeded: Option<u64>,
-    round: u64,
-    pool: &mut Vec<Value>,
-) -> Result<(bool, Vec<Value>), String> {
-    let mut battery = context.battery(name)?;
-    let seconds = context.number("seconds")?.unwrap_or(battery.seconds);
-    let cases = context.number("cases")?;
+/// The seed of a benchmark: `--seed`, or one made of the files `--seed-from` names, or
+/// else `unseeded`, or the clock.
+fn seed(context: &Context, unseeded: Option<u64>) -> Result<u64, String> {
     let clock = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_nanos() as u64);
-    let seed = match (context.number("seed")?, context.flags.get("seed-from")) {
+    Ok(match (context.number("seed")?, context.flags.get("seed-from")) {
         (Some(seed), _) => seed,
         // Several files are given with commas between them.
         (None, Some(files)) => {
             files.split(',').try_fold(0, |seed, file| Ok::<u64, String>(mix(seed, [fingerprint(file)?, 0, 0])))?
         }
         (None, None) => unseeded.unwrap_or(clock),
-    };
+    })
+}
+
+/// Times the solvers of a battery against its first one for one round, adds the
+/// timings to `pool`, and returns whether every timed answer of the pool passed and the
+/// comparisons over it, read at `read` times the interval's width. Every round after
+/// the first has a seed of its own, made of `seed`. A round that is not read (`None`)
+/// prints no comparison: see `speedup`.
+fn benchmark(
+    context: &Context,
+    name: &str,
+    seed: u64,
+    round: u64,
+    read: Option<f64>,
+    pool: &mut Vec<Value>,
+) -> Result<(bool, Vec<Value>), String> {
+    let mut battery = context.battery(name)?;
+    let seconds = context.number("seconds")?.unwrap_or(battery.seconds);
+    let cases = context.number("cases")?;
     let seed = if round == 0 { seed } else { mix(seed, [2, round, 0]) };
     if let Some(count) = context.number("sample")? {
         if cases.is_some() || battery.corpus.is_none() || !battery.families.is_empty() || battery.passes != 1 {
@@ -843,8 +851,13 @@ fn benchmark(
         }
     }
     pool.extend(timings);
-    let mut comparisons = bench::report(&battery.solvers, pool, shift, battery.at_least, seed);
+    let width = read.unwrap_or(bench::SURE);
+    let mut comparisons = bench::report(&battery.solvers, pool, shift, battery.at_least, seed, width);
     let mut clean = !comparisons.is_empty();
+    clean &= pool.iter().all(|timing| timing["states"].as_array().into_iter().flatten().all(|state| state != "failed"));
+    if read.is_none() {
+        comparisons.clear();
+    }
     for comparison in &mut comparisons {
         clean &= comparison["failed"]["baseline"] == 0 && comparison["failed"]["candidate"] == 0;
         // The comparison is over every round so far.
@@ -886,8 +899,16 @@ const LONG_T8: &str = "long-bench-t8";
 /// Without a seed the instances follow from the bytes of the candidate, so that no
 /// build is timed on instances that existed before it did.
 ///
-/// A battery whose answer could still change is timed for another round, on other
-/// instances, and the rounds are read together: see `bench::Part::open`.
+/// In the sequential mode, today's, a battery whose answer could still change is
+/// timed for another round, on other instances, and the rounds are read together:
+/// see `bench::Part::open`. In the fixed mode (`--effect` or `--rounds`) the number of
+/// rounds of each battery that must show the speedup is set before anything is timed,
+/// from the effect expected (`bench::FIXED`), and it is read once, after its last
+/// round. A battery that must only not be a slowdown is timed for one round.
+///
+/// `--panel` also times the batteries that must show it on the tracking panel of
+/// `batteries/panel.toml`: the same neighbours every time, for a running tally. It
+/// decides nothing.
 fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
     let plan: Vec<(&str, bool)> = match names {
         [] => FAST.iter().map(|name| (*name, false)).chain([(LONG, true)]).collect(),
@@ -896,7 +917,29 @@ fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
         ["t8"] => FAST_T8.iter().map(|name| (*name, false)).chain([(LONG_T8, true)]).collect(),
         named => named.iter().map(|name| (*name, true)).collect(),
     };
-    let seed = mix(0, [fingerprint(&context.candidate.to_string_lossy())?, 0, 0]);
+    let effect =
+        match context.flags.get("effect") {
+            Some(text) => Some(text.parse::<f64>().ok().filter(|effect| *effect > 0.0 && *effect < 1.0).ok_or(
+                "--effect needs the expected speedup as a fraction of the time, such as 0.08 for a candidate 8% faster",
+            )?),
+            None => None,
+        };
+    let fixed = match (effect, context.number("rounds")?) {
+        (Some(_), Some(_)) => return Err("give --effect or --rounds, not both".into()),
+        (Some(effect), None) => Some(bench::fixed_rounds(effect).ok_or_else(|| {
+            let (smallest, most) = bench::FIXED[bench::FIXED.len() - 1];
+            format!("a speedup under {smallest} is not shown 80% of the time in {most} rounds of the long models")
+        })?),
+        (None, Some(rounds)) if rounds < bench::FIXED_MIN_ROUNDS => {
+            return Err(format!("a fixed-round verdict needs at least {} rounds", bench::FIXED_MIN_ROUNDS))
+        }
+        (None, rounds) => rounds,
+    };
+    let panel = context.flags.contains_key("panel").then(Panel::load).transpose()?;
+    let seed = seed(context, Some(mix(0, [fingerprint(&context.candidate.to_string_lossy())?, 0, 0])))?;
+    if seed == Panel::load()?.seed {
+        return Err("that seed is the tracking panel's, and a verdict is never timed on the panel".into());
+    }
     let mut parts: Vec<bench::Part> = Vec::new();
     for (name, must_show) in &plan {
         if parts.last().is_some_and(|part| !part.passed()) {
@@ -904,19 +947,97 @@ fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
         }
         let (mut pool, mut rounds) = (Vec::new(), 0);
         parts.push(loop {
-            let (clean, comparisons) = benchmark(context, name, Some(seed), rounds, &mut pool)?;
+            let planned = fixed.map(|rounds| if *must_show { rounds } else { 1 });
+            let read = match planned {
+                None => Some(bench::SURE),
+                Some(planned) => (rounds + 1 == planned).then_some(bench::FIXED_WIDTH),
+            };
+            let (clean, comparisons) = benchmark(context, name, seed, rounds, read, &mut pool)?;
             rounds += 1;
             let part = bench::Part { battery: name.to_string(), clean, comparisons, must_show: *must_show, rounds };
-            if rounds == bench::ROUNDS || !part.open() {
-                break part;
+            match planned {
+                Some(planned) if rounds < planned => continue,
+                Some(_) => break part,
+                None if rounds == bench::ROUNDS || !part.open() => break part,
+                None => continue,
             }
         });
     }
     let mut line = bench::speedup(&parts);
     line["not_run"] = json!(plan[parts.len()..].iter().map(|(name, _)| name).collect::<Vec<_>>());
     line["held"] = json!(line["held"] == true && parts.len() == plan.len());
+    line["mode"] = json!(if fixed.is_some() { "fixed" } else { "sequential" });
+    line["width"] = json!(if fixed.is_some() { bench::FIXED_WIDTH } else { bench::SURE });
+    if let Some(rounds) = fixed {
+        line["planned_rounds"] = json!(rounds);
+        line["effect"] = json!(effect);
+    }
+    if let Some(panel) = &panel {
+        let mut tallies = Vec::new();
+        for (name, _) in plan.iter().filter(|(_, must_show)| *must_show) {
+            let tally = panel.time(context, name)?;
+            line["held"] = json!(line["held"] == true && tally["ok"] == true);
+            tallies.push(tally);
+        }
+        line["panel"] = json!(tallies);
+    }
     println!("{line}");
     Ok(line["held"] == true)
+}
+
+/// `batteries/panel.toml`: the tracking panel, a set of neighbours drawn once from a
+/// seed of its own and timed again for every build, so that changes of 1% that add up
+/// show in a running tally. It is the same set each time, so a build could be fitted
+/// to it: it is never a verdict, and a milestone is claimed only on fresh draws.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Panel {
+    /// Drawn once. No build's seed, and so no verdict, is ever this one.
+    seed: u64,
+    rounds: u64,
+    /// For each battery, the digest of the texts its panel times. Another digest means
+    /// another panel, and a tally does not span two.
+    digest: BTreeMap<String, String>,
+}
+
+/// What a panel says about milestones, in its output.
+const PANEL_CLAIMS: &str =
+    "tracking only: a milestone is claimed on a fresh-draw `speedup t8` against upstream 1.16.1, never on the panel";
+
+impl Panel {
+    fn load() -> Result<Panel, String> {
+        parse(Path::new("batteries/panel.toml"))
+    }
+
+    /// Times the panel of one battery and reports it, without a verdict.
+    fn time(&self, context: &Context, name: &str) -> Result<Value, String> {
+        let (mut pool, mut comparisons) = (Vec::new(), Vec::new());
+        for round in 0..self.rounds {
+            let read = (round + 1 == self.rounds).then_some(bench::SURE);
+            comparisons = benchmark(context, name, self.seed, round, read, &mut pool)?.1;
+        }
+        // A panel with no pair in the bracket shows nothing, and that is no failure; a wrong answer is.
+        let clean = pool.iter().all(|timing| timing["states"].as_array().into_iter().flatten().all(|state| state != "failed"));
+        let mut texts: Vec<&str> = pool.iter().filter_map(|timing| timing["instance"].as_str()).collect();
+        texts.sort_unstable();
+        let digest = format!("{:016x}", bank::digest(texts.join("\n").bytes()));
+        let frozen = self.digest.get(name) == Some(&digest);
+        if !frozen {
+            eprintln!("mip-torture: the panel of {name} timed other texts than batteries/panel.toml records ({digest}); it starts a new tally");
+        }
+        let seen: Vec<Value> = comparisons
+            .iter()
+            .map(|comparison| {
+                let of = |key: &str| comparison[key].clone();
+                json!({"candidate": of("candidate"), "pairs": of("pairs"), "instances": of("instances"),
+                       "ratio": of("ratio"), "low": of("low"), "high": of("high")})
+            })
+            .collect();
+        let tally = json!({"event": "panel", "battery": name, "seed": self.seed, "rounds": self.rounds, "digest": digest,
+                           "frozen": frozen, "ok": clean, "comparisons": seen, "claims": PANEL_CLAIMS});
+        println!("{tally}");
+        Ok(tally)
+    }
 }
 
 /// Stores, next to each file of a battery's corpus, the best proof about it that the

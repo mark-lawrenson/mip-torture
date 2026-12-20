@@ -124,9 +124,33 @@ pub const HINT: f64 = 0.5;
 /// The most rounds `speedup` times a battery for.
 pub const ROUNDS: u64 = 4;
 
+/// How a fixed-round verdict reads its interval: at 1.5 times its width, with the 1%
+/// margin. It is read once, so it pays for no repeated looks, only for what changing
+/// the path does to a long model. Simulated at the noise of seed-changed upstream on
+/// the long models, a solver that is no faster was called "faster" in 0.08 to 0.33% of
+/// verdicts of 2 to 20 rounds. At 1.25 times it was 0.28 to 0.88%, too near a ceiling
+/// of 1%, and the plain interval 0.8 to 2.3%. See `experiments/README.md`.
+pub const FIXED_WIDTH: f64 = 1.5;
+
+/// The fewest rounds of a fixed-round verdict.
+pub const FIXED_MIN_ROUNDS: u64 = 2;
+
+/// The fixed-round mode of `speedup`: for a speedup expected to take this fraction off
+/// the time, the rounds of the long models at eight threads that show it at least 80%
+/// of the time at `FIXED_WIDTH`, at the noise of a seed change (sd 0.283 of a pair's log
+/// ratio at eight threads; at one thread, 0.316, the same rounds show it 70 to 79% of
+/// the time). Smaller speedups than the last entry are refused.
+pub const FIXED: [(f64, u64); 4] = [(0.20, 2), (0.15, 4), (0.10, 12), (0.08, 20)];
+
+/// The rounds for an expected effect: those of the largest effect of `FIXED` that is
+/// no larger than it.
+pub fn fixed_rounds(effect: f64) -> Option<u64> {
+    FIXED.iter().find(|(planned, _)| effect >= *planned).map(|(_, rounds)| *rounds)
+}
+
 impl Comparison {
     /// What the interval shows when each end is taken `width` times as far from the ratio.
-    fn shows(&self, width: f64) -> &'static str {
+    pub fn shows(&self, width: f64) -> &'static str {
         let end = |end: f64| self.ratio * (end / self.ratio).powf(width);
         match (end(self.high) < 1.0 - MARGIN, end(self.low) > 1.0 + MARGIN) {
             (true, _) => "faster",
@@ -135,12 +159,7 @@ impl Comparison {
         }
     }
 
-    /// The difference that is believed.
-    pub fn verdict(&self) -> &'static str {
-        self.shows(SURE)
-    }
-
-    /// The difference that more instances could make believed: there or not, it is one that `verdict` gives too.
+    /// The difference that more instances could make believed: there or not, it is one that `shows(SURE)` gives too.
     pub fn leaning(&self) -> &'static str {
         self.shows(HINT)
     }
@@ -214,8 +233,9 @@ fn diagnostics(timings: &[&Value], candidate: usize) -> Value {
 
 /// The report: every solver after the first against the first, overall and per family.
 /// Only the pairs in the bracket are compared: those that one side at least concluded
-/// on, and of which one side took `at_least` seconds.
-pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, seed: u64) -> Vec<Value> {
+/// on, and of which one side took `at_least` seconds. The verdict reads the interval at
+/// `width` times its width: `SURE`, or `FIXED_WIDTH` for a fixed-round verdict.
+pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, seed: u64, width: f64) -> Vec<Value> {
     let times = |timing: &Value, solver: usize| timing["seconds"][solver].as_f64().unwrap_or(f64::NAN);
     let mut out = Vec::new();
     for candidate in 1..solvers.len() {
@@ -276,7 +296,8 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, 
             "ratio": rounded(overall.ratio),
             "low": rounded(overall.low),
             "high": rounded(overall.high),
-            "verdict": overall.verdict(),
+            "verdict": overall.shows(width),
+            "width": width,
             "leaning": overall.leaning(),
             "shift": shift,
             "seconds": {"baseline": total(0), "candidate": total(candidate)},
@@ -429,7 +450,7 @@ mod tests {
     fn a_difference_is_believed_at_twice_the_interval_and_worth_a_round_at_half() {
         let read = |ratio: f64, low: f64, high: f64| {
             let comparison = Comparison { instances: 12, ratio, low, high };
-            (comparison.verdict(), comparison.leaning())
+            (comparison.shows(SURE), comparison.leaning())
         };
         let nothing = "no difference shown";
         // A fifth faster, the interval a tenth above: twice that is 0.8 x 1.1 x 1.1 = 0.968.
@@ -483,6 +504,20 @@ mod tests {
     }
 
     #[test]
+    fn a_fixed_round_verdict_plans_more_rounds_for_a_smaller_effect_and_refuses_one_too_small() {
+        // An effect between two entries gets the rounds of the smaller: it is planned for no more than it was given.
+        assert_eq!(fixed_rounds((FIXED[0].0 + FIXED[1].0) / 2.0), Some(FIXED[1].1));
+        let (largest, fewest) = FIXED[0];
+        let (smallest, most) = FIXED[FIXED.len() - 1];
+        assert_eq!(fixed_rounds(0.9), Some(fewest));
+        assert_eq!(fixed_rounds(largest), Some(fewest));
+        assert_eq!(fixed_rounds(smallest), Some(most));
+        assert_eq!(fixed_rounds(smallest - 0.001), None);
+        assert!(FIXED.windows(2).all(|pair| pair[0].0 > pair[1].0 && pair[0].1 < pair[1].1));
+        assert!(FIXED.iter().all(|(_, rounds)| *rounds >= FIXED_MIN_ROUNDS));
+    }
+
+    #[test]
     fn diagnostics_do_not_score_work_or_count_missing_and_partial_solves_as_matches() {
         let solvers = ["base", "one", "two"].map(String::from);
         let pair = json!({"seconds": [40, 20, 80], "states": ["solved", "solved", "solved"],
@@ -493,7 +528,7 @@ mod tests {
         let mut partial = pair.clone();
         partial["states"][0] = json!("unsolved");
         let mut timings = [pair, short, partial];
-        let reports = report(&solvers, &timings, 0.0, 30.0, 1);
+        let reports = report(&solvers, &timings, 0.0, 30.0, 1, SURE);
         let same = json!({"compared": 1, "changed": 0});
         let changed = json!({"compared": 1, "changed": 1});
         assert_eq!(
@@ -511,7 +546,7 @@ mod tests {
                 timing.as_object_mut().unwrap().remove(key);
             }
         }
-        for (mut old, mut new) in report(&solvers, &timings, 0.0, 30.0, 1).into_iter().zip(reports) {
+        for (mut old, mut new) in report(&solvers, &timings, 0.0, 30.0, 1, SURE).into_iter().zip(reports) {
             old.as_object_mut().unwrap().remove("diagnostics");
             new.as_object_mut().unwrap().remove("diagnostics");
             assert_eq!(old, new);
@@ -531,36 +566,36 @@ mod tests {
             pair("corpus:c", 100.0, 50.0),
             pair("corpus:d", 60.0, 30.0),
         ];
-        let all = &report(&solvers, &timings, 0.0, 0.0, 1)[0];
+        let all = &report(&solvers, &timings, 0.0, 0.0, 1, SURE)[0];
         assert_eq!(
             (of(all, "pairs"), of(all, "outside"), of(all, "verdict")),
             (json!(4), json!(0), json!("no difference shown"))
         );
         assert!((all["ratio"].as_f64().unwrap() - 5.0_f64.sqrt()).abs() < 1e-3);
-        let long = &report(&solvers, &timings, 0.0, 30.0, 1)[0];
+        let long = &report(&solvers, &timings, 0.0, 30.0, 1, SURE)[0];
         assert_eq!((of(long, "pairs"), of(long, "outside"), of(long, "instances")), (json!(2), json!(2), json!(2)));
         assert_eq!((of(long, "ratio"), of(long, "verdict"), of(long, "at_least")), (json!(0.5), json!("faster"), json!(30.0)));
         assert_eq!((&long["seconds"]["baseline"], &long["solved"]["candidate"]), (&json!(160.0), &json!(2)));
         // Either side can put a pair in the bracket: 20 and 40 seconds count whichever solver took the 40.
         let either = [pair("corpus:a", 20.0, 40.0), pair("corpus:b", 40.0, 20.0), pair("corpus:c", 20.0, 29.0)];
-        let even = &report(&solvers, &either, 0.0, 30.0, 1)[0];
+        let even = &report(&solvers, &either, 0.0, 30.0, 1, SURE)[0];
         assert_eq!((of(even, "pairs"), of(even, "outside"), of(even, "ratio")), (json!(2), json!(1), json!(1.0)));
         // A pair that neither concluded on is left out, with or without a bracket; one that only one did is not.
         let limits = [pair("corpus:a", 300.0, 300.0), pair("corpus:b", 300.0, 100.0), pair("corpus:c", 75.0, 300.0)];
         for at_least in [0.0, 30.0] {
-            let line = &report(&solvers, &limits, 0.0, at_least, 1)[0];
+            let line = &report(&solvers, &limits, 0.0, at_least, 1, SURE)[0];
             assert_eq!((of(line, "pairs"), of(line, "outside")), (json!(2), json!(1)));
             assert_eq!((of(line, "ratio"), &line["unsolved"]), (json!(1.1547), &json!({"baseline": 1, "candidate": 1})));
         }
         // An answer that failed outside the bracket is still counted as one.
         let mut wrong = pair("corpus:e", 1.0, 2.0);
         wrong["states"] = json!(["solved", "failed"]);
-        let failed = &report(&solvers, &[timings[2].clone(), wrong], 0.0, 30.0, 1)[0];
+        let failed = &report(&solvers, &[timings[2].clone(), wrong], 0.0, 30.0, 1, SURE)[0];
         assert_eq!((of(failed, "pairs"), of(failed, "outside")), (json!(1), json!(1)));
         assert_eq!(failed["failed"], json!({"baseline": 0, "candidate": 1}));
         // Nothing in the bracket, nothing compared.
-        assert!(report(&solvers, &timings, 0.0, 1000.0, 1).is_empty());
-        assert!(report(&solvers, &limits[..1], 0.0, 0.0, 1).is_empty());
+        assert!(report(&solvers, &timings, 0.0, 1000.0, 1, SURE).is_empty());
+        assert!(report(&solvers, &limits[..1], 0.0, 0.0, 1, SURE).is_empty());
     }
 
     fn logs(baseline: &[f64], candidate: &[f64], shift: f64) -> Vec<f64> {
@@ -571,15 +606,15 @@ mod tests {
     fn equal_times_show_no_difference_and_a_constant_factor_shows_exactly_itself() {
         let base = [0.5, 2.0, 0.125, 8.0];
         let same = compare(&logs(&base, &base, 0.01), 1).unwrap();
-        assert_eq!((same.ratio, same.low, same.high, same.verdict()), (1.0, 1.0, 1.0, "no difference shown"));
+        assert_eq!((same.ratio, same.low, same.high, same.shows(SURE)), (1.0, 1.0, 1.0, "no difference shown"));
         // Twice the time on every case: every resample has the same mean, so the interval is a point.
         let double: Vec<f64> = base.iter().map(|seconds| 2.0 * seconds).collect();
         let slower = compare(&logs(&base, &double, 0.0), 1).unwrap();
         assert!((slower.ratio - 2.0).abs() < 1e-12 && (slower.low - 2.0).abs() < 1e-12 && (slower.high - 2.0).abs() < 1e-12);
-        assert_eq!((slower.verdict(), slower.instances), ("slower", 4));
+        assert_eq!((slower.shows(SURE), slower.instances), ("slower", 4));
         let faster = compare(&logs(&double, &base, 0.0), 1).unwrap();
         assert!((faster.ratio - 0.5).abs() < 1e-12);
-        assert_eq!(faster.verdict(), "faster");
+        assert_eq!(faster.shows(SURE), "faster");
         assert_eq!(compare(&[], 1), None);
     }
 
@@ -590,7 +625,7 @@ mod tests {
         let mixed = compare(&logs(&[1.0, 1.0], &[2.0, 0.5], 0.0), 7).unwrap();
         assert!((mixed.ratio - 1.0).abs() < 1e-12);
         assert!((mixed.low - 0.5).abs() < 1e-12 && (mixed.high - 2.0).abs() < 1e-12);
-        assert_eq!(mixed.verdict(), "no difference shown");
+        assert_eq!(mixed.shows(SURE), "no difference shown");
     }
 
     #[test]
@@ -598,7 +633,7 @@ mod tests {
         let verdict = |factor: f64| {
             let base = [0.5, 2.0, 0.125, 8.0];
             let other: Vec<f64> = base.iter().map(|seconds| factor * seconds).collect();
-            compare(&logs(&base, &other, 0.0), 1).unwrap().verdict()
+            compare(&logs(&base, &other, 0.0), 1).unwrap().shows(SURE)
         };
         assert_eq!(verdict(1.005), "no difference shown");
         assert_eq!(verdict(0.995), "no difference shown");

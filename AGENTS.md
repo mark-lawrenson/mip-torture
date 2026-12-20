@@ -28,6 +28,7 @@ target/release/mip-torture bench <battery> [--seed N | --seed-from FILES] [--cas
                                    # each `timing` line has `instance`, a hash of the text that was timed
 target/release/mip-torture speedup [fast | long | t8 | <battery>...] [--seed N | --seed-from FILES] [--jobs J] [--shift SECONDS]
                                    # exit 0 only if the candidate is faster: see "Benchmarking"
+                                   # [--effect FRACTION | --rounds N]: fixed rounds, read once; [--panel]: the tracking panel
 target/release/mip-torture replay bank/<id> [--solver NAME] [--sanitize]
 target/release/mip-torture certify <battery>      # store an exact point next to each file of its corpus
 target/release/mip-torture import <file.mps>      # a file from the wild, restated in the strict subset
@@ -399,6 +400,29 @@ needs a fresh-draw `speedup t8` against upstream.
   plain interval accepted 40, at 1.3 rounds a run. About 12% faster behind that
   noise: accepted in 84 of 300, at 2.9 rounds a run. A small speedup on long models
   is expensive to show, and most of the time it is not shown.
+
+- The fixed-round mode (`--effect F` or `--rounds N`) sets, before anything is timed,
+  how many rounds each battery that must show the speedup gets: `bench::FIXED` maps
+  an expected speedup to the rounds that show it 80% of the time on the long models.
+  Each is read once, after its last round, at `FIXED_WIDTH` (1.5) times the
+  interval with the 1% `MARGIN`, and with at least `FIXED_MIN_ROUNDS` (2) rounds; a
+  battery that must only not be slower gets one round, read at `SURE`. No comparison
+  is printed before the last round. The `speedup` line records `mode` (`sequential`
+  or `fixed`), `width`, `planned_rounds` and `effect`. Simulated from seed-changed
+  upstream on the long models (sd 0.316 of a pair's log ratio at one thread, 0.283
+  at eight; 52% of neighbours in the bracket): 80% power at eight threads at
+  20/15/10/8% takes 2/4/12/20 rounds, against 93/56/16/7% for the sequential mode,
+  and seed-changed upstream is called "faster" in 0.08% to 0.33% of fixed verdicts.
+  1.25 times (0.28% to 0.88%) and the plain interval (0.8% to 2.3%) were considered
+  and set aside against a ceiling of 1%. `speedup-noise` at four fixed rounds: 0 of
+  439 at this width. Under 8% is refused; see `experiments/README.md`.
+- `--panel` times each battery that must show the speedup on the tracking panel too
+  (`batteries/panel.toml`): one round drawn from a seed fixed once, never a build's
+  and refused by `speedup`, so that every build is timed on the same texts and 1%
+  items add up visibly in a tally. Its `panel` line has a ratio and no verdict,
+  `frozen` while its texts hash to the recorded `digest`, and `claims`: a milestone
+  needs a fresh-draw `speedup t8` against upstream 1.16.1. A wrong answer on the
+  panel fails the run; nothing else on it counts toward `held`.
 
 `bench` times every solver of a battery against its first on the same drawn
 instances and prints the ratio of times with a 95% interval; `bench.rs` states the

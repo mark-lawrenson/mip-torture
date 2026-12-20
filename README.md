@@ -323,6 +323,80 @@ faster than upstream says nothing about the change.
 - `speedup` asks for a speedup on the long models and no slowdown on the small
   ones. This is the verdict the experiment uses.
 
+### Planning the rounds before the run
+
+`speedup` decides by itself when to stop: it times another round of a battery
+while the answer leans one way, up to four. The fixed-round mode sets the number
+of rounds before anything is timed, from the speedup you expect, and reads each
+battery once, after its last round:
+
+```sh
+target/release/mip-torture speedup t8 --effect 0.15   # rounds planned for a build 15% faster
+target/release/mip-torture speedup t8 --rounds 9      # or the rounds themselves
+```
+
+A difference still has to be more than 1%. Only the batteries that must show the speedup get the
+planned rounds; one that must only not be slower is timed for one round. The output
+says which mode gave the verdict (`mode`, `width`, `planned_rounds`, `effect`).
+
+The fixed mode reads the interval at 1.5 times its width, where the default mode
+reads it at twice its width. It reads once, so it does not need to pay for repeated
+looks. It needs at least two rounds. `--effect` picks the rounds from this table,
+sized for eight threads and simulated at the noise that seed-changed upstream shows
+on the long models:
+
+| Expected speedup | Rounds | Shown (8 threads / 1 thread) | Default mode shows it |
+| ---: | ---: | --- | --- |
+| 20% | 2 | 83% / 77% | 93% / 83% |
+| 15% | 4 | 83% / 70% | 56% / 43% |
+| 10% | 12 | 87% / 77% | 16% / 11% |
+| 8% | 20 | 85% / 79% | 7% / 5% |
+
+Seed-changed upstream, which is no faster, was called faster in 0.08% to 0.33% of
+fixed verdicts. Two other readings were considered, with false "faster" rates over
+2 to 20 rounds and the rounds for 80% at 8% / 10% / 15% at eight threads:
+
+| Reading | False "faster" | Rounds at 8% / 10% / 15% | |
+| --- | --- | --- | --- |
+| Plain 95% interval | 0.8% to 2.3% | 10 / 6 / 3 | above the 1% ceiling |
+| 1.25 times | 0.28% to 0.88% | 16 / 10 / 3 | too close to the ceiling |
+| 1.5 times | 0.08% to 0.33% | 20 / 12 / 4 | chosen |
+
+A speedup under 8% is refused: on the 29 long files no affordable number of rounds
+shows it.
+
+A difference still has to be more than 1%. Only the batteries that must show the speedup get the
+planned rounds; one that must only not be slower is timed for one round. The output
+says which mode gave the verdict (`mode`, `width`, `planned_rounds`, `effect`).
+
+The fixed mode reads the interval at 1.25 times its width, where the default mode
+reads it at twice its width. It reads once, so it does not need to pay for repeated
+looks. It needs at least two rounds. `--effect` picks the rounds from this table,
+simulated at the noise that seed-changed upstream shows on the long models:
+
+| Expected speedup | Rounds | Shown (1 thread / 8 threads) | Default mode shows it |
+| ---: | ---: | --- | --- |
+| 20% | 2 | 88% / 94% | 83% / 93% |
+| 15% | 4 | 83% / 91% | 43% / 56% |
+| 10% | 10 | 81% / 88% | 11% / 16% |
+| 8% | 16 | 82% / 87% | 5% / 7% |
+
+Seed-changed upstream, which is no faster, was called faster in 0.3% to 0.9% of
+fixed verdicts. A speedup under 8% is refused: on the 29 long files no
+affordable number of rounds shows it.
+
+### A fixed panel for a running tally
+
+`--panel` also times the long battery of the verdict on the tracking panel of
+`batteries/panel.toml`: one neighbour of each long file, drawn once from a seed of
+its own. Every build is timed on the same texts, so changes of 1% each show as they
+add up, where fresh draws would bury them in their own noise. The panel line
+reports a ratio and interval without a verdict and does not change the exit code,
+unless an answer on it is wrong. It says `"frozen": true` while it times the texts
+the file records. A build could be fitted to a fixed panel, so a milestone is
+claimed only on a fresh-draw `speedup t8` against upstream 1.16.1, never on the
+panel, and the output says so. `speedup` refuses the panel's seed.
+
 ### Running a long comparison
 
 Build both versions first. On a quiet machine, time the baseline against itself
