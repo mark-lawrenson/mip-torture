@@ -508,8 +508,14 @@ target/release/mip-torture run lp
 target/release/mip-torture speedup lp-bench lp-corpus
 ```
 
-For HiPO, install `libopenblas-serial-dev` on Debian and build **both** workers
-with HiPO enabled. The default upstream worker does not include it, so `run hipo`
+For HiPO, build **both** workers with HiPO enabled. Every HiPO build, upstream and
+fork alike, links one pinned OpenBLAS (0.3.29 with pthreads) that
+`toolchain/build.sh` builds from source and finds through RUNPATH. Debian's
+`openblas-serial` does not lock, and HiPO's parallel tree calls BLAS from several
+tasks at once, which corrupts factors at 8 threads. HiPO sets OpenBLAS to one
+thread, so a job still computes on one processor. `./ci` checks that every HiPO
+worker it finds links a thread-safe OpenBLAS, and that upstream's HiPO answers an
+LP of many independent blocks the same twice at 8 threads. The default upstream worker does not include it, so `run hipo`
 is held against `highs-hipo`, the pinned release built with HiPO. Its known bugs
 are skips in `batteries/skips.toml` with entries in `bank/lp/upstream/`.
 

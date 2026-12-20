@@ -34,6 +34,18 @@ SOPLEX_TAG=v8.1.0  SOPLEX_SHA=a00610534e044f35aa298059eb963312336c4c9c
 SCIP_TAG=v10.1.0   SCIP_SHA=c8e5737a847219d2811f7dfbd7cc6aa5b96df684
 HIGHS_CLI_TGZ=highs-1.16.1-x86_64-linux-gnu-static-mit.tar.gz
 HIGHS_CLI_SHA256=c642f5d8115eed942be9a94f625eef05469a36a7bb93aeb7fb428a55bd906f5f
+# The BLAS of every HiPO worker, upstream and fork alike: OpenBLAS 0.3.29 (the release
+# Debian ships, DYNAMIC_ARCH as Debian builds it) with pthreads. HiPO's parallel tree calls
+# BLAS from several tasks at once, and Debian's openblas-serial has no locking, so its
+# buffer pool races: corrupt factors and nondeterminism at 8 threads ("BLAS : Bad memory
+# unallocation!"). A threaded build locks, and openblas_get_parallel() says so, which is
+# what HiGHS checks before it runs the parallel tree; USE_LOCKING alone reports 0. HiPO
+# sets OpenBLAS to one thread itself, so each job still computes on one. Built from a
+# pinned tarball, so every machine runs the same library. The sha256 is of the release
+# tarball as downloaded on 2026-12-20.
+OPENBLAS_VERSION=0.3.29
+OPENBLAS_SHA256=38240eee1b29e2bde47ebb5d61160207dc68668a54cac62c076bb5032013b1eb
+OPENBLAS=$ROOT/openblas-$OPENBLAS_VERSION-pthread
 
 log() { printf '\n== %s\n' "$*" >&2; }
 
@@ -343,6 +355,24 @@ shim() {
         -L"$ROOT/highs-release/lib" -lhighs -lpthread -o "$out"
 }
 
+# OpenBLAS for HiPO, built once into $OPENBLAS: threaded, so concurrent callers do not
+# share a buffer. HiPO sets it to one thread, so a benchmark job keeps its processors.
+openblas() {
+    [ -e "$OPENBLAS/.built-$OPENBLAS_SHA256" ] && return
+    local tgz=$SRC/OpenBLAS-$OPENBLAS_VERSION.tar.gz
+    log "building OpenBLAS $OPENBLAS_VERSION with pthreads"
+    mkdir -p "$SRC"
+    curl -sSfL -o "$tgz" "https://github.com/OpenMathLib/OpenBLAS/releases/download/v$OPENBLAS_VERSION/OpenBLAS-$OPENBLAS_VERSION.tar.gz"
+    echo "$OPENBLAS_SHA256  $tgz" | sha256sum --check --quiet
+    rm -rf "$SRC/OpenBLAS-$OPENBLAS_VERSION" && tar -xzf "$tgz" -C "$SRC"
+    local flags=(USE_THREAD=1 USE_OPENMP=0 NUM_THREADS=128 NO_AFFINITY=1
+        DYNAMIC_ARCH=1 DYNAMIC_OLDER=1 TARGET=GENERIC NO_FORTRAN=1 NO_LAPACK=1 NO_STATIC=1)
+    make -C "$SRC/OpenBLAS-$OPENBLAS_VERSION" -j "$JOBS" "${flags[@]}" >/dev/null
+    rm -rf "$OPENBLAS"
+    make -C "$SRC/OpenBLAS-$OPENBLAS_VERSION" "${flags[@]}" PREFIX="$OPENBLAS" install >/dev/null
+    touch "$OPENBLAS/.built-$OPENBLAS_SHA256"
+}
+
 # Upstream with HiPO: the pinned release built as a hipo candidate is. The hipo
 # batteries ask it about a finding of a kind that skips.toml lists for it.
 highs_hipo() {
@@ -428,11 +458,12 @@ candidate() {
         [ "$3" = hipo-ref64 ] && cmake_flags+=(-DHIGHSINT64=ON)
         libs=(-lhighs_extras "-L$blas" "-Wl,-rpath,$blas" -l:libblas.so.3 -ldl)
     elif [ "${3:-}" = hipo ]; then
-        prefix=$ROOT/hipo/$id
-        # The sandbox cannot follow Debian's /etc/alternatives links. Pin serial
-        # BLAS directly so a benchmark job still uses just its one processor.
-        local blas=/usr/lib/$(gcc -print-multiarch)/openblas-serial
-        [ -f "$blas/libopenblas.so" ] || { echo 'install libopenblas-serial-dev for HiPO' >&2; exit 2; }
+        # Builds on another BLAS get another directory, so none of them is reused.
+        prefix=$ROOT/hipo-openblas-$OPENBLAS_VERSION-pthread/$id
+        # OpenBLAS of `openblas`, found through RUNPATH: the sandbox cannot follow
+        # Debian's /etc/alternatives links, and Debian's serial build does not lock.
+        openblas
+        local blas=$OPENBLAS/lib
         cmake_flags=(-DHIPO=ON -DBUILD_SHARED_EXTRAS_LIB=OFF -DBLA_VENDOR=OpenBLAS "-DBLAS_openblas_LIBRARY=$blas/libopenblas.so")
         libs=(-lhighs_extras "-L$blas" "-Wl,-rpath,$blas" -lopenblas -ldl)
     elif [ "$variable" = MT_SANITIZED ]; then

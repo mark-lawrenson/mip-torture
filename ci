@@ -121,6 +121,51 @@ EOF
     rm -rf "$d"
 )
 
+step "every HiPO worker links a thread-safe OpenBLAS, and repeats itself at 8 threads"
+# HiPO's parallel tree calls BLAS from several tasks at once. Debian's serial OpenBLAS
+# does not lock, and its buffer pool races: corrupt factors and nondeterminism at 8
+# threads. A threaded build locks and says so in openblas_get_parallel(), which is what
+# HiGHS checks before it runs the parallel tree.
+blas_parallel() {
+    python3 -I -c 'import ctypes, sys
+print(ctypes.CDLL(sys.argv[1]).openblas_get_parallel())' "$1"
+}
+# The check tells the two apart: Debian's serial build, which raced, reports 0.
+debian=/usr/lib/$(gcc -print-multiarch)/openblas-serial/libopenblas.so.0
+if [ -e "$debian" ] && [ "$(blas_parallel "$debian")" != 0 ]; then
+    echo "the BLAS check passes Debian's openblas-serial, which does not lock" >&2
+    exit 1
+fi
+tc=${MT_TOOLCHAIN:-$HOME/.cache/mip-torture}
+checked=0
+for worker in "$tc"/shim-hipo/highs-shim "$tc"/hipo-openblas-*/*/highs-shim ${MT_CANDIDATE:-} ${MT_BASELINE:-}; do
+    [ -x "$worker" ] || continue
+    lib=$(ldd "$worker" | awk '/libopenblas/ {print $3}')
+    [ -n "$lib" ] || continue
+    if [ "$(blas_parallel "$lib")" != 1 ]; then
+        echo "$worker links $lib, which is not thread-safe: rebuild it with toolchain/build.sh" >&2
+        exit 1
+    fi
+    checked=$((checked + 1))
+done
+echo "$checked HiPO workers link a thread-safe OpenBLAS"
+# Upstream's HiPO, at 8 threads with the parallel tree forced, answers one LP twice alike.
+highs=
+for prefix in "$tc"/hipo-openblas-*/*; do
+    if [ -x "$prefix/build/bin/highs" ] && cmp -s "$prefix/highs-shim" "$tc/shim-hipo/highs-shim"; then highs=$prefix/build/bin/highs; fi
+done
+if [ -n "$highs" ]; then
+    d=$(mktemp -d out/hipo.XXXXXXXX)
+    python3 -I toolchain/tree-lp.py >"$d/tree.mps"
+    printf 'solver = hipo\nthreads = 8\nhipo_parallel_type = tree\nrun_crossover = off\npresolve = off\n' >"$d/opt"
+    for run in 1 2; do
+        (cd "$d" && "$highs" --model_file tree.mps --options_file opt --solution_file "sol$run" >"log$run")
+        grep -q 'Model status *: Optimal' "$d/log$run"
+    done
+    cmp "$d/sol1" "$d/sol2"
+    rm -rf "$d"
+fi
+
 if [ "${1:-}" != quick ]; then
     step "smoke run"
     target/release/mip-torture run smoke | tee out/smoke.jsonl | jq -c 'del(.certificates, .tolerances)'
