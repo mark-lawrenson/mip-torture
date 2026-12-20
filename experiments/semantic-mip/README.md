@@ -1,14 +1,22 @@
 # Jev-directed property-based MIP test generation
 
-**Weighting generation by Jev's reading of a HiGHS diff did not find regressions faster on a
-held-out set. Nine new families did.** On 18 regressions written without sight of the map,
-every family drawn evenly (`all`) found the first failure sooner than `light` in 51 pairs and
-later in 30 (p 0.026). Weighting the families Jev selected (`v2`) was no better than `light`
-(45 to 37, p 0.44) and worse than `all` (29 to 50, p 0.024). Jev named the mechanism of an
-edit almost every time. The failures, however, mostly came from generic families
-(`blocks`, `knapsack`, `planted-witness`, `big-m`), whatever mechanism the edit touched.
-On three real bugs of upstream, only the first trial's narrow design, which runs Jev's
-selected families alone, found any: three of 24 runs, against none for every other arm.
+**Steering generation by Jev's reading of a HiGHS diff did not find regressions faster than
+drawing every family evenly, on two blind held-out sets. The nine new families did make
+generation faster.** Over 38 regressions written without sight of the map, every family
+drawn evenly (`all`) found the first failure sooner than `light` in 134 pairs and later in
+92 (sign test p 0.006). No Jev-directed design beat `all`:
+
+| Design | Against `all` | Held-out set |
+| --- | --- | --- |
+| v2: Jev's families weighted 4 to 1 | 29 / 50, p 0.024 (worse) | first |
+| focus: Jev's families alone | 67 / 66, p 1, and missed 12 runs `all` caught | second |
+| split: half `all`, half focus | 39 / 33, p 0.56 (pre-registered primary) | second |
+
+Jev names the edited mechanism well. The failures, however, mostly come from broad
+families (`planted-witness`, `knapsack`, `blocks`, `set-cover`, `big-m`) whatever the
+mechanism, so routing draws toward "matching" families buys nothing. On three real bugs
+of the fork, the first trial's narrow design found 3 of 24 runs and every other arm none,
+but the same design was worse than `light` on both blind sets.
 
 Everything here is an extra run. `light`, `wide` and the gates draw as before: the new
 families are drawn only by a battery that names them. Jev sees one diff and nothing else.
@@ -44,7 +52,7 @@ had caught before. `near-miss` caught both loosened incumbent row checks (1e-4 a
 wrong side. `round-nearest` is still uncaught, and no family can catch it. `floor(x + 0.5)`
 is never below `floor(x + 1e-6)`, so the edit only weakens bounds.
 
-## The held-out test
+## The first held-out test
 
 A subagent that saw neither this directory nor the families wrote 20 regressions
 (`fresh/`, labels in `fresh/labels.json`). Twelve are one-line edits to 1.16.1. Eight
@@ -120,38 +128,72 @@ model is three integer columns and one row, with presolve off. HiGHS says "optim
 yet 16 is exactly feasible and 11 is feasible within 1e-6. A rewrite scaled the row down
 until its miss fell below 1e-6. No skip has been added for it.
 
+## The second held-out test: the split did not help
+
+A second blind subagent wrote 20 one-line edits (`fresh2/`), told not to repeat any of the
+27 seen before. Jev's answers (`jev-preview`, answered as `jev-1.16.0`), the arms and the
+tests were committed in `fresh2/PLAN.md` before any ran. Same protocol: seeds 1 to 10,
+20 s, one job, every failure replayed on upstream (5 of them dropped as shared).
+
+| Comparison, 20 regressions × 10 seeds | First sooner / second sooner / tie | Caught only by first / second | p |
+| --- | --- | --- | --- |
+| split against all (primary) | 39 / 33 / 128 | 0 / 2 | 0.56 |
+| split against light | 84 / 62 / 54 | 5 / 3 | 0.082 |
+| focus against all | 67 / 66 / 67 | 0 / 12 | 1 |
+| all against light | 83 / 62 / 55 | 5 / 1 | 0.096 |
+| v1 against light (exploratory) | 10 / 20 / 170 | 0 / 11 | 0.099 |
+
+Many split pairs tie because on odd seeds split runs `all` first, with the same draws.
+Per regression, `focus` won big where Jev's families held the bug (singleton row 0.1 s
+against 4.6 s for `all`; clique substitution 4.2 against 11.5) and lost everything where
+they did not: on `s2-objective-integrality-mixed` it found nothing in 10 seeds, where
+`all` found it in all 10. Over the 18 regressions where focus differed from `all`, 66 of
+336 first failures in `light` and `all` came from a focus family; `planted-witness` alone
+gave 79. Per-regression times are in `results/fresh2-compare-validated.jsonl`.
+
+`light` was sometimes fastest (`s2-fixed-col-row-upper` 3.1 s against 11.3 s for `all`,
+`s2-probing-implied-lower` 4.1 against 11.8): adding nine families halves how often the
+gate families that find those bugs are drawn.
+
 ## Real bugs of the fork, again
 
 Upstream 1.16.1 run with `--no-skips` stands in for builds that revert three fork fixes,
-with 8 seeds and 60 s per run (`results/real-compare.jsonl`, `results/real-compare-v2.jsonl`).
-A hit counts only if upstream with that fix applied gets the instance right.
+with 8 seeds and 60 s per run. A hit counts only if the build with that fix gets the
+instance right.
 
-| Fix | light | v1 | v2 | all |
-| --- | --- | --- | --- | --- |
-| `3bdad90f9` unbounded leaf LP | 0/8 | 2/8, 31 s and 29 s | 0/8 | 0/8 |
-| `4fc76ccdc` implied-bound rounding | 0/8 | 1/8, 75 s | 0/8 | 0/8 |
-| `cf31fceb1` infinite implied bounds | 0/8 | 0/8 | 0/8 | 0/8 |
+The harness reports one failure per solver and kind in a run. Upstream's own `near-miss`
+bug is a `wrong.false-optimal`, as all three reverted bugs are, so any arm that drew
+`near-miss` could have its real find hidden. The rerun leaves `near-miss` out of every
+arm (`compare.py --drop near-miss`; `results/real-compare-drop*.jsonl`); `light` and v1
+never draw it, so their earlier runs stand.
 
-Only v1, which runs the selected families alone, found these bugs, on the same seeds as
-in the first trial. v2 and `all` failed 12 runs on `near-miss`, but each of those was
-upstream's own near-miss bug above, and replay on the fixed build dropped it. Narrow focus
-pays when a mechanism maps to one family, as unbounded status does to `planted-ray`, and
-fails when it does not, as with the clique edit. Spreading draws over twenty families
-gives up that focus.
+| Fix | light | v1 | v2 | all | focus | split |
+| --- | --- | --- | --- | --- | --- | --- |
+| `3bdad90f9` unbounded leaf LP | 0/8 | 2/8, 31 s and 29 s | 0/8 | 0/8 | 0/8 | 0/8 |
+| `4fc76ccdc` implied-bound rounding | 0/8 | 1/8, 75 s | 0/8 | 0/8 | 0/8 | 0/8 |
+| `cf31fceb1` infinite implied bounds | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 |
 
-## Next
+Only v1 found any, through `planted-ray` and `planted-optimum` alone. The v2 map gives
+these diffs four to six families each, which spreads the same draws too thin. Three hits
+in 24 runs, on bugs v1's map was written around, do not outweigh its losses on both blind
+sets.
 
-Split each run's time: half on `all`, half on the families Jev selects, alone. On this
-evidence that would keep v1's hits on the real bugs and `all`'s speed on the rest. It
-needs its own held-out set; this one has been seen.
+## Conclusion
 
+For differential solver testing in `mip-torture`, the gain is in what the generators can
+draw, not in choosing among them per diff. The experiment supports adding `near-miss`,
+`decimal-bounds` and the other extra families to a gate battery (a change to what `light`
+means, which needs Mark's decision and the full `./ci`), with care for the gate families
+it dilutes. It does not support Jev-directed selection as built here. A different use of
+Jev, such as choosing solver options or neighbours rather than families, would need its
+own held-out test.
 
 ## The first trial, for reference
 
 On the four regressions the first trial wrote itself, directed runs were faster: 35 to 16,
 p 0.011 (`results/synthetic-compare.jsonl`; replay found no upstream failures among them).
 That trial's map and questions were written by the same thread as the regressions. The
-held-out test above is the one to believe.
+held-out tests above are the ones to believe.
 
 ## Reproduce
 
