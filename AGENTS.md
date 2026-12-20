@@ -298,6 +298,25 @@ are listed in `rules::kind`; engine kinds at the top of `engine.rs`.
 A speedup is accepted by `speedup` and by nothing else, in one of two modes. Every
 instance is timed as a pair with the baseline on the identical text.
 
+One exception, set by the HiGHS Research Space on 2026-12-20: a change that removes
+cost and also changes the search path, where the saving can be isolated by a placebo,
+lands on three parts instead of a "faster" verdict. Examples are carried weights, kept
+iterates and cut-row carries. The placebo is the change plus the old cost, paid and
+discarded, so it follows the change's path.
+
+1. Saving: `speedup t8` of the change against the placebo. Before this part counts,
+   the placebo must follow the change's path exactly, with identical deterministic
+   counts (nodes, LP iterations).
+2. Path: total LP iterations per model against the real baseline, 8 threads
+   deterministic, several seeds a side, with no named model above a set ratio.
+3. Guard: `speedup t8` against the real baseline, with no battery "slower" and no
+   failed answer.
+
+Each part's line and the predicted figure are registered before the run, in
+`experiments/README.md`. A change of search strategy, rather than a removal of cost,
+still needs `speedup` "faster" or the fixed-round verdict. A milestone claim still
+needs a fresh-draw `speedup t8` against upstream.
+
 - The baseline is the `baseline` entry of `solvers.toml`: the worker `$MT_BASELINE`
   points at, and upstream without it. A change to a fork is timed against the fork
   as it was (`toolchain/build.sh baseline`, built as a candidate is). A fork that is
