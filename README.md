@@ -417,6 +417,13 @@ the file records. A build could be fitted to a fixed panel, so a milestone is
 claimed only on a fresh-draw `speedup t8` against upstream 1.16.1, never on the
 panel, and the output says so. `speedup` refuses the panel's seed.
 
+Where neither build solves a panel file within the limit, the time says nothing:
+both count as the limit. For those pairs the panel also reports a tracking reading:
+the candidate's primal-dual integral over the baseline's, and when the candidate's
+gap first reached the baseline's final gap, or "never". It is for tracking only.
+Verdicts, milestone claims and exit codes never read it. `bench --track` shows it on
+any battery.
+
 ### Running a long comparison
 
 Build both versions first. On a quiet machine, time the baseline against itself

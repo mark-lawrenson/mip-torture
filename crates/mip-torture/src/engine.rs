@@ -62,6 +62,9 @@ pub struct Battery {
     pub solvers: Vec<String>,
     #[serde(skip)]
     pub diagnostics: bool,
+    /// The tracking reading of the panel: integral and gap of each run (`--track`).
+    #[serde(skip)]
+    pub track: bool,
     /// Benchmark seed and number of files to load, in queue order.
     #[serde(skip)]
     pub sample: Option<(u64, u64)>,
@@ -302,6 +305,11 @@ pub struct Timed {
     pub lp_iterations: Option<u64>,
     pub ipm_iterations: Option<u64>,
     pub crossover_iterations: Option<u64>,
+    /// With `--track`: the primal-dual integral HiGHS reports, its final relative gap,
+    /// and each (seconds by its clock, gap) at which the gap fell.
+    pub integral: Option<f64>,
+    pub gap: Option<f64>,
+    pub gap_trace: Option<Vec<(f64, f64)>>,
     /// A fingerprint of the answer text alone, independent of request id and work counters.
     pub answer: Option<String>,
     /// Whether the solver reached a conclusion.
@@ -313,6 +321,14 @@ impl Timed {
     fn observe(raw: &Raw) -> Self {
         let Raw::Reply { fields, seconds } = raw else { return Self { concluded: true, ..Self::default() } };
         let count = |key| get(fields, key).and_then(|text| text.parse().ok());
+        let number = |key| get(fields, key).and_then(|text| text.parse::<f64>().ok()).filter(|value| !value.is_nan());
+        let trace = get(fields, "gap_trace").and_then(|text| {
+            let fall = |pair: &str| {
+                let (seconds, gap) = pair.split_once(':')?;
+                Some((seconds.parse::<f64>().ok()?, gap.parse::<f64>().ok()?))
+            };
+            text.split(',').map(fall).collect::<Option<Vec<_>>>()
+        });
         let bytes = ["status", "objective", "dual_bound", "x"]
             .into_iter()
             .flat_map(|key| get(fields, key).unwrap_or_default().bytes().chain([0]));
@@ -322,6 +338,9 @@ impl Timed {
             lp_iterations: count("lp_iterations"),
             ipm_iterations: count("ipm_iterations"),
             crossover_iterations: count("crossover_iterations"),
+            integral: number("integral"),
+            gap: number("gap"),
+            gap_trace: trace,
             answer: Some(format!("{:016x}", crate::bank::digest(bytes))),
             concluded: true,
             kinds: Vec::new(),
@@ -1325,7 +1344,7 @@ impl Engine {
             };
             let raw = worker.solve(&run.text, &run.options, deadline).map_err(|error| format!("cannot run a worker: {error}"))?;
             self.stats.runs += 1;
-            self.clock.push(if self.battery.diagnostics {
+            self.clock.push(if self.battery.diagnostics || self.battery.track {
                 Timed::observe(&raw)
             } else {
                 let seconds = match &raw {

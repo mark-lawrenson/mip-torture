@@ -432,6 +432,14 @@ needs a fresh-draw `speedup t8` against upstream.
   `frozen` while its texts hash to the recorded `digest`, and `claims`: a milestone
   needs a fresh-draw `speedup t8` against upstream 1.16.1. A wrong answer on the
   panel fails the run; nothing else on it counts toward `held`.
+- The panel also takes a tracking reading for unsolved pairs (Direction row,
+  2026-12-20): its jobs run with `--track`, which has the shim report the
+  primal-dual integral HiGHS prints, its final gap and each fall of the gap
+  (`MT_TRACK_GAP`, an interrupt callback, so no verdict run takes it). A timing line
+  where no solver concluded gets `tracking`: each candidate's integral over the
+  baseline's, and when its gap first reached the baseline's final gap, or "never".
+  The `panel` line sums them up under `unsolved`. Nothing in `bench::report`,
+  `leaning`, rounds or an exit code reads them. `bench --track` takes it too.
 
 `bench` times every solver of a battery against its first on the same drawn
 instances and prints the ratio of times with a 95% interval; `bench.rs` states the

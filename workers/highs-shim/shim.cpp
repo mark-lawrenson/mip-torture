@@ -6,6 +6,10 @@
 //   -> solve <id> <mps-path> [option=value ...]
 //   <- done <id> status=<s> [objective=<g>] [dual_bound=<g>] [x=<g>,<g>,...]
 // Options are time_limit, threads, seed, rel_gap, abs_gap, or any HiGHS option name.
+// With MT_TRACK_GAP set (the tracking panel), a MIP's reply also has `integral=<g>`, the
+// primal-dual integral HiGHS reports, `gap=<g>`, its final relative gap, and
+// `gap_trace=<t>:<g>,...`, each time HiGHS's clock read when the gap first fell below
+// the one before. Only then is a callback installed, so other runs take the same path.
 //
 // Everything this process prints is unchecked input to the harness.
 #include <cstdio>
@@ -45,6 +49,21 @@ bool setOption(void* highs, const std::string& protocol_name, const std::string&
   return status == kHighsStatusOk;
 }
 
+// Each fall of the MIP gap, from the interrupt callback HiGHS makes as it checks its limits.
+struct GapTrace {
+  std::vector<std::pair<double, double>> falls;
+};
+
+void traceGap(int type, const char*, const HighsCallbackDataOut* out, HighsCallbackDataIn*, void* data) {
+  if (type != kHighsCallbackMipInterrupt || out == nullptr) return;
+  auto& falls = static_cast<GapTrace*>(data)->falls;
+  const double gap = out->mip_gap;
+  if (!(gap >= 0) || (!falls.empty() && gap >= falls.back().second)) return;
+  // A long search can lower its gap a great many times: past 4096 falls, keep the latest.
+  if (falls.size() == 4096) falls.pop_back();
+  falls.emplace_back(out->running_time, gap);
+}
+
 bool isMip(void* highs, HighsInt num_col) {
   for (HighsInt col = 0; col < num_col; col++) {
     HighsInt integrality = kHighsVarTypeContinuous;
@@ -77,6 +96,12 @@ std::string solve(const std::string& path, const std::vector<std::pair<std::stri
   if (Highs_readModel(highs, path.c_str()) == kHighsStatusError) {
     Highs_destroy(highs);
     return "status=error reason=read-model";
+  }
+  static const bool track = std::getenv("MT_TRACK_GAP") != nullptr;
+  GapTrace trace;
+  if (track) {
+    Highs_setCallback(highs, traceGap, &trace);
+    Highs_startCallback(highs, kHighsCallbackMipInterrupt);
   }
   const HighsInt run_status = Highs_run(highs);
   const HighsInt model_status = Highs_getModelStatus(highs);
@@ -128,6 +153,17 @@ std::string solve(const std::string& path, const std::vector<std::pair<std::stri
     double objective = 0;
     if (Highs_getDoubleInfoValue(highs, "objective_function_value", &objective) == kHighsStatusOk)
       out << " objective=" << objective;
+  }
+  if (track && (status == "optimal" || status == "limit") && isMip(highs, num_col)) {
+    double value = 0;
+    if (Highs_getDoubleInfoValue(highs, "primal_dual_integral", &value) == kHighsStatusOk && value >= 0)
+      out << " integral=" << value;
+    if (Highs_getDoubleInfoValue(highs, "mip_gap", &value) == kHighsStatusOk) out << " gap=" << value;
+    if (!trace.falls.empty()) {
+      out << " gap_trace=";
+      for (size_t fall = 0; fall < trace.falls.size(); fall++)
+        out << (fall ? "," : "") << trace.falls[fall].first << ':' << trace.falls[fall].second;
+    }
   }
   if (status == "optimal" || status == "limit") {
     double bound = 0;

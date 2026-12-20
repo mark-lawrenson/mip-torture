@@ -101,7 +101,59 @@ pub fn line(battery: &Battery, case: &Measured) -> Value {
         line["crossover_iterations"] = case.runs.iter().map(|run| json!(run.crossover_iterations)).collect();
         line["answer"] = case.runs.iter().map(|run| json!(run.answer)).collect();
     }
+    if battery.track {
+        line["integral"] = case.runs.iter().map(|run| json!(run.integral)).collect();
+        line["gap"] = case.runs.iter().map(|run| json!(run.gap)).collect();
+        if scored.iter().all(|(_, state)| *state == "unsolved") {
+            line["tracking"] = tracking(&case.runs);
+        }
+    }
     line
+}
+
+/// The tracking reading of a pair that no solver concluded on, where the time says
+/// nothing: for each candidate, its primal-dual integral over the baseline's, and when
+/// its gap first reached the baseline's final gap, by HiGHS's clock ("never" if it did
+/// not). For the panel only: no verdict, leaning, round or exit code reads it.
+fn tracking(runs: &[crate::engine::Timed]) -> Value {
+    let base = &runs[0];
+    let reading = |run: &crate::engine::Timed| {
+        let ratio = match (run.integral, base.integral) {
+            (Some(new), Some(old)) if old > 0.0 => json!(rounded(new / old)),
+            _ => Value::Null,
+        };
+        let reach = match (base.gap.filter(|gap| gap.is_finite()), &run.gap_trace) {
+            (Some(target), Some(trace)) => {
+                trace.iter().find(|(_, gap)| *gap <= target).map_or(json!("never"), |(seconds, _)| json!(seconds))
+            }
+            _ => Value::Null,
+        };
+        (ratio, reach)
+    };
+    let (ratios, reaches): (Vec<Value>, Vec<Value>) = runs[1..].iter().map(reading).unzip();
+    json!({"integral_ratio": ratios, "reach_seconds": reaches, "baseline_gap": base.gap})
+}
+
+/// The tracking readings of a panel's unsolved pairs, for each candidate: how many
+/// there were, the geometric mean of the integral ratios, and how many reached the
+/// baseline's final gap and how many never did.
+pub fn unsolved(timings: &[Value]) -> Value {
+    let readings: Vec<&Value> = timings.iter().filter_map(|timing| timing.get("tracking")).collect();
+    let candidates = readings.iter().map(|reading| reading["integral_ratio"].as_array().map_or(0, Vec::len)).max().unwrap_or(0);
+    let each = |candidate: usize| {
+        let logs: Vec<f64> = readings
+            .iter()
+            .filter_map(|reading| reading["integral_ratio"][candidate].as_f64())
+            .filter(|ratio| *ratio > 0.0)
+            .map(f64::ln)
+            .collect();
+        let ratio = (!logs.is_empty()).then(|| rounded((logs.iter().sum::<f64>() / logs.len() as f64).exp()));
+        let reach = |reading: &&&Value| reading["reach_seconds"][candidate].clone();
+        json!({"pairs": readings.len(), "integral_ratio": ratio,
+               "reached": readings.iter().filter(|reading| reach(reading).is_number()).count(),
+               "never": readings.iter().filter(|reading| reach(reading) == "never").count()})
+    };
+    json!((0..candidates).map(each).collect::<Vec<_>>())
 }
 
 /// The time of a candidate relative to a baseline over the same instances.
@@ -386,7 +438,7 @@ pub fn speedup(parts: &[Part]) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::Timed;
+    use crate::engine::{Measured, Timed};
 
     #[test]
     fn a_speedup_holds_only_if_every_benchmark_shows_it_and_no_answer_failed() {
@@ -659,6 +711,52 @@ mod tests {
         assert!((compare(&instances, 1).unwrap().ratio - 1.0).abs() < 1e-12);
         // Generated cases of one family are instances of their own.
         assert_eq!(per_instance(&[("knapsack", slow), ("knapsack", fast)]).len(), 2);
+    }
+
+    #[test]
+    fn the_tracking_reading_of_an_unsolved_pair_never_changes_a_verdict() {
+        let mut battery: Battery = toml::from_str("solvers = [\"a\", \"b\"]\ntime_limit = 10.0").unwrap();
+        battery.track = true;
+        let run = |seconds: f64, concluded: bool, integral: f64, gap: f64, trace: &[(f64, f64)]| Timed {
+            seconds: Some(seconds),
+            concluded,
+            integral: Some(integral),
+            gap: Some(gap),
+            gap_trace: Some(trace.to_vec()),
+            ..Timed::default()
+        };
+        let case = |text: u64, runs: Vec<Timed>| Measured {
+            family: format!("corpus:{text}"),
+            text,
+            cols: 1,
+            rows: 1,
+            runs,
+            unblamed: Vec::new(),
+            skipped: Vec::new(),
+        };
+        // Six solved pairs where the candidate is no faster, and one that neither solved,
+        // where the candidate's integral is a quarter or four times the baseline's.
+        let timings = |integral: f64| {
+            let mut cases: Vec<Measured> = (0..6)
+                .map(|text| case(text, vec![run(4.0, true, 1.0, 0.0, &[]), run(4.0 + text as f64 * 0.1, true, 1.0, 0.0, &[])]))
+                .collect();
+            let base = run(10.0, false, 8.0, 0.02, &[(1.0, 0.5), (7.0, 0.02)]);
+            cases.push(case(9, vec![base, run(10.0, false, 8.0 * integral, 0.01, &[(0.5, 0.3), (3.5, 0.015), (6.0, 0.01)])]));
+            cases.iter().map(|case| line(&battery, case)).collect::<Vec<Value>>()
+        };
+        let solvers = ["a".to_string(), "b".to_string()];
+        let (better, worse) = (timings(0.25), timings(4.0));
+        assert_eq!(better[6]["tracking"], json!({"integral_ratio": [0.25], "reach_seconds": [3.5], "baseline_gap": 0.02}));
+        assert_eq!(worse[6]["tracking"]["integral_ratio"], json!([4.0]));
+        assert!(better[..6].iter().all(|timing| timing.get("tracking").is_none()));
+        // The comparison, its verdict, leaning and interval are the same whichever it is.
+        assert_eq!(report(&solvers, &better, 0.001, 0.0, 7, SURE), report(&solvers, &worse, 0.001, 0.0, 7, SURE));
+        assert_eq!(report(&solvers, &better, 0.001, 0.0, 7, SURE)[0]["verdict"], "no difference shown");
+        assert_eq!(unsolved(&better), json!([{"pairs": 1, "integral_ratio": 0.25, "reached": 1, "never": 0}]));
+        // A candidate whose gap stays above the baseline's final gap never reaches it.
+        let mut never = timings(1.0);
+        never[6]["tracking"]["reach_seconds"] = json!(["never"]);
+        assert_eq!(unsolved(&never)[0]["never"], 1);
     }
 
     #[test]

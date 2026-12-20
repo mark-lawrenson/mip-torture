@@ -40,7 +40,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const USAGE: &str =
     "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--sanitize] [--allow-unsandboxed]
-       mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N | --sample N] [--seconds S] [--jobs J] [--shift SECONDS] [--diagnostics]
+       mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N | --sample N] [--seconds S] [--jobs J] [--shift SECONDS] [--diagnostics] [--track]
        mip-torture speedup [fast | long | t8 | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
                            [--effect FRACTION | --rounds N] [--panel]
        mip-torture certify <battery> [--seconds S] [--jobs J]
@@ -196,6 +196,7 @@ impl Context {
         let path = if name.ends_with(".toml") { PathBuf::from(name) } else { PathBuf::from(format!("batteries/{name}.toml")) };
         let mut battery: Battery = parse(&path)?;
         battery.diagnostics = self.flags.contains_key("diagnostics");
+        battery.track = self.flags.contains_key("track");
         if let Some(dir) = &mut battery.corpus {
             *dir = dir.replace("{corpus}", &self.corpus.to_string_lossy());
         }
@@ -253,7 +254,7 @@ fn command(args: &[String]) -> Result<bool, String> {
     let mut rest = args[1..].iter();
     while let Some(arg) = rest.next() {
         match arg.strip_prefix("--") {
-            Some(flag @ ("allow-unsandboxed" | "no-replay" | "no-skips" | "sanitize" | "diagnostics" | "panel")) => {
+            Some(flag @ ("allow-unsandboxed" | "no-replay" | "no-skips" | "sanitize" | "diagnostics" | "panel" | "track")) => {
                 drop(flags.insert(flag.to_string(), String::new()))
             }
             Some(flag) => drop(flags.insert(flag.to_string(), rest.next().ok_or(USAGE)?.clone())),
@@ -333,6 +334,16 @@ fn command(args: &[String]) -> Result<bool, String> {
             spec.command.splice(..0, ["/usr/bin/env".into(), "MT_WORK_COUNTERS=1".into()]);
         }
     }
+    // The tracking reading of the panel: the shim reports its primal-dual integral and
+    // the falls of its gap. It installs a callback for that, so a verdict never asks.
+    if flags.contains_key("track") {
+        if args[0] != "bench" {
+            return Err("--track is for bench, and for the panel of speedup; keep it out of verdicts".into());
+        }
+        for spec in solvers.values_mut() {
+            spec.command.splice(..0, ["/usr/bin/env".into(), "MT_TRACK_GAP=1".into()]);
+        }
+    }
     let sandbox = pool::Sandbox { enabled, read_only, memory_mb: 4096, sanitized: sanitize.then(|| candidate.clone()) };
     let profile = |worker: &Path| {
         let file = worker.parent().map(|dir| dir.join("profile"));
@@ -342,7 +353,10 @@ fn command(args: &[String]) -> Result<bool, String> {
     let context = Context { toolchain, candidate, baseline, profiles, corpus, upstream, solvers, sandbox, flags };
     match (args[0].as_str(), positional.as_slice()) {
         ("run", [battery]) => run(&context, battery),
-        ("bench", [battery]) => Ok(benchmark(&context, battery, seed(&context, None)?, 0, Some(bench::SURE), &mut Vec::new())?.0),
+        ("bench", [battery]) => {
+            let track = context.flags.contains_key("track");
+            Ok(benchmark(&context, battery, seed(&context, None)?, 0, Some(bench::SURE), track, &mut Vec::new())?.0)
+        }
         ("speedup", batteries) => speedup(&context, batteries),
         ("certify", [battery]) => certify(&context, battery),
         ("selftest", []) => selftest(&context),
@@ -762,6 +776,7 @@ fn benchmark(
     seed: u64,
     round: u64,
     read: Option<f64>,
+    track: bool,
     pool: &mut Vec<Value>,
 ) -> Result<(bool, Vec<Value>), String> {
     let mut battery = context.battery(name)?;
@@ -844,6 +859,9 @@ fn benchmark(
     let queue = std::env::temp_dir().join(format!("mip-torture-queue-{}-{seed:016x}", std::process::id()));
     std::fs::create_dir_all(&queue).map_err(|error| format!("{}: {error}", queue.display()))?;
     args.extend(["--queue".to_string(), queue.to_string_lossy().into_owned()]);
+    if track {
+        args.push("--track".to_string());
+    }
     let started = Instant::now();
     let reports = spawn_jobs(context, &args, jobs, &["timing"], &held, each as usize);
     let _ = std::fs::remove_dir_all(&queue);
@@ -968,7 +986,7 @@ fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
                 None => Some(bench::SURE),
                 Some(planned) => (rounds + 1 == planned).then_some(bench::FIXED_WIDTH),
             };
-            let (clean, comparisons) = benchmark(context, name, seed, rounds, read, &mut pool)?;
+            let (clean, comparisons) = benchmark(context, name, seed, rounds, read, false, &mut pool)?;
             rounds += 1;
             let part = bench::Part { battery: name.to_string(), clean, comparisons, must_show: *must_show, rounds };
             match planned {
@@ -1031,7 +1049,7 @@ impl Panel {
         let (mut pool, mut comparisons) = (Vec::new(), Vec::new());
         for round in 0..self.rounds {
             let read = (round + 1 == self.rounds).then_some(bench::SURE);
-            comparisons = benchmark(context, name, self.seed, round, read, &mut pool)?.1;
+            comparisons = benchmark(context, name, self.seed, round, read, true, &mut pool)?.1;
         }
         // A panel with no pair in the bracket shows nothing, and that is no failure; a wrong answer is.
         let clean = pool.iter().all(|timing| timing["states"].as_array().into_iter().flatten().all(|state| state != "failed"));
@@ -1051,7 +1069,8 @@ impl Panel {
             })
             .collect();
         let tally = json!({"event": "panel", "battery": name, "seed": self.seed, "rounds": self.rounds, "digest": digest,
-                           "frozen": frozen, "ok": clean, "comparisons": seen, "claims": PANEL_CLAIMS});
+                           "frozen": frozen, "ok": clean, "comparisons": seen, "unsolved": bench::unsolved(&pool),
+                           "claims": PANEL_CLAIMS});
         println!("{tally}");
         Ok(tally)
     }
