@@ -1,0 +1,127 @@
+name = "pymip_cutting_stock"
+purpose = "Decide how many pieces of each item to cut from each bar, meeting each item's demand within the bar length, while using as few bars as possible."
+
+[source]
+repo = "coin-or/python-mip"
+commit = "6177e81ddb171dd226c8a32fd0d2943a358a236c"
+path = "examples/cuttingstock_kantorovich.py"
+license = "EPL-2.0"
+header = '''The One-dimensional Cutting Stock Problem (also often referred to as
+One-dimensional Bin Packing Problem) is an NP-hard problem first studied
+by Kantorovich in 1939 [Kan60]_. The problem consists of deciding how to
+cut a set of pieces out of a set of stock materials (paper rolls, metals,
+etc.) in a way that minimizes the number of stock materials used.'''
+declarations = '''n = 10  # maximum number of bars
+L = 250  # bar length
+m = 4  # number of requests
+w = [187, 119, 74, 90]  # size of each item
+b = [1, 2, 2, 1]  # demand for each item
+
+# creating the model
+model = Model()
+x = {(i, j): model.add_var(obj=0, var_type=INTEGER, name="x[%d,%d]" % (i, j))
+     for i in range(m) for j in range(n)}
+y = {j: model.add_var(obj=1, var_type=BINARY, name="y[%d]" % j)
+     for j in range(n)}'''
+
+[sets.I]
+noun = "item"
+
+[sets.B]
+noun = "bar"
+ordered = true
+
+[params.L]
+index = []
+text = "the bar length"
+integer = true
+
+[params.w]
+index = ["I"]
+text = "the size of {1}"
+integer = true
+
+[params.b]
+index = ["I"]
+text = "the demand for {1}"
+integer = true
+
+[vars.x]
+index = ["I", "B"]
+type = "integer"
+text = "the number of pieces of {1} cut from {2}"
+
+[vars.y]
+index = ["B"]
+type = "binary"
+text = "whether {1} is used"
+
+[objective]
+description = "The problem consists of deciding how to cut a set of pieces out of a set of stock materials (paper rolls, metals, etc.) in a way that minimizes the number of stock materials used."
+doc = "prose"
+code = '''y = {j: model.add_var(obj=1, var_type=BINARY, name="y[%d]" % j)
+     for j in range(n)}'''
+lines = "16-17"
+expr = "minimize sum{j in B} y[j]"
+
+[[constraints]]
+id = "demand"
+description = "constraints"
+doc = "comment"
+code = '''for i in range(m):
+    model.add_constr(xsum(x[i, j] for j in range(n)) >= b[i])'''
+lines = "20-21"
+expr = "forall{i in I}: sum{j in B} x[i,j] >= b[i]"
+
+[[constraints]]
+id = "bar_length"
+description = "constraints"
+doc = "comment"
+code = '''for j in range(n):
+    model.add_constr(xsum(w[i] * x[i, j] for i in range(m)) <= L * y[j])'''
+lines = "22-23"
+expr = "forall{j in B}: sum{i in I} w[i]*x[i,j] <= L*y[j]"
+
+[[constraints]]
+id = "symmetry"
+description = "additional constraints to reduce symmetry"
+doc = "comment"
+code = '''for j in range(1, n):
+    model.add_constr(y[j - 1] >= y[j])'''
+lines = "26-27"
+expr = "forall{j in B | j > 1}: y[j-1] >= y[j]"
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_term"
+code = '''y = {j: model.add_var(obj=-1, var_type=BINARY, name="y[%d]" % j)
+     for j in range(n)}'''
+expr = "minimize -sum{j in B} y[j]"
+note = "With obj=-1 every bar used lowers the objective, so the model uses as many bars as it can; the description 'minimizes the number of stock materials used'."
+
+[[cases]]
+target = "bar_length"
+label = "bug"
+bug = "missing_term"
+code = '''for j in range(n):
+    model.add_constr(xsum(w[i] * x[i, j] for i in range(m)) <= L)'''
+expr = "forall{j in B}: sum{i in I} w[i]*x[i,j] <= L"
+note = "Pieces can be cut from a bar whose y is 0, so the objective no longer counts 'the number of stock materials used'. The rule's own description is only 'constraints'."
+
+[[cases]]
+target = "symmetry"
+label = "bug"
+bug = "off_by_one"
+code = '''for j in range(2, n):
+    model.add_constr(y[j - 1] >= y[j])'''
+expr = "forall{j in B | j > 2}: y[j-1] >= y[j]"
+note = "The first pair of bars is left unordered, so the symmetry the comment means to reduce remains between bars 0 and 1."
+
+[[cases]]
+target = "symmetry"
+label = "valid"
+code = '''for j in range(1, n):
+    model.add_constr(y[j] - y[j - 1] <= 0)'''
+expr = "forall{j in B | j > 1}: y[j] - y[j-1] <= 0"
+note = "Terms moved across with the relation reversed; bars are still used in order."

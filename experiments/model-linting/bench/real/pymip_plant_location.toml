@@ -1,0 +1,283 @@
+name = "pymip_plant_location"
+purpose = "Choose the capacity of each candidate plant, at most one plant per region, and ship each client's demand from the plants, minimising shipping cost plus a piecewise-linear approximation of the non-linear installation cost."
+
+[source]
+repo = "coin-or/python-mip"
+commit = "6177e81ddb171dd226c8a32fd0d2943a358a236c"
+path = "examples/plant_location.py"
+license = "EPL-2.0"
+header = '''Example with Special Ordered Sets (SOS) type 1 and 2.
+Plant location: one industry plans to install two plants in two different
+regions, one to the west and another to the east. It must decide also the
+production capacity of each plant and allocate clients to plants
+in order to minimize shipping costs. We'll use SOS of type 1 to ensure that
+only one of the plants in each region has a non-zero production capacity.
+The cost :math:`f(z)` of building a plant with capacity :math:`z` grows according
+to the non-linear function :math:`f(z)=1520 \log z`. Type 2 SOS will be used to
+model the cost of installing each one of the plants.'''
+declarations = '''# possible plants
+F = [1, 2, 3, 4, 5, 6]
+
+# possible plant installation positions
+pf = {1: (1, 38), 2: (31, 40), 3: (23, 59), 4: (76, 51), 5: (93, 51), 6: (63, 74)}
+
+# maximum plant capacity
+c = {1: 1955, 2: 1932, 3: 1987, 4: 1823, 5: 1718, 6: 1742}
+
+# clients
+C = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+# position of clients
+pc = {
+    1: (94, 10),
+    2: (57, 26),
+    ...
+    10: (51, 1),
+}
+
+# demands
+d = {1: 302, 2: 273, 3: 275, 4: 266, 5: 287, 6: 296, 7: 297, 8: 310, 9: 302, 10: 309}
+
+dist = {
+    (f, c): round(sqrt((pf[f][0] - pc[c][0]) ** 2 + (pf[f][1] - pc[c][1]) ** 2), 1)
+    for (f, c) in product(F, C)
+}
+
+m = Model()
+
+z = {i: m.add_var(ub=c[i]) for i in F}  # plant capacity
+
+...
+
+# amount that plant i will supply to client j
+x = {(i, j): m.add_var() for (i, j) in product(F, C)}
+
+...
+
+# SOS type 2 to model installation costs for each installed plant
+y = {i: m.add_var() for i in F}
+for f in F:
+    D = 6  # nr. of discretization points, increase for more precision
+    v = [c[f] * (v / (D - 1)) for v in range(D)]  # points
+    # non-linear function values for points in v
+    vn = [0 if k == 0 else 1520 * log(v[k]) for k in range(D)]
+    # w variables
+    w = [m.add_var() for v in range(D)]'''
+
+[sets.F]
+noun = "plant"
+
+[sets.C]
+noun = "client"
+
+[sets.K]
+noun = "discretization point"
+ordered = true
+
+[params.d]
+index = ["C"]
+text = "the demand of {1}"
+integer = true
+
+[params.dist]
+index = ["F", "C"]
+text = "the distance from {1} to {2}"
+
+[params.v]
+index = ["F", "K"]
+text = "the capacity value of {2} for {1}"
+
+[params.vn]
+index = ["F", "K"]
+text = "the non-linear installation cost at {2} for {1}"
+
+[vars.z]
+index = ["F"]
+type = "continuous"
+text = "the capacity of {1}"
+
+[vars.x]
+index = ["F", "C"]
+type = "continuous"
+text = "the amount that {1} will supply to {2}"
+
+[vars.y]
+index = ["F"]
+type = "continuous"
+text = "the installation cost of {1}"
+
+[vars.w]
+index = ["F", "K"]
+type = "continuous"
+text = "the weight w of {2} for {1}"
+
+[objective]
+description = "objective function"
+doc = "comment"
+code = '''m.objective = minimize(
+    xsum(dist[i, j] * x[i, j] for (i, j) in product(F, C)) + xsum(y[i] for i in F)
+)'''
+lines = "90-92"
+expr = "minimize sum{i in F, j in C} dist[i,j]*x[i,j] + sum{i in F} y[i]"
+
+[[constraints]]
+id = "sos1_region"
+description = "Type 1 SOS: only one plant per region"
+doc = "comment"
+code = '''for r in [0, 1]:
+    # set of plants in region r
+    Fr = [i for i in F if r * 50 <= pf[i][0] <= 50 + r * 50]
+    m.add_sos([(z[i], i - 1) for i in Fr], 1)'''
+lines = "56-60"
+expr = ""
+
+[[constraints]]
+id = "demand"
+description = "satisfy demand"
+doc = "comment"
+code = '''for j in C:
+    m += xsum(x[(i, j)] for i in F) == d[j]'''
+lines = "66-67"
+expr = "forall{j in C}: sum{i in F} x[i,j] == d[j]"
+
+[[constraints]]
+id = "convexification"
+description = "convexification"
+doc = "comment"
+code = '''for f in F:
+    D = 6  # nr. of discretization points, increase for more precision
+    v = [c[f] * (v / (D - 1)) for v in range(D)]  # points
+    # non-linear function values for points in v
+    vn = [0 if k == 0 else 1520 * log(v[k]) for k in range(D)]
+    # w variables
+    w = [m.add_var() for v in range(D)]
+    m += xsum(w) == 1  # convexification'''
+lines = "71-78"
+expr = "forall{f in F}: sum{k in K} w[f,k] == 1"
+
+[[constraints]]
+id = "link_z"
+description = "link to z vars"
+doc = "comment"
+code = '''for f in F:
+    D = 6  # nr. of discretization points, increase for more precision
+    v = [c[f] * (v / (D - 1)) for v in range(D)]  # points
+    # non-linear function values for points in v
+    vn = [0 if k == 0 else 1520 * log(v[k]) for k in range(D)]
+    # w variables
+    w = [m.add_var() for v in range(D)]
+    m += xsum(w) == 1  # convexification
+    # link to z vars
+    m += z[f] == xsum(v[k] * w[k] for k in range(D))'''
+lines = "71-80"
+expr = "forall{f in F}: z[f] == sum{k in K} v[f,k]*w[f,k]"
+
+[[constraints]]
+id = "link_y"
+description = "link to y vars associated with non-linear cost"
+doc = "comment"
+code = '''for f in F:
+    D = 6  # nr. of discretization points, increase for more precision
+    v = [c[f] * (v / (D - 1)) for v in range(D)]  # points
+    # non-linear function values for points in v
+    vn = [0 if k == 0 else 1520 * log(v[k]) for k in range(D)]
+    # w variables
+    w = [m.add_var() for v in range(D)]
+    m += xsum(w) == 1  # convexification
+    # link to z vars
+    m += z[f] == xsum(v[k] * w[k] for k in range(D))
+    # link to y vars associated with non-linear cost
+    m += y[f] == xsum(vn[k] * w[k] for k in range(D))'''
+lines = "71-82"
+expr = "forall{f in F}: y[f] == sum{k in K} vn[f,k]*w[f,k]"
+
+[[constraints]]
+id = "sos2_cost"
+description = "SOS type 2 to model installation costs for each installed plant"
+doc = "comment"
+code = '''y = {i: m.add_var() for i in F}
+for f in F:
+    D = 6  # nr. of discretization points, increase for more precision
+    v = [c[f] * (v / (D - 1)) for v in range(D)]  # points
+    # non-linear function values for points in v
+    vn = [0 if k == 0 else 1520 * log(v[k]) for k in range(D)]
+    # w variables
+    w = [m.add_var() for v in range(D)]
+    m += xsum(w) == 1  # convexification
+    # link to z vars
+    m += z[f] == xsum(v[k] * w[k] for k in range(D))
+    # link to y vars associated with non-linear cost
+    m += y[f] == xsum(vn[k] * w[k] for k in range(D))
+    m.add_sos([(w[k], v[k]) for k in range(D)], 2)'''
+lines = "70-83"
+expr = ""
+
+[[constraints]]
+id = "capacity"
+description = "plant capacity"
+doc = "comment"
+code = '''for i in F:
+    m += z[i] >= xsum(x[(i, j)] for j in C)'''
+lines = "86-87"
+expr = "forall{i in F}: z[i] >= sum{j in C} x[i,j]"
+
+[[cases]]
+target = "capacity"
+label = "bug"
+bug = "sign_flip"
+code = '''for i in F:
+    m += z[i] <= xsum(x[(i, j)] for j in C)'''
+expr = "forall{i in F}: z[i] <= sum{j in C} x[i,j]"
+note = "The plant must ship at least its capacity, so the 'plant capacity' no longer limits what it supplies."
+
+[[cases]]
+target = "convexification"
+label = "bug"
+bug = "equality_mismatch"
+code = '''for f in F:
+    D = 6  # nr. of discretization points, increase for more precision
+    v = [c[f] * (v / (D - 1)) for v in range(D)]  # points
+    # non-linear function values for points in v
+    vn = [0 if k == 0 else 1520 * log(v[k]) for k in range(D)]
+    # w variables
+    w = [m.add_var() for v in range(D)]
+    m += xsum(w) <= 1  # convexification'''
+expr = "forall{f in F}: sum{k in K} w[f,k] <= 1"
+note = "The weights of a convex combination sum to one; with '<= 1' they can all be 0, which the comment 'convexification' does not allow."
+
+[[cases]]
+target = "link_y"
+label = "bug"
+bug = "wrong_bound"
+code = '''for f in F:
+    D = 6  # nr. of discretization points, increase for more precision
+    v = [c[f] * (v / (D - 1)) for v in range(D)]  # points
+    # non-linear function values for points in v
+    vn = [0 if k == 0 else 1520 * log(v[k]) for k in range(D)]
+    # w variables
+    w = [m.add_var() for v in range(D)]
+    m += xsum(w) == 1  # convexification
+    # link to z vars
+    m += z[f] == xsum(v[k] * w[k] for k in range(D))
+    # link to y vars associated with non-linear cost
+    m += y[f] == xsum(v[k] * w[k] for k in range(D))'''
+expr = "forall{f in F}: y[f] == sum{k in K} v[f,k]*w[f,k]"
+note = "y is linked to the capacity points v rather than to their costs vn; the comment says y is 'associated with non-linear cost'."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "missing_term"
+code = '''m.objective = minimize(
+    xsum(dist[i, j] * x[i, j] for (i, j) in product(F, C))
+)'''
+expr = "minimize sum{i in F, j in C} dist[i,j]*x[i,j]"
+note = "The installation costs y are dropped. The rule's comment is only 'objective function'; the header says the cost f(z) of building each plant is modelled for this purpose."
+
+[[cases]]
+target = "capacity"
+label = "valid"
+code = '''for i in F:
+    m += xsum(x[(i, j)] for j in C) - z[i] <= 0'''
+expr = "forall{i in F}: sum{j in C} x[i,j] - z[i] <= 0"
+note = "z moved across with the relation reversed; supply still at most the capacity."

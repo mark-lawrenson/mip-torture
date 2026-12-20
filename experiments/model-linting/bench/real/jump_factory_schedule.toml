@@ -1,0 +1,228 @@
+name = "jump_factory_schedule"
+purpose = "Decide each month which factories run and how much each produces so that monthly demand is met at least cost, with a heavily penalised slack for unmet demand."
+
+[source]
+repo = "jump-dev/JuMP.jl"
+commit = "454c8402bc32eb59c2f75f8fb9531e4b98d91562"
+path = "docs/src/tutorials/linear/factory_schedule.jl"
+license = "MPL-2.0"
+header = '''
+# # The factory schedule example
+
+# **This tutorial was originally contributed by `@Crghilardi`.**
+
+# This tutorial demonstrates a mixed-integer factory scheduling problem using
+# DataFrames and delimited file input. It is a Julia translation of Part 5 from
+# [Introduction to Linear Programming with Python](https://github.com/benalexkeen/Introduction-to-linear-programming)
+# and shows how to design a model that stays feasible even when demand cannot
+# be fully met.
+#
+# **Learning intentions:**
+# * Validate external data before building a model, and wrap the full
+#   build-solve-extract cycle in a reusable function that accepts data and
+#   returns structured results
+# * Keep a model always feasible by adding a penalty variable for unmet demand,'''
+declarations = '''
+factories_filename = joinpath(@__DIR__, "factory_schedule_factories.txt");
+  ...
+factory_df = CSV.read(
+    factories_filename,
+    DataFrames.DataFrame;
+    delim = ' ',
+    ignorerepeated = true,
+)
+  ...
+demand_filename = joinpath(@__DIR__, "factory_schedule_demand.txt");
+  ...
+demand_df = CSV.read(
+    demand_filename,
+    DataFrames.DataFrame;
+    delim = ' ',
+    ignorerepeated = true,
+)
+  ...
+function solve_factory_scheduling(
+    demand_df::DataFrames.DataFrame,
+    factory_df::DataFrames.DataFrame,
+)
+    ## Even though we validated the data above, it's good practice to do it here
+    ## too.
+    validate_data(demand_df, factory_df)
+    months, factories = unique(factory_df.month), unique(factory_df.factory)
+    model = Model(HiGHS.Optimizer)
+    set_silent(model)
+    @variable(model, status[months, factories], Bin)
+    @variable(model, production[months, factories], Int)
+    @variable(model, unmet_demand[months] >= 0)'''
+
+[sets.F]
+noun = "factory"
+plural = "factories"
+members = ["A", "B"]
+
+[sets.M]
+noun = "month"
+ordered = true
+
+[params.max_production]
+index = ["M", "F"]
+text = "the maximum production of {2} in {1} (the max_production column of the factory table)"
+
+[params.min_production]
+index = ["M", "F"]
+text = "the minimum production of {2} in {1} when it runs (the min_production column of the factory table)"
+
+[params.fixed_cost]
+index = ["M", "F"]
+text = "the fixed cost of running {2} in {1}"
+
+[params.variable_cost]
+index = ["M", "F"]
+text = "the cost per unit produced by {2} in {1}"
+
+[params.demand]
+index = ["M"]
+text = "the demand in {1}"
+integer = true
+
+[vars.status]
+index = ["M", "F"]
+type = "binary"
+text = "whether {2} runs in {1}"
+
+[vars.production]
+index = ["M", "F"]
+type = "integer"
+text = "the units produced by {2} in {1}"
+
+[vars.unmet_demand]
+index = ["M"]
+type = "continuous"
+text = "the unmet demand in {1}"
+
+[objective]
+description = "We can improve our model by adding a new variable, ``\\delta_m``, which represents the quantity of unmet demand in each month ``m``. We penalize ``\\delta_m`` by an arbitrarily large value of \\$10,000/unit in the objective."
+doc = "prose"
+code = '''
+    @objective(
+        model,
+        Min,
+        10_000 * sum(unmet_demand) + sum(
+            r.fixed_cost * status[r.month, r.factory] +
+            r.variable_cost * production[r.month, r.factory] for
+            r in eachrow(factory_df)
+        )
+    )'''
+lines = "187-195"
+expr = "minimize 10000*sum{m in M} unmet_demand[m] + sum{m in M, f in F} fixed_cost[m,f]*status[m,f] + sum{m in M, f in F} variable_cost[m,f]*production[m,f]"
+
+[[constraints]]
+id = "max_production"
+description = "If a factory ``f`` runs during a month ``m``, a fixed cost of ``a_f`` is incurred, the factory must produce ``x_{m,f}`` units that is within some minimum and maximum production levels ``l_f`` and ``u_f`` respectively, and each unit of production incurs a variable cost ``c_f``. Otherwise, the factory can be shut for the month with zero production and no fixed-cost is incurred."
+doc = "prose"
+code = '''
+    for r in eachrow(factory_df)
+        m, f = r.month, r.factory
+        @constraint(model, production[m, f] <= r.max_production * status[m, f])
+        @constraint(model, production[m, f] >= r.min_production * status[m, f])
+    end'''
+lines = "177-181"
+expr = "forall{m in M, f in F}: production[m,f] <= max_production[m,f]*status[m,f]"
+
+[[constraints]]
+id = "min_production"
+description = "If a factory ``f`` runs during a month ``m``, a fixed cost of ``a_f`` is incurred, the factory must produce ``x_{m,f}`` units that is within some minimum and maximum production levels ``l_f`` and ``u_f`` respectively, and each unit of production incurs a variable cost ``c_f``. Otherwise, the factory can be shut for the month with zero production and no fixed-cost is incurred."
+doc = "prose"
+code = '''
+    for r in eachrow(factory_df)
+        m, f = r.month, r.factory
+        @constraint(model, production[m, f] <= r.max_production * status[m, f])
+        @constraint(model, production[m, f] >= r.min_production * status[m, f])
+    end'''
+lines = "177-181"
+expr = "forall{m in M, f in F}: production[m,f] >= min_production[m,f]*status[m,f]"
+
+[[constraints]]
+id = "demand"
+description = "The factory must produce enough units to satisfy demand ``d_m``."
+doc = "prose"
+code = '''
+    @constraint(
+        model,
+        [r in eachrow(demand_df)],
+        sum(production[r.month, :]) + unmet_demand[r.month] == r.demand,
+    )'''
+lines = "182-186"
+expr = "forall{m in M}: sum{f in F} production[m,f] + unmet_demand[m] == demand[m]"
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_term"
+code = '''
+    @objective(
+        model,
+        Min,
+        -10_000 * sum(unmet_demand) + sum(
+            r.fixed_cost * status[r.month, r.factory] +
+            r.variable_cost * production[r.month, r.factory] for
+            r in eachrow(factory_df)
+        )
+    )'''
+expr = "minimize -10000*sum{m in M} unmet_demand[m] + sum{m in M, f in F} fixed_cost[m,f]*status[m,f] + sum{m in M, f in F} variable_cost[m,f]*production[m,f]"
+note = "Unmet demand is rewarded rather than penalised; the description says 'We penalize δ_m by ... $10,000/unit'."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+code = '''
+    @objective(
+        model,
+        Max,
+        10_000 * sum(unmet_demand) + sum(
+            r.fixed_cost * status[r.month, r.factory] +
+            r.variable_cost * production[r.month, r.factory] for
+            r in eachrow(factory_df)
+        )
+    )'''
+expr = "maximize 10000*sum{m in M} unmet_demand[m] + sum{m in M, f in F} fixed_cost[m,f]*status[m,f] + sum{m in M, f in F} variable_cost[m,f]*production[m,f]"
+note = "Maximising makes the 'penalize' of the description a reward: unmet demand and cost are driven up."
+
+[[cases]]
+target = "max_production"
+label = "bug"
+bug = "wrong_bound"
+code = '''
+    for r in eachrow(factory_df)
+        m, f = r.month, r.factory
+        @constraint(model, production[m, f] <= r.min_production * status[m, f])
+        @constraint(model, production[m, f] >= r.min_production * status[m, f])
+    end'''
+expr = "forall{m in M, f in F}: production[m,f] <= min_production[m,f]*status[m,f]"
+note = "The upper limit uses the minimum production level; the description says production lies between the minimum l_f and the 'maximum production level' u_f."
+
+[[cases]]
+target = "min_production"
+label = "bug"
+bug = "missing_term"
+code = '''
+    for r in eachrow(factory_df)
+        m, f = r.month, r.factory
+        @constraint(model, production[m, f] <= r.max_production * status[m, f])
+        @constraint(model, production[m, f] >= r.min_production)
+    end'''
+expr = "forall{m in M, f in F}: production[m,f] >= min_production[m,f]"
+note = "Without status the minimum applies even when the factory is shut; the description says it 'can be shut for the month with zero production'."
+
+[[cases]]
+target = "demand"
+label = "valid"
+code = '''
+    @constraint(
+        model,
+        [r in eachrow(demand_df)],
+        r.demand - sum(production[r.month, :]) == unmet_demand[r.month],
+    )'''
+expr = "forall{m in M}: demand[m] - sum{f in F} production[m,f] == unmet_demand[m]"
+note = "Unmet demand is written as demand minus production; the same equation rearranged."

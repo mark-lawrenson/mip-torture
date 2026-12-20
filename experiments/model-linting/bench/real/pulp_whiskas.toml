@@ -1,0 +1,200 @@
+name = "pulp_whiskas"
+purpose = "Choose the percentage of each ingredient in a 100 g can of cat food so that the can is full and the nutritional analysis is met at least ingredient cost."
+
+[source]
+repo = "coin-or/pulp"
+commit = "15ceb811e9e013033c61240967fd408faae5c7f9"
+path = "examples/WhiskasModel2.py"
+license = "MIT"
+header = '''The Full Whiskas Model Python Formulation for the PuLP Modeller
+
+Authors: Antony Phillips, Dr Stuart Mitchell  2007'''
+declarations = '''# Creates a list of the Ingredients
+Ingredients = ["CHICKEN", "BEEF", "MUTTON", "RICE", "WHEAT", "GEL"]
+
+# A dictionary of the costs of each of the Ingredients is created
+costs = {
+    "CHICKEN": 0.013,
+    "BEEF": 0.008,
+    ...
+}
+
+# A dictionary of the protein percent in each of the Ingredients is created
+proteinPercent = {
+    "CHICKEN": 0.100,
+    "BEEF": 0.200,
+    ...
+}
+
+# A dictionary of the fat percent in each of the Ingredients is created
+fatPercent = {
+    "CHICKEN": 0.080,
+    ...
+}
+
+# A dictionary of the fibre percent in each of the Ingredients is created
+fibrePercent = {
+    "CHICKEN": 0.001,
+    ...
+}
+
+# A dictionary of the salt percent in each of the Ingredients is created
+saltPercent = {
+    "CHICKEN": 0.002,
+    ...
+}
+# END problem_data
+
+# BEGIN define_prob
+# Create the 'prob' variable to contain the problem data
+prob = LpProblem("The Whiskas Problem", LpMinimize)
+# END define_prob
+
+# BEGIN ingredient_vars
+# A dictionary called 'ingredient_vars' is created to contain the referenced Variables
+ingredient_vars = prob.add_variable_dict("Ingr", (Ingredients,), 0, None, LpContinuous)'''
+
+[sets.I]
+noun = "ingredient"
+
+[params.cost]
+index = ["I"]
+text = "the cost per gram of {1}"
+
+[params.proteinPercent]
+index = ["I"]
+text = "the protein percent of {1}, given as grams of protein per gram of the ingredient"
+
+[params.fatPercent]
+index = ["I"]
+text = "the fat percent of {1}, given as grams of fat per gram of the ingredient"
+
+[params.fibrePercent]
+index = ["I"]
+text = "the fibre percent of {1}, given as grams of fibre per gram of the ingredient"
+
+[params.saltPercent]
+index = ["I"]
+text = "the salt percent of {1}, given as grams of salt per gram of the ingredient"
+
+[vars.ingr]
+index = ["I"]
+type = "continuous"
+text = "the percentage of the can made of {1} (grams in a 100 g can)"
+
+[objective]
+description = "For the Whiskas Cat Food Problem the objective is to minimise the total cost of ingredients per can of cat food."
+doc = "prose"
+code = '''prob = LpProblem("The Whiskas Problem", LpMinimize)
+...
+prob += (
+    lpSum([costs[i] * ingredient_vars[i] for i in Ingredients]),
+    "Total Cost of Ingredients per can",
+)'''
+lines = "70, 80-83"
+expr = "minimize sum{i in I} cost[i]*ingr[i]"
+
+[[constraints]]
+id = "percentages_sum"
+description = "The sum of the percentages must make up the whole can (= 100%)."
+doc = "prose"
+code = '''prob += lpSum([ingredient_vars[i] for i in Ingredients]) == 100, "PercentagesSum"'''
+lines = "88"
+expr = "sum{i in I} ingr[i] == 100"
+
+[[constraints]]
+id = "protein"
+description = "To meet the nutritional analysis requirements, we need to have at least 8g of Protein per 100g, 6g of fat, but no more than 2g of fibre and 0.4g of salt."
+doc = "prose"
+code = '''prob += (
+    lpSum([proteinPercent[i] * ingredient_vars[i] for i in Ingredients]) >= 8.0,
+    "ProteinRequirement",
+)'''
+lines = "89-92"
+expr = "sum{i in I} proteinPercent[i]*ingr[i] >= 8.0"
+
+[[constraints]]
+id = "fat"
+description = "To meet the nutritional analysis requirements, we need to have at least 8g of Protein per 100g, 6g of fat, but no more than 2g of fibre and 0.4g of salt."
+doc = "prose"
+code = '''prob += (
+    lpSum([fatPercent[i] * ingredient_vars[i] for i in Ingredients]) >= 6.0,
+    "FatRequirement",
+)'''
+lines = "93-96"
+expr = "sum{i in I} fatPercent[i]*ingr[i] >= 6.0"
+
+[[constraints]]
+id = "fibre"
+description = "To meet the nutritional analysis requirements, we need to have at least 8g of Protein per 100g, 6g of fat, but no more than 2g of fibre and 0.4g of salt."
+doc = "prose"
+code = '''prob += (
+    lpSum([fibrePercent[i] * ingredient_vars[i] for i in Ingredients]) <= 2.0,
+    "FibreRequirement",
+)'''
+lines = "97-100"
+expr = "sum{i in I} fibrePercent[i]*ingr[i] <= 2.0"
+
+[[constraints]]
+id = "salt"
+description = "To meet the nutritional analysis requirements, we need to have at least 8g of Protein per 100g, 6g of fat, but no more than 2g of fibre and 0.4g of salt."
+doc = "prose"
+code = '''prob += (
+    lpSum([saltPercent[i] * ingredient_vars[i] for i in Ingredients]) <= 0.4,
+    "SaltRequirement",
+)'''
+lines = "101-104"
+expr = "sum{i in I} saltPercent[i]*ingr[i] <= 0.4"
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+code = '''prob = LpProblem("The Whiskas Problem", LpMaximize)
+...
+prob += (
+    lpSum([costs[i] * ingredient_vars[i] for i in Ingredients]),
+    "Total Cost of Ingredients per can",
+)'''
+expr = "maximize sum{i in I} cost[i]*ingr[i]"
+note = "The description says 'the objective is to minimise the total cost of ingredients'."
+
+[[cases]]
+target = "percentages_sum"
+label = "bug"
+bug = "equality_mismatch"
+code = '''prob += lpSum([ingredient_vars[i] for i in Ingredients]) <= 100, "PercentagesSum"'''
+expr = "sum{i in I} ingr[i] <= 100"
+note = "The percentages may fall short of the can; the description says they 'must make up the whole can (= 100%)'."
+
+[[cases]]
+target = "protein"
+label = "bug"
+bug = "sign_flip"
+code = '''prob += (
+    lpSum([proteinPercent[i] * ingredient_vars[i] for i in Ingredients]) <= 8.0,
+    "ProteinRequirement",
+)'''
+expr = "sum{i in I} proteinPercent[i]*ingr[i] <= 8.0"
+note = "Protein is capped; the description requires 'at least 8g of Protein per 100g'."
+
+[[cases]]
+target = "fat"
+label = "bug"
+bug = "wrong_bound"
+code = '''prob += (
+    lpSum([fatPercent[i] * ingredient_vars[i] for i in Ingredients]) >= 8.0,
+    "FatRequirement",
+)'''
+expr = "sum{i in I} fatPercent[i]*ingr[i] >= 8.0"
+note = "The protein limit was copied into the fat rule; the description says at least '6g of fat'."
+
+[[cases]]
+target = "fibre"
+label = "valid"
+code = '''prob += (
+    -lpSum([fibrePercent[i] * ingredient_vars[i] for i in Ingredients]) >= -2.0,
+    "FibreRequirement",
+)'''
+expr = "-sum{i in I} fibrePercent[i]*ingr[i] >= -2.0"
+note = "Both sides negated and the relation reversed; still no more than 2g of fibre."

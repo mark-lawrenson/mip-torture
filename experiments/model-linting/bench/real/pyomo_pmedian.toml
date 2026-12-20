@@ -1,0 +1,154 @@
+name = "pyomo_pmedian"
+purpose = "Open exactly P facility locations and assign each customer to open locations to minimise the total distance-weighted assignment."
+
+[source]
+repo = "Pyomo/pyomo"
+commit = "4ac01f58be3e998126883318e658c508375985e6"
+path = "examples/pyomo/p-median/pmedian.py"
+license = "BSD-3-Clause"
+header = '''Using Pyomo on the p-median problem.
+====================================
+
+The goal of this problem is to place facilities to meet customer demands.
+This formulation randomly generates customer demands.'''
+declarations = '''    import random
+
+    random.seed(1000)
+
+    model = pyo.AbstractModel()
+
+    model.N = pyo.Param(within=pyo.PositiveIntegers)
+
+    model.Locations = pyo.RangeSet(1, model.N)
+
+    model.P = pyo.Param(within=pyo.RangeSet(1, model.N))
+
+    model.M = pyo.Param(within=pyo.PositiveIntegers)
+
+    model.Customers = pyo.RangeSet(1, model.M)
+
+    model.d = pyo.Param(
+        model.Locations,
+        model.Customers,
+        initialize=lambda n, m, model: random.uniform(1.0, 2.0),
+        within=pyo.Reals,
+    )
+
+    model.x = pyo.Var(model.Locations, model.Customers, bounds=(0.0, 1.0))
+
+    model.y = pyo.Var(model.Locations, within=pyo.Binary)'''
+
+[sets.Locations]
+noun = "location"
+
+[sets.Customers]
+noun = "customer"
+
+[params.d]
+index = ["Locations", "Customers"]
+text = "the cost d (random, between 1 and 2) of serving {2} from {1}"
+
+[params.P]
+index = []
+text = "the number P of facilities to place"
+integer = true
+
+[vars.x]
+index = ["Locations", "Customers"]
+type = "continuous"
+text = "the fraction of {2} served from {1}"
+
+[vars.y]
+index = ["Locations"]
+type = "binary"
+text = "whether a facility is placed at {1}"
+
+[objective]
+description = "obj"
+doc = "name"
+code = '''    def rule(model):
+        return sum(
+            model.d[n, m] * model.x[n, m]
+            for n in model.Locations
+            for m in model.Customers
+        )
+
+    model.obj = pyo.Objective(rule=rule)'''
+lines = "42-49"
+expr = "minimize sum{n in Locations, m in Customers} d[n,m]*x[n,m]"
+
+[[constraints]]
+id = "single_x"
+description = "single_x"
+doc = "name"
+code = '''    def rule(model, m):
+        return (sum(model.x[n, m] for n in model.Locations), 1.0)
+
+    model.single_x = pyo.Constraint(model.Customers, rule=rule)'''
+lines = "51-54"
+expr = "forall{m in Customers}: sum{n in Locations} x[n,m] == 1"
+
+[[constraints]]
+id = "bound_y"
+description = "bound_y"
+doc = "name"
+code = '''    def rule(model, n, m):
+        return (None, model.x[n, m] - model.y[n], 0.0)
+
+    model.bound_y = pyo.Constraint(model.Locations, model.Customers, rule=rule)'''
+lines = "56-59"
+expr = "forall{n in Locations, m in Customers}: x[n,m] - y[n] <= 0"
+
+[[constraints]]
+id = "num_facilities"
+description = "num_facilities"
+doc = "name"
+code = '''    def rule(model):
+        return (sum(model.y[n] for n in model.Locations) - model.P, 0.0)
+
+    model.num_facilities = pyo.Constraint(rule=rule)'''
+lines = "61-64"
+expr = "sum{n in Locations} y[n] - P == 0"
+
+[[cases]]
+target = "single_x"
+label = "bug"
+bug = "equality_mismatch"
+code = '''    def rule(model, m):
+        return (None, sum(model.x[n, m] for n in model.Locations), 1.0)
+
+    model.single_x = pyo.Constraint(model.Customers, rule=rule)'''
+expr = "forall{m in Customers}: sum{n in Locations} x[n,m] <= 1"
+note = "Customers need not be served at all, so the minimum is 0; the name single_x and the header's 'meet customer demands' call for each customer to be served once."
+
+[[cases]]
+target = "bound_y"
+label = "bug"
+bug = "sign_flip"
+code = '''    def rule(model, n, m):
+        return (0.0, model.x[n, m] - model.y[n], None)
+
+    model.bound_y = pyo.Constraint(model.Locations, model.Customers, rule=rule)'''
+expr = "forall{n in Locations, m in Customers}: x[n,m] - y[n] >= 0"
+note = "y now bounds x from below, so a placed facility must serve every customer; bound_y is the bound of x by y from above."
+
+[[cases]]
+target = "num_facilities"
+label = "bug"
+bug = "equality_mismatch"
+code = '''    def rule(model):
+        return (None, sum(model.y[n] for n in model.Locations) - model.P, 0.0)
+
+    model.num_facilities = pyo.Constraint(rule=rule)'''
+expr = "sum{n in Locations} y[n] - P <= 0"
+note = "At most P facilities, where a p-median places exactly the number P that num_facilities names."
+
+[[cases]]
+target = "bound_y"
+label = "valid"
+code = '''    def rule(model, n, m):
+        return model.x[n, m] <= model.y[n]
+
+    model.bound_y = pyo.Constraint(model.Locations, model.Customers, rule=rule)'''
+expr = "forall{n in Locations, m in Customers}: x[n,m] <= y[n]"
+note = "The tuple (None, x - y, 0) written as a relational expression; the same bound."

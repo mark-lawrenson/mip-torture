@@ -40,9 +40,9 @@ async def lint_item(client, sem, it: Item) -> dict:
     rec = {"id": it.id, "label": it.label, "bug": it.bug, "note": it.note, "expr": it.rule.expr}
     try:
         c = parse(it)
-    except SyntaxError as e:
-        return rec | {"error": f"parse: {e}"}
-    p = plan(it.model, c)
+        p = plan(it.model, c)
+    except (SyntaxError, KeyError) as e:
+        return rec | {"error": f"plan: {type(e).__name__}: {e}"}
     rec["payload"] = {"model": Q.MODEL, "state": p.state, "questions": dump(p.questions)}
     try:
         got = await call(client, sem, p.state, p.questions)

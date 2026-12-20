@@ -1,0 +1,192 @@
+name = "jump_sports_scheduling"
+purpose = "Build a single round-robin schedule for 14 Big Ten teams over 13 weeks, deciding who hosts each game, so as to minimise back-to-back away games."
+
+[source]
+repo = "jump-dev/JuMP.jl"
+commit = "454c8402bc32eb59c2f75f8fb9531e4b98d91562"
+path = "docs/src/tutorials/linear/sports_scheduling.jl"
+license = "MIT"
+header = '''
+# # Sport scheduling
+
+# **This tutorial was adapted from an [example written by Eli Towle](https://publicsectororcourse.wordpress.com/2016/05/09/optimization-in-julia/)
+# in 2016 as part of an operations research course at the University of
+# Wisconsin-Madison.**
+
+# This tutorial formulates a round-robin sports scheduling problem as a binary
+# integer program that assigns home and away games to Big Ten Conference teams
+# across a season. It shows how to iteratively improve the schedule by
+# minimising back-to-back away games.
+#
+# **Learning intentions:**
+# * Encode a round-robin schedule as a three-index binary variable and express
+#   home-game, matchup, and away-game-limit constraints in JuMP
+# * Break solution symmetry by fixing one team's schedule, which makes the'''
+declarations = '''
+M = [
+    "Ill",      # U. Illinois Urbana-Champaign
+    "Ind",      # Indiana University Bloomington
+    "Iowa",     # University of Iowa
+    "MSU",      # Michigan State University
+    "NU",       # Northwestern University
+    "OSU",      # The Ohio State University
+    "Penn",     # Pennsylvania State University
+    "Purd",     # Purdue University
+    "Rtgrs",    # Rutgers University
+    "UMD",      # University of Maryland, College Park
+    "UMich",    # University of Michigan
+    "UMN",      # University of Minnesota Twin Cities
+    "UNL",      # University of Nebraska-Lincoln
+    "UW",       # University of Wisconsin-Madison
+];
+
+# For each team to play each other exactly once, we need the number of teams - 1
+# weeks:
+
+T = length(M) - 1;
+  ...
+@variable(model, x[M, M, 1:T], Bin);
+  ...
+@variable(model, y[M, 2:T], Bin);'''
+
+[sets.M]
+noun = "team"
+
+[sets.T]
+noun = "week"
+ordered = true
+
+[vars.x]
+index = ["M", "M", "T"]
+type = "binary"
+text = "whether {1} plays {2} at home in {3}"
+
+[vars.y]
+index = ["M", "T"]
+type = "binary"
+text = "whether {1} plays back-to-back away games in {2} (declared for weeks 2 to T only)"
+
+[objective]
+description = "Objective: minimize the number of back-to-back away games"
+doc = "prose"
+code = "@objective(model, Min, sum(y));"
+lines = "167"
+expr = "minimize sum{m in M, t in 2..card(T)} y[m,t]"
+
+[[constraints]]
+id = "no_self_play"
+description = "Constraint: each team `m` can never play themselves."
+doc = "prose"
+code = "@constraint(model, [m in M, t in 1:T], x[m, m, t] == 0);"
+lines = "85"
+expr = "forall{m in M, t in T}: x[m,m,t] == 0"
+
+[[constraints]]
+id = "once_per_week"
+description = "Constraint: each team `m` can play at most once per week"
+doc = "prose"
+code = "@constraint(model, [m in M, t in 1:T], sum(x[m, :, t]) + sum(x[:, m, t]) <= 1);"
+lines = "89"
+expr = "forall{m in M, t in T}: sum{n in M} x[m,n,t] + sum{n in M} x[n,m,t] <= 1"
+
+[[constraints]]
+id = "half_home_games"
+description = "Constraint: every team `m` plays approximately half home games"
+doc = "prose"
+code = "@constraint(model, [m in M], div(T, 2) <= sum(x[m, :, :]) <= div(T, 2) + 1);"
+lines = "93"
+expr = ""
+
+[[constraints]]
+id = "away_window"
+description = "Constraint: no more than two away games in any three-game window"
+doc = "prose"
+code = "@constraint(model, [m in M, t in 1:(T-2)], sum(x[:, m, t:(t+2)]) <= 2);"
+lines = "97"
+expr = "forall{m in M, t in T | t+2 <= card(T)}: sum{n in M, t2 in t..t+2} x[n,m,t2] <= 2"
+
+[[constraints]]
+id = "play_every_team"
+description = "Constraint: every team must play every other team exactly once"
+doc = "prose"
+code = '''
+@constraint(
+    model,
+    [m in M, n in M; m != n],
+    sum(x[m, n, :]) + sum(x[n, m, :]) == 1,
+);'''
+lines = "101-105"
+expr = "forall{m in M, n in M | m != n}: sum{t in T} x[m,n,t] + sum{t in T} x[n,m,t] == 1"
+
+[[constraints]]
+id = "fix_one_team"
+description = "One problem with our model is that there is a lot of symmetry. To make the problem easier to solve, we fix the schedule of a random team to play every team in order, alternating between home and away:"
+doc = "prose"
+code = '''
+m = rand(M)
+for (t, n) in enumerate(filter(!=(m), M))
+    if isodd(t)
+        fix(x[m, n, t], 1)
+    else
+        fix(x[n, m, t], 1)
+    end
+end'''
+lines = "111-118"
+expr = ""
+
+[[constraints]]
+id = "count_back_to_back"
+description = "Constraint: count back-to-back away games"
+doc = "prose"
+code = "@constraint(model, [m in M, t in 2:T], y[m, t] >= sum(x[:, m, (t-1):t]) - 1);"
+lines = "171"
+expr = "forall{m in M, t in 2..card(T)}: y[m,t] >= sum{n in M, t2 in t-1..t} x[n,m,t2] - 1"
+
+[[cases]]
+target = "once_per_week"
+label = "bug"
+bug = "missing_term"
+code = "@constraint(model, [m in M, t in 1:T], sum(x[m, :, t]) <= 1);"
+expr = "forall{m in M, t in T}: sum{n in M} x[m,n,t] <= 1"
+note = "Only home games are counted, so a team can play home and away in one week; the description says it 'can play at most once per week'."
+
+[[cases]]
+target = "away_window"
+label = "bug"
+bug = "off_by_one"
+code = "@constraint(model, [m in M, t in 1:(T-3)], sum(x[:, m, t:(t+3)]) <= 2);"
+expr = "forall{m in M, t in T | t+3 <= card(T)}: sum{n in M, t2 in t..t+3} x[n,m,t2] <= 2"
+note = "The window is four games long; the description says 'any three-game window'."
+
+[[cases]]
+target = "away_window"
+label = "bug"
+bug = "wrong_index"
+code = "@constraint(model, [m in M, t in 1:(T-2)], sum(x[m, :, t:(t+2)]) <= 2);"
+expr = "forall{m in M, t in T | t+2 <= card(T)}: sum{n in M, t2 in t..t+2} x[m,n,t2] <= 2"
+note = "x[m, :, t] counts m's home games; the description limits 'away games' in the window."
+
+[[cases]]
+target = "play_every_team"
+label = "bug"
+bug = "equality_mismatch"
+code = '''
+@constraint(
+    model,
+    [m in M, n in M; m != n],
+    sum(x[m, n, :]) + sum(x[n, m, :]) <= 1,
+);'''
+expr = "forall{m in M, n in M | m != n}: sum{t in T} x[m,n,t] + sum{t in T} x[n,m,t] <= 1"
+note = "Two teams may never meet; the description says every team 'must play every other team exactly once'."
+
+[[cases]]
+target = "play_every_team"
+label = "valid"
+code = '''
+@constraint(
+    model,
+    [m in M, n in M; m != n],
+    sum(x[m, n, t] + x[n, m, t] for t in 1:T) == 1,
+);'''
+expr = "forall{m in M, n in M | m != n}: sum{t in T} (x[m,n,t] + x[n,m,t]) == 1"
+note = "One generator sums both orientations; the same count of meetings."

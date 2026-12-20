@@ -1,0 +1,154 @@
+name = "jump_facility_location_cfl"
+purpose = "Choose which capacitated facility sites to open and assign every client to one facility, without exceeding any open facility's capacity, minimising fixed opening costs plus distance-based service costs."
+
+[source]
+repo = "jump-dev/JuMP.jl"
+commit = "454c8402bc32eb59c2f75f8fb9531e4b98d91562"
+path = "docs/src/tutorials/linear/facility_location.jl"
+license = "MPL-2.0"
+header = '''
+# # The facility location problem
+
+# **This tutorial was originally contributed by Mathieu Tanneau and Alexis Montoison.**
+
+# This tutorial formulates and solves both the uncapacitated and capacitated
+# facility location problems using binary integer programming in JuMP. It also
+# demonstrates how to visualise the problem data and solution using Plots.
+#
+# **Learning intentions:**
+# * Formulate a binary integer program for facility location, coupling
+#   open/close decisions with client-assignment decisions through linking
+#   constraints
+# * Extend the uncapacitated model with demand and capacity data to obtain the
+#   capacitated variant, and understand how the coupling constraints change
+# * Visualise problem data and the optimal solution to verify that the model
+#   behaves as expected'''
+declarations = '''
+## Number of clients
+m = 12
+## Number of facility locations
+n = 5
+
+## Clients' locations
+x_c, y_c = rand(m), rand(m)
+
+## Facilities' potential locations
+x_f, y_f = rand(n), rand(n)
+
+## Fixed costs
+f = ones(n);
+
+## Distance
+c = zeros(m, n)
+for i in 1:m
+    for j in 1:n
+        c[i, j] = LinearAlgebra.norm([x_c[i] - x_f[j], y_c[i] - y_f[j]], 2)
+    end
+end
+  ...
+## Demands
+a = rand(1:3, m);
+
+## Capacities
+q = rand(5:10, n);
+  ...
+model = Model(HiGHS.Optimizer)
+set_silent(model)
+@variable(model, y[1:n], Bin);
+@variable(model, x[1:m, 1:n], Bin);'''
+
+[sets.M]
+noun = "client"
+
+[sets.N]
+noun = "site"
+
+[params.f]
+index = ["N"]
+text = "the fixed cost of building a facility at {1}"
+
+[params.c]
+index = ["M", "N"]
+text = "the cost of serving {1} from a facility at {2} (the Euclidean distance between them)"
+
+[params.a]
+index = ["M"]
+text = "the demand of {1}"
+integer = true
+
+[params.q]
+index = ["N"]
+text = "the capacity of a facility at {1}"
+integer = true
+
+[vars.y]
+index = ["N"]
+type = "binary"
+text = "whether a facility is built at {1}"
+
+[vars.x]
+index = ["M", "N"]
+type = "binary"
+text = "whether {1} is assigned to the facility at {2}"
+
+[objective]
+description = "Objective"
+doc = "comment"
+code = "@objective(model, Min, f' * y + sum(c .* x));"
+lines = "268"
+expr = "minimize sum{j in N} f[j]*y[j] + sum{i in M, j in N} c[i,j]*x[i,j]"
+
+[[constraints]]
+id = "client_service"
+description = "Each client is served exactly once"
+doc = "comment"
+code = "@constraint(model, client_service[i in 1:m], sum(x[i, :]) == 1);"
+lines = "264"
+expr = "forall{i in M}: sum{j in N} x[i,j] == 1"
+
+[[constraints]]
+id = "capacity"
+description = "The capacitated variant introduces a capacity constraint on each facility, that is, clients have a certain level of demand to be served, while each facility only has finite capacity which cannot be exceeded."
+doc = "prose"
+code = "@constraint(model, capacity, x' * a .<= (q .* y));"
+lines = "266"
+expr = "forall{j in N}: sum{i in M} a[i]*x[i,j] <= q[j]*y[j]"
+
+[[cases]]
+target = "client_service"
+label = "bug"
+bug = "equality_mismatch"
+code = "@constraint(model, client_service[i in 1:m], sum(x[i, :]) >= 1);"
+expr = "forall{i in M}: sum{j in N} x[i,j] >= 1"
+note = "Lets a client be served by several facilities; the comment says 'served exactly once'."
+
+[[cases]]
+target = "capacity"
+label = "bug"
+bug = "missing_term"
+code = "@constraint(model, capacity, sum(x; dims = 1)' .<= (q .* y));"
+expr = "forall{j in N}: sum{i in M} x[i,j] <= q[j]*y[j]"
+note = "Counts clients instead of their demand; the description says 'clients have a certain level of demand to be served' against the facility's capacity."
+
+[[cases]]
+target = "capacity"
+label = "bug"
+bug = "sign_flip"
+code = "@constraint(model, capacity, x' * a .>= (q .* y));"
+expr = "forall{j in N}: sum{i in M} a[i]*x[i,j] >= q[j]*y[j]"
+note = "Forces each open facility to be loaded at least to its capacity; the description says the capacity 'cannot be exceeded'."
+
+[[cases]]
+target = "capacity"
+label = "valid"
+code = "@constraint(model, capacity, x' * a .- q .* y .<= 0);"
+expr = "forall{j in N}: sum{i in M} a[i]*x[i,j] - q[j]*y[j] <= 0"
+note = "The capacity term is moved to the left-hand side; the constraint is unchanged."
+
+[[cases]]
+target = "capacity"
+label = "bug"
+bug = "missing_index"
+code = "@constraint(model, capacity, sum(x' * a) <= sum(q .* y));"
+expr = "sum{i in M, j in N} a[i]*x[i,j] <= sum{j in N} q[j]*y[j]"
+note = "Pools all facilities into one total-capacity constraint, so one facility can exceed its own capacity; the description puts 'a capacity constraint on each facility'."

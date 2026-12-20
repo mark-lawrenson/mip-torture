@@ -1,0 +1,72 @@
+{
+ "items": 109,
+ "errors": [],
+ "untouched_flag_rate_by_doc": {
+  "comment": "1/37",
+  "math": "3/7",
+  "name": "3/9",
+  "prose": "10/56"
+ },
+ "gate_on_cases_only": {
+  "tp": 0,
+  "fp": 0,
+  "fn": 0,
+  "tn": 0,
+  "precision": null,
+  "recall": null
+ },
+ "gate_all_documented": {
+  "tp": 0,
+  "fp": 17,
+  "fn": 0,
+  "tn": 92,
+  "precision": 0.0,
+  "recall": null
+ },
+ "on_transcribed": {
+  "items": 100,
+  "gate": {
+   "tp": 0,
+   "fp": 15,
+   "fn": 0,
+   "tn": 85,
+   "precision": 0.0,
+   "recall": null
+  },
+  "formula_question": {
+   "tp": 0,
+   "fp": 10,
+   "fn": 0,
+   "tn": 90,
+   "precision": 0.0,
+   "recall": null
+  },
+  "pipeline": {
+   "tp": 0,
+   "fp": 33,
+   "fn": 0,
+   "tn": 67,
+   "precision": 0.0,
+   "recall": null
+  }
+ },
+ "explanation": {
+  "caught_bugs": 0,
+  "with_a_finding": 0,
+  "finding_names_bug_kind": 0
+ },
+ "gate_recall_by_bug": {},
+ "gate_cost": {
+  "input_tokens_per_rule": 786,
+  "usd_now": 0.0018,
+  "usd_standard": 0.0036,
+  "latency_p50": 0.047,
+  "latency_max": 0.173
+ },
+ "other_tokens": 199221,
+ "requested_model": "jev-preview",
+ "served_by": [
+  "jev-1.16.0"
+ ],
+ "wall_s": 2.19
+}

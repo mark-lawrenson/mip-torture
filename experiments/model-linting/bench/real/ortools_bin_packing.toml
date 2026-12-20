@@ -1,0 +1,138 @@
+name = "ortools_bin_packing"
+purpose = "Pack every item into exactly one bin of fixed capacity, using as few bins as possible."
+
+[source]
+repo = "google/or-tools"
+commit = "513dbd6655b8d14205aad5ebe36455102367128a"
+path = "ortools/linear_solver/samples/bin_packing_mip.py"
+license = "Apache-2.0"
+header = '''Solve a simple bin packing problem using a MIP solver.'''
+declarations = '''def create_data_model():
+    """Create the data for the example."""
+    data = {}
+    weights = [48, 30, 19, 36, 36, 27, 42, 42, 36, 24, 30]
+    data["weights"] = weights
+    data["items"] = list(range(len(weights)))
+    data["bins"] = data["items"]
+    data["bin_capacity"] = 100
+    return data
+...
+    # [START variables]
+    # Variables
+    # x[i, j] = 1 if item i is packed in bin j.
+    x = {}
+    for i in data["items"]:
+        for j in data["bins"]:
+            x[(i, j)] = solver.IntVar(0, 1, "x_%i_%i" % (i, j))
+
+    # y[j] = 1 if bin j is used.
+    y = {}
+    for j in data["bins"]:
+        y[j] = solver.IntVar(0, 1, "y[%i]" % j)
+    # [END variables]'''
+
+[sets.I]
+noun = "item"
+
+[sets.J]
+noun = "bin"
+
+[params.weights]
+index = ["I"]
+text = "the weight of {1}"
+integer = true
+
+[params.bin_capacity]
+index = []
+text = "the capacity of every bin"
+integer = true
+
+[vars.x]
+index = ["I", "J"]
+type = "binary"
+text = "whether {1} is packed in {2}"
+
+[vars.y]
+index = ["J"]
+type = "binary"
+text = "whether {1} is used"
+
+[objective]
+description = "Objective: minimize the number of bins used."
+doc = "comment"
+code = '''    solver.Minimize(solver.Sum([y[j] for j in data["bins"]]))'''
+lines = "85"
+expr = "minimize sum{j in J} y[j]"
+
+[[constraints]]
+id = "one_bin_per_item"
+description = "Each item must be in exactly one bin."
+doc = "comment"
+code = '''    for i in data["items"]:
+        solver.Add(sum(x[i, j] for j in data["bins"]) == 1)'''
+lines = "72-73"
+expr = "forall{i in I}: sum{j in J} x[i,j] == 1"
+
+[[constraints]]
+id = "bin_capacity"
+description = "The amount packed in each bin cannot exceed its capacity."
+doc = "comment"
+code = '''    for j in data["bins"]:
+        solver.Add(
+            sum(x[(i, j)] * data["weights"][i] for i in data["items"])
+            <= y[j] * data["bin_capacity"]
+        )'''
+lines = "76-80"
+expr = "forall{j in J}: sum{i in I} weights[i]*x[i,j] <= bin_capacity*y[j]"
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+code = '''    solver.Maximize(solver.Sum([y[j] for j in data["bins"]]))'''
+expr = "maximize sum{j in J} y[j]"
+note = "The comment says 'minimize the number of bins used'."
+
+[[cases]]
+target = "one_bin_per_item"
+label = "bug"
+bug = "equality_mismatch"
+code = '''    for i in data["items"]:
+        solver.Add(sum(x[i, j] for j in data["bins"]) >= 1)'''
+expr = "forall{i in I}: sum{j in J} x[i,j] >= 1"
+note = "An item may be packed in several bins; the comment says 'exactly one bin'."
+
+[[cases]]
+target = "bin_capacity"
+label = "bug"
+bug = "sign_flip"
+code = '''    for j in data["bins"]:
+        solver.Add(
+            sum(x[(i, j)] * data["weights"][i] for i in data["items"])
+            >= y[j] * data["bin_capacity"]
+        )'''
+expr = "forall{j in J}: sum{i in I} weights[i]*x[i,j] >= bin_capacity*y[j]"
+note = "Every used bin must be filled to capacity; the comment says the amount 'cannot exceed its capacity'."
+
+[[cases]]
+target = "bin_capacity"
+label = "bug"
+bug = "missing_term"
+code = '''    for j in data["bins"]:
+        solver.Add(
+            sum(x[(i, j)] for i in data["items"])
+            <= y[j] * data["bin_capacity"]
+        )'''
+expr = "forall{j in J}: sum{i in I} x[i,j] <= bin_capacity*y[j]"
+note = "Counts items instead of weighing them; 'The amount packed in each bin' is the weight held against the capacity."
+
+[[cases]]
+target = "bin_capacity"
+label = "valid"
+code = '''    for j in data["bins"]:
+        solver.Add(
+            sum(x[(i, j)] * data["weights"][i] for i in data["items"])
+            - y[j] * data["bin_capacity"] <= 0
+        )'''
+expr = "forall{j in J}: sum{i in I} weights[i]*x[i,j] - bin_capacity*y[j] <= 0"
+note = "The capacity term moved to the left-hand side; unchanged."

@@ -1,0 +1,176 @@
+name = "jump_rolling_horizon"
+purpose = "Dispatch thermal and solar generation and a battery over one 48-hour window of a rolling horizon so that hourly demand is met at least thermal cost."
+
+[source]
+repo = "jump-dev/JuMP.jl"
+commit = "454c8402bc32eb59c2f75f8fb9531e4b98d91562"
+path = "docs/src/tutorials/algorithms/rolling_horizon.jl"
+license = "MIT"
+header = '''
+# # Rolling horizon problems
+#
+# **This tutorial was originally contributed by Diego Tejada.**
+#
+# This tutorial demonstrates how to use [ParametricOptInterface.jl](@ref) to
+# solve a rolling horizon optimisation problem—repeatedly solving a
+# time-dependent LP while advancing the planning window forward by one step. It
+# uses a power system with solar generation and a battery as the worked example.
+#
+# **Learning intentions:**
+# * Understand how rolling horizon trades global optimality for tractability by
+#   solving a short planning window repeatedly and keeping only the first
+#   `move_forward` decisions from each solve
+# * Use [`Parameter`](@ref) variables and [`set_parameter_value`](@ref) to
+#   update forecast data and initial conditions between windows without'''
+declarations = '''
+optimization_window = 48;
+
+# **Move Forward**: this value defines how many periods (for example, hours) we
+# will move forward to optimize the next optimization window. For this example,
+# we set the default value to 24 hours, meaning we will move one day ahead each
+# time.
+
+move_forward = 24;
+  ...
+filename = joinpath(@__DIR__, "rolling_horizon.csv")
+time_series = CSV.read(filename, DataFrames.DataFrame)
+  ...
+solar_investment = 150;
+
+# We multiply the level of solar investment by the time series of availability
+# to get actual MW generated.
+
+time_series.solar_MW = solar_investment * time_series.solar_pu;
+  ...
+model = Model(() -> POI.Optimizer(HiGHS.Optimizer()))
+set_silent(model)
+@variables(model, begin
+    0 <= r[1:optimization_window]
+    0 <= p[1:optimization_window] <= 150
+    0 <= s[1:optimization_window] <= 40
+    0 <= c[1:optimization_window] <= 10
+    0 <= d[1:optimization_window] <= 10
+    ## Initialize empty parameters. These values will get updated later
+    D[t in 1:optimization_window] in Parameter(0)
+    A[t in 1:optimization_window] in Parameter(0)
+    S_0 in Parameter(0)
+end)'''
+
+[sets.T]
+noun = "hour"
+ordered = true
+
+[params.D]
+index = ["T"]
+text = "the demand (MW) in {1} of the window"
+
+[params.A]
+index = ["T"]
+text = "the available solar generation (MW) in {1} of the window"
+
+[params.S_0]
+index = []
+text = "the initial storage level at the start of the window"
+
+[vars.r]
+index = ["T"]
+type = "continuous"
+text = "the renewable production in {1}"
+
+[vars.p]
+index = ["T"]
+type = "continuous"
+text = "the thermal production in {1}, at most 150"
+
+[vars.s]
+index = ["T"]
+type = "continuous"
+text = "the storage level at the end of {1}, at most 40"
+
+[vars.c]
+index = ["T"]
+type = "continuous"
+text = "the storage charging in {1}, at most 10"
+
+[vars.d]
+index = ["T"]
+type = "continuous"
+text = "the storage discharging in {1}, at most 10"
+
+[objective]
+description = "The objective function to minimize is the total cost of thermal generation:"
+doc = "prose"
+code = "@objective(model, Min, 50 * sum(p))"
+lines = "203"
+expr = "minimize 50*sum{t in T} p[t]"
+
+[[constraints]]
+id = "power_balance"
+description = "For the constraints, we must balance power generation and consumption in all time periods:"
+doc = "prose"
+code = "        p .+ r .+ d .== D .+ c"
+lines = "207"
+expr = "forall{t in T}: p[t] + r[t] + d[t] == D[t] + c[t]"
+
+[[constraints]]
+id = "storage_initial"
+description = "with the boundary condition that $s_0 = S_0$."
+doc = "prose"
+code = "        s[1] == S_0 + 0.9 * c[1] - d[1] / 0.9"
+lines = "208"
+expr = "s[1] == S_0 + 0.9*c[1] - d[1]/0.9"
+
+[[constraints]]
+id = "storage_dynamics"
+description = "We need to account for the dynamics of the battery storage:"
+doc = "prose"
+code = "        [t in 2:optimization_window], s[t] == s[t-1] + 0.9 * c[t] - d[t] / 0.9"
+lines = "209"
+expr = "forall{t in 2..card(T)}: s[t] == s[t-1] + 0.9*c[t] - d[t]/0.9"
+
+[[constraints]]
+id = "renewable_limit"
+description = "Finally, the level of renewable energy production is limited by the quantity of potential solar generation $A$:"
+doc = "prose"
+code = "        r .<= A"
+lines = "210"
+expr = "forall{t in T}: r[t] <= A[t]"
+
+[[cases]]
+target = "power_balance"
+label = "bug"
+bug = "equality_mismatch"
+code = "        p .+ r .+ d .>= D .+ c"
+expr = "forall{t in T}: p[t] + r[t] + d[t] >= D[t] + c[t]"
+note = "Generation may exceed consumption; the description says we 'must balance power generation and consumption'."
+
+[[cases]]
+target = "storage_initial"
+label = "bug"
+bug = "missing_term"
+code = "        s[1] == 0.9 * c[1] - d[1] / 0.9"
+expr = "s[1] == 0.9*c[1] - d[1]/0.9"
+note = "Starts the storage from zero; the description gives the boundary condition 's_0 = S_0'."
+
+[[cases]]
+target = "storage_dynamics"
+label = "bug"
+bug = "off_by_one"
+code = "        [t in 3:optimization_window], s[t] == s[t-1] + 0.9 * c[t] - d[t] / 0.9"
+expr = "forall{t in 3..card(T)}: s[t] == s[t-1] + 0.9*c[t] - d[t]/0.9"
+note = "Hour 2 gets no storage equation, so its level is free; the description requires the 'dynamics of the battery storage' in every period after the first."
+
+[[cases]]
+target = "renewable_limit"
+label = "bug"
+bug = "sign_flip"
+code = "        r .>= A"
+expr = "forall{t in T}: r[t] >= A[t]"
+note = "Renewable production must reach the solar potential; the description says it 'is limited by the quantity of potential solar generation A'."
+
+[[cases]]
+target = "power_balance"
+label = "valid"
+code = "        p .+ r .+ d .- c .== D"
+expr = "forall{t in T}: p[t] + r[t] + d[t] - c[t] == D[t]"
+note = "Charging moved to the left-hand side; the balance is unchanged."

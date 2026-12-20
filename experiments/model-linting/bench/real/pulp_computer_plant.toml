@@ -1,0 +1,192 @@
+name = "pulp_computer_plant"
+purpose = "Choose which plants to build and how many units to ship from each plant to each store so that store demand is met at least total transport and fixed cost."
+
+[source]
+repo = "coin-or/pulp"
+commit = "15ceb811e9e013033c61240967fd408faae5c7f9"
+path = "examples/ComputerPlantProblem.py"
+license = "MIT"
+header = '''The Computer Plant Problem for the PuLP Modeller
+
+Authors: Antony Phillips, Dr Stuart Mitchell 2007'''
+declarations = '''# Creates a list of all the supply nodes
+Plants = ["San Francisco", "Los Angeles", "Phoenix", "Denver"]
+
+# Creates a dictionary of lists for the number of units of supply at
+# each plant and the fixed cost of running each plant
+supplyData = {  # Plant     Supply  Fixed Cost
+    "San Francisco": [1700, 70000],
+    "Los Angeles": [2000, 70000],
+    ...
+}
+
+# Creates a list of all demand nodes
+Stores = ["San Diego", "Barstow", "Tucson", "Dallas"]
+
+# Creates a dictionary for the number of units of demand at each store
+demand = {  # Store    Demand
+    "San Diego": 1700,
+    "Barstow": 1000,
+    ...
+}
+
+# Creates a list of costs for each transportation path
+costs = [  # Stores
+    # SD BA TU DA
+    [5, 3, 2, 6],  # SF
+    [4, 7, 8, 10],  # LA    Plants
+    ...
+]
+
+# Creates a list of tuples containing all the possible routes for transport
+Routes = [(p, s) for p in Plants for s in Stores]
+
+# Splits the dictionaries to be more understandable
+(supply, fixedCost) = splitDict(supplyData)
+
+# The cost data is made into a dictionary
+costs_dict = makeDict([Plants, Stores], costs, 0)
+
+# Creates the 'prob' variable to contain the problem data
+prob = LpProblem("Computer Plant Problem", LpMinimize)
+
+# Creates the problem variables of the Flow on the Arcs
+flow = prob.add_variable_dict("Route", (Plants, Stores), 0, None, LpInteger)
+
+# Creates the master problem variables of whether to build the Plants or not
+build = prob.add_variable_dict("BuildaPlant", (Plants,), 0, 1, LpInteger)'''
+
+[sets.P]
+noun = "plant"
+
+[sets.S]
+noun = "store"
+
+[params.supply]
+index = ["P"]
+text = "the units of supply available at {1}"
+integer = true
+
+[params.fixedCost]
+index = ["P"]
+text = "the fixed cost of running {1}"
+integer = true
+
+[params.demand]
+index = ["S"]
+text = "the units demanded at {1}"
+integer = true
+
+[params.cost]
+index = ["P", "S"]
+text = "the transport cost per unit on the route from {1} to {2}"
+integer = true
+
+[vars.flow]
+index = ["P", "S"]
+type = "integer"
+text = "the units shipped on the route from {1} to {2}"
+
+[vars.build]
+index = ["P"]
+type = "binary"
+text = "whether {1} is built"
+
+[objective]
+description = "The objective function is added to prob - The sum of the transportation costs and the building fixed costs"
+doc = "comment"
+code = '''prob = LpProblem("Computer Plant Problem", LpMinimize)
+...
+prob += (
+    lpSum([flow[p, s] * costs_dict[p][s] for (p, s) in Routes])
+    + lpSum([fixedCost[p] * build[p] for p in Plants]),
+    "Total Costs",
+)'''
+lines = "52, 61-65"
+expr = "minimize sum{p in P, s in S} cost[p,s]*flow[p,s] + sum{p in P} fixedCost[p]*build[p]"
+
+[[constraints]]
+id = "supply"
+description = "The Supply maximum constraints are added for each supply node (plant)"
+doc = "comment"
+code = '''for p in Plants:
+    prob += (
+        lpSum([flow[p, s] for s in Stores]) <= supply[p] * build[p],
+        f"Sum of Products out of Plant {p}",
+    )'''
+lines = "68-72"
+expr = "forall{p in P}: sum{s in S} flow[p,s] <= supply[p]*build[p]"
+
+[[constraints]]
+id = "demand"
+description = "The Demand minimum constraints are added for each demand node (store)"
+doc = "comment"
+code = '''for s in Stores:
+    prob += (
+        lpSum([flow[p, s] for p in Plants]) >= demand[s],
+        f"Sum of Products into Stores {s}",
+    )'''
+lines = "75-79"
+expr = "forall{s in S}: sum{p in P} flow[p,s] >= demand[s]"
+
+[[cases]]
+target = "supply"
+label = "bug"
+bug = "sign_flip"
+code = '''for p in Plants:
+    prob += (
+        lpSum([flow[p, s] for s in Stores]) >= supply[p] * build[p],
+        f"Sum of Products out of Plant {p}",
+    )'''
+expr = "forall{p in P}: sum{s in S} flow[p,s] >= supply[p]*build[p]"
+note = "Supply becomes a minimum; the comment calls these 'The Supply maximum constraints'."
+
+[[cases]]
+target = "demand"
+label = "bug"
+bug = "sign_flip"
+code = '''for s in Stores:
+    prob += (
+        lpSum([flow[p, s] for p in Plants]) <= demand[s],
+        f"Sum of Products into Stores {s}",
+    )'''
+expr = "forall{s in S}: sum{p in P} flow[p,s] <= demand[s]"
+note = "Demand becomes a maximum; the comment calls these 'The Demand minimum constraints'."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "missing_term"
+code = '''prob = LpProblem("Computer Plant Problem", LpMinimize)
+...
+prob += (
+    lpSum([flow[p, s] * costs_dict[p][s] for (p, s) in Routes]),
+    "Total Costs",
+)'''
+expr = "minimize sum{p in P, s in S} cost[p,s]*flow[p,s]"
+note = "Drops the fixed costs; the comment says 'The sum of the transportation costs and the building fixed costs'."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_term"
+code = '''prob = LpProblem("Computer Plant Problem", LpMinimize)
+...
+prob += (
+    lpSum([flow[p, s] * costs_dict[p][s] for (p, s) in Routes])
+    - lpSum([fixedCost[p] * build[p] for p in Plants]),
+    "Total Costs",
+)'''
+expr = "minimize sum{p in P, s in S} cost[p,s]*flow[p,s] - sum{p in P} fixedCost[p]*build[p]"
+note = "The building fixed costs are subtracted rather than added to 'the sum of the transportation costs and the building fixed costs'."
+
+[[cases]]
+target = "supply"
+label = "valid"
+code = '''for p in Plants:
+    prob += (
+        lpSum([flow[p, s] for s in Stores]) - supply[p] * build[p] <= 0,
+        f"Sum of Products out of Plant {p}",
+    )'''
+expr = "forall{p in P}: sum{s in S} flow[p,s] - supply[p]*build[p] <= 0"
+note = "The supply term moved to the left-hand side; still a supply maximum."

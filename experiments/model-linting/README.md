@@ -1,13 +1,78 @@
 # Optimisation model linting with Jev
 
-**One Jev question per rule beats the decomposed pipeline.** The question asks whether
-the formula correctly implements its plain-English description. On a held-out benchmark
-of 135 rules from 8 MIP models it found 51 of 52 bugs with 1 false alarm. The pipeline,
-which asks 18 targeted questions per rule and decides in code, found 42 bugs with 18
-false alarms. Both cost under a cent for the whole benchmark and answer in about 50 ms
-per rule.
+**One Jev question per rule catches documentation and code that disagree, on real
+models as well as synthetic ones.** The question asks whether a rule's code correctly
+implements its documentation. On 26 real open-source models (PuLP, OR-Tools, JuMP,
+python-mip, Pyomo) with 102 injected bugs, it caught 87 bugs with 3 false alarms
+among 26 tricky valid rewrites (precision 0.97, recall 0.85). On the untouched models
+it flagged 14 to 17 of 109 rules, and 3 or 4 of those flags are genuine existing
+mismatches, such as a tutorial that says "maximise happiness" above a model that
+minimises. The decomposed pipeline adds little as a detector, but names the right
+kind of bug for 72 of the 84 bugs the gate catches, so it works as the explanation.
+Each rule costs about 780 input tokens and 50 ms.
 
-## Held-out result
+## Real models
+
+`bench/real/` holds 109 rules from 26 open-source models at pinned commits:
+8 from PuLP and OR-Tools samples, 9 from JuMP tutorials, 9 from python-mip and Pyomo
+examples. Each rule keeps its verbatim code and the developer's own documentation
+exactly as written: an adjacent comment (37 rules), tutorial prose (56), a LaTeX
+line (7), only the constraint's name (9). The gate sees the file's own header and
+verbatim declarations, the documentation, and the code. Separate agents transcribed
+the models and injected the bugs; neither saw the questions, thresholds or results.
+All answers came from `jev-preview`, served as `jev-1.16.0`. Each file records its
+source repository, commit, path and licence (MIT, Apache-2.0, MPL-2.0, EPL-2.0,
+BSD-3-Clause, and CC-BY-SA-4.0 for JuMP's power systems tutorial).
+
+### Untouched models: 4 genuine mismatches, about 11 false alarms
+
+The untouched run flagged 17 of 109 rules; a second run on the same rules flagged 14,
+with 5 decisions changing near 0.5. [`results/real-untouched/triage.md`](results/real-untouched/triage.md)
+checks every flag by hand:
+
+- **Genuine mismatches (4):** PuLP's wedding tutorial says "maximise the total
+  happiness" but the model minimises a spread; python-mip's bandwidth docs say
+  "the number of different channels used" but the code minimises the highest
+  channel; the JuMP unit commitment objective adds fixed costs its prose never
+  mentions; python-mip's same-node spacing docs and code differ by one channel.
+- **Convention or coverage (2):** channels numbered from 0 in code and 1 in the
+  LaTeX; a JuMP mass balance built only for rows present in a joined table.
+- **False alarms (11):** prose fragments and one sentence shared by four rules,
+  Pyomo's tuple constraint form with only a name, and the correct half of a
+  two-sided rule.
+
+How a rule is documented decides most of this:
+
+| Documentation | Rules | Untouched flags | Bugs caught |
+|---|---|---|---|
+| Code comment | 37 | 1 | 32 of 34 |
+| Tutorial prose | 56 | 9 to 10 | 48 of 55 |
+| LaTeX line | 7 | 2 to 3 | 5 of 6 |
+| Name only | 9 | 2 to 3 | 2 of 7 |
+
+### Injected bugs: close to the synthetic benchmark, weaker on bare names
+
+| Benchmark | Gate precision | Gate recall | Explanation names the bug kind |
+|---|---|---|---|
+| Synthetic held-out (formula and glossary) | 0.98 | 0.98 | 40 of 51 caught |
+| Real models, injected cases only | 0.97 | 0.85 | 72 of 84 caught |
+| Real models, all rules, genuine mismatches counted as correct | 0.87 | 0.85 | |
+
+- **Recall by kind:** all wrong-bound, missing-index and objective-term bugs; 16 of 20
+  equality mismatches; 7 of 10 off-by-one; 4 of 6 wrong-index.
+- **Misses** cluster where the documentation cannot show the bug: name-only Pyomo
+  rules (5 of 7 missed), prose that documents several rules at once, and the
+  bandwidth case where the LaTeX itself writes `c·x`, so the injected `c*x` looks right.
+- **All 3 false alarms on valid rewrites** sit on rules whose original was already
+  flagged, so they come from the documentation, not the rewrite.
+- **Code against transcription:** on the 223 transcribed items, the question on
+  the verbatim code (0.84 precision, 0.87 recall) and the question on the clean
+  formula and glossary (0.86, 0.91) perform about the same. Transcription is not
+  needed for the gate.
+- **The pipeline alone** reaches 0.67 precision at 0.86 recall, as on the synthetic set.
+- **Cost:** $0.0039 for 237 gate questions at the current rate; p50 latency 48 ms.
+
+## Held-out synthetic result
 
 The benchmark in `bench/heldout/` was written by a separate agent that saw only
 `FORMAT.md` and the grammar, never the questions, thresholds or dev model. Run 1 is
@@ -76,14 +141,16 @@ warehouse capacity counts against the rule" or "window of 3 periods; description
 says any 2 consecutive years". A practical linter would gate on the single question
 and show the pipeline's findings as the reason.
 
-## Limits of this test
+## Limits of these tests
 
-- **One author wrote all 135 items.** The bugs are realistic in form, but they come
+- **Agents wrote the bugs.** Synthetic items came from one agent and the real-model
+  bugs from another. Real bugs from version history would be a stronger test.
+- **One author wrote all 135 synthetic items.** The bugs are realistic in form, but they come
   from one agent's idea of a subtle bug. Rules from real model files, with their
   real comments, would be a stronger test.
 - **Descriptions are precise.** Each was written so that a careful reader could judge
-  the formula from it. Real documentation is often vaguer, which would push more
-  answers into the middle band.
+  the formula from it. The real models show the cost: name-only
+  and shared prose documentation produce most misses and false alarms.
 - **The single question sees a glossary of every symbol.** Real models would need
   that glossary extracted from their declarations and comments.
 - **Thresholds were not tuned.** 0.5 for the single question and 0.7/0.3 for the
@@ -96,7 +163,9 @@ and show the pipeline's findings as the reason.
 - `lint/pipeline.py` builds each request and holds the decision table.
 - `lint/run.py` runs the pipeline and the single question live and scores them.
 - `lint/controls.py` runs the two controls.
-- `bench/dev/` is the one tuning model. `bench/heldout/` is the held-out benchmark.
+- `lint/real.py` runs the gate, the formula question and the pipeline on real models.
+- `bench/dev/` is the one tuning model. `bench/heldout/` is the synthetic held-out
+  benchmark. `bench/real/` holds the real models with their injected cases.
 - `results/` has the run summaries, and for run 1 and the controls the exact
   payload and answers of every request, so any result can be rerun.
 
@@ -106,6 +175,7 @@ From `experiments/model-linting`:
 uv run --locked python -m lint.bench bench/heldout/*.toml        # parse and code checks only
 uv run --locked python -m lint.run bench/heldout/*.toml --baseline --out results/run
 uv run --locked python -m lint.controls bench/heldout/*.toml
+uv run --locked python -m lint.real bench/real/*.toml --out results/real-run
 ```
 
 `TYPESAFE_API_KEY` must be set. The client requests `jev-preview`; every result records the version that answered. All runs so far were answered by `jev-1.16.0`.

@@ -1,0 +1,215 @@
+name = "pyomo_lotsizing"
+purpose = "Decide in which periods to set up production and how much to make, tracking inventory that may go negative as shortage, to minimise setup, holding and shortage costs."
+
+[source]
+repo = "Pyomo/pyomo"
+commit = "4ac01f58be3e998126883318e658c508375985e6"
+path = "examples/pyomobook/blocks-ch/lotsizing.py"
+license = "BSD-3-Clause"
+header = '''____________________________________________________________________________________
+
+Pyomo: Python Optimization Modeling Objects
+Copyright (c) 2008-2026 National Technology and Engineering Solutions of Sandia, LLC
+Under the terms of Contract DE-NA0003525 with National Technology and Engineering
+Solutions of Sandia, LLC, the U.S. Government retains certain rights in this
+software.  This software is distributed under the 3-clause BSD License.
+____________________________________________________________________________________'''
+declarations = '''model = pyo.ConcreteModel()
+model.T = pyo.RangeSet(5)  # time periods
+
+i0 = 5.0  # initial inventory
+c = 4.6  # setup cost
+h_pos = 0.7  # inventory holding cost
+h_neg = 1.2  # shortage cost
+P = 5.0  # maximum production amount
+
+# demand during period t
+d = {1: 5.0, 2: 7.0, 3: 6.2, 4: 3.1, 5: 1.7}
+
+# @vars:
+# define the variables
+model.y = pyo.Var(model.T, domain=pyo.Binary)
+model.x = pyo.Var(model.T, domain=pyo.NonNegativeReals)
+model.i = pyo.Var(model.T)
+model.i_pos = pyo.Var(model.T, domain=pyo.NonNegativeReals)
+model.i_neg = pyo.Var(model.T, domain=pyo.NonNegativeReals)
+# @:vars'''
+
+[sets.T]
+noun = "period"
+ordered = true
+
+[params.i0]
+index = []
+text = "the initial inventory"
+
+[params.c]
+index = []
+text = "the setup cost"
+
+[params.h_pos]
+index = []
+text = "the inventory holding cost per unit"
+
+[params.h_neg]
+index = []
+text = "the shortage cost per unit"
+
+[params.P]
+index = []
+text = "the maximum production amount"
+
+[params.d]
+index = ["T"]
+text = "the demand during {1}"
+
+[vars.y]
+index = ["T"]
+type = "binary"
+text = "whether production is set up in {1}"
+
+[vars.x]
+index = ["T"]
+type = "continuous"
+text = "the amount produced in {1}"
+
+[vars.i]
+index = ["T"]
+type = "continuous"
+text = "the inventory at the end of {1} (negative when short)"
+
+[vars.i_pos]
+index = ["T"]
+type = "continuous"
+text = "the positive inventory held at the end of {1}"
+
+[vars.i_neg]
+index = ["T"]
+type = "continuous"
+text = "the shortage at the end of {1}"
+
+[objective]
+description = "define the cost function"
+doc = "comment"
+code = '''def obj_rule(m):
+    return sum(c * m.y[t] + h_pos * m.i_pos[t] + h_neg * m.i_neg[t] for t in m.T)
+
+
+model.obj = pyo.Objective(rule=obj_rule)'''
+lines = "60-64"
+expr = "minimize sum{t in T} (c*y[t] + h_pos*i_pos[t] + h_neg*i_neg[t])"
+
+[[constraints]]
+id = "inventory"
+description = "define the inventory relationships"
+doc = "comment"
+code = '''def inventory_rule(m, t):
+    if t == m.T.first():
+        return m.i[t] == i0 + m.x[t] - d[t]
+    return m.i[t] == m.i[t - 1] + m.x[t] - d[t]
+
+
+model.inventory = pyo.Constraint(model.T, rule=inventory_rule)'''
+lines = "35-41"
+expr = "forall{t in T | t > 1}: i[t] == i[t-1] + x[t] - d[t]"
+
+[[constraints]]
+id = "inventory_first"
+description = "define the inventory relationships"
+doc = "comment"
+code = '''def inventory_rule(m, t):
+    if t == m.T.first():
+        return m.i[t] == i0 + m.x[t] - d[t]
+    return m.i[t] == m.i[t - 1] + m.x[t] - d[t]
+
+
+model.inventory = pyo.Constraint(model.T, rule=inventory_rule)'''
+lines = "35-41"
+expr = "i[1] == i0 + x[1] - d[1]"
+
+[[constraints]]
+id = "pos_neg"
+description = "pos_neg"
+doc = "name"
+code = '''def pos_neg_rule(m, t):
+    return m.i[t] == m.i_pos[t] - m.i_neg[t]
+
+
+model.pos_neg = pyo.Constraint(model.T, rule=pos_neg_rule)'''
+lines = "44-48"
+expr = "forall{t in T}: i[t] == i_pos[t] - i_neg[t]"
+
+[[constraints]]
+id = "prod_indicator"
+description = "create the big-M constraint for the production indicator variable"
+doc = "comment"
+code = '''def prod_indicator_rule(m, t):
+    return m.x[t] <= P * m.y[t]
+
+
+model.prod_indicator = pyo.Constraint(model.T, rule=prod_indicator_rule)'''
+lines = "52-56"
+expr = "forall{t in T}: x[t] <= P*y[t]"
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_term"
+code = '''def obj_rule(m):
+    return sum(c * m.y[t] + h_pos * m.i_pos[t] - h_neg * m.i_neg[t] for t in m.T)
+
+
+model.obj = pyo.Objective(rule=obj_rule)'''
+expr = "minimize sum{t in T} (c*y[t] + h_pos*i_pos[t] - h_neg*i_neg[t])"
+note = "The shortage cost is subtracted, so shortages earn money; the comment calls this 'the cost function' and h_neg is declared as the 'shortage cost'."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+code = '''def obj_rule(m):
+    return sum(c * m.y[t] + h_pos * m.i_pos[t] + h_neg * m.i_neg[t] for t in m.T)
+
+
+model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)'''
+expr = "maximize sum{t in T} (c*y[t] + h_pos*i_pos[t] + h_neg*i_neg[t])"
+note = "Maximises what the comment calls 'the cost function'."
+
+[[cases]]
+target = "inventory_first"
+label = "bug"
+bug = "missing_term"
+code = '''def inventory_rule(m, t):
+    if t == m.T.first():
+        return m.i[t] == m.x[t] - d[t]
+    return m.i[t] == m.i[t - 1] + m.x[t] - d[t]
+
+
+model.inventory = pyo.Constraint(model.T, rule=inventory_rule)'''
+expr = "i[1] == x[1] - d[1]"
+note = "The first period ignores i0, the declared 'initial inventory', which 'the inventory relationships' carry into period 1."
+
+[[cases]]
+target = "prod_indicator"
+label = "bug"
+bug = "sign_flip"
+code = '''def prod_indicator_rule(m, t):
+    return m.x[t] >= P * m.y[t]
+
+
+model.prod_indicator = pyo.Constraint(model.T, rule=prod_indicator_rule)'''
+expr = "forall{t in T}: x[t] >= P*y[t]"
+note = "A big-M constraint for an indicator bounds production by P*y from above; this lets production run without setup and forces full output when set up."
+
+[[cases]]
+target = "inventory"
+label = "valid"
+code = '''def inventory_rule(m, t):
+    if t == m.T.first():
+        return m.i[t] == i0 + m.x[t] - d[t]
+    return m.i[t] - m.i[t - 1] - m.x[t] == -d[t]
+
+
+model.inventory = pyo.Constraint(model.T, rule=inventory_rule)'''
+expr = "forall{t in T | t > 1}: i[t] - i[t-1] - x[t] == -d[t]"
+note = "All variables moved to the left-hand side; the same balance."

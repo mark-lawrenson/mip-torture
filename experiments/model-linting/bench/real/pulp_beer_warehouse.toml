@@ -1,0 +1,162 @@
+name = "pulp_beer_warehouse"
+purpose = "Decide how many crates of beer to ship from each warehouse to each bar, including a dummy bar that absorbs excess supply, at least transport cost."
+
+[source]
+repo = "coin-or/pulp"
+commit = "15ceb811e9e013033c61240967fd408faae5c7f9"
+path = "examples/BeerDistributionProblemWarehouseExtension.py"
+license = "MIT"
+header = '''The Beer Distribution Problem for the PuLP Modeller with Extension for a Warehouse'''
+declarations = '''# Creates a list of all the supply nodes
+Warehouses = ["A", "B"]
+
+# Creates a dictionary for the number of units of supply for each supply node
+supply = {"A": 1000, "B": 4000}
+
+# Creates a list of all demand nodes
+Bars = ["1", "2", "3", "4", "5", "D"]
+
+# Creates a dictionary for the number of units of demand for each demand node
+demand = {"1": 500, "2": 900, "3": 1800, "4": 200, "5": 700, "D": 900}
+
+# Creates a list of costs of each transportation path
+costs = [  # Bars
+    # 1 2 3 4 5 D
+    [2, 4, 5, 2, 1, 0],  # A   Warehouses
+    [3, 1, 3, 2, 3, 0],  # B
+]
+
+# The cost data is made into a dictionary
+costs_dict = makeDict([Warehouses, Bars], costs, 0)
+
+# Creates the 'prob' variable to contain the problem data
+prob = LpProblem("Beer Distribution Problem", LpMinimize)
+
+# Creates a list of tuples containing all the possible routes for transport
+Routes = [(w, b) for w in Warehouses for b in Bars]
+
+# A dictionary called 'Vars' is created to contain the referenced variables(the routes)
+vars = prob.add_variable_dict("Route", (Warehouses, Bars), 0, None, LpInteger)'''
+
+[sets.W]
+noun = "warehouse"
+
+[sets.B]
+noun = "bar"
+members = ["1", "2", "3", "4", "5", "D"]
+
+[params.supply]
+index = ["W"]
+text = "the crates of beer available at {1}"
+integer = true
+
+[params.demand]
+index = ["B"]
+text = "the crates of beer demanded by {1} (bar D is a dummy that takes the excess supply)"
+integer = true
+
+[params.cost]
+index = ["W", "B"]
+text = "the transport cost per crate on the route from {1} to {2}"
+integer = true
+
+[vars.ship]
+index = ["W", "B"]
+type = "integer"
+text = "the crates of beer shipped on the route from {1} to {2}"
+
+[objective]
+description = "Minimise the Transporting Costs = Cost per crate for RouteA1 * A1 (number of crates on RouteA1) + ... + Cost per crate for RouteB5 * B5 (number of crates on RouteB5)"
+doc = "prose"
+code = '''prob = LpProblem("Beer Distribution Problem", LpMinimize)
+...
+prob += (
+    lpSum([vars[w, b] * costs_dict[w][b] for (w, b) in Routes]),
+    "Sum_of_Transporting_Costs",
+)'''
+lines = "31, 40-43"
+expr = "minimize sum{w in W, b in B} cost[w,b]*ship[w,b]"
+
+[[constraints]]
+id = "supply"
+description = "The sum of the values on all the arcs leading out of a warehouse, must be less than or equal to the supply value at that warehouse:"
+doc = "prose"
+code = '''for w in Warehouses:
+    prob += (
+        lpSum([vars[w, b] for b in Bars]) <= supply[w],
+        f"Sum_of_Products_out_of_Warehouse_{w}",
+    )'''
+lines = "46-50"
+expr = "forall{w in W}: sum{b in B} ship[w,b] <= supply[w]"
+
+[[constraints]]
+id = "demand"
+description = "For now, the sum of the values on all the arcs leading into a bar, must be greater than or equal to the demand value at that bar:"
+doc = "prose"
+code = '''for b in Bars:
+    prob += (
+        lpSum([vars[w, b] for w in Warehouses]) >= demand[b],
+        f"Sum_of_Products_into_Bar{b}",
+    )'''
+lines = "53-57"
+expr = "forall{b in B}: sum{w in W} ship[w,b] >= demand[b]"
+
+[[cases]]
+target = "supply"
+label = "bug"
+bug = "sign_flip"
+code = '''for w in Warehouses:
+    prob += (
+        lpSum([vars[w, b] for b in Bars]) >= supply[w],
+        f"Sum_of_Products_out_of_Warehouse_{w}",
+    )'''
+expr = "forall{w in W}: sum{b in B} ship[w,b] >= supply[w]"
+note = "The description says the outflow 'must be less than or equal to the supply value'."
+
+[[cases]]
+target = "supply"
+label = "bug"
+bug = "missing_index"
+code = '''for w in Warehouses:
+    prob += (
+        lpSum([vars[w2, b] for w2 in Warehouses for b in Bars]) <= supply[w],
+        f"Sum_of_Products_out_of_Warehouse_{w}",
+    )'''
+expr = "forall{w in W}: sum{w2 in W, b in B} ship[w2,b] <= supply[w]"
+note = "Sums the arcs out of every warehouse against one warehouse's supply; the description sums 'all the arcs leading out of a warehouse'."
+
+[[cases]]
+target = "demand"
+label = "bug"
+bug = "equality_mismatch"
+code = '''for b in Bars:
+    prob += (
+        lpSum([vars[w, b] for w in Warehouses]) == demand[b],
+        f"Sum_of_Products_into_Bar{b}",
+    )'''
+expr = "forall{b in B}: sum{w in W} ship[w,b] == demand[b]"
+note = "The description says the inflow 'must be greater than or equal to the demand value'."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+code = '''prob = LpProblem("Beer Distribution Problem", LpMaximize)
+...
+prob += (
+    lpSum([vars[w, b] * costs_dict[w][b] for (w, b) in Routes]),
+    "Sum_of_Transporting_Costs",
+)'''
+expr = "maximize sum{w in W, b in B} cost[w,b]*ship[w,b]"
+note = "The description says 'Minimise the Transporting Costs'."
+
+[[cases]]
+target = "demand"
+label = "valid"
+code = '''for b in Bars:
+    prob += (
+        demand[b] <= lpSum([vars[w, b] for w in Warehouses]),
+        f"Sum_of_Products_into_Bar{b}",
+    )'''
+expr = "forall{b in B}: demand[b] <= sum{w in W} ship[w,b]"
+note = "Sides swapped with the relation reversed; the inflow is still at least the demand."

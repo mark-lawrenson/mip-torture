@@ -1,0 +1,192 @@
+name = "jump_unit_commitment"
+purpose = "Decide which thermal generators to switch on and how much each and the wind farm produce so that a single-period demand is met at least variable plus fixed cost."
+
+[source]
+repo = "jump-dev/JuMP.jl"
+commit = "454c8402bc32eb59c2f75f8fb9531e4b98d91562"
+path = "docs/src/tutorials/applications/power_systems.jl"
+license = "CC-BY-SA-4.0"
+header = '''
+# # Power Systems
+
+# **This tutorial was originally contributed by Yury Dvorkin and Miles Lubin.**
+
+# This tutorial demonstrates how to formulate basic power systems engineering
+# models in JuMP, covering economic dispatch and unit commitment without taking
+# into account transmission constraints. It also shows how to embed
+# piecewise-quadratic cost functions as user-defined operators to formulate a
+# nonlinear economic dispatch problem.
+#
+# **Learning intentions:**
+# * Formulate and solve economic dispatch as a linear program, then run a
+#   parametric study by modifying the objective in-place rather than rebuilding the model
+# * Extend economic dispatch to unit commitment by adding binary on/off
+#   variables and big-M constraints that couple them to generator output bounds'''
+declarations = '''
+function ThermalGenerator(
+    min::Float64,
+    max::Float64,
+    fixed_cost::Float64,
+    variable_cost::Float64,
+)
+    return (
+        min = min,
+        max = max,
+        fixed_cost = fixed_cost,
+        variable_cost = variable_cost,
+    )
+end
+
+generators = [
+    ThermalGenerator(0.0, 1000.0, 1000.0, 50.0),
+    ThermalGenerator(300.0, 1000.0, 0.0, 100.0),
+]
+
+# A wind generator
+
+WindGenerator(variable_cost::Float64) = (variable_cost = variable_cost,)
+
+wind_generator = WindGenerator(50.0)
+
+# And a scenario
+
+function Scenario(demand::Float64, wind::Float64)
+    return (demand = demand, wind = wind)
+end
+
+scenario = Scenario(1500.0, 200.0)
+  ...
+    N = length(generators)
+    @variable(model, 0 <= g[i=1:N] <= generators[i].max)
+    @variable(model, 0 <= w <= scenario.wind)
+  ...
+    ## !!! New: add binary on-off variables for each generator
+    @variable(model, u[i=1:N], Bin)'''
+
+[sets.I]
+noun = "generator"
+
+[params.max_output]
+index = ["I"]
+text = "the maximum power output (MW) of {1} (generators[i].max)"
+
+[params.min_output]
+index = ["I"]
+text = "the minimum power output (MW) of {1} when it is on (generators[i].min)"
+
+[params.variable_cost]
+index = ["I"]
+text = "the incremental cost ($/MWh) of {1}"
+
+[params.fixed_cost]
+index = ["I"]
+text = "the fixed cost of committing {1}"
+
+[params.wind_variable_cost]
+index = []
+text = "the incremental cost ($/MWh) of wind power"
+
+[params.demand]
+index = []
+text = "the demand of the scenario (MW)"
+
+[vars.g]
+index = ["I"]
+type = "continuous"
+text = "the power output (MW) of {1}"
+
+[vars.w]
+index = []
+type = "continuous"
+text = "the wind power injection (MW), at most the scenario's wind forecast"
+
+[vars.u]
+index = ["I"]
+type = "binary"
+text = "whether {1} is on (synchronized)"
+
+[objective]
+description = "Mathematically, the ED problem can be written as follows: \\min \\sum_{i \\in I} c^g_{i} \\cdot g_{i} + c^w \\cdot w, where $c^g_{i}$ and $g_{i}$ are the incremental cost (\\$/MWh) and power output (MW) of the $i^{th}$ generator, respectively, and $c^w$ and $w$ are the incremental cost (\\$/MWh) and wind power injection (MW), respectively."
+doc = "prose"
+code = '''
+    @objective(
+        model,
+        Min,
+        sum(generators[i].variable_cost * g[i] for i in 1:N) +
+        wind.variable_cost * w +
+        ## !!! new
+        sum(generators[i].fixed_cost * u[i] for i in 1:N)
+    )'''
+lines = "384-391"
+expr = "minimize sum{i in I} variable_cost[i]*g[i] + wind_variable_cost*w + sum{i in I} fixed_cost[i]*u[i]"
+
+[[constraints]]
+id = "power_balance"
+description = "* Power balance constraint: $\\sum_{i \\in I} g_{i} + w = d^f,$ where $d^f$ is the demand forecast."
+doc = "prose"
+code = "    @constraint(model, sum(g[i] for i in 1:N) + w == scenario.demand)"
+lines = "379"
+expr = "sum{i in I} g[i] + w == demand"
+
+[[constraints]]
+id = "max_output"
+description = "where $u_{i} \\in \\{0,1\\}.$ In this constraint, if $u_{i} = 0$, then $g_{i}  = 0$. On the other hand, if $u_{i} = 1$, then $g^{min}_{i} \\leq g_{i} \\leq g^{max}_{i}$."
+doc = "prose"
+code = "    @constraint(model, [i = 1:N], g[i] <= generators[i].max * u[i])"
+lines = "382"
+expr = "forall{i in I}: g[i] <= max_output[i]*u[i]"
+
+[[constraints]]
+id = "min_output"
+description = "where $u_{i} \\in \\{0,1\\}.$ In this constraint, if $u_{i} = 0$, then $g_{i}  = 0$. On the other hand, if $u_{i} = 1$, then $g^{min}_{i} \\leq g_{i} \\leq g^{max}_{i}$."
+doc = "prose"
+code = "    @constraint(model, [i = 1:N], g[i] >= generators[i].min * u[i])"
+lines = "383"
+expr = "forall{i in I}: g[i] >= min_output[i]*u[i]"
+
+[[cases]]
+target = "power_balance"
+label = "bug"
+bug = "missing_term"
+code = "    @constraint(model, sum(g[i] for i in 1:N) == scenario.demand)"
+expr = "sum{i in I} g[i] == demand"
+note = "Drops the wind injection w, which the description's balance '\\sum g_i + w = d^f' includes."
+
+[[cases]]
+target = "max_output"
+label = "bug"
+bug = "wrong_bound"
+code = "    @constraint(model, [i = 1:N], g[i] <= generators[i].min * u[i])"
+expr = "forall{i in I}: g[i] <= min_output[i]*u[i]"
+note = "The upper limit uses the minimum output; the description says 'g_i \\leq g^{max}_i'."
+
+[[cases]]
+target = "min_output"
+label = "bug"
+bug = "missing_term"
+code = "    @constraint(model, [i = 1:N], g[i] >= generators[i].min)"
+expr = "forall{i in I}: g[i] >= min_output[i]"
+note = "Without u[i] the minimum applies to an off generator; the description says 'if u_i = 0, then g_i = 0'."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_term"
+code = '''
+    @objective(
+        model,
+        Min,
+        sum(generators[i].variable_cost * g[i] for i in 1:N) -
+        wind.variable_cost * w +
+        ## !!! new
+        sum(generators[i].fixed_cost * u[i] for i in 1:N)
+    )'''
+expr = "minimize sum{i in I} variable_cost[i]*g[i] - wind_variable_cost*w + sum{i in I} fixed_cost[i]*u[i]"
+note = "The wind cost is subtracted; the description's objective adds '+ c^w \\cdot w'."
+
+[[cases]]
+target = "max_output"
+label = "valid"
+code = "    @constraint(model, [i = 1:N], generators[i].max * u[i] - g[i] >= 0)"
+expr = "forall{i in I}: max_output[i]*u[i] - g[i] >= 0"
+note = "Terms moved across with the relation reversed; still g_i <= g^max_i u_i."

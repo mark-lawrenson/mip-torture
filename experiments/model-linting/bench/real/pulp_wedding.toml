@@ -1,0 +1,159 @@
+name = "pulp_wedding"
+purpose = "Choose which candidate tables (groups of up to four guests) to use so that every guest sits at exactly one table, using at most five tables, at the best total table score."
+
+[source]
+repo = "coin-or/pulp"
+commit = "15ceb811e9e013033c61240967fd408faae5c7f9"
+path = "examples/wedding.py"
+license = "MIT"
+header = '''A set partitioning model of a wedding seating problem
+
+Authors: Stuart Mitchell 2009'''
+declarations = '''max_tables = 5
+max_table_size = 4
+guests = "A B C D E F G I J K L M N O P Q R".split()
+
+
+def happiness(
+    table: tuple[str, str]
+    | tuple[str, str, str, str]
+    | tuple[str]
+    | tuple[str, str, str],
+) -> int:
+    """
+    Find the happiness of the table
+    - by calculating the maximum distance between the letters
+    """
+    return abs(ord(table[0]) - ord(table[-1]))
+
+
+# BEGIN possible_tables
+# create list of all possible tables
+possible_tables = [tuple(c) for c in pulp.allcombinations(guests, max_table_size)]
+# END possible_tables
+
+# BEGIN class_and_obj_fn
+seating_model = pulp.LpProblem("Wedding Seating Model", pulp.LpMinimize)
+
+# BEGIN define_x
+# create a binary variable to state that a table setting is used
+_table_keys = ["_".join(t) for t in possible_tables]
+vars_by_key = seating_model.add_variable_dict(
+    "table_%s", (_table_keys,), 0, 1, pulp.LpInteger
+)
+x = {t: vars_by_key["_".join(t)] for t in possible_tables}'''
+
+[sets.G]
+noun = "guest"
+
+[sets.T]
+noun = "possible table"
+plural = "possible tables"
+
+[params.seats]
+index = ["G", "T"]
+text = "whether {1} is one of the guests of {2} (1 if so, 0 if not)"
+integer = true
+
+[params.happiness]
+index = ["T"]
+text = "the happiness of {1}, computed as the distance in the alphabet between its first and last guest's letters"
+integer = true
+
+[params.max_tables]
+index = []
+text = "the maximum number of tables"
+integer = true
+
+[vars.x]
+index = ["T"]
+type = "binary"
+text = "whether {1} is used"
+
+[objective]
+description = "The wedding planner wishes to maximise the total happiness of all of the tables."
+doc = "prose"
+code = '''seating_model = pulp.LpProblem("Wedding Seating Model", pulp.LpMinimize)
+...
+seating_model += pulp.lpSum([happiness(table) * x[table] for table in possible_tables])'''
+lines = "33, 44"
+expr = "minimize sum{t in T} happiness[t]*x[t]"
+
+[[constraints]]
+id = "max_tables"
+description = "We specify the total number of tables allowed in the solution."
+doc = "prose"
+code = '''seating_model += (
+    pulp.lpSum([x[table] for table in possible_tables]) <= max_tables,
+    "Maximum_number_of_tables",
+)'''
+lines = "49-52"
+expr = "sum{t in T} x[t] <= max_tables"
+
+[[constraints]]
+id = "seat_each_guest"
+description = "This set of constraints defines the set partitioning problem by guaranteeing that a guest is allocated to exactly one table."
+doc = "prose"
+code = '''for guest in guests:
+    seating_model += (
+        pulp.lpSum([x[table] for table in possible_tables if guest in table]) == 1,
+        f"Must_seat_{guest}",
+    )'''
+lines = "57-61"
+expr = "forall{g in G}: sum{t in T} seats[g,t]*x[t] == 1"
+
+[[cases]]
+target = "max_tables"
+label = "bug"
+bug = "sign_flip"
+code = '''seating_model += (
+    pulp.lpSum([x[table] for table in possible_tables]) >= max_tables,
+    "Maximum_number_of_tables",
+)'''
+expr = "sum{t in T} x[t] >= max_tables"
+note = "Makes max_tables a minimum; the description specifies 'the total number of tables allowed'."
+
+[[cases]]
+target = "max_tables"
+label = "bug"
+bug = "off_by_one"
+code = '''seating_model += (
+    pulp.lpSum([x[table] for table in possible_tables]) <= max_tables - 1,
+    "Maximum_number_of_tables",
+)'''
+expr = "sum{t in T} x[t] <= max_tables - 1"
+note = "Allows one table fewer than 'the total number of tables allowed'."
+
+[[cases]]
+target = "seat_each_guest"
+label = "bug"
+bug = "equality_mismatch"
+code = '''for guest in guests:
+    seating_model += (
+        pulp.lpSum([x[table] for table in possible_tables if guest in table]) >= 1,
+        f"Must_seat_{guest}",
+    )'''
+expr = "forall{g in G}: sum{t in T} seats[g,t]*x[t] >= 1"
+note = "A guest could sit at two tables; the description guarantees 'a guest is allocated to exactly one table'."
+
+[[cases]]
+target = "seat_each_guest"
+label = "bug"
+bug = "missing_term"
+code = '''for guest in guests:
+    seating_model += (
+        pulp.lpSum([x[table] for table in possible_tables]) == 1,
+        f"Must_seat_{guest}",
+    )'''
+expr = "forall{g in G}: sum{t in T} x[t] == 1"
+note = "Without the filter 'if guest in table' the sum counts every table, not the tables of this guest, so one table in total is used and the guest need not be at it."
+
+[[cases]]
+target = "max_tables"
+label = "valid"
+code = '''seating_model += (
+    max_tables >= pulp.lpSum([x[table] for table in possible_tables]),
+    "Maximum_number_of_tables",
+)'''
+expr = "max_tables >= sum{t in T} x[t]"
+note = "Sides swapped with the relation reversed; still at most max_tables tables."

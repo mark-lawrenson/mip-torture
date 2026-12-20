@@ -1,0 +1,157 @@
+name = "pyomo_warehouse_location"
+purpose = "Assign each customer to warehouse locations, using only open warehouses and at most P of them, to minimise the total distance (y and x are continuous between 0 and 1 in this script, so it is the LP relaxation)."
+
+[source]
+repo = "Pyomo/pyomo"
+commit = "4ac01f58be3e998126883318e658c508375985e6"
+path = "examples/pyomobook/performance-ch/wl.py"
+license = "BSD-3-Clause"
+header = '''____________________________________________________________________________________
+
+Pyomo: Python Optimization Modeling Objects
+Copyright (c) 2008-2026 National Technology and Engineering Solutions of Sandia, LLC
+Under the terms of Contract DE-NA0003525 with National Technology and Engineering
+Solutions of Sandia, LLC, the U.S. Government retains certain rights in this
+software.  This software is distributed under the 3-clause BSD License.
+____________________________________________________________________________________
+
+wl.py # define a script to demonstrate performance profiling and improvements'''
+declarations = '''# @model_func:
+def create_warehouse_model(num_locations=50, num_customers=50):
+    N = list(range(num_locations))  # warehouse locations
+    M = list(range(num_customers))  # customers
+
+    d = dict()  # distances from warehouse locations to customers
+    for n in N:
+        for m in M:
+            d[n, m] = np.random.randint(low=1, high=100)
+    max_num_warehouses = 2
+
+    model = pyo.ConcreteModel(name="(WL)")
+    model.P = pyo.Param(initialize=max_num_warehouses, mutable=True)
+
+    model.x = pyo.Var(N, M, bounds=(0, 1))
+    model.y = pyo.Var(N, bounds=(0, 1))'''
+
+[sets.N]
+noun = "warehouse location"
+
+[sets.M]
+noun = "customer"
+
+[params.d]
+index = ["N", "M"]
+text = "the distance from {1} to {2}"
+integer = true
+
+[params.P]
+index = []
+text = "the maximum number of warehouses"
+integer = true
+
+[vars.x]
+index = ["N", "M"]
+type = "continuous"
+text = "the fraction of {2} served from {1}"
+
+[vars.y]
+index = ["N"]
+type = "continuous"
+text = "whether a warehouse is open at {1} (a value between 0 and 1)"
+
+[objective]
+description = "obj"
+doc = "name"
+code = '''    def obj_rule(mdl):
+        return sum(d[n, m] * mdl.x[n, m] for n in N for m in M)
+
+    model.obj = pyo.Objective(rule=obj_rule)'''
+lines = "43-46"
+expr = "minimize sum{n in N, m in M} d[n,m]*x[n,m]"
+
+[[constraints]]
+id = "demand"
+description = "demand"
+doc = "name"
+code = '''    def demand_rule(mdl, m):
+        return sum(mdl.x[n, m] for n in N) == 1
+
+    model.demand = pyo.Constraint(M, rule=demand_rule)'''
+lines = "48-51"
+expr = "forall{m in M}: sum{n in N} x[n,m] == 1"
+
+[[constraints]]
+id = "warehouse_active"
+description = "warehouse_active"
+doc = "name"
+code = '''    def warehouse_active_rule(mdl, n, m):
+        return mdl.x[n, m] <= mdl.y[n]
+
+    model.warehouse_active = pyo.Constraint(N, M, rule=warehouse_active_rule)'''
+lines = "53-56"
+expr = "forall{n in N, m in M}: x[n,m] <= y[n]"
+
+[[constraints]]
+id = "num_warehouses"
+description = "num_warehouses"
+doc = "name"
+code = '''    def num_warehouses_rule(mdl):
+        return sum(mdl.y[n] for n in N) <= model.P
+
+    model.num_warehouses = pyo.Constraint(rule=num_warehouses_rule)'''
+lines = "58-61"
+expr = "sum{n in N} y[n] <= P"
+
+[[cases]]
+target = "demand"
+label = "bug"
+bug = "equality_mismatch"
+code = '''    def demand_rule(mdl, m):
+        return sum(mdl.x[n, m] for n in N) <= 1
+
+    model.demand = pyo.Constraint(M, rule=demand_rule)'''
+expr = "forall{m in M}: sum{n in N} x[n,m] <= 1"
+note = "A customer's demand may go unserved, so the minimum serves nobody; a rule named demand must meet each customer's demand in full."
+
+[[cases]]
+target = "warehouse_active"
+label = "bug"
+bug = "sign_flip"
+code = '''    def warehouse_active_rule(mdl, n, m):
+        return mdl.x[n, m] >= mdl.y[n]
+
+    model.warehouse_active = pyo.Constraint(N, M, rule=warehouse_active_rule)'''
+expr = "forall{n in N, m in M}: x[n,m] >= y[n]"
+note = "Service no longer requires an active warehouse: warehouse_active should allow x only where y is open."
+
+[[cases]]
+target = "num_warehouses"
+label = "bug"
+bug = "sign_flip"
+code = '''    def num_warehouses_rule(mdl):
+        return sum(mdl.y[n] for n in N) >= model.P
+
+    model.num_warehouses = pyo.Constraint(rule=num_warehouses_rule)'''
+expr = "sum{n in N} y[n] >= P"
+note = "P is initialised from max_num_warehouses, so the number of warehouses should be at most P, not at least."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+code = '''    def obj_rule(mdl):
+        return sum(d[n, m] * mdl.x[n, m] for n in N for m in M)
+
+    model.obj = pyo.Objective(rule=obj_rule, sense=pyo.maximize)'''
+expr = "maximize sum{n in N, m in M} d[n,m]*x[n,m]"
+note = "Maximises the total distance customers are served from; the description is only the name obj, so this rests on d being distances."
+
+[[cases]]
+target = "num_warehouses"
+label = "valid"
+code = '''    def num_warehouses_rule(mdl):
+        return model.P >= sum(mdl.y[n] for n in N)
+
+    model.num_warehouses = pyo.Constraint(rule=num_warehouses_rule)'''
+expr = "P >= sum{n in N} y[n]"
+note = "Sides swapped with the relation reversed; still at most P warehouses."

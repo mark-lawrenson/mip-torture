@@ -1,0 +1,114 @@
+name = "pymip_two_dim_pack"
+purpose = "Group rectangular items into horizontal levels, each led by its tallest item, so that the items of a level fit across the raw material width, and minimise the total height of the levels."
+
+[source]
+repo = "coin-or/python-mip"
+commit = "6177e81ddb171dd226c8a32fd0d2943a358a236c"
+path = "examples/two-dim-pack.py"
+license = "EPL-2.0"
+header = '''Example of modeling and solving the two dimensional level
+packing problem in Python-MIP.'''
+declarations = '''#    0  1  2  3  4  5  6  7
+w = [4, 3, 5, 2, 1, 4, 7, 3]  # widths
+h = [2, 4, 1, 5, 6, 3, 5, 4]  # heights
+n = len(w)
+I = set(range(n))
+S = [[j for j in I if h[j] <= h[i]] for i in I]
+G = [[j for j in I if h[j] >= h[i]] for i in I]
+
+# raw material width
+W = 10
+
+m = Model()
+
+x = [{j: m.add_var(var_type=BINARY) for j in S[i]} for i in I]'''
+
+[sets.I]
+noun = "item"
+
+[params.w]
+index = ["I"]
+text = "the width of {1}"
+integer = true
+
+[params.h]
+index = ["I"]
+text = "the height of {1}"
+integer = true
+
+[params.W]
+index = []
+text = "the raw material width"
+integer = true
+
+[vars.x]
+index = ["I", "I"]
+type = "binary"
+text = "whether {2} is placed in the level represented by {1} (x[i,i]: whether item i represents a level); defined only where the second item is no taller than the first"
+
+[objective]
+description = "To minimize waste, a given batch of items must be cut using the minimum possible total height."
+doc = "prose"
+code = '''m.objective = minimize(xsum(h[i] * x[i][i] for i in I))'''
+lines = "21"
+expr = "minimize sum{i in I} h[i]*x[i,i]"
+
+[[constraints]]
+id = "assign"
+description = "each item should appear as larger item of the level or as an item which belongs to the level of another item"
+doc = "comment"
+code = '''for i in I:
+    m += xsum(x[j][i] for j in G[i]) == 1'''
+lines = "25-26"
+expr = "forall{i in I}: sum{j in I} x[j,i] == 1"
+
+[[constraints]]
+id = "level_width"
+description = "represented items should respect remaining width"
+doc = "comment"
+code = '''for i in I:
+    m += xsum(w[j] * x[i][j] for j in S[i] if j != i) <= (W - w[i]) * x[i][i]'''
+lines = "29-30"
+expr = "forall{i in I}: sum{j in I | j != i} w[j]*x[i,j] <= (W - w[i])*x[i,i]"
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_term"
+code = '''m.objective = minimize(xsum(w[i] * x[i][i] for i in I))'''
+expr = "minimize sum{i in I} w[i]*x[i,i]"
+note = "Sums the widths of the items that open levels; the description asks for 'the minimum possible total height'."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+code = '''m.objective = maximize(xsum(h[i] * x[i][i] for i in I))'''
+expr = "maximize sum{i in I} h[i]*x[i,i]"
+note = "The description says 'To minimize waste ... the minimum possible total height'."
+
+[[cases]]
+target = "assign"
+label = "bug"
+bug = "equality_mismatch"
+code = '''for i in I:
+    m += xsum(x[j][i] for j in G[i]) <= 1'''
+expr = "forall{i in I}: sum{j in I} x[j,i] <= 1"
+note = "An item may be left out entirely; the comment says 'each item should appear' in some level."
+
+[[cases]]
+target = "level_width"
+label = "bug"
+bug = "wrong_bound"
+code = '''for i in I:
+    m += xsum(w[j] * x[i][j] for j in S[i] if j != i) <= W * x[i][i]'''
+expr = "forall{i in I}: sum{j in I | j != i} w[j]*x[i,j] <= W*x[i,i]"
+note = "The other items get the full width W; the comment says they 'should respect remaining width', which is W - w[i]."
+
+[[cases]]
+target = "level_width"
+label = "valid"
+code = '''for i in I:
+    m += xsum(w[j] * x[i][j] for j in S[i] if j != i) + w[i] * x[i][i] <= W * x[i][i]'''
+expr = "forall{i in I}: sum{j in I | j != i} w[j]*x[i,j] + w[i]*x[i,i] <= W*x[i,i]"
+note = "The representative's own width moved to the left-hand side; the remaining width is still W - w[i]."

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 
 from . import questions as Q
-from .parse import Constraint, Idx, Model, Mono, Objective, map_idx, offsets, render_term, set_treatment, window_lengths
+from .parse import Constraint, Idx, Model, Mono, Objective, forall_sets, map_idx, offsets, render_term, set_treatment, window_lengths
 
 
 @dataclass
@@ -81,7 +81,7 @@ def term_questions(model: Model, p: Plan, terms: list[Mono], forall, where: str)
             p.questions[f"t{k}.mentioned_var"] = Q.mentioned(render_term(model, core, forall), [m.var.name], where)
         for name, off in offsets(m, forall).items():
             plain = map_idx(core, lambda i: Idx(name=i.name) if i.name == name else i)
-            noun = model.sets[next(b.set for b in forall.bindings if b.name == name)].noun
+            noun = model.sets[forall_sets(model, forall)[name]].noun
             p.timings.append((k, name, off))
             p.questions[f"t{k}.timing.{name}"] = Q.timing(render_term(model, plain, forall), noun, off > 0)
 

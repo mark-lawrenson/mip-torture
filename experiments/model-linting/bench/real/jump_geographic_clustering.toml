@@ -1,0 +1,180 @@
+name = "jump_geographic_clustering"
+purpose = "Split the 20 most populous US cities into 3 groups so that each group's population stays within 3 million of the target, minimising the total distance between cities in the same group."
+
+[source]
+repo = "jump-dev/JuMP.jl"
+commit = "454c8402bc32eb59c2f75f8fb9531e4b98d91562"
+path = "docs/src/tutorials/linear/geographic_clustering.jl"
+license = "MIT"
+header = '''
+# # Geographical clustering
+
+# **This tutorial was originally contributed by Matthew Helm and Mathieu Tanneau.**
+
+# This tutorial clusters US cities into groups by minimising total pairwise
+# Haversine distance while constraining population variance across groups. It
+# demonstrates how to formulate and solve a binary integer programming
+# clustering model in JuMP.
+#
+# **Learning intentions:**
+# * Introduce auxiliary binary variables to linearize a pairwise "same group"
+#   condition, turning a non-linear clustering objective into a standard MIP
+# * Break formulation symmetry by fixing one city's group, and add
+#   population-balance constraints to trade off geographic compactness against
+#   even group sizes
+# * Post-process binary solution variables to assign each item to a group and'''
+declarations = '''
+cities = DataFrames.DataFrame(
+    Union{String,Float64}[
+        "New York, NY" 8.405 40.7127 -74.0059
+        "Los Angeles, CA" 3.884 34.0522 -118.2436
+        "Chicago, IL" 2.718 41.8781 -87.6297
+  ...
+    ],
+    ["city", "population", "lat", "lon"],
+)
+
+# ### Model Specifics
+
+# We will cluster these 20 cities into 3 different groups and we will assume
+# that the ideal or target population $P$ for a group is simply the total
+# population of the 20 cities divided by 3:
+
+n = size(cities, 1)
+k = 3
+P = sum(cities.population) / k
+  ...
+dm = LinearAlgebra.LowerTriangular([
+    haversine(cities.lat[i], cities.lon[i], cities.lat[j], cities.lon[j])
+    for i in 1:n, j in 1:n
+])
+  ...
+@variable(model, x[1:n, 1:k], Bin)
+  ...
+@variable(model, -3 <= population_diff[1:k] <= 3)
+  ...
+@variable(model, z[i=1:n, j=1:i], Bin)'''
+
+[sets.C]
+noun = "city"
+plural = "cities"
+ordered = true
+
+[sets.K]
+noun = "group"
+ordered = true
+
+[params.population]
+index = ["C"]
+text = "the population of {1} in millions"
+
+[params.P]
+index = []
+text = "the target population of a group (total population divided by 3)"
+
+[params.dm]
+index = ["C", "C"]
+text = "the Haversine distance in km between {1} and {2} (lower triangle only)"
+integer = true
+
+[vars.x]
+index = ["C", "K"]
+type = "binary"
+text = "whether {1} is in {2}"
+
+[vars.population_diff]
+index = ["K"]
+type = "continuous"
+text = "the population of {1} minus the target, between -3 and 3"
+
+[vars.z]
+index = ["C", "C"]
+type = "binary"
+text = "whether {1} and {2} are in the same group (declared only for the second city at or before the first)"
+
+[objective]
+description = "We can now add an objective to our model which will simply be to minimize the dot product of $z$ and our distance matrix, `dm`."
+doc = "prose"
+code = "@objective(model, Min, sum(dm[i, j] * z[i, j] for i in 1:n, j in 1:i));"
+lines = "165"
+expr = "minimize sum{i in C, j in C | j <= i} dm[i,j]*z[i,j]"
+
+[[constraints]]
+id = "one_group"
+description = "Each city must be in a group, so we'll add the constraint $\\sum_k x_{i,k} = 1$ for every $i$."
+doc = "prose"
+code = "@constraint(model, [i = 1:n], sum(x[i, :]) == 1);"
+lines = "131"
+expr = "forall{i in C}: sum{g in K} x[i,g] == 1"
+
+[[constraints]]
+id = "fix_first_city"
+description = "To reduce symmetry, we fix the first city to belong to the first group."
+doc = "comment"
+code = "fix(x[1, 1], 1; force = true)"
+lines = "133"
+expr = "x[1,1] == 1"
+
+[[constraints]]
+id = "population_diff"
+description = "The total population of a group $k$ is $Q_k = \\sum_ix_{i,k}q_i$ where $q_i$ is simply the $i$-th value from the `population` column in our `cities` DataFrame. Let's add constraints so that $\\alpha \\leq (Q_k - P) \\leq \\beta$. We'll set $\\alpha$ equal to $-3$ million and $\\beta$ equal to $3$ million. By adjusting these thresholds you'll find that there is a tradeoff between having relatively even populations between groups and having geographically close cities within each group. In other words, the larger the absolute values of $\\alpha$ and $\\beta$, the closer together the cities in a group will be but the variance between the group populations will be higher."
+doc = "prose"
+code = "@constraint(model, population_diff .== x' * cities.population .- P)"
+lines = "146"
+expr = "forall{g in K}: population_diff[g] == sum{i in C} population[i]*x[i,g] - P"
+
+[[constraints]]
+id = "same_group"
+description = "To ensure that $z_{i,j} = 1$ if cities $i$ and $j$ are in the same group, we add the constraints $z_{i,j} \\geq x_{i,k} + x_{j,k} - 1$ for every pair $i,j$ and every $k$:"
+doc = "prose"
+code = '''
+for k in 1:k, i in 1:n, j in 1:i
+    @constraint(model, z[i, j] >= x[i, k] + x[j, k] - 1)
+end'''
+lines = "158-160"
+expr = "forall{g in K, i in C, j in C | j <= i}: z[i,j] >= x[i,g] + x[j,g] - 1"
+
+[[cases]]
+target = "one_group"
+label = "bug"
+bug = "equality_mismatch"
+code = "@constraint(model, [i = 1:n], sum(x[i, :]) <= 1);"
+expr = "forall{i in C}: sum{g in K} x[i,g] <= 1"
+note = "A city may end up in no group; the description says 'Each city must be in a group' with the sum '= 1'."
+
+[[cases]]
+target = "fix_first_city"
+label = "bug"
+bug = "wrong_index"
+code = "fix(x[1, 2], 1; force = true)"
+expr = "x[1,2] == 1"
+note = "Fixes the first city to the second group; the comment says it belongs 'to the first group'."
+
+[[cases]]
+target = "population_diff"
+label = "bug"
+bug = "missing_term"
+code = "@constraint(model, population_diff .== x' * cities.population)"
+expr = "forall{g in K}: population_diff[g] == sum{i in C} population[i]*x[i,g]"
+note = "Drops the target P, so the bounded variable is Q_k rather than '(Q_k - P)' as the description states."
+
+[[cases]]
+target = "same_group"
+label = "bug"
+bug = "sign_flip"
+code = '''
+for k in 1:k, i in 1:n, j in 1:i
+    @constraint(model, z[i, j] <= x[i, k] + x[j, k] - 1)
+end'''
+expr = "forall{g in K, i in C, j in C | j <= i}: z[i,j] <= x[i,g] + x[j,g] - 1"
+note = "The description gives 'z_{i,j} \\geq x_{i,k} + x_{j,k} - 1'; the relation points the other way."
+
+[[cases]]
+target = "same_group"
+label = "valid"
+code = '''
+for k in 1:k, i in 1:n, j in 1:i
+    @constraint(model, x[i, k] + x[j, k] - z[i, j] <= 1)
+end'''
+expr = "forall{g in K, i in C, j in C | j <= i}: x[i,g] + x[j,g] - z[i,j] <= 1"
+note = "z and the constant moved across with the relation reversed; still z >= x_ik + x_jk - 1."

@@ -1,0 +1,82 @@
+{
+ "items": 237,
+ "errors": [],
+ "untouched_flag_rate_by_doc": {
+  "comment": "1/37",
+  "math": "2/7",
+  "name": "2/9",
+  "prose": "9/56"
+ },
+ "gate_on_cases_only": {
+  "tp": 87,
+  "fp": 3,
+  "fn": 15,
+  "tn": 23,
+  "precision": 0.967,
+  "recall": 0.853
+ },
+ "gate_all_documented": {
+  "tp": 87,
+  "fp": 17,
+  "fn": 15,
+  "tn": 118,
+  "precision": 0.837,
+  "recall": 0.853
+ },
+ "on_transcribed": {
+  "items": 223,
+  "gate": {
+   "tp": 84,
+   "fp": 16,
+   "fn": 13,
+   "tn": 110,
+   "precision": 0.84,
+   "recall": 0.866
+  },
+  "formula_question": {
+   "tp": 88,
+   "fp": 14,
+   "fn": 9,
+   "tn": 112,
+   "precision": 0.863,
+   "recall": 0.907
+  },
+  "pipeline": {
+   "tp": 83,
+   "fp": 41,
+   "fn": 14,
+   "tn": 85,
+   "precision": 0.669,
+   "recall": 0.856
+  }
+ },
+ "explanation": {
+  "caught_bugs": 84,
+  "with_a_finding": 75,
+  "finding_names_bug_kind": 72
+ },
+ "gate_recall_by_bug": {
+  "equality_mismatch": "16/20",
+  "missing_index": "4/4",
+  "missing_term": "15/18",
+  "objective_sense": "10/11",
+  "objective_term": "8/8",
+  "off_by_one": "7/10",
+  "sign_flip": "17/19",
+  "wrong_bound": "6/6",
+  "wrong_index": "4/6"
+ },
+ "gate_cost": {
+  "input_tokens_per_rule": 777,
+  "usd_now": 0.00387,
+  "usd_standard": 0.00774,
+  "latency_p50": 0.048,
+  "latency_max": 0.185
+ },
+ "other_tokens": 445320,
+ "requested_model": "jev-preview",
+ "served_by": [
+  "jev-1.16.0"
+ ],
+ "wall_s": 4.8
+}

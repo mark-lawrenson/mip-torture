@@ -1,0 +1,200 @@
+name = "jump_multi_commodity"
+purpose = "Choose how much of each product each node supplies and how much flows along each arc so that every node's demand is met at least shipping plus supply cost, within arc flow capacities."
+
+[source]
+repo = "jump-dev/JuMP.jl"
+commit = "454c8402bc32eb59c2f75f8fb9531e4b98d91562"
+path = "docs/src/tutorials/linear/multi_commodity_network.jl"
+license = "MPL-2.0"
+header = '''
+# # The network multi-commodity flow problem
+
+# This tutorial solves a multi-commodity network flow problem in which supply,
+# demand, and flow costs are stored in a SQLite database. It is a variation of
+# [The multi-commodity flow problem](@ref) with a general network graph, and
+# demonstrates a relational algebra style of JuMP modelling using DataFrames
+# joins instead of explicit index loops.
+#
+# **Learning intentions:**
+# * Load network data from a SQLite database and store it in DataFrames that
+#   serve as both the data source and the container for decision variables
+# * Build aggregated constraint expressions by grouping rows of a DataFrame,
+#   avoiding explicit index loops
+# * Construct mass-balance constraints with outer joins so that nodes appearing'''
+declarations = '''
+# The `shipping` table contains the set of arcs and their distances:
+
+df_shipping = get_table(db, "shipping")
+
+# The `products` table contains the shipping cost per kilometer of each product:
+
+df_products = get_table(db, "products")
+
+# The `supply` table contains the supply capacity of each node, as well as the
+# cost:
+
+df_supply = get_table(db, "supply")
+
+# The `demand` table contains the demand of each node:
+
+df_demand = get_table(db, "demand")
+  ...
+# For the shipping decisions, we create a new column in `df_shipping` called
+# `x_flow`, which has one non-negative decision variable for each row:
+
+df_shipping.x_flow = @variable(model, x[1:size(df_shipping, 1)] >= 0)
+df_shipping
+
+# For the supply, we add a variable to each row, and then set the upper bound to
+# the capacity of each supply node:
+
+df_supply.x_supply = @variable(model, s[1:size(df_supply, 1)] >= 0)
+set_upper_bound.(df_supply.x_supply, df_supply.capacity)
+df_supply
+  ...
+df_cost = DataFrames.leftjoin(df_shipping, df_products; on = [:product])
+df_cost.flow_cost = df_cost.cost_per_km .* df_cost.distance_km
+  ...
+capacity = 30'''
+
+[sets.N]
+noun = "node"
+
+[sets.P]
+noun = "product"
+
+[params.distance_km]
+index = ["N", "N"]
+text = "the distance in km of the arc from {1} to {2} (only arcs listed in the shipping table exist)"
+
+[params.cost_per_km]
+index = ["P"]
+text = "the shipping cost per km of {1}"
+
+[params.supply_cost]
+index = ["N", "P"]
+text = "the cost per unit of supplying {2} at {1}"
+
+[params.demand]
+index = ["N", "P"]
+text = "the demand for {2} at {1} (zero where the demand table has no row)"
+
+[params.capacity]
+index = []
+text = "the flow capacity of every arc (30)"
+integer = true
+
+[vars.x]
+index = ["N", "N", "P"]
+type = "continuous"
+text = "the flow of {3} along the arc from {1} to {2} (one per row of the shipping table)"
+
+[vars.s]
+index = ["N", "P"]
+type = "continuous"
+text = "the supply of {2} at {1}, at most its supply capacity (one per row of the supply table)"
+
+[objective]
+description = "Our objective is to minimize the shipping cost plus the supply cost. To compute the flow cost, we need to join the shipping table, which contains `distance_km` with the products table, which contains `cost_per_km`:"
+doc = "prose"
+code = '''
+@objective(
+    model,
+    Min,
+    df_cost.flow_cost' * df_shipping.x_flow +
+    df_supply.cost' * df_supply.x_supply
+);'''
+lines = "136-141"
+expr = "minimize sum{i in N, j in N, p in P} cost_per_km[p]*distance_km[i,j]*x[i,j,p] + sum{i in N, p in P} supply_cost[i,p]*s[i,p]"
+
+[[constraints]]
+id = "arc_capacity"
+description = "For the flow capacities on each arc, we use `DataFrames.groupby` to partition the flow variables based on `:origin` and `:destination`, and then we constrain their sum to be less than a fixed capacity."
+doc = "prose"
+code = '''
+capacity = 30
+for df in DataFrames.groupby(df_shipping, [:origin, :destination])
+    @constraint(model, sum(df.x_flow) <= capacity)
+end'''
+lines = "147-150"
+expr = "forall{i in N, j in N}: sum{p in P} x[i,j,p] <= capacity"
+
+[[constraints]]
+id = "mass_balance"
+description = "For each node in the graph, we need to compute a mass balance constraint which says that for each product, the supply, plus the flow into the node, and less the flow out of the node is equal to the demand."
+doc = "prose"
+code = '''
+@constraint(
+    model,
+    [r in eachrow(df)],
+    coalesce(r.x_supply, 0.0) + coalesce(r.x_flow_in, 0.0) -
+    coalesce(r.x_flow_out, 0.0) == coalesce(r.demand, 0.0),
+);'''
+lines = "200-205"
+expr = "forall{i in N, p in P}: s[i,p] + sum{j in N} x[j,i,p] - sum{j in N} x[i,j,p] == demand[i,p]"
+
+[[cases]]
+target = "arc_capacity"
+label = "bug"
+bug = "missing_index"
+code = '''
+capacity = 30
+for df in DataFrames.groupby(df_shipping, [:origin])
+    @constraint(model, sum(df.x_flow) <= capacity)
+end'''
+expr = "forall{i in N}: sum{j in N, p in P} x[i,j,p] <= capacity"
+note = "Groups by origin alone, so the capacity is shared by all arcs out of a node; the description partitions 'based on :origin and :destination' for 'each arc'."
+
+[[cases]]
+target = "mass_balance"
+label = "bug"
+bug = "sign_flip"
+code = '''
+@constraint(
+    model,
+    [r in eachrow(df)],
+    coalesce(r.x_supply, 0.0) + coalesce(r.x_flow_in, 0.0) +
+    coalesce(r.x_flow_out, 0.0) == coalesce(r.demand, 0.0),
+);'''
+expr = "forall{i in N, p in P}: s[i,p] + sum{j in N} x[j,i,p] + sum{j in N} x[i,j,p] == demand[i,p]"
+note = "Adds the outflow; the description says 'plus the flow into the node, and less the flow out of the node'."
+
+[[cases]]
+target = "mass_balance"
+label = "bug"
+bug = "missing_term"
+code = '''
+@constraint(
+    model,
+    [r in eachrow(df)],
+    coalesce(r.x_flow_in, 0.0) -
+    coalesce(r.x_flow_out, 0.0) == coalesce(r.demand, 0.0),
+);'''
+expr = "forall{i in N, p in P}: sum{j in N} x[j,i,p] - sum{j in N} x[i,j,p] == demand[i,p]"
+note = "Drops the supply; the description says 'the supply, plus the flow into the node ...'."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "missing_term"
+code = '''
+@objective(
+    model,
+    Min,
+    df_cost.flow_cost' * df_shipping.x_flow
+);'''
+expr = "minimize sum{i in N, j in N, p in P} cost_per_km[p]*distance_km[i,j]*x[i,j,p]"
+note = "Drops the supply cost; the description says 'minimize the shipping cost plus the supply cost'."
+
+[[cases]]
+target = "mass_balance"
+label = "valid"
+code = '''
+@constraint(
+    model,
+    [r in eachrow(df)],
+    coalesce(r.x_supply, 0.0) + coalesce(r.x_flow_in, 0.0) ==
+    coalesce(r.demand, 0.0) + coalesce(r.x_flow_out, 0.0),
+);'''
+expr = "forall{i in N, p in P}: s[i,p] + sum{j in N} x[j,i,p] == demand[i,p] + sum{j in N} x[i,j,p]"
+note = "The outflow is moved to the right-hand side; the balance is unchanged."

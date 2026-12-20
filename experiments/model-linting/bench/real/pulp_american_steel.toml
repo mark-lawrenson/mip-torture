@@ -1,0 +1,197 @@
+name = "pulp_american_steel"
+purpose = "Route steel through a network of mills, transshipment points and customers at least transport cost, within each arc's minimum and maximum flow."
+
+[source]
+repo = "coin-or/pulp"
+commit = "15ceb811e9e013033c61240967fd408faae5c7f9"
+path = "examples/AmericanSteelProblem.py"
+license = "MIT"
+header = '''The American Steel Problem for the PuLP Modeller
+
+Authors: Antony Phillips, Dr Stuart Mitchell  2007'''
+declarations = '''# List of all the nodes
+Nodes = [
+    "Youngstown",
+    "Pittsburgh",
+    "Cincinatti",
+    ...
+    "Gary",
+]
+
+nodeData = {  # NODE        Supply Demand
+    "Youngstown": [10000, 0],
+    "Pittsburgh": [15000, 0],
+    "Cincinatti": [0, 0],
+    ...
+    "Albany": [0, 3000],
+    ...
+}
+
+# List of all the arcs
+Arcs = [
+    ("Youngstown", "Albany"),
+    ("Youngstown", "Cincinatti"),
+    ...
+    ("Chicago", "Gary"),
+]
+
+arcData = {  #      ARC                Cost Min Max
+    ("Youngstown", "Albany"): [0.5, 0, 1000],
+    ("Youngstown", "Cincinatti"): [0.35, 0, 3000],
+    ("Youngstown", "Kansas City"): [0.45, 1000, 5000],
+    ...
+}
+
+# Splits the dictionaries to be more understandable
+(supply, demand) = splitDict(nodeData)
+(costs, mins, maxs) = splitDict(arcData)
+
+# Creates the 'prob' variable to contain the problem data
+prob = LpProblem("American Steel Problem", LpMinimize)
+
+# Creates the boundless Variables as Integers (per-arc bounds set below)
+vars = prob.add_variable_dict("Route_%s_%s", (Arcs,), None, None, LpInteger)'''
+
+[sets.N]
+noun = "node"
+
+[params.supply]
+index = ["N"]
+text = "the tons of steel supplied at {1} (zero except at the mills)"
+integer = true
+
+[params.demand]
+index = ["N"]
+text = "the tons of steel demanded at {1} (zero except at the customer nodes)"
+integer = true
+
+[params.cost]
+index = ["N", "N"]
+text = "the transport cost per ton on the arc from {1} to {2}"
+
+[params.arcmin]
+index = ["N", "N"]
+text = "the minimum flow on the arc from {1} to {2}"
+integer = true
+
+[params.arcmax]
+index = ["N", "N"]
+text = "the maximum flow on the arc from {1} to {2}"
+integer = true
+
+[vars.flow]
+index = ["N", "N"]
+type = "integer"
+text = "the tons of steel shipped on the arc from {1} to {2} (only pairs listed in Arcs exist; other pairs carry no flow)"
+
+[objective]
+description = "Creates the objective function"
+doc = "comment"
+code = '''prob = LpProblem("American Steel Problem", LpMinimize)
+...
+prob += lpSum([vars[a] * costs[a] for a in Arcs]), "Total Cost of Transport"'''
+lines = "75, 85"
+expr = "minimize sum{i in N, j in N} cost[i,j]*flow[i,j]"
+
+[[constraints]]
+id = "arc_min"
+description = "Creates the upper and lower bounds on the variables"
+doc = "comment"
+code = '''for a in Arcs:
+    vars[a].bounds(mins[a], maxs[a])'''
+lines = "81-82"
+expr = "forall{i in N, j in N}: flow[i,j] >= arcmin[i,j]"
+
+[[constraints]]
+id = "arc_max"
+description = "Creates the upper and lower bounds on the variables"
+doc = "comment"
+code = '''for a in Arcs:
+    vars[a].bounds(mins[a], maxs[a])'''
+lines = "81-82"
+expr = "forall{i in N, j in N}: flow[i,j] <= arcmax[i,j]"
+
+[[constraints]]
+id = "flow_conservation"
+description = "Creates all problem constraints - this ensures the amount going into each node is at least equal to the amount leaving"
+doc = "comment"
+code = '''for n in Nodes:
+    prob += (
+        (
+            supply[n] + lpSum([vars[(i, j)] for (i, j) in Arcs if j == n])
+            >= demand[n] + lpSum([vars[(i, j)] for (i, j) in Arcs if i == n])
+        ),
+        f"Steel Flow Conservation in Node {n}",
+    )'''
+lines = "88-95"
+expr = "forall{n in N}: supply[n] + sum{i in N} flow[i,n] >= demand[n] + sum{j in N} flow[n,j]"
+
+[[cases]]
+target = "arc_min"
+label = "bug"
+bug = "wrong_bound"
+code = '''for a in Arcs:
+    vars[a].bounds(maxs[a], mins[a])'''
+expr = "forall{i in N, j in N}: flow[i,j] >= arcmax[i,j]"
+note = "The arguments are swapped, so the lower bound is the maximum; the comment says it creates 'the upper and lower bounds' from the Min and Max columns."
+
+[[cases]]
+target = "flow_conservation"
+label = "bug"
+bug = "sign_flip"
+code = '''for n in Nodes:
+    prob += (
+        (
+            supply[n] + lpSum([vars[(i, j)] for (i, j) in Arcs if j == n])
+            <= demand[n] + lpSum([vars[(i, j)] for (i, j) in Arcs if i == n])
+        ),
+        f"Steel Flow Conservation in Node {n}",
+    )'''
+expr = "forall{n in N}: supply[n] + sum{i in N} flow[i,n] <= demand[n] + sum{j in N} flow[n,j]"
+note = "The comment says the amount going in is 'at least equal to the amount leaving'; this makes it at most."
+
+[[cases]]
+target = "flow_conservation"
+label = "bug"
+bug = "wrong_index"
+code = '''for n in Nodes:
+    prob += (
+        (
+            supply[n] + lpSum([vars[(i, j)] for (i, j) in Arcs if i == n])
+            >= demand[n] + lpSum([vars[(i, j)] for (i, j) in Arcs if i == n])
+        ),
+        f"Steel Flow Conservation in Node {n}",
+    )'''
+expr = "forall{n in N}: supply[n] + sum{j in N} flow[n,j] >= demand[n] + sum{j in N} flow[n,j]"
+note = "The left sum filters on the tail of the arc, so it counts arcs leaving n, not 'the amount going into each node'."
+
+[[cases]]
+target = "flow_conservation"
+label = "bug"
+bug = "missing_term"
+code = '''for n in Nodes:
+    prob += (
+        (
+            lpSum([vars[(i, j)] for (i, j) in Arcs if j == n])
+            >= demand[n] + lpSum([vars[(i, j)] for (i, j) in Arcs if i == n])
+        ),
+        f"Steel Flow Conservation in Node {n}",
+    )'''
+expr = "forall{n in N}: sum{i in N} flow[i,n] >= demand[n] + sum{j in N} flow[n,j]"
+note = "The supply of the mills is left out of 'the amount going into each node', so no steel can enter the network."
+
+[[cases]]
+target = "flow_conservation"
+label = "valid"
+code = '''for n in Nodes:
+    prob += (
+        (
+            supply[n] - demand[n]
+            + lpSum([vars[(i, j)] for (i, j) in Arcs if j == n])
+            - lpSum([vars[(i, j)] for (i, j) in Arcs if i == n])
+            >= 0
+        ),
+        f"Steel Flow Conservation in Node {n}",
+    )'''
+expr = "forall{n in N}: supply[n] - demand[n] + sum{i in N} flow[i,n] - sum{j in N} flow[n,j] >= 0"
+note = "Demand and outflow moved to the left-hand side; the same inequality."

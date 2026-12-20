@@ -1,0 +1,160 @@
+name = "pymip_jssp"
+purpose = "Choose the start time of each job on each machine, with each job visiting the machines in its own fixed order and each machine running one job at a time, to minimise the time the last job finishes."
+
+[source]
+repo = "coin-or/python-mip"
+commit = "6177e81ddb171dd226c8a32fd0d2943a358a236c"
+path = "examples/jssp.py"
+license = "EPL-2.0"
+header = '''Job Shop Scheduling Problem Python-MIP example
+   To execute it on the example instance ft03.jssp call
+   python jssp.py ft03.jssp
+   by Victor Silva'''
+declarations = '''n = m = 3
+
+times = [[1, 2, 2],
+         [2, 1, 2],
+         [1, 2, 1]]
+
+M = sum(times[i][j] for i in range(n) for j in range(m))
+
+machines = [[2, 0, 1],
+            [1, 2, 0],
+            [2, 1, 0]]
+
+model = Model('JSSP')
+
+c = model.add_var(name="C")
+x = [[model.add_var(name='x({},{})'.format(j+1, i+1))
+      for i in range(m)] for j in range(n)]
+y = [[[model.add_var(var_type=BINARY, name='y({},{},{})'.format(j+1, k+1, i+1))
+       for i in range(m)] for k in range(n)] for j in range(n)]'''
+
+[sets.J]
+noun = "job"
+
+[sets.MC]
+noun = "machine"
+
+[params.times]
+index = ["J", "MC"]
+text = "the processing time of {1} on {2}"
+integer = true
+
+[params.M]
+index = []
+text = "the big-M constant, the sum of all processing times"
+integer = true
+
+[vars.c]
+index = []
+type = "continuous"
+text = "the makespan C"
+
+[vars.x]
+index = ["J", "MC"]
+type = "continuous"
+text = "the start time of {1} on {2}"
+
+[vars.y]
+index = ["J", "J", "MC"]
+type = "binary"
+text = "the binary y of {1} and {2} on {3}, which chooses which of the two jobs goes first on that machine"
+
+[objective]
+description = "The objective is to minimize the makespan, the end of the last job to be executed."
+doc = "prose"
+code = '''model.objective = c'''
+lines = "29"
+expr = "minimize c"
+
+[[constraints]]
+id = "precedence"
+description = "The first set of constraints are the precedence constraints, that ensure that a job on a machine only starts after the processing of the previous machine concluded."
+doc = "prose"
+code = '''for (j, i) in product(range(n), range(1, m)):
+    model += x[j][machines[j][i]] - x[j][machines[j][i-1]] >= \
+        times[j][machines[j][i-1]]'''
+lines = "31-33"
+expr = ""
+
+[[constraints]]
+id = "disjunctive_1"
+description = "The second and third set of disjunctive constraints ensure that only one job is processing at a given time in a given machine."
+doc = "prose"
+code = '''for (j, k) in product(range(n), range(n)):
+    if k != j:
+        for i in range(m):
+            model += x[j][i] - x[k][i] + M*y[j][k][i] >= times[k][i]
+            model += -x[j][i] + x[k][i] - M*y[j][k][i] >= times[j][i] - M'''
+lines = "35-39"
+expr = "forall{j in J, k in J, i in MC | j != k}: x[j,i] - x[k,i] + M*y[j,k,i] >= times[k,i]"
+
+[[constraints]]
+id = "disjunctive_2"
+description = "The second and third set of disjunctive constraints ensure that only one job is processing at a given time in a given machine."
+doc = "prose"
+code = '''for (j, k) in product(range(n), range(n)):
+    if k != j:
+        for i in range(m):
+            model += x[j][i] - x[k][i] + M*y[j][k][i] >= times[k][i]
+            model += -x[j][i] + x[k][i] - M*y[j][k][i] >= times[j][i] - M'''
+lines = "35-39"
+expr = "forall{j in J, k in J, i in MC | j != k}: -x[j,i] + x[k,i] - M*y[j,k,i] >= times[j,i] - M"
+
+[[constraints]]
+id = "makespan"
+description = "The fourth set of constrains ensure that the makespan value is computed correctly and the last constraints indicate variable domains."
+doc = "prose"
+code = '''for j in range(n):
+    model += c - x[j][machines[j][m - 1]] >= times[j][machines[j][m - 1]]'''
+lines = "41-42"
+expr = ""
+
+[[cases]]
+target = "precedence"
+label = "bug"
+bug = "wrong_index"
+code = '''for (j, i) in product(range(n), range(1, m)):
+    model += x[j][machines[j][i]] - x[j][machines[j][i-1]] >= \
+        times[j][machines[j][i]]'''
+expr = ""
+note = "The gap is the processing time on the current machine; the description says a job starts only 'after the processing of the previous machine concluded'."
+
+[[cases]]
+target = "precedence"
+label = "bug"
+bug = "off_by_one"
+code = '''for (j, i) in product(range(n), range(2, m)):
+    model += x[j][machines[j][i]] - x[j][machines[j][i-1]] >= \
+        times[j][machines[j][i-1]]'''
+expr = ""
+note = "range(2, m) skips the link from each job's first machine to its second, so that operation can start before 'the processing of the previous machine concluded'."
+
+[[cases]]
+target = "makespan"
+label = "bug"
+bug = "missing_term"
+code = '''for j in range(n):
+    model += c - x[j][machines[j][m - 1]] >= 0'''
+expr = ""
+note = "The makespan only bounds the start of each job's last operation; the objective's description defines it as 'the end of the last job to be executed'."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+code = '''model.objective = maximize(c)'''
+expr = "maximize c"
+note = "The description says 'The objective is to minimize the makespan'."
+
+[[cases]]
+target = "disjunctive_2"
+label = "valid"
+code = '''for (j, k) in product(range(n), range(n)):
+    if k != j:
+        for i in range(m):
+            model += x[j][i] - x[k][i] + M*y[j][k][i] >= times[k][i]
+            model += x[j][i] - x[k][i] + M*y[j][k][i] <= M - times[j][i]'''
+expr = "forall{j in J, k in J, i in MC | j != k}: x[j,i] - x[k,i] + M*y[j,k,i] <= M - times[j,i]"
+note = "Both sides negated and the relation reversed; the same disjunctive constraint."

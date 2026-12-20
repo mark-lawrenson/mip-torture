@@ -1,0 +1,155 @@
+name = "pymip_bmcp"
+purpose = "Give each cell its required number of channels so that channels in the same cell and in neighbouring cells are far enough apart, and make the highest channel number used as small as possible."
+
+[source]
+repo = "coin-or/python-mip"
+commit = "6177e81ddb171dd226c8a32fd0d2943a358a236c"
+path = "examples/bmcp.py"
+license = "EPL-2.0"
+header = '''Bandwidth multi coloring problem, more specificially the Frequency
+assignment problem as described here: http://fap.zib.de/problems/Philadelphia/'''
+declarations = '''# number of channels per node
+r = [3, 5, 8, 3, 6, 5, 7, 3]
+
+# distance between channels in the same node (i, i) and in adjacent nodes
+#      0  1  2  3  4  5  6  7
+d = [[3, 2, 0, 0, 2, 2, 0, 0],   # 0
+     [2, 3, 2, 0, 0, 2, 2, 0],   # 1
+     ...
+     [0, 0, 0, 2, 0, 0, 0, 3]]   # 7
+
+N = range(len(r))
+
+# in complete applications this upper bound should be obtained from a feasible
+# solution produced with some heuristic
+U = range(sum(d[i][j] for (i, j) in product(N, N)) + sum(el for el in r))
+
+m = Model()
+
+x = [[m.add_var('x({},{})'.format(i, c), var_type=BINARY)
+      for c in U] for i in N]
+
+z = m.add_var('z')'''
+
+[sets.N]
+noun = "node"
+
+[sets.U]
+noun = "channel"
+ordered = true
+
+[params.r]
+index = ["N"]
+text = "the number of channels {1} needs"
+integer = true
+
+[params.d]
+index = ["N", "N"]
+text = "the required distance between channels of {1} and channels of {2} (when the two nodes are the same, between different channels of that node)"
+integer = true
+
+[params.cnum]
+index = ["U"]
+text = "the number of {1}, counted from 0"
+integer = true
+
+[vars.x]
+index = ["N", "U"]
+type = "binary"
+text = "whether {2} is assigned to {1}"
+
+[vars.z]
+index = []
+type = "continuous"
+text = "the bandwidth z, the highest channel used"
+
+[objective]
+description = "Also, for economical reasons, the total bandwidth in use must be minimized, i.e., the total number of different channels used."
+doc = "prose"
+code = '''z = m.add_var('z')
+m.objective = minimize(z)'''
+lines = "33-34"
+expr = "minimize z"
+
+[[constraints]]
+id = "demand"
+description = '''\sum_{c=1}^{\overline{u}} x_{(i,c)}  & = r_{i} \,\,\, \forall \, i \in N  \\'''
+doc = "math"
+code = '''for i in N:
+    m += xsum(x[i][c] for c in U) == r[i]'''
+lines = "36-37"
+expr = "forall{i in N}: sum{c in U} x[i,c] == r[i]"
+
+[[constraints]]
+id = "neighbour_distance"
+description = '''x_{(i,c)} + x_{(j,c')}   & \leq 1 \,\,\, \forall \, (i,j,c,c') \in N \times N \times U \times U : \, i \neq j \land \mid c-c' \mid < d_{(i,j)} \\'''
+doc = "math"
+code = '''for i, j, c1, c2 in product(N, N, U, U):
+    if i != j and c1 <= c2 < c1+d[i][j]:
+        m += x[i][c1] + x[j][c2] <= 1'''
+lines = "39-41"
+expr = ""
+
+[[constraints]]
+id = "same_node_distance"
+description = '''x_{(i,c} + x_{(i,c')} & \leq 1 \,\,\, \forall i,c \in N \times U, c' \in \{c,+1\ldots, \min(c+d_{i,i}, \overline{u}) \} \\'''
+doc = "math"
+code = '''for i, c1, c2 in product(N, U, U):
+    if c1 < c2 < c1+d[i][i]:
+        m += x[i][c1] + x[i][c2] <= 1'''
+lines = "43-45"
+expr = ""
+
+[[constraints]]
+id = "bandwidth"
+description = '''z & \geq c\cdot x_{(i,c)} \,\,\, \forall \, i \in N, c \in U \\'''
+doc = "math"
+code = '''for i, c in product(N, U):
+    m += z >= (c+1)*x[i][c]'''
+lines = "47-48"
+expr = "forall{i in N, c in U}: z >= cnum[c]*x[i,c] + x[i,c]"
+
+[[cases]]
+target = "demand"
+label = "bug"
+bug = "equality_mismatch"
+code = '''for i in N:
+    m += xsum(x[i][c] for c in U) >= r[i]'''
+expr = "forall{i in N}: sum{c in U} x[i,c] >= r[i]"
+note = "A node may get more channels than it needs; the formulation line says the sum '= r_{i}'."
+
+[[cases]]
+target = "neighbour_distance"
+label = "bug"
+bug = "off_by_one"
+code = '''for i, j, c1, c2 in product(N, N, U, U):
+    if i != j and c1 <= c2 <= c1+d[i][j]:
+        m += x[i][c1] + x[j][c2] <= 1'''
+expr = ""
+note = "Also forbids channels exactly d apart; the formulation forbids only pairs with '\\mid c-c' \\mid < d_{(i,j)}'."
+
+[[cases]]
+target = "bandwidth"
+label = "bug"
+bug = "off_by_one"
+code = '''for i, c in product(N, U):
+    m += z >= c*x[i][c]'''
+expr = "forall{i in N, c in U}: z >= cnum[c]*x[i,c]"
+note = "Channels are counted from 0 in the code, so z lags one behind the highest channel; the formulation numbers channels from 1 ('\\sum_{c=1}^{\\overline{u}}') in 'z \\geq c\\cdot x_{(i,c)}', which the original's c+1 reproduces."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+code = '''z = m.add_var('z')
+m.objective = maximize(z)'''
+expr = "maximize z"
+note = "The description says 'the total bandwidth in use must be minimized'."
+
+[[cases]]
+target = "bandwidth"
+label = "valid"
+code = '''for i, c in product(N, U):
+    m += z - (c+1)*x[i][c] >= 0'''
+expr = "forall{i in N, c in U}: z - cnum[c]*x[i,c] - x[i,c] >= 0"
+note = "The channel term moved to the left-hand side; still z >= (c+1) x."

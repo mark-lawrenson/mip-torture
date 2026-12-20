@@ -1,0 +1,143 @@
+name = "pymip_rcpsp"
+purpose = "Schedule the start period of each job of a project, with two dummy jobs for its start and end, so that precedences and per-period resource capacities hold and the end job starts as early as possible. The precedence rule applies only to the listed pairs (j, s) of S; it is written here over all pairs of jobs."
+
+[source]
+repo = "coin-or/python-mip"
+commit = "6177e81ddb171dd226c8a32fd0d2943a358a236c"
+path = "examples/rcpsp.py"
+license = "EPL-2.0"
+header = '''Resource Constrained Project Scheduling Problem solver'''
+declarations = '''n = 10  # note there will be exactly 12 jobs (n=10 jobs plus the two 'dummy' ones)
+
+p = [0, 3, 2, 5, 4, 2, 3, 4, 2, 4, 6, 0]
+
+u = [[0, 0], [5, 1], [0, 4], [1, 4], [1, 3], [3, 2], [3, 1], [2, 4],
+     [4, 0], [5, 2], [2, 5], [0, 0]]
+
+c = [6, 8]
+
+S = [[0, 1], [0, 2], [0, 3], [1, 4], [1, 5], [2, 9], [2, 10], [3, 8], [4, 6],
+     [4, 7], [5, 9], [5, 10], [6, 8], [6, 9], [7, 8], [8, 11], [9, 11], [10, 11]]
+
+(R, J, T) = (range(len(c)), range(len(p)), range(sum(p)))
+
+model = Model()
+
+x = [[model.add_var(name="x({},{})".format(j, t), var_type=BINARY) for t in T] for j in J]'''
+
+[sets.J]
+noun = "job"
+ordered = true
+
+[sets.T]
+noun = "period"
+ordered = true
+
+[sets.R]
+noun = "resource"
+
+[params.p]
+index = ["J"]
+text = "the processing time of {1}"
+integer = true
+
+[params.u]
+index = ["J", "R"]
+text = "the amount of {2} that {1} uses in each period it runs"
+integer = true
+
+[params.c]
+index = ["R"]
+text = "the capacity of {1} in each period"
+integer = true
+
+[params.t_val]
+index = ["T"]
+text = "the number of {1}, counted from 0"
+integer = true
+
+[vars.x]
+index = ["J", "T"]
+type = "binary"
+text = "whether {1} starts in {2}"
+
+[objective]
+description = '''&  \sum_{t\in \mathcal{T}} t\cdot x_{(n+1,t)}\\'''
+doc = "math"
+code = '''model.objective = xsum(t * x[n + 1][t] for t in T)'''
+lines = "24"
+expr = "minimize sum{t in T} t_val[t]*x[card(J),t]"
+
+[[constraints]]
+id = "one_start"
+description = '''\sum_{t\in \mathcal{T}} x_{(j,t)} & = 1  \,\,\, \forall j\in J\\'''
+doc = "math"
+code = '''for j in J:
+    model += xsum(x[j][t] for t in T) == 1'''
+lines = "26-27"
+expr = "forall{j in J}: sum{t in T} x[j,t] == 1"
+
+[[constraints]]
+id = "resource_capacity"
+description = '''\sum_{j\in J} \sum_{t_2=t-p_{j}+1}^{t} u_{(j,r)}x_{(j,t_2)} & \leq c_{r}  \,\,\, \forall t\in \mathcal{T}, r \in R\\'''
+doc = "math"
+code = '''for (r, t) in product(R, T):
+    model += (
+        xsum(u[j][r] * x[j][t2] for j in J for t2 in range(max(0, t - p[j] + 1), t + 1))
+        <= c[r])'''
+lines = "29-32"
+expr = ""
+
+[[constraints]]
+id = "precedence"
+description = "Precedence constraints between jobs mean that no jobs may start before all its predecessors are completed."
+doc = "prose"
+code = '''for (j, s) in S:
+    model += xsum(t * x[s][t] - t * x[j][t] for t in T) >= p[j]'''
+lines = "34-35"
+expr = "forall{j in J, s in J}: sum{t in T} t_val[t]*x[s,t] - sum{t in T} t_val[t]*x[j,t] >= p[j]"
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "wrong_index"
+code = '''model.objective = xsum(t * x[0][t] for t in T)'''
+expr = "minimize sum{t in T} t_val[t]*x[1,t]"
+note = "Minimises the start of job 0, the dummy start job, not of the dummy end job: the description has 'x_{(n+1,t)}'."
+
+[[cases]]
+target = "one_start"
+label = "bug"
+bug = "equality_mismatch"
+code = '''for j in J:
+    model += xsum(x[j][t] for t in T) >= 1'''
+expr = "forall{j in J}: sum{t in T} x[j,t] >= 1"
+note = "A job may start several times; the formulation line says the sum '= 1'."
+
+[[cases]]
+target = "resource_capacity"
+label = "bug"
+bug = "off_by_one"
+code = '''for (r, t) in product(R, T):
+    model += (
+        xsum(u[j][r] * x[j][t2] for j in J for t2 in range(max(0, t - p[j]), t + 1))
+        <= c[r])'''
+expr = ""
+note = "The window starts at t-p_j, one period too early, so a job counts for p_j+1 periods; the formulation sums from 't_2=t-p_{j}+1'."
+
+[[cases]]
+target = "precedence"
+label = "bug"
+bug = "wrong_index"
+code = '''for (j, s) in S:
+    model += xsum(t * x[s][t] - t * x[j][t] for t in T) >= p[s]'''
+expr = "forall{j in J, s in J}: sum{t in T} t_val[t]*x[s,t] - sum{t in T} t_val[t]*x[j,t] >= p[s]"
+note = "The gap is the successor's duration; the description requires that the predecessor be 'completed', which takes its own duration p[j]."
+
+[[cases]]
+target = "precedence"
+label = "valid"
+code = '''for (j, s) in S:
+    model += xsum(t * x[s][t] for t in T) >= xsum(t * x[j][t] for t in T) + p[j]'''
+expr = "forall{j in J, s in J}: sum{t in T} t_val[t]*x[s,t] >= sum{t in T} t_val[t]*x[j,t] + p[j]"
+note = "The predecessor's start moved to the right-hand side; the successor still starts after it completes."

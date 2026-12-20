@@ -1,0 +1,138 @@
+name = "jump_facility_location_ufl"
+purpose = "Choose which facility sites to open and assign every client to one open facility, minimising fixed opening costs plus distance-based service costs."
+
+[source]
+repo = "jump-dev/JuMP.jl"
+commit = "454c8402bc32eb59c2f75f8fb9531e4b98d91562"
+path = "docs/src/tutorials/linear/facility_location.jl"
+license = "MPL-2.0"
+header = '''
+# # The facility location problem
+
+# **This tutorial was originally contributed by Mathieu Tanneau and Alexis Montoison.**
+
+# This tutorial formulates and solves both the uncapacitated and capacitated
+# facility location problems using binary integer programming in JuMP. It also
+# demonstrates how to visualise the problem data and solution using Plots.
+#
+# **Learning intentions:**
+# * Formulate a binary integer program for facility location, coupling
+#   open/close decisions with client-assignment decisions through linking
+#   constraints
+# * Extend the uncapacitated model with demand and capacity data to obtain the
+#   capacitated variant, and understand how the coupling constraints change
+# * Visualise problem data and the optimal solution to verify that the model
+#   behaves as expected'''
+declarations = '''
+## Number of clients
+m = 12
+## Number of facility locations
+n = 5
+
+## Clients' locations
+x_c, y_c = rand(m), rand(m)
+
+## Facilities' potential locations
+x_f, y_f = rand(n), rand(n)
+
+## Fixed costs
+f = ones(n);
+
+## Distance
+c = zeros(m, n)
+for i in 1:m
+    for j in 1:n
+        c[i, j] = LinearAlgebra.norm([x_c[i] - x_f[j], y_c[i] - y_f[j]], 2)
+    end
+end
+  ...
+model = Model(HiGHS.Optimizer)
+set_silent(model)
+@variable(model, y[1:n], Bin);
+@variable(model, x[1:m, 1:n], Bin);'''
+
+[sets.M]
+noun = "client"
+
+[sets.N]
+noun = "site"
+
+[params.f]
+index = ["N"]
+text = "the fixed cost of building a facility at {1}"
+
+[params.c]
+index = ["M", "N"]
+text = "the cost of serving {1} from a facility at {2} (the Euclidean distance between them)"
+
+[vars.y]
+index = ["N"]
+type = "binary"
+text = "whether a facility is built at {1}"
+
+[vars.x]
+index = ["M", "N"]
+type = "binary"
+text = "whether {1} is assigned to the facility at {2}"
+
+[objective]
+description = "The objective is to minimize the total cost of serving all clients. This cost breaks down into two components: * Fixed cost of building a facility. In this example, this cost is $f_{j} = 1, \\ \\forall j$. * Cost of serving clients from the assigned facility. In this example, the cost $c_{i, j}$ of serving client $i$ from facility $j$ is the Euclidean distance between the two."
+doc = "prose"
+code = "@objective(model, Min, f' * y + sum(c .* x));"
+lines = "141"
+expr = "minimize sum{j in N} f[j]*y[j] + sum{i in M, j in N} c[i,j]*x[i,j]"
+
+[[constraints]]
+id = "client_service"
+description = "* Each customer must be served by exactly one facility"
+doc = "prose"
+code = "@constraint(model, client_service[i in 1:m], sum(x[i, j] for j in 1:n) == 1);"
+lines = "138"
+expr = "forall{i in M}: sum{j in N} x[i,j] == 1"
+
+[[constraints]]
+id = "open_facility"
+description = "* A facility cannot serve any client unless it is open"
+doc = "prose"
+code = "@constraint(model, open_facility[i in 1:m, j in 1:n], x[i, j] <= y[j]);"
+lines = "140"
+expr = "forall{i in M, j in N}: x[i,j] <= y[j]"
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "missing_term"
+code = "@objective(model, Min, sum(c .* x));"
+expr = "minimize sum{i in M, j in N} c[i,j]*x[i,j]"
+note = "Drops the fixed cost of building a facility, the first of the 'two components' the description lists."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_term"
+code = "@objective(model, Min, -f' * y + sum(c .* x));"
+expr = "minimize -sum{j in N} f[j]*y[j] + sum{i in M, j in N} c[i,j]*x[i,j]"
+note = "The fixed cost of building a facility is subtracted, so opening facilities is rewarded; the description says it is part of 'the total cost'."
+
+[[cases]]
+target = "client_service"
+label = "bug"
+bug = "equality_mismatch"
+code = "@constraint(model, client_service[i in 1:m], sum(x[i, j] for j in 1:n) <= 1);"
+expr = "forall{i in M}: sum{j in N} x[i,j] <= 1"
+note = "Allows a customer to be served by no facility; the description says 'served by exactly one facility'."
+
+[[cases]]
+target = "open_facility"
+label = "bug"
+bug = "sign_flip"
+code = "@constraint(model, open_facility[i in 1:m, j in 1:n], x[i, j] >= y[j]);"
+expr = "forall{i in M, j in N}: x[i,j] >= y[j]"
+note = "Forces every client to an open facility instead of forbidding service from a closed one: 'cannot serve any client unless it is open'."
+
+[[cases]]
+target = "open_facility"
+label = "valid"
+code = "@constraint(model, open_facility[i in 1:m, j in 1:n], y[j] - x[i, j] >= 0);"
+expr = "forall{i in M, j in N}: y[j] - x[i,j] >= 0"
+note = "Terms moved across and the relation reversed; still x[i,j] <= y[j]."

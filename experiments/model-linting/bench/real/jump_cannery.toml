@@ -1,0 +1,154 @@
+name = "jump_cannery"
+purpose = "Plan shipments of cases of cans from plants to markets so that no plant ships more than its capacity, every market receives its demand, and total shipping cost is minimised."
+
+[source]
+repo = "jump-dev/JuMP.jl"
+commit = "454c8402bc32eb59c2f75f8fb9531e4b98d91562"
+path = "docs/src/tutorials/linear/cannery.jl"
+license = "MPL-2.0"
+header = '''
+# # The cannery problem
+
+# **This tutorial was originally contributed by Louis Luangkesorn.**
+
+# This tutorial solves the cannery problem—a classic transportation problem
+# from Dantzig's _Linear Programming and Extensions_—using JSON data to supply
+# the model parameters. It demonstrates how to build a JuMP model from
+# structured external data.
+#
+# **Learning intentions:**
+# * Formulate a classic transportation problem as a linear program with per-plant
+#   supply limits, per-market demand requirements, and a cost-minimising objective
+# * Load problem data from a JSON source and derive the index sets and parameters
+#   that drive the JuMP model, rather than hard-coding them
+
+# ## Required packages
+
+# This tutorial uses the following packages:
+
+using JuMP
+import HiGHS
+import JSON'''
+declarations = '''
+data = JSON.parse("""
+{
+    "plants": {
+        "Seattle": {"capacity": 350},
+        "San-Diego": {"capacity": 600}
+    },
+    "markets": {
+        "New-York": {"demand": 300},
+        "Chicago": {"demand": 300},
+        "Topeka": {"demand": 300}
+    },
+    "distances": {
+        "Seattle => New-York": 2.5,
+        "Seattle => Chicago": 1.7,
+        "Seattle => Topeka": 1.8,
+        "San-Diego => New-York": 2.5,
+        "San-Diego => Chicago": 1.8,
+        "San-Diego => Topeka": 1.4
+    }
+}
+""")
+
+# Create the set of plants:
+
+P = keys(data["plants"])
+
+# Create the set of markets:
+
+M = keys(data["markets"])
+
+# We also need a function to compute the distance from plant to market:
+
+distance(p::String, m::String) = data["distances"]["$(p) => $(m)"]
+  ...
+@variable(model, x[P, M] >= 0)'''
+
+[sets.P]
+noun = "plant"
+
+[sets.M]
+noun = "market"
+
+[params.capacity]
+index = ["P"]
+text = "the capacity of {1} in cases"
+integer = true
+
+[params.demand]
+index = ["M"]
+text = "the demand of {1} in cases"
+integer = true
+
+[params.distance]
+index = ["P", "M"]
+text = "the distance from {1} to {2}, used as the shipping cost per case"
+
+[vars.x]
+index = ["P", "M"]
+type = "continuous"
+text = "the cases of cans shipped from {1} to {2}"
+
+[objective]
+description = "Finally, our objective is to minimize the shipping cost:"
+doc = "prose"
+code = "@objective(model, Min, sum(distance(p, m) * x[p, m] for p in P, m in M));"
+lines = "117"
+expr = "minimize sum{p in P, m in M} distance[p,m]*x[p,m]"
+
+[[constraints]]
+id = "capacity"
+description = "We need a constraint that each plant can ship no more than its capacity:"
+doc = "prose"
+code = "@constraint(model, [p in P], sum(x[p, :]) <= data[\"plants\"][p][\"capacity\"])"
+lines = "109"
+expr = "forall{p in P}: sum{m in M} x[p,m] <= capacity[p]"
+
+[[constraints]]
+id = "demand"
+description = "and each market must receive at least its demand:"
+doc = "prose"
+code = "@constraint(model, [m in M], sum(x[:, m]) >= data[\"markets\"][m][\"demand\"])"
+lines = "113"
+expr = "forall{m in M}: sum{p in P} x[p,m] >= demand[m]"
+
+[[cases]]
+target = "capacity"
+label = "bug"
+bug = "sign_flip"
+code = "@constraint(model, [p in P], sum(x[p, :]) >= data[\"plants\"][p][\"capacity\"])"
+expr = "forall{p in P}: sum{m in M} x[p,m] >= capacity[p]"
+note = "The plant must ship at least its capacity, but the description says each plant 'can ship no more than its capacity'."
+
+[[cases]]
+target = "capacity"
+label = "bug"
+bug = "off_by_one"
+code = "@constraint(model, [p in P], sum(x[p, :]) < data[\"plants\"][p][\"capacity\"])"
+expr = "forall{p in P}: sum{m in M} x[p,m] < capacity[p]"
+note = "A strict limit forbids shipping exactly the capacity, which 'no more than its capacity' allows."
+
+[[cases]]
+target = "demand"
+label = "bug"
+bug = "equality_mismatch"
+code = "@constraint(model, [m in M], sum(x[:, m]) == data[\"markets\"][m][\"demand\"])"
+expr = "forall{m in M}: sum{p in P} x[p,m] == demand[m]"
+note = "The market must receive exactly its demand, but the description says 'at least its demand'."
+
+[[cases]]
+target = "objective"
+label = "bug"
+bug = "objective_sense"
+code = "@objective(model, Max, sum(distance(p, m) * x[p, m] for p in P, m in M));"
+expr = "maximize sum{p in P, m in M} distance[p,m]*x[p,m]"
+note = "Maximises the shipping cost; the description says 'minimize the shipping cost'."
+
+[[cases]]
+target = "demand"
+label = "valid"
+code = "@constraint(model, [m in M], data[\"markets\"][m][\"demand\"] <= sum(x[:, m]))"
+expr = "forall{m in M}: demand[m] <= sum{p in P} x[p,m]"
+note = "Sides swapped with the relation reversed: the market still receives at least its demand."
