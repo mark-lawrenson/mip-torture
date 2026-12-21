@@ -124,6 +124,21 @@ Probing found that a free integer column, narrowed to [0, 1] at the root, bounds
 continuous column with no upper bound; the implied bound cut took that infinite bound as
 its big-M, entered the root LP with an infinite coefficient and made it infeasible."""
 
+[[skip]]
+kind = "wrong.false-infeasible-or-unbounded"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-or-unbounded-ab2358df"
+fixed = "78a55e7674981a053651f1bddb047fedec75d127"
+about = """
+9685 columns, 9616 rows, `transportmoment` of the mip-energy corpus with the lower bound 0 of its
+2456 binaries written out. "Infeasible or unbounded" at the time limit, where the stored point and
+row multipliers prove -70929535815.38 <= z* <= -3063103549.470647. One thread, presolve choose,
+seed 3, a limit of 10 s. Upstream 1.16.1 said so at every limit tried from 2 to 30 s and from 45 to
+120 s, and stopped without an answer at 1, 35 and 40 s; so did seeds 0 to 2 at 60 s. The fork at
+cc9d0efb8 says so at 10 and 60 s. A root LP that is solved again comes back unbounded,
+evaluateRootLp sets the status, its callers go on searching, and the time limit does not replace a
+status that is already set."""
+
 # Bugs of upstream's interior-point solver HiPO, on LPs of `run hipo`. Each replays on
 # 1.16.1 with HiPO on OpenBLAS (`highs-hipo`) and on reference BLAS at 32 bits
 # (`highs-hipo-ref`); those that name `highs-hipo-ref64` replay at 64 bits too. Each was found on
