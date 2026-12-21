@@ -1,14 +1,15 @@
 # `wide` at eight threads: the gate of the parallel search, which a run at one, two or
 # four threads does not reach. Against upstream at eight threads, whose known bugs it
 # skips as `wide` does. Two jobs, so that the threads of a run are not starved into
-# the time limit.
+# the time limit. Ten minutes, since two gave about 4,000 cases, on which a bug as rare
+# as the one in 3,500 of HiGHS 1.16.0 shows only two times in three.
 solvers = ["candidate-t8"]
 baseline = "highs-t8"
 jobs = 2
 families = ["blocks", "planted-optimum", "farkas-infeasible", "planted-ray"]
 size = 30
 runs = [2, 3]
-seconds = 120
+seconds = 600
 cases_per_round = 100
 search = 0
 

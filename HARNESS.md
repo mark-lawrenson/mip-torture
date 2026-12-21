@@ -35,7 +35,7 @@ target/release/mip-torture run cycles    # 2 min, up to 1,200 binaries
 target/release/mip-torture run gate      # 30 min, full reference gate
 target/release/mip-torture run corpus    # 4 min, real MIPLIB models
 target/release/mip-torture run light-t8  # 8-thread gates vs upstream at 8 threads
-target/release/mip-torture run wide-t8
+target/release/mip-torture run wide-t8   # 10 min: an eighth of the cases a minute of wide
 ```
 
 Exit codes: `0` clean, `1` finding, `2` harness or setup error.

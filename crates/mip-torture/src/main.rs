@@ -1328,6 +1328,9 @@ mod tests {
                 // A gate: held against upstream at eight threads, on fewer jobs.
                 assert_eq!(eight.remove("baseline"), Some("highs-t8".into()), "{name}");
                 assert_eq!(eight.remove("jobs"), Some(2.into()), "{name}");
+                if name == "wide" {
+                    assert_eq!((one.remove("seconds"), eight.remove("seconds")), (Some(120.into()), Some(600.into())));
+                }
             } else {
                 // A benchmark: every job on eight processors, with room for eight threads.
                 assert_eq!(eight.remove("processors"), Some(8.into()), "{name}");
