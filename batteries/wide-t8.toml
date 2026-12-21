@@ -5,6 +5,8 @@
 # as the one in 3,500 of HiGHS 1.16.0 shows only two times in three.
 solvers = ["candidate-t8"]
 baseline = "highs-t8"
+# How often each of the two gives no answer, side by side in the summary.
+compare_answers = true
 jobs = 2
 families = ["blocks", "planted-optimum", "farkas-infeasible", "planted-ray"]
 size = 30

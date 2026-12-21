@@ -438,7 +438,21 @@ fn summary(engine: &Engine, seconds: f64) -> Value {
         "skips": engine.skips(),
         "skipped": stats.skipped,
         "first_of_each_kind": stats.examples,
+        "no_answer": stats.answers,
     })
+}
+
+/// The counts of `engine::Answers` with the two rates they are for, or null for a battery
+/// that does not compare them.
+fn no_answer(counts: &Value) -> Value {
+    let count = |key: &str| counts[key].as_u64().unwrap_or(0);
+    if count("runs") == 0 {
+        return Value::Null;
+    }
+    let rate = |key: &str| (count(key) as f64 * 1e6 / count("runs") as f64).round() / 100.0;
+    let mut line = counts.clone();
+    line["per_10000"] = json!({"solvers": rate("solvers"), "baseline": rate("baseline")});
+    line
 }
 
 /// What a battery's corpus holds: its files, how many have a proven bound, and the ones left out.
@@ -571,6 +585,7 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
         line["corpus"] = corpus(&engine);
         line["corpus_taken"] = json!(engine.corpus().2);
     }
+    line["no_answer"] = no_answer(&line["no_answer"]);
     // One of several jobs reports to the process that started it, which prints the total.
     line["event"] = json!(if context.flags.contains_key("job") { "job-summary" } else { "summary" });
     println!("{line}");
@@ -680,6 +695,9 @@ fn fan_out(
                 *seen = json!(seen.as_u64().unwrap_or(0) + count.as_u64().unwrap_or(0));
             }
         }
+        for (key, count) in summary["no_answer"].as_object().into_iter().flatten().filter(|(_, count)| count.is_u64()) {
+            total["no_answer"][key] = json!(total["no_answer"][key].as_u64().unwrap_or(0) + count.as_u64().unwrap_or(0));
+        }
         total["skips"] = summary["skips"].clone();
         for (solver, counts) in summary["findings_by_solver"].as_object().into_iter().flatten() {
             for (kind, count) in counts.as_object().into_iter().flatten() {
@@ -696,6 +714,7 @@ fn fan_out(
     let elapsed = started.elapsed().as_secs_f64();
     total["seconds"] = json!((elapsed * 10.0).round() / 10.0);
     total["cases_per_second"] = json!((total["cases"].as_u64().unwrap_or(0) as f64 / elapsed.max(1e-9)).round());
+    total["no_answer"] = no_answer(&total["no_answer"]);
     total["failures"] = json!(failures);
     total["candidate"] = json!(context.candidate);
     println!("{total}");

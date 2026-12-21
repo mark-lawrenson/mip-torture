@@ -40,6 +40,13 @@ target/release/mip-torture run wide-t8   # 10 min: an eighth of the cases a minu
 
 Exit codes: `0` clean, `1` finding, `2` harness or setup error.
 
+`light`, `wide` and their `-t8` versions also give upstream every text the
+candidate gets. `no_answer` in the summary counts the runs on which each stopped
+without a conclusion, how many of those the other side answered, and the two rates
+per 10,000 runs. It is recorded and fails nothing. Read it on a gate that passes:
+no answer is otherwise only recorded, so a change that made it more frequent would
+go unseen.
+
 ### Larger planted models (`run cycles`)
 
 `run cycles` builds independent-set models from pentagons joined by random edges

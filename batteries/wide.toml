@@ -14,6 +14,8 @@
 solvers = ["candidate-fast"]
 # Upstream, which is asked about a finding of a kind that skips.toml lists.
 baseline = "highs-fast"
+# How often each of the two gives no answer, side by side in the summary.
+compare_answers = true
 families = ["blocks", "planted-optimum", "farkas-infeasible", "planted-ray"]
 size = 30
 runs = [2, 3]

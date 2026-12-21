@@ -4,6 +4,8 @@
 # the time limit.
 solvers = ["candidate-t8"]
 baseline = "highs-t8"
+# How often each of the two gives no answer, side by side in the summary.
+compare_answers = true
 jobs = 2
 runs = [2, 3]
 seconds = 120

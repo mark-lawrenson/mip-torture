@@ -186,6 +186,8 @@ if [ "${1:-}" != quick ]; then
     step "light gate on the control"
     target/release/mip-torture run light --seconds 20 | tee out/light.jsonl | jq -c 'del(.certificates, .tolerances)'
     jq -e 'select(.event == "summary") | .failures == 0' out/light.jsonl >/dev/null
+    # How often each side gave no answer is recorded, over every run and every job.
+    jq -e 'select(.event == "summary") | .no_answer | .runs > 0 and (.per_10000 | has("solvers") and has("baseline"))' out/light.jsonl >/dev/null
 
     step "wide gate on the control"
     target/release/mip-torture run wide --seconds 20 | tee out/wide.jsonl | jq -c 'del(.certificates, .tolerances)'

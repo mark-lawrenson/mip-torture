@@ -19,7 +19,7 @@ use mt_kernel::model::{Instance, Sense};
 use mt_kernel::mps;
 use mt_kernel::num::{parse_decimal, q, Ext, Q};
 use mt_kernel::rules::{assess, compare, exceeds, kind, verdict, Assessment, Basis, Claim, Facts, Finding, Gap, Status, Upper};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
@@ -94,6 +94,10 @@ pub struct Battery {
     /// other solver is failed for it as for any kind.
     #[serde(default)]
     pub fixed: Vec<String>,
+    /// Give the baseline every text a solver gets too, and count how often each gives no
+    /// answer: see `Answers`. It decides nothing, and costs up to a third of the cases.
+    #[serde(default)]
+    pub compare_answers: bool,
     /// Seconds a solver may take beyond its limit before that is a finding.
     #[serde(default = "Battery::default_grace")]
     pub grace: f64,
@@ -283,6 +287,22 @@ pub struct Stats {
     pub by_solver: BTreeMap<String, BTreeMap<&'static str, u64>>,
     /// How many of them were skipped: the baseline earned the same in the run's place.
     pub skipped: BTreeMap<&'static str, u64>,
+    pub answers: Answers,
+}
+
+/// How often the solvers of a battery and its baseline gave no answer, on the same texts
+/// under the same options. No answer is recorded and fails nothing, so a change that made
+/// it more frequent would pass unseen; and how frequent it is depends on the seed and the
+/// machine, so only the baseline's count beside it says whether it did.
+#[derive(Debug, Default, Serialize)]
+pub struct Answers {
+    pub runs: u64,
+    /// Runs without an answer, of the solvers and of the baseline.
+    pub solvers: u64,
+    pub baseline: u64,
+    /// Those of them that the other side answered.
+    pub solvers_alone: u64,
+    pub baseline_alone: u64,
 }
 
 /// One instance as every solver of the battery answered it, for `bench`.
@@ -867,6 +887,9 @@ impl Engine {
         let skipped = self.skipped(&case.instance, &case.facts, &runs, effort, &found)?;
         // Counted only while nothing is being shrunk, so the counts are of generated cases.
         let counting = self.target.is_none();
+        if counting && self.battery.compare_answers {
+            self.compare_answers(&runs, &found)?;
+        }
         let blame = |blamed: &Option<usize>| blamed.map_or(HARNESS, |index| &self.solvers[runs[index].solver].0).to_string();
         let failure = |blamed: &Option<usize>, finding: &Finding| {
             // A finding that blames no run is kept with the first one, so that it can be replayed.
@@ -925,6 +948,24 @@ impl Engine {
         self.target = Some(finding.kind);
         self.culprit = Some(blame(blamed));
         Ok(Some(failure(blamed, finding)))
+    }
+
+    /// Gives the baseline the text and options of every run, and counts who gave no answer.
+    fn compare_answers(&mut self, runs: &[Run], found: &[(Option<usize>, Finding)]) -> Result<(), String> {
+        for (index, run) in runs.iter().enumerate() {
+            let solver = found.iter().any(|(blamed, finding)| *blamed == Some(index) && finding.kind == NO_ANSWER);
+            let counted = self.stats.runs;
+            let (_, claim) = self.ask(&Run { solver: BASELINE, ..run.clone() })?;
+            self.stats.runs = counted;
+            let baseline = claim.is_some_and(|claim| claim.status == Status::Limit);
+            let answers = &mut self.stats.answers;
+            answers.runs += 1;
+            answers.solvers += u64::from(solver);
+            answers.baseline += u64::from(baseline);
+            answers.solvers_alone += u64::from(solver && !baseline);
+            answers.baseline_alone += u64::from(baseline && !solver);
+        }
+        Ok(())
     }
 
     /// Which findings are skipped: those of a kind the battery skips that the baseline

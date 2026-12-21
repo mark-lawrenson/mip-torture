@@ -9,6 +9,8 @@
 solvers = ["candidate-fast"]
 # Upstream, which is asked about a finding of a kind that skips.toml lists.
 baseline = "highs-fast"
+# How often each of the two gives no answer, side by side in the summary.
+compare_answers = true
 runs = [2, 3]
 seconds = 120
 cases_per_round = 300
