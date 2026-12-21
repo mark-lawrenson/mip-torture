@@ -57,7 +57,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 2 | 0 | 4 | 4 | 2 | 34 | 46 |
 | [Parallel search](#parallel-search) | 3 | 1 | 6 | 4 | 2 | 29 | 45 |
 | [LP kernel](#lp-kernel) | 4 | 1 | 9 | 1 | 6 | 37 | 58 |
-| [Cuts](#cuts) | 4 | 1 | 3 | 1 | 2 | 23 | 34 |
+| [Cuts](#cuts) | 4 | 2 | 2 | 1 | 2 | 23 | 34 |
 | [Presolve](#presolve) | 1 | 0 | 7 | 0 | 3 | 13 | 24 |
 | [Conflict analysis](#conflict-analysis) | 3 | 1 | 2 | 1 | 3 | 10 | 20 |
 | [Symmetry](#symmetry) | 3 | 1 | 0 | 0 | 0 | 3 | 7 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 5 | 0 | 2 | 1 | 1 | 0 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 8 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 30 | 6 | 40 | 13 | 31 | 173 | 293 |
+| All | 30 | 7 | 39 | 13 | 31 | 173 | 293 |
 
 ## Tree size
 
@@ -241,7 +241,7 @@ An entry looks like this:
 | [CUT-04](directions/cuts.md#cut-04--age-lp-cuts-by-how-much-they-bloat-the-lp--active) | Age LP cuts by how much they bloat the LP | Active | Neon (gap hunt against commercial solvers) |
 | [CUT-05](directions/cuts.md#cut-05--gated-fixed-charge-network-cuts--reopened) | Gated fixed-charge network cuts | Reopened | Fable 5.2 (literature pick 1) |
 | [CUT-06](directions/cuts.md#cut-06--tableau-node-budget-for-cut-aggregation--parked) | Tableau node budget for cut aggregation | Parked | Opus 5.5 (Track C) |
-| [CUT-07](directions/cuts.md#cut-07--node-separation-on-or-off-from-paired-shadow-subtrees--parked) | Node separation on or off, from paired shadow subtrees | Parked | Fable 5.2 (combinations and repairs oracle) |
+| [CUT-07](directions/cuts.md#cut-07--node-separation-on-or-off-from-paired-shadow-subtrees--reopened) | Node separation on or off, from paired shadow subtrees | Reopened | Fable 5.2 (combinations and repairs oracle) |
 | [CUT-08](directions/cuts.md#cut-08--price-of-node-cuts-as-a-share-of-tree-cpu--parked) | Price of node cuts as a share of tree CPU | Parked | not recorded |
 | [CUT-09](directions/cuts.md#cut-09--path-separator-off-at-nodes--unexplored) | Path separator off at nodes | Unexplored | Opus 5.5 (Track 3 worker) |
 | [CUT-10](directions/cuts.md#cut-10--skip-mod-k-cuts-at-nodes--landed) | Skip mod-k cuts at nodes | Landed | Opus 5.5 (Track 3 worker) |

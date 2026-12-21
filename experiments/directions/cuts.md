@@ -68,16 +68,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The cause of the neos-1456979 loss is found, or the combined patch gets its fixed-round timing.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L49), [parked list](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L315), [Track C](https://ampcode.com/threads/T-01a27c21-7ac4-762a-8ccc-161683a22b22)
 
-### CUT-07 · Node separation on or off, from paired shadow subtrees · Parked
+### CUT-07 · Node separation on or off, from paired shadow subtrees · Reopened
 
 - **Theme:** Cuts
 - **Proposed by:** Fable 5.2 (combinations and repairs oracle)
-- **Cross-examined by:** compared with Track 3's separate knockout choice
+- **Cross-examined by:** compared with Track 3's separate knockout choice; a second Fable 5.2 review asked for the rerun
 - **Mechanism:** At sampled nodes, solve the same subtree twice for 2 s of CPU, with and without node separation, and keep the cheaper setting for that model. Also called: Brief 13, shadow subtrees.
 - **Evidence:** 10 allowed long models, seeds 0-2, 8 threads, 1,887 pairs. The rule disagrees with the held-out choice on 8 of 10 models, against a line of more than 2; the sign agrees on 9 of 10. CPU of off over on runs from 0.285 (ran12x21) to 1.304 (noswot).
-- **Decision:** Near miss, parked for repair. A shadow bug may have started some pairs from the wrong node (fixed as `bf7d703ce`), so the measurement must be rerun. The repair, off at a CPU ratio of 1.05 or more, was fitted afterwards and is to be judged on the 8 refill files alone.
-- **Reopen if:** The clean rerun and the refill run confirm the 1.05 rule.
-- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L140), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L141), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54)
+- **Decision:** Reopened by Opus 5.6 to rerun it on the fixed build, after a near miss. A shadow bug may have started some pairs from the wrong node (fixed as `bf7d703ce`), so the measurement must be rerun. The repair, off at a CPU ratio of 1.05 or more, was fitted afterwards and is to be judged on the 8 refill files alone.
+- **Reopen if:** Already reopened. A failed line in the clean rerun closes it.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L140), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L141), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54), [rerun](https://ampcode.com/threads/T-01a29b08-3b17-7498-bc6d-662653749ba6), [review](https://ampcode.com/threads/T-01a29a72-45aa-7724-b853-0763f42f7ec9)
 
 ### CUT-08 · Price of node cuts as a share of tree CPU · Parked
 
