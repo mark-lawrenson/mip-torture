@@ -1,0 +1,641 @@
+# LP kernel
+
+See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
+
+### LP-01 · Hand a stuck first root LP from simplex to an interior-point solver · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (roadmap oracle)
+- **Cross-examined by:** Sol 6.1 rescored the energy line; Opus 5.6 repaired builds without HiPO
+- **Mechanism:** When dual simplex passes a deterministic work budget on the first root LP, the MIP stops it and solves the LP with HiPO and crossover. Also called: Track 5, root-LP hand-off, `simplex_work_limit`, `mip_root_lp_handoff_work`, `mip_symmetry_detection_work`.
+- **Evidence:** Energy line, 26 files, seeds 2 and 3, 1 thread, 300 s: better primal bound 11 to 3, better dual bound 16 to 1, time 0.980 on 16 pairs that both finished. The long guard on dedicated hardware reads 1.0026 (0.9961 to 1.0071). Without HiPO in the build, the IPX fallback reads time 0.366 on 6 energy roots at 8 threads (worst 1.377).
+- **Decision:** The budget option has landed, off by default. The hand-off passed its energy line and long guard, and final gates are running on `3918f9236`. No gain is expected on long files, where the first root LP is 1.18% of wall.
+- **Reopen if:** Not applicable while active. If it fails, reopen when HiPO converges on both ethos roots.
+- **Links:** [ledger L20](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L20), [ledger L146](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L146), [ledger L224](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L224), [ledger L251](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L251), [`77e1d2d`](https://github.com/mark-lawrenson/HiGHS/commit/77e1d2d), [current thread](https://ampcode.com/threads/T-01a29a62-3559-77e7-bdac-980a8e3e7abe), [Sol thread](https://ampcode.com/threads/T-01a2950b-ab07-774e-af8e-8249f216e4cb), [first worker](https://ampcode.com/threads/T-01a2904e-4bcd-7534-bc8d-61fa05341441)
+
+### LP-02 · Warm LP starts for nodes taken from the queue · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** Fable 5.2 (gap hunt) traced a wrong answer; Opus 5.6 fixed it and duplicate cut rows
+- **Mechanism:** A node taken from the queue normally starts its LP cold. This restores the cut rows the node had, maps the parent's basis by row identity and starts warm. Also called: Brief 2, L1, warm node installs, `mip_warm_install`.
+- **Evidence:** Shadow count, 11 long files, seeds 0-2, 8 threads, 12,729 installs: LP iterations 0.210 of a cold start and CPU 0.440, against a line of 0.5. Solves, 19 long files, seeds 0-2, 8 threads, worker's figures: LP iterations 0.870 (0.787 to 0.962) of the option switched off, and time 0.965 (0.950 to 0.981) of a placebo on the same path. The net saving on the timers is 1.06% of thread time.
+- **Decision:** An earlier build claimed 1159 on aflow30a where 1158 is feasible (`89adefc3`). The repaired head `880aa7fdc` passes the 119,770-case gate with 0 failures. It passes the 2% line against the placebo. A second fault, where the parent basis was dropped without notice, is also fixed. Next come a rebase, regression tests and fresh seeds 3-5, then a stack timing. No speed is claimed for it alone.
+- **Reopen if:** Not applicable while active. If it fails on time, reopen when installs take a larger share of LP work.
+- **Links:** [ledger L15](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L15), [ledger L151](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L151), [current thread](https://ampcode.com/threads/T-01a29a62-0954-7071-aff2-5776c2356082), [gap hunt](https://ampcode.com/threads/T-01a29866-54ef-73a4-bdb3-3b616421980e), [Sol build](https://ampcode.com/threads/T-01a294ca-db39-76fc-b214-58df336be61c), [first build](https://ampcode.com/threads/T-01a291c8-9989-718d-80d4-d5cc151359fc), [briefs](https://ampcode.com/artifacts/combination-and-repair-ideas-0e79b4ce-527c-484c-a3f0-edba17d5828c)
+
+### LP-03 · Dual simplex kernel speedups with a dedicated LP benchmark · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** the HiGHS Research Space, for Mark
+- **Cross-examined by:** planned: the Astra 6.3 and Fable 5.2 oracles receive the profile and look for kernel ideas
+- **Mechanism:** Record the LPs that the MIP solves, with basis, bound changes and options, and replay them pivot for pivot. Then profile time inside a solve (factorisation, triangular solves, pricing, ratio test) and prototype the largest item. Also called: LP kernel lane, LP harness.
+- **Evidence:** No speed result yet. Every replayed stream checked so far matches its recording. The earlier Fable gap hunt put LP at 62.6% of CPU in the mean of 19 long files (seed 0, 8 threads): pivoting 28.4%, steepest-edge weights from scratch 11.6%, factorisation 3.0%, other per-solve passes 19.6%. That hunt verified no single LP change worth 10 to 25%.
+- **Decision:** Active. This thread owns work inside a solve. The LP session thread owns work between solves, listed under Structural.
+- **Reopen if:** Not applicable while active.
+- **Links:** [kernel thread](https://ampcode.com/threads/T-01a29ae6-6590-7230-a0a1-78ce6ef2ba0e), [LP session](https://ampcode.com/threads/T-01a29acf-c6f1-7363-89b6-2d822b76ca50), [gap hunt](https://ampcode.com/threads/T-01a29866-54ef-73a4-bdb3-3b616421980e)
+
+### LP-04 · Skip most of the dual ratio test when the first group suffices · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 (tree and LP oracle)
+- **Cross-examined by:** passed to the LP kernel thread (Opus 5.6) to test; no result yet
+- **Mechanism:** The bound-flipping ratio test gathers all candidates and scans them again to group them. Keep up to 32 tight candidates during the first scan. If the first group already covers the infeasibility, choose from it and flip nothing; otherwise run today's code. Also called: ratio-test shortcut, CHUZC bypass, BFRT shortcut.
+- **Evidence:** Shadow count on 19 long files, seed 0, 8 threads, partial solves: the shortcut applied in 598,252 of 688,210 ratio tests and could avoid 74.1% of candidate revisits, with no mismatch in the chosen column. That counts visits and not CPU.
+- **Decision:** Active. It is dropped on any different pivot, or if it saves less than 10% of the instructions of the ratio test.
+- **Reopen if:** Not applicable while it runs.
+- **Links:** [proposal](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1), [LP kernel thread](https://ampcode.com/threads/T-01a29ae6-6590-7230-a0a1-78ce6ef2ba0e)
+
+### LP-05 · Carry dual steepest-edge weights across node restores and cut rounds · Reopened
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (second wave for node bases, sixth wave for cut rounds); Opus 5.5 (Search worker) for the P1 design
+- **Cross-examined by:** Fable 5.2 reopened it after a same-LP test; Opus 5.6 now owns it
+- **Mechanism:** HiGHS recomputes pricing weights from scratch after a basis restore or cut round. This keeps them with the basis. Also called: P1, Track A, DSE carry, `a5fdeec`, reopen-p1.
+- **Evidence:** Same LP from the same basis with fresh and carried weights, 19 files, 1 thread, seed 0: pooled iterations (count) 1.0000 over 1.86M, worst file 1.0055. Earlier times: Track A 1.036 (0.893 to 1.198) on long files; cut rounds 1.074 (0.912 to 1.295) on long files, 1.216 (0.958 to 1.753) on energy. Whole-solve iterations at simulated 8 threads read 0.952 (0.850 to 1.066) on 23 of 57 pairs.
+- **Decision:** P1 was rejected on a weight-error clause for energy files, not on time. Fable 5.2 reopened it because wrong weights did not cost iterations. The ceiling is about 7.3% of CPU and the whole-solve effect is undecided.
+- **Reopen if:** Already reopened. Close it if the saving over the placebo is under 2% of wall, or energy files need more iterations.
+- **Links:** [ledger L48](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L48), [ledger L90](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L90), [ledger L117](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L117), [ledger L234](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L234), [ledger L235](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L235), [ledger L317](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L317), [current thread](https://ampcode.com/threads/T-01a29ac1-5ec6-758c-8db9-243398c3a1fb), [reopening](https://ampcode.com/threads/T-01a29a72-45aa-7724-b853-0763f42f7ec9), [P1 worker](https://ampcode.com/threads/T-01a29362-6d9f-76ae-a772-90b995bac86d), [Track A](https://ampcode.com/threads/T-01a27c21-6f8e-774f-a32a-50405dc767b1), [cut rounds](https://ampcode.com/threads/T-01a2872a-58bf-77ba-9e0c-c454b69246b7)
+
+### LP-06 · Split the steepest-edge weight recompute over idle workers · Parked
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** Sol 6.1 prepared the timed build; Opus 5.6 diagnosed the double solving and repaired it
+- **Mechanism:** Computing fresh weights needs one triangular solve per row. With 8 threads, idle workers can take chunks of rows with identical results. Also called: Brief 3, row-chunk split, `3b3df165f`, `e4f3551fa`.
+- **Evidence:** The recompute is 20.8% of root sub-MIP wall pooled over 11 files (8.3% without gasprod2-1) and 9.7% of 8-core time with tree restores. Long models on dedicated hardware, 8 threads, 4 rounds, 16 pairs: time 0.9540 (0.9199 to 0.9874), and 0.9954 for the same build against itself. On air04, 97% of rows were solved twice; the repair cuts that to 4%. It does not help mc7 or aflow40b.
+- **Decision:** Near miss: it leans faster, but the doubled interval does not show it. It waits because the weight carry would remove most of the work it speeds up.
+- **Reopen if:** The weight carry fails, or a measurement with the carry in place shows that both are worth having.
+- **Links:** [ledger L131](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L131), [repair](https://ampcode.com/threads/T-01a29a62-3559-77e7-bdac-980a8e3e7abe), [Sol build](https://ampcode.com/threads/T-01a294cc-3327-7005-87aa-343a5f907116), [first build](https://ampcode.com/threads/T-01a2932c-31dc-73c0-a2c2-eaea0eca3057)
+
+### LP-07 · HiGHS's parallel dual simplex for stuck energy roots · Parked
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle, brief 9)
+- **Cross-examined by:** Opus 5.6 recomputed the screen from its raw logs and compared it with the interior-point hand-off
+- **Mechanism:** HiGHS already has a parallel dual simplex (`simplex_strategy=2`). A rule would switch it on for the first root LP of energy MIPs where serial simplex is stuck. Also called: 9c, PAMI, SIP, tasks strategy.
+- **Evidence:** 10 energy roots, 8 threads, 3 repeats, one seed, 600 s cap: median serial over parallel time 1.3327 (higher is better) against a line of 1.25, range 0.793 to 1.932. Dropping any one of five roots gives 1.239. Two pypsa-eur roots lose in every repeat. Against the hand-off to HiPO, parallel simplex takes 3.73 times as long.
+- **Decision:** Parked before a rule was written. The long set cannot pay for it, and the hand-off reaches the same roots with a large lead. The energy half of the value test is unfinished.
+- **Reopen if:** The hand-off to HiPO does not land. Finish the energy value test and seed study first.
+- **Links:** [ledger L13](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L13), [recheck](https://ampcode.com/threads/T-01a29a62-42f0-72ae-87a5-2487b97d8361), [screen](https://ampcode.com/threads/T-01a29420-fd0e-7786-94f5-0d1409ce0bad)
+
+### LP-08 · Choose primal or Devex simplex for the clean-up after crossover · Parked
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.5 (HiPO and Simplex workers)
+- **Cross-examined by:** Sol 6.1 reconciled the repaired source and registered the guard; Opus 5.6 ran the guard
+- **Mechanism:** Crossover can leave a basis that needs simplex clean-up. The change picks primal or dual simplex for it, and Devex pricing where that is cheaper. Also called: batch 19, sw-cleanup2, `5264236b0`.
+- **Evidence:** Correctness is complete: MIP identity 66/66, LP identity 256/256, six clean gates. Instructions are 1.000018034706 of the base in geomean on 12 files. The original savings on four roots predate a repair. In the repaired guard, de-uc-2-36h read 1.079 and then 0.990.
+- **Decision:** Held, not rejected. The timing guard stopped after 2 of 31 models because the same build timed against itself differed by 3.6%, over the 3% limit. No partial ratio from it counts.
+- **Reopen if:** Dedicated hardware is available for the registered guard: per-model time at most 1.05 and clean-up halved on at least 3 of 4 roots.
+- **Links:** [ledger L14](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L14), [guard](https://ampcode.com/threads/T-01a29a62-261a-72cf-9ac9-113c657b7895), [Sol guard set-up](https://ampcode.com/threads/T-01a294cc-0c17-76d7-b16e-63cf50b93ffb), [HiPO worker](https://ampcode.com/threads/T-01a2932d-1624-770f-81a1-02d14785a9c8)
+
+### LP-09 · HiPO system choice by cost, with a fresh IPX restart · Parked
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (fifth wave to 2x)
+- **Cross-examined by:** Opus 5.5 built four guard versions; no other model checked it
+- **Mechanism:** HiPO can solve either the normal equations or the augmented system. The change picks the augmented system when normal equations cost over 1.3 times the operations, and restarts IPX from its own point when HiPO stalls. Also called: S+P, Track S, guard v3.
+- **Evidence:** Guard v3 fixed both timeouts on repriced `pypsa-de-sec`. `hipo-energy` reads time 0.8643 (0.7822 to 0.9402) after 4 rounds, with no difference shown. Guard v4, an immediate restart on normal equations, was slower.
+- **Decision:** Parked. The spread between files caps the verdict at 1.004 even if the target file reached 0.66. The rebased patch passed light, wide, lp and hipo.
+- **Reopen if:** A change wins across the energy files and not only on one. H2, which forces the augmented system, has since lost on four of five roots.
+- **Links:** [ledger L47](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L47), [ledger L313](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L313), [worker](https://ampcode.com/threads/T-01a27f30-3b72-73a8-b56b-759533cc47fc), [fifth wave](https://ampcode.com/threads/T-01a27ea6-72e7-7417-95fe-86812051f4bb)
+
+### LP-10 · Work budget on cold dual simplex, then HiPO, for standalone LPs · Parked
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (sixth wave to 2x)
+- **Cross-examined by:** none recorded
+- **Mechanism:** An LP without a starting basis gets a fixed amount of dual simplex work. If that runs out, HiPO with crossover takes over. Also called: M1r, Track 1 of the sixth wave, simplex-to-HiPO hand-off, `77c3c66`. The MIP root version is a separate entry.
+- **Evidence:** 29 LPs of 5 s or more: time 0.655, worst 1.01, no LP under 5 s moved. The registered test `lp-energy-choose` reads 0.873 (0.772 to 0.976) after 4 rounds, 96 pairs, 0 failed answers. Only 7 of 24 files gain, all PyPSA (0.50 to 0.72). Counting each entry costs 4 to 9% on LPs that finish in simplex.
+- **Decision:** Not held at twice the interval width. Even with every losing file at 1.0 it reads 0.852, still not shown. Its counter also conflicts with master's `simplex_work_limit`.
+- **Reopen if:** Someone redesigns it on master's work ticks, with a cheap counter, and more than the PyPSA family gains.
+- **Links:** [ledger L233](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L233), [ledger L316](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L316), [worker](https://ampcode.com/threads/T-01a28776-d925-7318-8dbf-e1af6e7e7192)
+
+### LP-11 · Keep a stack of simplex iterates with their factors at nodes · Parked
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (roadmap, Track 4) for factor reuse; Opus 5.5 (Track 4 worker) for the stack
+- **Cross-examined by:** Fable 5.2 (gap hunt) proposed a cheaper format; a later hot-child count checked the remaining exposure
+- **Mechanism:** Keep recent simplex iterates, with factor and weights, so that a return to a nearby node skips refactorisation. Also called: Track 4 stack, factor stack, kept iterates, `4fcd19f`.
+- **Evidence:** Shadow screen, 23 long models, 8 threads. CPU saved is 5.82% in geomean at 128 MB per worker, with the worst peak memory at 2.66 times, and 5.22% at 8 MB (1.27 times). One kept iterate saves 2.4%. A cut-row weight carry adds a ceiling of 2.82%. The later count puts strictly removable work at 1.1520% of eight-core wall, or 2.2885% with fresh weights.
+- **Decision:** Below the 8% CPU bar at acceptable memory. The measurements and patch are kept.
+- **Reopen if:** A cheaper format, without row copies and with packed weights, fits 64 entries in 8 MB, or a remeasured stack plus carry passes 8%.
+- **Links:** [ledger L25](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L25), [ledger L235](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L235), [Track 4](https://ampcode.com/threads/T-01a29037-02ba-7250-8c42-442c5990891c), [gap hunt](https://ampcode.com/threads/T-01a29866-54ef-73a4-bdb3-3b616421980e)
+
+### LP-12 · Compute fresh steepest-edge weights by columns · Parked
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (LP gap hunt)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Fresh weights need one backward solve per row. When few rows have a nonbasic slack, summing squared entries over those columns gives the same weights with fewer solves. It falls back to rows when a weight exceeds 1e12. Also called: L4, weights by columns.
+- **Evidence:** Shadow on master's path, 19 long files, seed 0, 8 threads: it saves 1.6% of CPU, and matches master's weights on well-conditioned bases.
+- **Decision:** Waits. It is small, exact and ready to build, but a restore that carries its weights does not need it.
+- **Reopen if:** The weight carry is rejected again. Its lines are a relative error of at most 1e-9 and a saving of at least 1% of wall against a placebo.
+- **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-54ef-73a4-bdb3-3b616421980e)
+
+### LP-13 · Small identical-path simplex items waiting to land · Parked
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.5 (Simplex and LP relaxation workers)
+- **Cross-examined by:** Sol 6.1 successor threads took over the items
+- **Mechanism:** Three changes that keep every pivot the same. dsenz sums a steepest-edge weight over its nonzeros only. P25 and P27 cheapen the dual objective and avoid copying right-hand sides. P26 skips fixed columns in the LP relaxation. Also called: `69303daf2`, `56bb591b6`, P25+P27, P26.
+- **Evidence:** Whole-solve instructions: dsenz saves 0.948% over 6 files, and P25 with P27 saves 0.630% over 8 files. P26 saves 0.335% over 12 files and 19.78% of the LP relaxation's own instructions, almost all of it on air04.
+- **Decision:** They wait for integration. P25+P27 later needed a pointer repair, and its figure predates that. P26 is below the 0.5% whole-solve bar but meets the subsystem bar.
+- **Reopen if:** The integrator takes the next small-wins batch. Recount instructions on current master first.
+- **Links:** [Simplex worker](https://ampcode.com/threads/T-01a2932c-31dc-73c0-a2c2-eaea0eca3057), [Simplex successor](https://ampcode.com/threads/T-01a294cc-3327-7005-87aa-343a5f907116), [LP relaxation worker](https://ampcode.com/threads/T-01a29362-7f9c-72cf-a5ca-2102f6e23259), [LP relaxation successor](https://ampcode.com/threads/T-01a294cc-20dc-77a4-9af4-90604c93e10c)
+
+### LP-14 · Reuse HiPO scratch buffers · Parked
+
+- **Theme:** LP kernel
+- **Proposed by:** the Transition Zero list (item 9)
+- **Cross-examined by:** Astra 6.3 measured the headroom
+- **Mechanism:** Serial HiPO allocates work vectors again for each solve. Keeping them would save the allocation. Also called: TZ #9, serial HiPO scratch.
+- **Evidence:** Allocation took 0.25% of solve time on Netlib and 0.27% on PyPSA.
+- **Decision:** Deferred, because the headroom is too small to justify a patch.
+- **Reopen if:** The LP gate passes and a fresh profile shows higher set-up costs.
+- **Links:** [ledger L43](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L43), [diagnostic](https://ampcode.com/threads/T-01a26cd1-dd61-7792-91f5-ee5dc7d7a9f8)
+
+### LP-15 · Fewer whole-LP passes in each node re-solve · Unexplored
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (LP gap hunt)
+- **Cross-examined by:** none recorded; the LP session thread now measures the same area
+- **Mechanism:** A re-solve changes a few bounds, then runs about a dozen passes over the whole LP. The brief would restore the solution after strong branching instead of re-solving, keep the scaled LP between solves, keep the random vectors, and skip the repeated KKT check. Also called: L2, per-solve passes, stages B and C.
+- **Evidence:** Counts only, 19 long files, seed 0, 8 threads. The ceiling is 18.9% of CPU. The named items add to about 4% pooled and 6% in the mean file. The KKT check is 1.33% and zero-iteration hot solves are 1.6%.
+- **Decision:** No build yet. The brief stops if the summed saving is under 3% of CPU, or if an identity item moves a count. Its first stage, dropping cost perturbation, is already killed.
+- **Reopen if:** The LP session thread confirms enough set-up time. That lane itself stops under 5% of CPU.
+- **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-54ef-73a4-bdb3-3b616421980e), [LP session](https://ampcode.com/threads/T-01a29acf-c6f1-7363-89b6-2d822b76ca50)
+
+### LP-16 · Reuse the dual workspace and pair dense row pricing · Landed
+
+- **Theme:** LP kernel
+- **Proposed by:** not recorded
+- **Cross-examined by:** none recorded
+- **Mechanism:** Reuse the dual simplex workspace between solves, streamline infeasibility and cut checks, and price dense rows in pairs, so that each iteration costs less. Also called: `335ca35` to `e6a8d86`.
+- **Evidence:** Long models: time 0.9596 and 0.9699 on two seeds. 188,371 correctness cases passed with no skips.
+- **Decision:** Accepted, on master. The first three changes alone did not repeat, so the gain belongs to the whole set.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger L39](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L39)
+
+### LP-17 · HiPO factorisation stack · Landed
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 for the solve-kernel part (Track J, fourth wave) and the third-wave tracks; other parts not recorded
+- **Cross-examined by:** Opus 5.5 workers tested pattern reuse and solve kernels alone before they were combined
+- **Mechanism:** Order the matrix in stages, fuse and refine the numeric factorisation, reuse the permuted pattern, and hoist registers in the supernode solves. The interior-point path keeps the same answers in less time. Also called: HiPO stack, cand2 + fused-v4 + R + J.
+- **Evidence:** Time: `hipo-corpus` 0.7955 (0.747 to 0.851), `hipo-bench` 0.8743 (0.8724 to 0.8764), `hipo-energy` 0.8529 (0.8082 to 0.9059), and `hipo-holdout`, read once, 0.7734 (0.7343 to 0.8168). Results are byte-identical to staged ordering alone on 39 LPs.
+- **Decision:** Accepted. Pattern reuse and solve kernels each failed their own line and landed only inside this stack.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger L45](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L45), [ledger L50](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L50), [`9dd2cb4`](https://github.com/mark-lawrenson/HiGHS/commit/9dd2cb4), [Track R](https://ampcode.com/threads/T-01a27da0-2c77-7452-843a-2c36b1349849), [Track J](https://ampcode.com/threads/T-01a27e00-36e8-73e9-84ca-bbe0af3101a6)
+
+### LP-18 · Small wins batches, LP items · Landed
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.5 (HiPO, LU kernels, Simplex, LP relaxation and Propagation workers)
+- **Cross-examined by:** the integrator reran identity and the gates for each batch
+- **Mechanism:** Changes that keep the search path the same and cost fewer instructions. Batch 4: no zero-filling of HiPO copy buffers. Batch 5: LU and vector kernels. Batch 6: IPX triangular solve. Batch 7: the build flag `-fno-semantic-interposition`. Batch 8: simplex reuse and buffers. Batch 10: LP relaxation rows and `computeDualProof`. Batch 17: P3+, which keeps simplex solves and work vectors across solves, and one `hyperSolve` rule.
+- **Evidence:** Whole-solve instructions on 12 files, each against the batch before: batch 5 0.97853, batch 6 0.98919 (about half from the cut items in it), batch 7 0.97786, batch 8 0.97913, batch 10 0.99580, batch 17 0.99151. Batch 4 cuts HiPO instructions to 0.896 on 15 Netlib LPs and leaves MIP unchanged.
+- **Decision:** All landed as identity batches. These are instruction counts, not times. Batch 7 is a compiler-flag gain and is reported apart. Batch 17 also stops hawea at its time limit.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger L82](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L82), [ledger L84](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L84), [ledger L94](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L94), [ledger L95](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L95), [ledger L104](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L104), [ledger L115](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L115), [ledger L155](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L155), [`2f28a4282`](https://github.com/mark-lawrenson/HiGHS/commit/2f28a4282), [LU worker](https://ampcode.com/threads/T-01a2932c-22d0-7344-8a93-ffb011220b00)
+
+### LP-19 · Restore factor and weight status with a stored iterate · Landed
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.5 (Track 4 worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** A stored simplex iterate now brings back the factor's update count, freshness and edge-weight status with the basis. Before this, a restored solve read a stale update count. Also called: getIterate fix, `8d25b88`, `6c03b4f`.
+- **Evidence:** Time with 1 thread: long 0.993 (0.913 to 1.070), corpus 0.9859. With 8 threads: long 1.0035, corpus 0.9926. No battery says slower.
+- **Decision:** Accepted as a correctness fix. It changes the search path and claims no speedup.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger L223](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L223), [`6c03b4f`](https://github.com/mark-lawrenson/HiGHS/commit/6c03b4f), [Track 4](https://ampcode.com/threads/T-01a29037-02ba-7250-8c42-442c5990891c)
+
+### LP-20 · Keep HiPO's BLAS calls on one thread when OpenBLAS has no locks · Landed
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.5 (HiPO worker)
+- **Cross-examined by:** the integrator reran the gates
+- **Mechanism:** HiPO's parallel tree calls BLAS from several tasks. A single-threaded OpenBLAS without locks races there and corrupts the factors. HiGHS now detects that library and keeps the calls on one thread. Also called: batch 14, BLAS guard, `e74f9c6bf`.
+- **Evidence:** 15 Netlib LPs, 8 threads, 3 repeats: 11 of 15 repeated the same answer without the guard, and 15 of 15 with it. MIP instructions are 1.00000 of batch 13.
+- **Decision:** Accepted as a bug fix, and the toolchain now pins an OpenBLAS with locks. HiPO timings at 8 threads from before the fix are suspect. That matters when reading older root-LP results.
+- **Reopen if:** Not needed; landed. The guard covers only Linux with GCC or Clang.
+- **Links:** [ledger L103](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L103), [ledger L134](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L134), [`abda32f4e`](https://github.com/mark-lawrenson/HiGHS/commit/abda32f4e), [bug note](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/UPSTREAM-HIPO-BUGS.md)
+
+### LP-21 · HiPO and LP correctness fixes · Landed
+
+- **Theme:** LP kernel
+- **Proposed by:** not recorded for each fix; the later stall fixes came from the Opus 5.5 HiPO worker
+- **Cross-examined by:** the harness replays each stored failure on several BLAS builds
+- **Mechanism:** Fixes for wrong answers, errors and stalls: a Farkas certificate for infeasibility claims and repair of blown-up directions (`ada5b4b` to `18689e8`); the stagnation test (`9487c0d`); the augmented-system restart and IPX gap stall (`8ae02cd`); a check of the point against the original rows after postsolve (`cecf8de`); a recomputed A·x at limits (`9cf75be`); and the batch 18 stall fixes (`cc9d0efb8`).
+- **Evidence:** Each named failure (21ecb0e3, 40582713, 2584a628, f855d57b, 8d8959ca, a25efb91, 537d5d5c, 7a697918, bc6728fd, bdf89afb, 5f10a593) replays clean. Speed comparisons showed no difference. Batch 18 costs 1.000012023880 of the instructions, pooled.
+- **Decision:** Accepted. Batch 18 also closes the stall f169d3bc, which the ledger lists as an open bug in an older row. The A·x check was never timed cleanly.
+- **Reopen if:** Not needed; landed. If timing shows that the A·x check is slow, limit it to top-level solves.
+- **Links:** [ledger L23](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L23), [ledger L46](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L46), [ledger L59](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L59), [ledger L61](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L61), [ledger L68](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L68), [ledger L135](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L135), [ledger L219](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L219), [ledger L324](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L324), [ledger L336](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L336), [ledger L337](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L337), [ledger L338](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L338), [ledger L339](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L339), [ledger L340](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L340), [ledger L341](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L341), [ledger L342](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L342), [ledger L343](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L343), [ledger L344](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L344), [ledger L345](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L345), [`cc9d0efb8`](https://github.com/mark-lawrenson/HiGHS/commit/cc9d0efb8), [`cecf8de`](https://github.com/mark-lawrenson/HiGHS/commit/cecf8de)
+
+### LP-22 · Walk back to a stored basis by forced pivots · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (LP gap hunt)
+- **Cross-examined by:** Opus 5.6 re-priced the model from pivot-distance counts and a shadow build
+- **Mechanism:** A stored node basis differs from the live one by a median of about 15 variables. Entering those by forced pivots, with no pricing, could avoid a new factorisation. Also called: L3, basis walk-back at node restore.
+- **Evidence:** The proposal modelled a saving of 4.0 to 5.8% of CPU, mostly from keeping the weights. Without the weights, the ceiling is 1.14% of CPU on average (qiu 2.75%). Always walking back loses 4.80% if a forced pivot costs a full iteration and 1.84% at half. Choosing perfectly gains 0.16% or 0.25%.
+- **Decision:** Under its 3% line, so the worker stopped it. This rejects the walk-back, not the stored weights, which the weight carry covers.
+- **Reopen if:** Factorisation at restores takes well over 3% of CPU on some model class, or the weight carry fails and exact stored weights need this route.
+- **Links:** [verdict](https://ampcode.com/threads/T-01a29a62-0954-7071-aff2-5776c2356082), [proposal](https://ampcode.com/threads/T-01a29866-54ef-73a4-bdb3-3b616421980e)
+
+### LP-23 · Lazy steepest-edge weights, with a cut-row weight carry · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Neon (Brief D); an Opus 5.5 Track 4 worker for the earlier lazy form
+- **Cross-examined by:** Opus 5.5 built both parts and a placebo
+- **Mechanism:** Start re-solves without exact weights and compute one only when pricing needs it. A second part keeps weights when cut rows change. Also called: Brief D, lazy DSE, standalone cut-row carry, `436a9533e`.
+- **Evidence:** Brief D, 19 long files, seeds 0-2, 8 threads. Lazy weights cut backward solves by 79%, but LP iterations rise to 1.431 and wall to 1.062. Both parts together: 1.356 and 1.028. The cut-row carry alone: iterations 1.050, time 0.970 of its placebo. The earlier lazy form, 23 long models, 3 seeds, 1 thread: time 1.107 (1.040 to 1.178).
+- **Decision:** Lazy weights are rejected twice, since missing weights cost more pivots than they save. The standalone cut-row carry is rejected as too small, and it also failed its line on path change.
+- **Reopen if:** A cheap starting estimate keeps LP iterations per node within 1.30 on every file. A batched recompute at refactorisation is untested.
+- **Links:** [ledger L177](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L177), [screen](https://ampcode.com/threads/T-01a2979f-0aca-768f-9983-b8efd1e9df6d), [Neon brief](https://ampcode.com/threads/T-01a296ee-d251-718f-9d70-547374f0e78c), [briefs D to F](https://ampcode.com/artifacts/dec-23-mip-briefs-d-f-966a722c-de2d-446c-996f-0e914231561a?version=1)
+
+### LP-24 · Approximate steepest-edge update without the extra forward solve · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (LP gap hunt)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Each pivot does an extra forward solve (FTRAN-DSE) to update the weights exactly. This skips it and updates approximately. Also called: approximate DSE without FTRAN-DSE, `MT_ASE`.
+- **Evidence:** FTRAN-DSE is 8.3% of CPU in the mean long file and 34.5% on neos-885086. Without it, LP iterations per node rose 1.5 times on noswot and 6.2 times on neos-885086, which took 274 s against 110 s.
+- **Decision:** Stopped after two files. The extra pivots cost far more than the solve.
+- **Reopen if:** An approximation with a proven error bound holds the iteration count on neos-885086.
+- **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-54ef-73a4-bdb3-3b616421980e)
+
+### LP-25 · No cost perturbation on warm node solves · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 worker thread (M31) and later Fable 5.2 (LP gap hunt)
+- **Cross-examined by:** the later live trial agreed with the earlier exposure count
+- **Mechanism:** HiGHS perturbs costs to avoid stalling, then removes the perturbation and recomputes duals. Short warm solves may not need it. Also called: M31, L2 stage A, NOPERTURB.
+- **Evidence:** Gap hunt, 21 pairs on long files, 8 threads: LP iterations 1.005, nodes 1.076, wall time 1.016. M31, 14 models at 1 thread: the exposed CPU is 0.39964% on average, against a 10% threshold, and no family reaches 5%.
+- **Decision:** Killed. There is almost nothing to save, and the live trial showed no gain.
+- **Reopen if:** A model class spends over 5% of CPU on perturbation, the second dual computation and clean-up.
+- **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-54ef-73a4-bdb3-3b616421980e), [M31](https://ampcode.com/threads/T-01a278e3-57d5-7687-987f-1fde422085e0)
+
+### LP-26 · Devex pricing for node re-solves · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 worker thread (M24); Opus 5.5 (Track 4) built it
+- **Cross-examined by:** the two threads measured it separately
+- **Mechanism:** Devex weights are cheaper than steepest-edge weights, so short node solves might not need the exact ones. Also called: M24, plain Devex at nodes, `2106abbc2`.
+- **Evidence:** 23 long models, 3 seeds, 1 thread, 69 pairs: time 1.000 (0.951 to 1.050), nodes 0.979, LP iterations 1.011. The earlier M24 count, 14 models at 1 thread, put the free-deletion ceiling at 4.908% of CPU, under its 5% threshold.
+- **Decision:** Misses the 5% bar. This rejects plain Devex with no switch back. Path changes dominate the pairs, from 0.38 to 1.88.
+- **Reopen if:** Someone tests the variant that switches back to steepest edge on long solves, which is unexplored.
+- **Links:** [ledger L176](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L176), [Track 4](https://ampcode.com/threads/T-01a29037-02ba-7250-8c42-442c5990891c), [M24](https://ampcode.com/threads/T-01a27839-9d28-7505-a52f-747eed183834)
+
+### LP-27 · Rule for switching between steepest edge and Devex on stuck roots · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.5 (Simplex worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** HiGHS switches to Devex when weight error grows. A better rule, or a weight recompute in place of the switch, might shorten stuck energy roots.
+- **Evidence:** The default switch always fires on weight error. The recompute rule makes ethos-12seg, one of its own design roots, 18% worse, and one recompute moves it from 90k to 157k iterations.
+- **Decision:** Rejected. The design roots want three different policies, so a threshold would be fitted to each model.
+- **Reopen if:** A signal read early in the solve predicts the right policy on roots it was not designed on.
+- **Links:** [ledger L106](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L106), [Simplex worker](https://ampcode.com/threads/T-01a2932c-31dc-73c0-a2c2-eaea0eca3057)
+
+### LP-28 · Restrict the steepest-edge forward solve to the rows it needs · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (third wave)
+- **Cross-examined by:** Opus 5.5 counted the work on energy LPs
+- **Mechanism:** The weight update reads only some rows, so a forward solve limited to the closure of those rows could skip work and stay bit-identical. Also called: Track D, sparse FTRAN-DSE closure.
+- **Evidence:** 8 energy LPs: the restricted solve still does 64.4% of the L and U column work on average, against a 60% line, and five of eight are above it. The values matched bit for bit over 165,686 calls.
+- **Decision:** Killed before a build. The closure covers few rows but reaches the dense columns that hold most of the work. If pivot steps and closure cost also count, the average is 43%, but one file is at 107%.
+- **Reopen if:** A new registered metric that counts pivot steps, with a timing probe, shows the saving.
+- **Links:** [ledger L50](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L50), [worker](https://ampcode.com/threads/T-01a27d7f-442d-72d8-8d41-34cfa27b390c), [third wave](https://ampcode.com/threads/T-01a27d4c-f70b-7237-bf73-0e7bbf9a423d)
+
+### LP-29 · Parallel triangular solves and parallel factorisation · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** the HiGHS Research Space
+- **Cross-examined by:** Opus 5.5 (LU kernels worker) built and timed it
+- **Mechanism:** Split the upper-triangular forward solve (ftranU) and the refactorisation (INVERT) across threads with bit-identical results. Forms tried: a level-scheduled gather, a chunked unit-row pass and a split spike scatter.
+- **Evidence:** 98.7% of U's pivots are empty unit rows, so memory latency limits the solve. The gather takes 26.5 to 31.4 s against 16.0 s. The splits read between −2.6% and +2.3% on real roots, inside run-to-run spread. INVERT is 2.6 to 5% of root wall.
+- **Decision:** Rejected, both parts. There is too little arithmetic to share out.
+- **Reopen if:** Models appear whose U factor is mostly dense, or INVERT takes a much larger share of wall.
+- **Links:** [ledger L105](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L105), [LU worker](https://ampcode.com/threads/T-01a2932c-22d0-7344-8a93-ffb011220b00)
+
+### LP-30 · Split simplex row loops across the thread pool · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle, brief 9: helper kernels); the coordinator after an LU profile
+- **Cross-examined by:** Opus 5.5 (Simplex worker) built and timed stage 1
+- **Mechanism:** On LPs with at least 40k rows of work, split row choice (CHUZR) and the primal update into 16 parts. Also called: row kernels, `da3b9e6e9`, StayWarm.
+- **Evidence:** 8 threads, 30,000 iterations, two rounds: ethos-8-168ts is 8.8% slower cold and 9.1% warm (same build against itself 3.5%); de-trex_vopt is 5.7% and 10.0% slower. The primal update halves, but CHUZR doubles from waiting.
+- **Decision:** Rejected. Kernel calls last 15 to 90 microseconds, less than a thread wake-up (18 to 250) can pay for. Stage 2, column choice and dual update, was not built.
+- **Reopen if:** Calls grow well beyond wake-up cost on much larger LPs. Coarser work, such as the weight recompute, is a separate entry.
+- **Links:** [ledger L120](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L120), [Simplex worker](https://ampcode.com/threads/T-01a2932c-31dc-73c0-a2c2-eaea0eca3057), [briefs](https://ampcode.com/artifacts/combination-and-repair-ideas-0e79b4ce-527c-484c-a3f0-edba17d5828c)
+
+### LP-31 · Vector and batched kernels for the upper-triangular forward solve · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 (four routes to 2x) for middle density; Sol 6.2 for grouped loads
+- **Cross-examined by:** Opus 5.5 finished the middle-density path that a Sol 6.2 thread had started
+- **Mechanism:** Keep the pivots the same but run ftranU faster, by grouping index loads and batching unit rows, or with a special path for middle-density inputs. Also called: FTRAN-U screen, ftranU v2.
+- **Evidence:** Grouped loads on 12 freshly drawn models, 1 thread: time 1.0085 (0.998 to 1.019), same build against itself 0.998. Middle-density path: 0.989 on LPs (control 0.998) and 0.999 on 14 MIP models.
+- **Decision:** Both rejected. That part of ftranU takes at most 4.7% of MIP time, so no kernel there can win much.
+- **Reopen if:** A profile shows ftranU well above 5% of time on a class that matters.
+- **Links:** [grouped loads](https://ampcode.com/threads/T-01a290a5-c4fe-711a-b951-d500f83de1e8), [ledger L237](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L237), [middle density](https://ampcode.com/threads/T-01a27b6c-8dfa-74a6-84b9-3870638e784b)
+
+### LP-32 · Predict solve density to choose sparse or dense kernels · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.5 (LU kernels worker)
+- **Cross-examined by:** a placebo build explained the apparent gain
+- **Mechanism:** Learn from recent solves whether the next FTRAN or BTRAN will be sparse, and pick the hyper-sparse or plain solve from that. Also called: sw-fill, LU density predictor, `9d4d126f`.
+- **Evidence:** The share of time in `solveHyper` rose from 10.50% to 13.11%. Offline rules lost up to 7.3% on some files, against a ceiling of 0.5 to 7% of cycles.
+- **Decision:** Killed on its second line. The `hyperSolve` refactor written for it kept the same path and landed in batch 17.
+- **Reopen if:** A predictor beats the current rule offline on every file, with its own cost charged.
+- **Links:** [ledger L136](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L136), [LU worker](https://ampcode.com/threads/T-01a2932c-22d0-7344-8a93-ffb011220b00)
+
+### LP-33 · Share factor reads between forward solves of one pivot · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 worker thread (M14)
+- **Cross-examined by:** independent CPU sampling in the same thread
+- **Mechanism:** One dual pivot does several forward solves on the same factor. Reading the factor once for two right-hand sides saves memory traffic. Also called: M14, paired FTRAN.
+- **Evidence:** 14 models, 1 thread: 95.50% of pivots do several forward solves and 41.71% of U reads repeat, but the estimated saving is 1.06% of CPU, or 0.71% by sampling. Outputs were byte-identical.
+- **Decision:** Stopped as too small. A related attempt, a fused FTRAN in batch 5, cost 0.689% more instructions.
+- **Reopen if:** Triangular solves take a much larger share, as on large root LPs.
+- **Links:** [ledger L84](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L84), [M14](https://ampcode.com/threads/T-01a277bb-cbed-718b-ae4e-ba795d95f50f)
+
+### LP-34 · Avoid zero-step pivots by positive-edge pricing · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 worker thread (M18)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Degenerate pivots change the basis without moving the objective. Positive-edge pricing prefers rows that avoid them. Also called: M18.
+- **Evidence:** 14 models, 1 thread, 7,631,476 dual pivots: runs of consecutive zero-step pivots take 0.114% of CPU, against a 5% threshold. One model holds 98% of that. All exact-zero pivots together take 0.400%.
+- **Decision:** Stopped before any replay, since even free removal saves almost nothing.
+- **Reopen if:** A model class shows zero-step runs above 5% of CPU.
+- **Links:** [M18](https://ampcode.com/threads/T-01a277de-31fd-7403-b5ef-3379866b71dd)
+
+### LP-35 · Prefer sparse entering columns in the ratio test · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 worker thread (M28)
+- **Cross-examined by:** none recorded
+- **Mechanism:** When several columns can enter with nearly the same quality, take the one with fewest nonzeros to keep later solves cheap. Also called: M28.
+- **Evidence:** 14 models, 1 thread, 5,447,879 pivots: the selector would switch 1.095% of them. Net exposed CPU is 2.618% on average against a 10% threshold, and 0.705% without the strongest family.
+- **Decision:** Stopped at the count. One model supplied nearly all the switches.
+- **Reopen if:** Several model families, not one, show large exposure.
+- **Links:** [M28](https://ampcode.com/threads/T-01a278a0-6e05-7507-92aa-bc7e9ec8245a)
+
+### LP-36 · Skip dual recomputation when nothing changed · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (second wave)
+- **Cross-examined by:** Opus 5.5 counted what could be removed
+- **Mechanism:** After a rebuild, HiGHS recomputes dual values that are often unchanged. Skipping them, or skipping refactorisations that prove nothing new, keeps the path. Also called: Track B.
+- **Evidence:** The removable share is at most 2% for the first part. The second could skip 1.10% of solve time on the development kit and 1.15% on long files.
+- **Decision:** Closed without code, under its 3% bar. HiGHS already skips the refactorisation when a residual check confirms optimality.
+- **Reopen if:** Set-up work around node solves is cut elsewhere and this share grows above 3%.
+- **Links:** [ledger L48](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L48), [Track B](https://ampcode.com/threads/T-01a27c21-6f8e-774f-a32a-50405dc767b1)
+
+### LP-37 · Keep the factor when a node basis is recovered · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 worker thread (M11)
+- **Cross-examined by:** Opus 5.6 later measured factorisation at restores as 1.14% of CPU, in line with this
+- **Mechanism:** Retain LU factors so that recovering a basis needs no refactorisation. Also called: M11, basis retention.
+- **Evidence:** 14 models, 1 thread, 1,276 CPU seconds: refactorisations after basis recovery take 1.29% of CPU, all factorisations 4.08%, and repeated starting bases 0.27%.
+- **Decision:** Closed for lack of headroom. HiGHS already keeps factors across bound changes and strong branching.
+- **Reopen if:** Models with expensive factorisation dominate the target set. A stack that also keeps weights is a separate, parked entry.
+- **Links:** [M11](https://ampcode.com/threads/T-01a27795-8fbf-7217-8195-5aefd159e2e6), [later figure](https://ampcode.com/threads/T-01a29a62-0954-7071-aff2-5776c2356082)
+
+### LP-38 · Start the sibling node from the outgoing basis · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 worker thread (M27)
+- **Cross-examined by:** a related search variant, the second child from the first child's final basis, was also rejected (Tree size)
+- **Mechanism:** When the search moves to a sibling, keep the basis it just left and skip restoring the parent's basis. Also called: M27, outgoing basis for sibling.
+- **Evidence:** The free-deletion ceiling was 17.77% of CPU over 14 models, with 12 of 13 families above 5%. In the replay on aflow40b, 1,222 siblings needed 229,225 pivots from the outgoing basis against 108,912 from the parent's.
+- **Decision:** Rejected at the replay. The restore is worth its cost, because the parent's basis is much closer.
+- **Reopen if:** A cheap test can tell in advance which siblings are nearer to the outgoing basis.
+- **Links:** [M27](https://ampcode.com/threads/T-01a27886-357c-7403-96b4-45b697864e1d)
+
+### LP-39 · Reuse the LP result when recursion only tightens bounds · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** not recorded
+- **Cross-examined by:** none recorded
+- **Mechanism:** Node evaluation can call the LP again after fixing nonbasic columns at their current values. The old result still holds, so the call might be skipped. Also called: recursive LP reuse, bound-only LP reuse.
+- **Evidence:** 44 rewritten small models and 29 long models capped at 20 s: 33,204 such calls take 0.26% of solve time. Even there, basis status changed 14 times and duals five times.
+- **Decision:** Stopped permanently. It is tiny, and zero iterations do not guarantee an unchanged solver state.
+- **Reopen if:** Recursive calls grow to several percent of time.
+- **Links:** [probe](https://ampcode.com/threads/T-01a26cbf-44f3-7515-9ee3-c94a7a9ddeeb)
+
+### LP-40 · Skip node LPs that need no pivots · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Some node solves end without a pivot. Detecting them first would avoid their set-up. Also called: zero-pivot solves.
+- **Evidence:** 18 long files, 1 thread, seed 0: these solves take 1.8% of CPU on average and 3.2% on the worst file.
+- **Decision:** Too small. The same census found no way to skip or shorten node LPs that reaches a 1.15x speedup.
+- **Reopen if:** Set-up per solve becomes much more expensive, or a class appears where most solves are empty.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
+
+### LP-41 · Map a refused saved basis by row identity · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** Sol 6.1 ran the count
+- **Mechanism:** When a saved node basis no longer matches the LP's rows, HiGHS refuses it. Mapping it by stable row identity would rescue it. Also called: Brief 8, bases keyed by row identity.
+- **Evidence:** 19 models at 1 thread plus four at 8 threads. Only 301 of 63,296 and 52 of 11,910 restores mismatch. The mapping is clean in 94.02% and 100% of cases, but LP iterations are 0.953492 and 0.993109 of today's, against a 0.8 line. Affected work is 1.4850% and 1.2999%, against 3%.
+- **Decision:** Rejected on both saving and opportunity. After a refusal the live basis stays in place, so the start is not cold as assumed.
+- **Reopen if:** A change to cut handling makes row mismatches common. The row-identity map lives on in warm node installs.
+- **Links:** [ledger L31](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L31), [count](https://ampcode.com/threads/T-01a294cc-4356-7654-825c-753b46f61ac2), [briefs](https://ampcode.com/artifacts/combination-and-repair-ideas-0e79b4ce-527c-484c-a3f0-edba17d5828c)
+
+### LP-42 · Drop fixed columns from pricing, with two path-neutral companions · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (third wave)
+- **Cross-examined by:** a worker tested each part; the Fable 5.2 oracle has since noted again that fixed columns are still priced
+- **Mechanism:** F removes fixed nonbasic columns from the priced row. Z skips LP calls that cannot move the vertex. G is a third path-neutral piece. Also called: F+Z+G, `zgl.patch`.
+- **Evidence:** F changes the row density that drives bound checks and the switch to Devex, so the path moves: cod105 went from 1,313 to 1,293 nodes. Z+G keeps the path on 14 models and reads time 0.989 (0.978 to 0.9999, 15 pairs) on one long round. With separation kernels added, the stack is about 0.982.
+- **Decision:** F was dropped for changing the path, not for being slow. Z+G was too small to clear the speed rule and is kept as a component.
+- **Reopen if:** F is tried as a path-changing item under the placebo rule, which did not exist then, with the density measure kept as it was.
+- **Links:** [ledger L50](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L50), [worker](https://ampcode.com/threads/T-01a27d8e-eb6b-7217-ba20-dcd442254d56), [oracle](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)
+
+### LP-43 · Scan columns in the dual proof · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.5 (LP relaxation worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Build `computeDualProof` by scanning columns instead of rows. Also called: dps v2.
+- **Evidence:** It adds 5.0M instructions on aflow30a (the function's own count rises 2.0%) and 6.4M on pypsa-2-84h. The function is 0.43% of aflow30a.
+- **Decision:** Rejected: slower, and under the 0.5% materiality bar.
+- **Reopen if:** Dual proofs become a much larger share of a solve.
+- **Links:** [ledger L121](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L121), [LP relaxation worker](https://ampcode.com/threads/T-01a29362-7f9c-72cf-a5ca-2102f6e23259)
+
+### LP-44 · Second KKT pass visits only infeasible variables · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.5 (Track 4 worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** The optimality check walks all variables twice. The second walk needs only those found infeasible. Also called: Track 4 piece 2, `4fafa5f66`.
+- **Evidence:** Time: `lp-bench` 0.997, `lp-corpus` 1.005, `lp-energy` 0.982, `hipo-bench` 0.999, `hipo-energy` 0.979, all with no difference shown. No answer failed.
+- **Decision:** Correct but buys no LP time, so it was left out to keep the code simpler.
+- **Reopen if:** The check matters inside MIP. The gap hunt put it at 1.33% of CPU there, and its brief removes the check rather than speeding it up.
+- **Links:** [ledger L178](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L178), [Track 4](https://ampcode.com/threads/T-01a29037-02ba-7250-8c42-442c5990891c)
+
+### LP-45 · Parallel dual simplex panels for the root LP · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 (big swings oracle)
+- **Cross-examined by:** Opus 5.5 replayed the root LPs and charged the schedule; two more seeds confirmed the stop
+- **Mechanism:** Eight workers solve and price several leaving rows against one frozen factor, then apply up to 8 dependent pivots in order with corrections. Also called: quarter-root, root LP panel engine, gap list #10, dependent dual panels, panels beyond PAMI.
+- **Evidence:** 14 LP-heavy roots, 8 workers, time over today's: even a perfect ceiling reads 0.315 and the realistic schedule 0.379, against a target of 0.25. The per-LP schedule speedup is about 3.2 to 4.5 times (higher is better), against a bar of 5. HiGHS's own PAMI reads a median 0.99x.
+- **Decision:** Rejected with no engine built. Work outside the LP alone passes a quarter of the time on 4 roots. The replay is optimistic, with no failed panels.
+- **Reopen if:** The target drops to about 3 times on PyPSA roots, or someone tests a 16-worker panel or shared solves for several right-hand sides, both unexplored.
+- **Links:** [ledger L179](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L179), [ledger L180](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L180), [panel thread](https://ampcode.com/threads/T-01a29105-3782-743c-8132-b5b48a22e7ce), [Astra oracle](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159), [brief](https://ampcode.com/artifacts/root-lp-panel-engine-0e1229ff-765a-4db7-a593-924e10eaccb4?version=1)
+
+### LP-46 · Jump an LP to a basis seen before and repair it · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 (big novel MIP ideas)
+- **Cross-examined by:** Sol 6.1 traced the LP calls
+- **Mechanism:** If the same net basis change recurs, jump straight to the earlier end basis, fix it with low-rank updates and validate it. Also called: guarded LP repair jumps, long shot.
+- **Evidence:** 36 draws at 1 thread. Giving every hit its whole LP time for free projects a 1.01687x speedup (higher is better), and no pool reaches 1.023x, against a 1.5x line. Large LPs hold 1,583 CPU seconds, but hits cover 9.06 s of them.
+- **Decision:** Rejected for bases observed in HiGHS's own path. No jump was built.
+- **Reopen if:** Alternate optimal bases, partial patterns or lifts between LP sizes show many more hits. Those are untested.
+- **Links:** [ledger L189](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L189), [ideas](https://ampcode.com/artifacts/big-novel-mip-ideas-6374b864-47e2-4cfb-8283-da5f6c0b77f1), [probe](https://ampcode.com/threads/T-01a2923b-4265-7428-84e9-f30ac7b6c399)
+
+### LP-47 · Dense LP engine for models with few rows · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (literature gap pick 1)
+- **Cross-examined by:** Opus 5.5 measured exposure and the split of node time
+- **Mechanism:** For models with at most about 200 rows after presolve, a small dense tableau could solve node LPs faster than sparse factors. Also called: few-row engine, gap pick #1.
+- **Evidence:** 7 of 29 long files are that small, but only 4 of 21 draws have tiny node LPs. On mas76 the LP is 35 to 36% of node time, so a free LP gives at most 1.55x and one five times faster gives 1.4x (higher is better), under the 2x bar.
+- **Decision:** Rejected with no kernel built. Separation costs as much as the LP on those models.
+- **Reopen if:** Separation and propagation on few-row models get much cheaper, or the bar is lowered for that class.
+- **Links:** [ledger L199](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L199), [probe](https://ampcode.com/threads/T-01a29218-7fb4-7100-b311-0dc4396530e3), [literature oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+
+### LP-48 · Decompose energy root LPs into blocks with a master · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 (oracle idea list)
+- **Cross-examined by:** Opus 5.5 finished the evidence
+- **Mechanism:** Energy models repeat similar time blocks. Solve blocks in parallel and join them through a master LP with Farkas and optimality cuts. Also called: block master, Benders-style root decomposition.
+- **Evidence:** 18 profiles, three seeds. No master converged, so each figure is an upper bound on speedup (higher is better): PyPSA 0.4397 to 1.0562x against dual simplex, and Irish rebalanced 1.07 to 1.22x against IPX. ETHOS84 read 5.54 to 6.79x, but with 261 to 388 cuts dropped. The serial share was 71.36 to 90.41%.
+- **Decision:** Rejects this prototype on PyPSA DE and the Irish rebalances. The original Irish partitions and all ETHOS84 trials are incomplete, not rejected.
+- **Reopen if:** Blocks named by time period replace the graph partition, and a master converges on one real root.
+- **Links:** [ledger L202](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L202), [probe](https://ampcode.com/threads/T-01a291cd-ca0d-7647-8e30-93a13030ebac)
+
+### LP-49 · First-order LP methods on stuck roots · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** the HiGHS Research Space
+- **Cross-examined by:** Opus 5.5 ran it; the coordinator set the comparison against the hand-off to HiPO
+- **Mechanism:** Run a first-order method, cuPDLP-C or HiPDLP, and reach a basis by IPX crossover and simplex clean-up, or use its point to warm-start simplex. Also called: PDLP root.
+- **Evidence:** 10 slow energy roots, each capped at the best existing time (25 to 157 s): no route reached an optimal basis on any root, also at 1.5 times the cap. The closest had gap and primal residual of 4e-5 to 1.4e-4, 400 to 1,400 times the tolerance.
+- **Decision:** Rejected on CPU.
+- **Reopen if:** A GPU becomes part of the target, since GPU PDLP was not explored, or crossover accepts far rougher points.
+- **Links:** [ledger L127](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L127), [worker](https://ampcode.com/threads/T-01a29328-315d-724c-98a8-1bb6492ffc58)
+
+### LP-50 · IPX instead of HiPO as the default root hand-off · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** the P17 verdict suggested the probe; model not recorded
+- **Cross-examined by:** the rerun on a thread-safe OpenBLAS overturned the first reading
+- **Mechanism:** Send stuck roots to IPX with crossover, not to HiPO. Also called: IPX probe arm of C1.
+- **Evidence:** 12 stuck roots, 8 threads. IPX takes 1.389 times as long as the HiPO route. On the old racing BLAS library, IPX had looked 1.090 faster. IPX still wins on ethos-12seg, 34.5 s against 52.5 s.
+- **Decision:** Rejected as the default. IPX remains the fallback in builds without HiPO.
+- **Reopen if:** HiPO's convergence on the target roots gets worse.
+- **Links:** [ledger L92](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L92), [ledger L103](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L103), [ledger L130](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L130), [worker](https://ampcode.com/threads/T-01a29377-f3c9-7130-af31-45b646a12323)
+
+### LP-51 · Pick the root LP solver per model · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** not recorded
+- **Cross-examined by:** none recorded
+- **Mechanism:** Choose for each model between the simplex-to-HiPO hand-off and IPX alone. Also called: per-model root-LP choice.
+- **Evidence:** 19 long and 26 energy files, 8 cores: a perfect choice saves 19.7 s of 870.3 s of root wall, 2.27%, against a 3% line. Only ethos-12seg wins clearly (53.2 s to 34.4 s).
+- **Decision:** Killed by the count, with no build. A failed HiPO KKT check marks exactly the two ethos roots, but only about 5 s in.
+- **Reopen if:** More roots appear where HiPO fails to converge. Fixing HiPO there is the better first step.
+- **Links:** [ledger L147](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L147), [worker](https://ampcode.com/threads/T-01a29377-f3c9-7130-af31-45b646a12323)
+
+### LP-52 · Race simplex, IPX and HiPO on the root LP · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 for the HiPO race; proposer of P17 not recorded
+- **Cross-examined by:** two separate threads measured hindsight ceilings
+- **Mechanism:** Run several root LP solvers and keep the first to finish, by work or by threads. Also called: P17, root LP work race, HiPO8 race.
+- **Evidence:** On 37 files, the best of three solvers adds 1.031 over the fixed-budget hand-off (energy 1.042, long 1.006), and only 1 file reads under 0.8. HiPO with 8 threads and perfect hindsight saves 0.224 s in total over 33 completed first LPs.
+- **Decision:** Rejected by both counts. The hand-off's fixed budget already takes nearly all of the gain.
+- **Reopen if:** The target set gains many models whose root LP dominates and whose best solver is hard to predict.
+- **Links:** [ledger L92](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L92), [ledger L206](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L206), [Astra oracle](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
+
+### LP-53 · Force HiPO's augmented system on trex roots · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.5 (HiPO worker)
+- **Cross-examined by:** Sol 6.1 ran the screen
+- **Mechanism:** On five energy roots the normal equations cost more operations, so force the augmented system or lower the threshold that selects it. Also called: H2.
+- **Evidence:** Forced over default root time: 0.74348, 1.20403, 10.47314, 1.17057 and 9.85120, geomean 2.55137. The line needed three roots to gain 20%, and one did.
+- **Decision:** Rejected, so no threshold was built. The two large losses are diagnosed: IPX makes no progress, the basis is lost, and simplex cleans up in over 200,000 iterations.
+- **Reopen if:** The basis survives the IPX hand-over on the two DFP roots.
+- **Links:** [ledger L32](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L32), [screen](https://ampcode.com/threads/T-01a294cc-0c17-76d7-b16e-63cf50b93ffb)
+
+### LP-54 · Stop HiPO early when it is heading for IPX · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.5 (HiPO worker)
+- **Cross-examined by:** Sol 6.1 ran it twice, in both orders
+- **Mechanism:** On the ethos roots, HiPO stalls and hands over to IPX. Stopping it sooner saves the wasted iterations. Also called: E1 (HiPO), `a78310277`. The ledger's row on E1 root-bound closure is a different E1.
+- **Evidence:** HiPO's iterations fall from 28 to 6 or 7. Time saved is 10.9% on ethos-12seg and 6.7% on ethos-8, against a 15% line. The IPX path and crossover counts do not change.
+- **Decision:** Rejected on its line. All 18 runs were optimal with matching objectives.
+- **Reopen if:** IPX's own 65 iterations after the stop get shorter, or the line is set for a stack with other HiPO changes.
+- **Links:** [screen](https://ampcode.com/threads/T-01a294cc-0c17-76d7-b16e-63cf50b93ffb)
+
+### LP-55 · Shorten the root's wait on the analytic centre · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** the Profiler thread's P21 item; model not recorded
+- **Cross-examined by:** Opus 5.5 (HiPO worker) measured it
+- **Mechanism:** At 8 threads, the root can wait for the IPX analytic centre. Exit earlier, loosen IPX's optimality tolerance, or fuse its residual updates. Also called: P21, P21a.
+- **Evidence:** The root waits on 2 of 10 heavy energy files, 15 to 16 s each, and an early exit saves under 1 s. The loose tolerance lost centring on 5 of 17 centres. The fused update used 1.0035 to 1.0045 of the instructions.
+- **Decision:** All three rejected.
+- **Reopen if:** The centre can be skipped or replaced with no loss to the root heuristics and fixing that use it.
+- **Links:** [ledger L88](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L88), [HiPO worker](https://ampcode.com/threads/T-01a2932d-1624-770f-81a1-02d14785a9c8)
+
+### LP-56 · Hand HiPO's point to crossover sooner · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (third wave)
+- **Cross-examined by:** Opus 5.5 built three variants
+- **Mechanism:** After HiPO finishes, IPX refines the point before crossover. Skip that, or stop HiPO at its first optimal point. Also called: Track H.
+- **Evidence:** Seven PyPSA LPs. Extra crossover pushes and clean-up cost 1.04 to 1.85 times the time saved, against a limit of 0.5. The removable part is 12.9% of time, not the 16.8% first profiled.
+- **Decision:** Rejected. A rougher point moves the cost into crossover.
+- **Reopen if:** Crossover becomes much cheaper on imprecise points.
+- **Links:** [ledger L50](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L50), [worker](https://ampcode.com/threads/T-01a27d7f-3ab4-77e9-b715-722d6aaf642d), [third wave](https://ampcode.com/threads/T-01a27d4c-f70b-7237-bf73-0e7bbf9a423d)
+
+### LP-57 · Cache the symbolic reach in IPX crossover solves · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Astra 6.3 (four routes to 2x)
+- **Cross-examined by:** the implementing thread measured reuse before building
+- **Mechanism:** Sparse solves in IPX's crossover first find which entries they reach. Cache that when the factor and input pattern repeat. Also called: ipx-reach.
+- **Evidence:** 8 development LPs: exact repeats cover 0.8% of the symbolic work on ethos, about 0.06% of solve time. Ignoring the factor version raises it to about 0.14%.
+- **Decision:** Closed as negligible.
+- **Reopen if:** Not on current evidence. A cheaper transposed L solve is a separate idea, still in the backlog and untested.
+- **Links:** [probe](https://ampcode.com/threads/T-01a27c07-1e1d-7330-ae16-776a570f229e)
+
+### LP-58 · Safe dual bounds when an LP is infeasible after unscaling · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Neon (gap hunt against COPT and Gurobi)
+- **Cross-examined by:** Opus 5.6 read the callers and counted how often it happens
+- **Mechanism:** An LP can be optimal when scaled and dual infeasible after unscaling, and HiGHS then skips the bound update and reduced-cost fixing. Compute a valid bound from the exact residuals and the node's bounds instead. Also called: N6 Part B, Neumaier-Shcherbina bound, `mip_lp_dual_recovery`.
+- **Evidence:** 61 solves of the 19 long files at 8 threads: seeds 0-2, plus 4 control runs. None of the node, strong-branching or sub-MIP LPs ended in such a status, so no bound was lost.
+- **Decision:** Killed at the count. The line was 3 of 19 files with more than 1% of node LPs affected.
+- **Reopen if:** Energy or badly scaled models show the status. They were not counted, and neither were the LPs of the root cut loop.
+- **Links:** [count](https://ampcode.com/threads/T-01a29a62-6367-7525-a303-0d083b472d37), [proposal](https://ampcode.com/threads/T-01a2987f-fd4c-739a-90ea-619fc8dccb09)

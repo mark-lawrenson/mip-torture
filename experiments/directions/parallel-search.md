@@ -1,0 +1,498 @@
+# Parallel search
+
+See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
+
+### PAR-01 · Early round end at dive boundaries · Active
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (parallel worker P), as the repair for the half-finisher round end
+- **Cross-examined by:** Opus 5.6 re-read the old kills, built the first prototype and added a lookahead, because the registered rule makes workers wait
+- **Mechanism:** Once 4 of 8 workers have finished their prepared nodes, each other worker stops at its next dive boundary, inside a plunge, and its open nodes go back to the queue. Work clocks decide, so the search stays deterministic. Also called: dive-boundary round end, roadmap rank 1 repair, `k8db`, `k8dbl`.
+- **Evidence:** With eight prepared nodes it reads 0.835 (0.769 to 0.906) of master's critical path, a count, with LP iterations 1.062: 17 files, 3 seeds, 8 threads, worker's figures. The round end on top of eight nodes reads 0.920. marne reads 1.232, and neos-885086 seed 2 hit the limit where master finished; that file and ab67-40-100 are not scored.
+- **Decision:** Registered on 2026-12-20 but never built then. Wall timing is running, with no result yet; its proposer expects 8 to 13% of wall. The prototype still needs a waiting method that the scheduler supports.
+- **Reopen if:** Already open. If wall time shows no gain, look first at sync time, because rounds become more frequent.
+- **Links:** [ledger L145](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L145), [ledger L154](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L154), [thread](https://ampcode.com/threads/T-01a29ac1-47ee-72bd-802b-df9c27e391be), [thread](https://ampcode.com/threads/T-01a29a72-32f6-717d-ab0a-cd4f61d48e27)
+
+### PAR-02 · Why 8 threads do more work than 1: worker start-up and shared pseudocosts · Active
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (work-inflation oracle, then the T4 diagnostic)
+- **Cross-examined by:** Opus 5.5 tested the first two repairs; Opus 5.6 is isolating the cause
+- **Mechanism:** The 8-thread tree is larger. The current suspect is that workers start without shared pseudocosts and each pays for them again. Also called: 8-thread work inflation, T4, proof-tree gap, ramp-up study.
+- **Evidence:** With opportunistic search on, 23 long models and 3 seeds a side, 8 threads took 1.73 times (1.50 to 2.01) the core-seconds of 1, nodes 1.47 and LP iterations 1.59; removing all of it is worth 1.51 times in wall. A partial count that loads one finished warm-up part at a time (seeds 3 to 5) puts the critical path at 0.784 (0.642 to 0.957) with pseudocosts alone, 1.014 with the incumbent and 1.029 with cuts. The warm-up's own cost is left out.
+- **Decision:** The cause is not settled. The pseudocost reading was still running and is not a speedup.
+- **Reopen if:** Already open. A shared or larger strong-branching budget, no cut-pool ageing at the sync and shorter first rounds have been tried without gain.
+- **Links:** [ledger L51](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L51), [ledger L230](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L230), [write-up](https://ampcode.com/artifacts/8-thread-work-inflation-3bf8b685-4ba9-4f03-8d15-8ee440938241), [thread](https://ampcode.com/threads/T-01a28c97-3fd3-7341-bbe4-494ba43c6c42), [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [thread](https://ampcode.com/threads/T-01a29aa5-bfe4-761b-83f6-e1e59f863ef0)
+
+### PAR-03 · Stack of parked gains: eight prepared nodes, S2 and Track 1 · Active
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (research coordination)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Build one candidate from three changes that were each too small or too noisy to accept alone, and check whether their gains multiply. The parts are I1 (`9e08c98b3`, PAR-04), S2 node selection (`e0427fef2`) and the Track 1 primal engine (`9c3c06e25`).
+- **Evidence:** Only the single readings exist, each against the fork. I1: long-bench-t8 0.9629 (0.8808 to 1.0218). S2: 0.95337 (0.89040 to 1.02078) against a line of 0.95. Track 1 at 8 threads: corpus 0.9799 (0.9575 to 0.9993), long 0.9946 (0.9543 to 1.0318). The rebased I1 matches its old counts on 33 of 33 runs.
+- **Decision:** No stack result yet. The parked shift change is left out because it measured 0.9992.
+- **Reopen if:** Already open. Fixed-round `speedup t8` refuses effects under 8%, so the stack must read better than that before dedicated timing.
+- **Links:** [ledger L24](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L24), [ledger L252](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L252), [thread](https://ampcode.com/threads/T-01a29aa5-cefd-7630-9083-dae4a32af85b)
+
+### PAR-04 · Eight prepared nodes per worker per round · Reopened
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (parallel MIP scaling worker); the idle-core analysis (Opus 5.5) proposed it again as item I1
+- **Cross-examined by:** Sol 6.1 ran the dedicated timing; Opus 5.6 judged that verdict too weak to refute the gain
+- **Mechanism:** Give each worker up to eight nodes a round instead of two, so one whose plunges end early takes the next node and doesn't wait at the barrier. Also called: I1, prep8, `mip_search_prepared_nodes`, `9e08c98b3`.
+- **Evidence:** Barrier waits by workers that ran out of nodes are 18.4% of 8-thread capacity. Direct wall time against two nodes, 11 long files and 3 seeds: 0.874 (0.825 to 0.925). Dedicated long-bench-t8: 0.9629 (0.8808 to 1.0218), 18 pairs, 4 rounds. An earlier `speedup t8` read 0.968 (0.913 to 1.019). The latest critical-path count is 0.8742.
+- **Decision:** Parked because `speedup t8` did not show "faster", then listed by the Space as killed ("standalone I1"). Opus 5.6 reopened it: its model gives a true 0.874 only about a 9 to 11% chance of acceptance in that mode. It is now timed with PAR-01 and in PAR-03.
+- **Reopen if:** Already reopened. It needs a fixed-round verdict with enough rounds.
+- **Links:** [ledger L53](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L53), [ledger L252](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L252), [thread](https://ampcode.com/threads/T-01a287da-4bf3-76e9-8368-3d4c1b24f003), [idle cores report](https://ampcode.com/artifacts/idle-cores-at-8-threads-0b4c0852-8f56-4a6f-bf40-27fe1ead3c14), [thread](https://ampcode.com/threads/T-01a294da-0357-71bc-849b-53a92f34c4ad), [thread](https://ampcode.com/threads/T-01a29ac1-47ee-72bd-802b-df9c27e391be)
+
+### PAR-05 · LP-iteration budget per worker per round · Parked
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (tree and 8-thread gap hunt)
+- **Cross-examined by:** Opus 5.6 repeated it on seeds 3 to 5
+- **Mechanism:** A worker starts no further plunge once its LP iterations in the round pass 150% of the mean, so one busy worker holds up the barrier less. Also called: T3, 150% round LP budget, RoundMaxLP budget.
+- **Evidence:** Counts at 8 threads on the long files, on top of A1 and T1. Seeds 0 to 2: the slowest worker's LP iterations summed over rounds 0.958 (0.924 to 0.992), total LP iterations 1.015. Seeds 3 to 5, 52 pairs: 0.949 (0.921 to 0.977) and 0.993 (0.974 to 1.013). Critical-path LP over six seeds and 106 pairs is 0.963 (0.937 to 0.991 over models).
+- **Decision:** It passed the brief's kill line on fresh seeds but missed the worker's 0.95 keep line on the critical path. It waits on the shelf for a stack, without wall timing.
+- **Reopen if:** A stack is built. The dive-boundary round end attacks the same wait, so test this again on top of it rather than alone.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [thread](https://ampcode.com/threads/T-01a29a62-6367-7525-a303-0d083b472d37)
+
+### PAR-06 · Suspended plunges across rounds with two prepared nodes · Parked
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (deterministic parallel efficiency track)
+- **Cross-examined by:** The coordinator (Opus 5.5) checked the control behind the park and found it correct
+- **Mechanism:** Each round ends at an equal work budget. A worker keeps its unfinished plunge and resumes it next round, so nobody waits for one long plunge. The work clock counts LP work plus a factor term.
+- **Evidence:** 12-file draw, seeds 0 to 2, 8 threads, deterministic: time 0.971 over the 10 files with a solve, by seed 1.018, 0.956 and 0.938. The seed null has a standard deviation of 7.4%. Per file it runs from 0.841 to 1.041. In an earlier form, 8 prepared nodes added 12.7% nodes and 15.5% stale evaluations; 2 added about 3%.
+- **Decision:** Parked because the reading is inside seed noise. The clock became rule 1 of the tree-search rebuild, which was later rejected.
+- **Reopen if:** The dive-boundary round end (PAR-01) saves wall time and long plunges still set the round length.
+- **Links:** [ledger L236](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L236), [thread](https://ampcode.com/threads/T-01a29037-13a7-7340-adc8-6323794a403b)
+
+### PAR-07 · Idle threads solve strong-branching LPs during ramp-up · Parked
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (research coordination)
+- **Cross-examined by:** none recorded
+- **Mechanism:** While the tree is too narrow for 8 workers, spare threads solve strong-branching LPs. It works only inside `mip_opportunistic_search`, on models of 200 columns or more. Also called: Track B Part 1, `b8c6d96`.
+- **Evidence:** Together with PAR-08's root tasks, direct wall time against the option on was 0.853 over 46 pairs on 23 long models, fresh seeds. Without this part it was 0.934. For both parts `speedup t8` read long 0.926 (0.782 to 1.105) over 12 pairs, not held.
+- **Decision:** Parked as a component and rebased for a dedicated batch. It changes the first branching: `eil33-2` closes at node 1 in the base and takes 475 nodes with it. A narrower form that only pre-solves the serial loop's children kept that path but cost 1.76 to 1.83 times there, and still moved `ns1830653` through alternative optimal LP vertices.
+- **Reopen if:** Dedicated timing is available for the opportunistic mode, or strong-branching solves become independent of the LP vertex they start from.
+- **Links:** [ledger L232](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L232), [ledger L314](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L314), [thread](https://ampcode.com/threads/T-01a28c0c-aefe-760d-b7ac-9e7388a132e3)
+
+### PAR-08 · Root sub-MIPs beside the cut loop · Parked
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (architecture oracle), as the parallel root
+- **Cross-examined by:** A second Opus 5.5 worker (Track B) repaired it with a RENS rerun inside the opportunistic mode
+- **Mechanism:** Run the root's reduced-cost and RENS sub-MIPs on idle cores while the main thread separates cuts, then join. Also called: M2, Option A, `8b68392`, Track B Part 2, `a9f7dad`.
+- **Evidence:** Deterministic form at 8 threads: the root ran 1.71 times faster over 29 long models, but `speedup t8` read long 0.958 (0.842 to 1.120) and corpus 0.841. RENS from an early LP point left a worse incumbent (`nexp` 424 against 231), and one model that then skipped its restarts was 2.60 times slower. Inside the opportunistic mode with a RENS rerun, direct time was 0.934.
+- **Decision:** The deterministic default form was rejected and its lane closed. The repaired form is parked as a component of the opt-in mode, because `speedup t8` for both Track B parts was not held.
+- **Reopen if:** A design keeps the serial incumbent and restart decision, or the opt-in mode gets a dedicated timing batch.
+- **Links:** [ledger L250](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L250), [ledger L232](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L232), [ledger L314](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L314), [thread](https://ampcode.com/threads/T-01a288c5-4f33-76d6-95ba-8fa18351ff5b), [thread](https://ampcode.com/threads/T-01a28c0c-aefe-760d-b7ac-9e7388a132e3)
+
+### PAR-09 · Root sub-MIPs as deterministic tasks while the tree starts · Parked
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (5x roadmap, revision 13)
+- **Cross-examined by:** Opus 5.5 built it, and Fable 5.2 repriced it when the tasks delivered late
+- **Mechanism:** Reduced-cost and RENS run as one task on an idle worker, launched at the first root LP, and merge at a work stamp, so the tree need not wait for them. Also called: rebuild step 1, first-LP launch, ROOTDRAIN, `mip_search_root_tasks`.
+- **Evidence:** Simulation in the rebuilt search priced it at 0.767 of today's wall. On master's rounds, 6 models and 3 seeds at 8 threads: 0.986, or 0.973 with ROOTDRAIN; `mas76` was 1.07 slower in both. The worker's `speedup t8` of the first-LP form called bench-t8 slower at 1.0175, with corpus 0.8976 and long 0.9843. After a repair, `mine-90-10` read 1.160 against a cap of 1.15.
+- **Decision:** It failed on its own and was kept only as a parked candidate. Heuristics started from the first LP find weaker incumbents, and the changed root path alters restarts.
+- **Reopen if:** The root arms can start from final-root inputs without making the tree wait, or incumbents no longer depend on the starting LP.
+- **Links:** [ledger L163](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L163), [ledger L164](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L164), [ledger L165](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L165), [ledger L326](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L326), [thread](https://ampcode.com/threads/T-01a291c8-9989-718d-80d4-d5cc151359fc)
+
+### PAR-10 · Four search threads plus helpers against eight · Parked
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (results analyst), as brief 28
+- **Cross-examined by:** Sol 6.1 took over the run and kept both scoring scripts
+- **Mechanism:** Time `threads=4` against `threads=8`. If four searchers lose little, the other four cores could do work that keeps the path, such as edge weights or sibling LPs. The arms are master and the eight-node build of PAR-04. Also called: brief 28.
+- **Evidence:** 209 of 228 solves were saved on 19 long files with seeds 0 to 2. No full result was read. The registered line stops the idea if 4 threads take more than 1.15 times the time of 8. One early file, aflow40b at seed 0, took 1.42 times.
+- **Decision:** The global quota hold of 2026-12-20 stopped the count, so there is no verdict. One file does not decide it.
+- **Reopen if:** Someone finishes the missing solves and runs the saved scorer. The sibling-LP helper failed on its own (PAR-33), which weakens the case.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29362-6075-767b-84fb-21f8d59699b8), [thread](https://ampcode.com/threads/T-01a294cd-bbdd-747a-a510-8f1e9ce18f87)
+
+### PAR-11 · Remove the single-worker penalty of the multi-worker path · Unexplored
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (work-inflation oracle), as swing 3
+- **Cross-examined by:** Opus 5.6 traced the record and found that neither proposed test was ever run
+- **Mechanism:** The search does more work even when only one worker of the multi-worker code gets nodes. Equalise one difference at a time against `threads=1`, starting with the conflict score weight and then the restart vote. Also called: swing 3.
+- **Evidence:** On 23 long models and 3 seeds, one worker in that path took 1.10 times the nodes, 1.21 times the LP iterations and 1.31 times the work of 1 thread. The ceiling is 1.09 times in 8-thread wall.
+- **Decision:** No cause has been isolated, and swing 3 was listed below its 1.15 bar. Parts have been tried under other names. A1 repairs the conflict weight, but node inflation only went from 1.5485 to 1.4963 on noswot. Returning cuts to the worker's own pool (T2, G5) failed at 8 threads on fresh seeds.
+- **Reopen if:** The ramp-up study (PAR-02) names a cause that also exists with one worker, or A1 lands and the penalty remains.
+- **Links:** [ledger L230](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L230), [thread](https://ampcode.com/threads/T-01a28c97-3fd3-7341-bbe4-494ba43c6c42), [thread](https://ampcode.com/threads/T-01a29a72-32f6-717d-ab0a-cd4f61d48e27), [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+
+### PAR-12 · Start all eight workers sooner in ramp-up · Unexplored
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (idle-core analysis), as item I3
+- **Cross-examined by:** none recorded
+- **Mechanism:** Spawn all 8 workers earlier, or give the missing workers other work, while the queue holds fewer nodes than workers.
+- **Evidence:** Ramp-up without the first tree node is 5.4% of 8-thread capacity on 29 long files and seeds 0 to 2, an upper bound of 0.945 in time. Two related tests exist. Starting all eight in the first round of the simulated rebuild cut ramp-up idle time, but the idle time moved to empty queues and window waits. Shorter first rounds on master gave LP iterations of 1.144 on 12 pairs with the optimum as cutoff.
+- **Decision:** Never built or tested on its own. The two related results are a warning, not a verdict.
+- **Reopen if:** PAR-02 finds a cheap way to give new workers useful pseudocosts, because an early start without them may only repeat work.
+- **Links:** [ledger L162](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L162), [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [idle cores report](https://ampcode.com/artifacts/idle-cores-at-8-threads-0b4c0852-8f56-4a6f-bf40-27fe1ead3c14), [thread](https://ampcode.com/threads/T-01a29362-6075-767b-84fb-21f8d59699b8)
+
+### PAR-13 · Shorten or overlap the serial sync between rounds · Unexplored
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (idle-core analysis), as item I4
+- **Cross-examined by:** none recorded
+- **Mechanism:** Between rounds one thread merges pools, propagates the global domain, flushes the queue and prepares nodes. Do that faster, or while workers already run. If the merged state is unchanged, the path is too.
+- **Evidence:** Sync windows are 2.0% of 8-thread capacity on 29 long files and seeds 0 to 2, an upper bound of 0.977 in time. They are 17% of capacity on `mas76`, which has 549 to 657 rounds a solve.
+- **Decision:** Filed as an open item for the parallel worker. No test was found. Its ceiling on the whole set is small.
+- **Reopen if:** The early round end (PAR-01) lands. It makes rounds more frequent, so sync would cost more than it did in this count.
+- **Links:** [idle cores report](https://ampcode.com/artifacts/idle-cores-at-8-threads-0b4c0852-8f56-4a6f-bf40-27fe1ead3c14), [thread](https://ampcode.com/threads/T-01a29362-6075-767b-84fb-21f8d59699b8)
+
+### PAR-14 · Hand open nodes out of plunges when the queue is starved · Unexplored
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (idle-core analysis), as item I5
+- **Cross-examined by:** none recorded
+- **Mechanism:** When fewer than 8 nodes are open, take open nodes from the workers' current plunges and give them to idle workers.
+- **Evidence:** Starved stretches, in mid-run and at the end of the tree, are 2.7% of 8-thread capacity on 29 long files and seeds 0 to 2, an upper bound of 0.973 in time. `eil33-2` alone loses 35% of its capacity this way.
+- **Decision:** No test of this form was found. Work stealing inside the opportunistic mode (PAR-19) is related and failed, because idle time became work on stale incumbents.
+- **Reopen if:** The early round end is accepted, since it already returns open nodes from a plunge to the queue and would make this cheap to add.
+- **Links:** [idle cores report](https://ampcode.com/artifacts/idle-cores-at-8-threads-0b4c0852-8f56-4a6f-bf40-27fe1ead3c14), [thread](https://ampcode.com/threads/T-01a29362-6075-767b-84fb-21f8d59699b8)
+
+### PAR-15 · Opportunistic parallel search, `mip_opportunistic_search` · Landed
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (parallel MIP scaling worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Each worker prepares up to 8 nodes, and a round ends once max(4, n/2) of its n workers finish. Others stop at their next node or dive. Fewer cores wait, but node counts vary from run to run.
+- **Evidence:** 8 threads against the fork before it: long-bench-t8 0.891 (0.847 to 0.937) over 62 pairs and 0.836 (0.774 to 0.896) over 17 pairs; the fast batteries were not slower. Against upstream 1.16.1, long-bench-t8 reads 0.624. With the option off, nodes and LP iterations match on 23 of 23 long models at 1 and 8 threads. Node counts vary up to 1.99 times between runs, median 1.21.
+- **Decision:** Landed as an option, off by default. The plan to make it the default was dropped, because the default must stay deterministic (STR-09). A Rust port also landed.
+- **Reopen if:** Not needed; landed. Its deterministic successor is PAR-01.
+- **Links:** [ledger L54](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L54), [ledger L56](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L56), [ledger L157](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L157), [ledger L158](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L158), [`77c3c66`](https://github.com/mark-lawrenson/HiGHS/commit/77c3c66), [thread](https://ampcode.com/threads/T-01a287da-4bf3-76e9-8368-3d4c1b24f003)
+
+### PAR-16 · Scheduler no longer strands a task · Landed
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (parallel worker P, which hit the hang)
+- **Cross-examined by:** The coordinator (Opus 5.5) gated it again at the exact commit
+- **Mechanism:** A worker that registers as a sleeper checks once more for a task it can steal, behind a fence paired with the publisher's. A split made for a sleeping worker is now always published. Also called: pool fix, lost wakeup.
+- **Evidence:** Master hung on 5 first-LP light cases in 85,350, and in 20 of 20 fresh cycles of a stress test. The fix had 0 hangs. Cost at 8 threads: bench-t8 0.9978 (0.9958 to 0.9999), corpus-bench-t8 0.9868 (0.9691 to 1.0017), no difference shown.
+- **Decision:** Landed as a correctness fix, not a speedup. Two earlier versions were withdrawn: a 1 ms time cap fired too early, and an unpublished split still hung.
+- **Reopen if:** Not needed; landed. A new hang where a task spins without a sync would be the reason to look again.
+- **Links:** [ledger L71](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L71), [`9eba405c1`](https://github.com/mark-lawrenson/HiGHS/commit/9eba405c1), [thread](https://ampcode.com/threads/T-01a291c8-9989-718d-80d4-d5cc151359fc)
+
+### PAR-17 · End every round on a deterministic work clock · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (parallel MIP scaling worker)
+- **Cross-examined by:** Opus 5.5 (worker P) and Opus 5.6 used this result when they designed the later round ends
+- **Mechanism:** End a round when workers reach equal work and not after 100 nodes each, to copy the gain of the opportunistic mode with a repeatable path. The clock is fitted from simplex and MIP counters.
+- **Evidence:** 23 long models at 8 threads, all deterministic: simplex plus MIP clock 1.072, free counts 1.044, node clock 0.952 (0.884 to 1.026). The full counter orders 98.4% of same-round worker pairs correctly but costs 1.030 (1.023 to 1.037) at 1 thread, over the 1% bar.
+- **Decision:** Rejected. The better the clock measured work, the slower the search, because ending at equal work stops workers in mid-plunge. This rejects the equal-work rule, not every deterministic round end.
+- **Reopen if:** Workers can keep a stopped plunge at no cost. PAR-01 avoids the fault by stopping only the slow workers, at dive boundaries.
+- **Links:** [ledger L55](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L55), [thread](https://ampcode.com/threads/T-01a287da-4bf3-76e9-8368-3d4c1b24f003)
+
+### PAR-18 · End the round when half the workers finish, at prepared-node boundaries · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (5x roadmap, revision 42)
+- **Cross-examined by:** Opus 5.5 (parallel worker P) counted it and named the cause of failure
+- **Mechanism:** When 4 of 8 workers have finished, each other worker stops at its first prepared-node boundary past the 4th finisher's work stamp, never inside a plunge. Also called: roadmap rank 1, `mip_search_round_end_half`.
+- **Evidence:** Simulated 8 workers, 11 long files and seeds 0 to 2, against eight prepared nodes without the rule: predicted wall 0.977, LP iterations 1.010, nodes 0.997. The rule applied in all 603 eligible rounds and stopped workers in 341.
+- **Decision:** Killed at its count: the wall line was 0.96. The slowest worker is usually in one long plunge that a stop between prepared nodes can't touch. This rejects only where the stop happens.
+- **Reopen if:** Not on its own. The repair that stops inside a plunge is PAR-01.
+- **Links:** [ledger L145](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L145), [thread](https://ampcode.com/threads/T-01a291c8-9989-718d-80d4-d5cc151359fc), [thread](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130)
+
+### PAR-19 · Barrier-free tree search with work stealing · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (architecture oracle), as asynchronous tree search
+- **Cross-examined by:** none recorded
+- **Mechanism:** Inside the opportunistic mode, idle workers steal nodes and continue into their own subtrees, so the rest of the round barrier disappears. Also called: Track A, async search.
+- **Evidence:** 23 long models at 8 threads with the option on: barrier plus sync is 16.9% of capacity, so removing it is worth at most about 1.20 times. Direct time against option on was 1.013 and 1.007 for stealing with continuation, and 1.010 for stealing with a round end and a shared cutoff. `mas76` went from 322k to 490k nodes.
+- **Decision:** Rejected. Idle time became work on stale incumbents. The code was kept as components. This rejects these implementations; the small ceiling limits any other.
+- **Reopen if:** Extra concurrent nodes stop inflating the tree, for example after PAR-02 finds and fixes the cause.
+- **Links:** [ledger L228](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L228), [thread](https://ampcode.com/threads/T-01a28c0c-a61a-74e2-a6a1-19200e445b55), [thread](https://ampcode.com/threads/T-01a287ff-4534-7570-8395-b437fb51dcd9)
+
+### PAR-20 · Share the incumbent cutoff during a round · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (barrier-free search worker and coordinator)
+- **Cross-examined by:** Fable 5.2 found independently that stale incumbents have a ceiling of 1.026
+- **Mechanism:** Workers read a shared atomic cutoff as soon as one of them finds a better solution, and prune with it before the next sync.
+- **Evidence:** Direct time at 8 threads against the opportunistic option on, 23 long models: 0.966, with 12 models faster and 11 slower. A second baseline pass read 0.990, and single models moved up to 13%.
+- **Decision:** Rejected because it missed the 0.95 bar and the reading is close to noise. It is timing-dependent as built, so it could serve only the opt-in mode.
+- **Reopen if:** Rounds become much longer, or a deterministic delivery point for incumbents exists at no extra sync cost.
+- **Links:** [ledger L228](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L228), [ledger L230](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L230), [thread](https://ampcode.com/threads/T-01a28c0c-a61a-74e2-a6a1-19200e445b55)
+
+### PAR-21 · Hand out fewer nodes per round: one or two prepared nodes · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (work-inflation oracle), as swing 1
+- **Cross-examined by:** Opus 5.5 tested it; Fable 5.2's gap hunt repeated the one-node cap on master
+- **Mechanism:** Neighbouring nodes handed out in one batch grow the tree, so give each worker fewer. On master this means one prepared node instead of two. Also called: cap 1, cap 2, `PREP=1`, "1 prepared node".
+- **Evidence:** Simulated 8 workers, 23 long models and 3 seeds: with cap 1 nodes stayed at 1.583 times 1 thread, against a stop line of 1.40. Real 8 threads in the opportunistic mode, seed 0: wall 1.235 for cap 1 and 1.108 for cap 2. On master, one node instead of two: LP iterations 1.308 on 6 pairs.
+- **Decision:** Killed twice. The tree grows with the number of concurrent searches, not with nodes per round, and the cap costs more idle time than it saves.
+- **Reopen if:** Don't. Evidence points the other way, toward more prepared nodes (PAR-04).
+- **Links:** [ledger L231](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L231), [thread](https://ampcode.com/threads/T-01a28d38-63f4-725e-a629-7e9e9ec1b596), [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+
+### PAR-22 · Node limit of 25 per worker instead of 100 · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (tree and 8-thread gap hunt)
+- **Cross-examined by:** The work-inflation oracle (also Fable 5.2) had run a 25-node round earlier, on simulated workers
+- **Mechanism:** Lower the node budget a worker has in a round, so rounds are shorter and results are shared sooner.
+- **Evidence:** 8 threads on top of A1 and T1, 10 pairs of long files: LP iterations 1.167, pooled 1.328, nodes 1.041. The number of rounds rose only 1.10 times. The earlier simulation, seed 0 and 23 models, had nodes at 1.48 times 1 thread with 25 and 1.62 with 100, but work at 1.61 against 1.73.
+- **Decision:** Killed by pre-screen. A round ends when each worker's two prepared nodes have finished their plunges, about 19 nodes each, so the limit rarely decides anything. The test was stopped early and is small.
+- **Reopen if:** Prepared nodes per worker rise to eight by default, since the node limit then matters more.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [thread](https://ampcode.com/threads/T-01a28c97-3fd3-7341-bbe4-494ba43c6c42)
+
+### PAR-23 · Separate only at each worker's first node of a round · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (work-inflation oracle), as swing 2
+- **Cross-examined by:** Opus 5.5 tested it in simulation and on 8 real threads
+- **Mechanism:** At 8 threads the search separates 2.07 times as often as at 1 thread. Run cut separation only at the first node each worker takes in a round, to bring the rate back.
+- **Evidence:** Simulated 8 workers, 23 long models and 3 seeds: 3.1% fewer core-seconds against a bar of 6%, with 11.8% more nodes against a limit of 10%. Real 8 threads in the opportunistic mode, seed 0: wall 0.964, nodes 1.205, and about 3.1 times the nodes on `g200x740` and `binkar10_1`.
+- **Decision:** Killed on both lines. Fewer cuts made the tree larger, and the saved separation time did not pay for it.
+- **Reopen if:** A per-model rule can tell where node cuts don't move the bound. That belongs to separation by yield, in the Cuts theme.
+- **Links:** [ledger L230](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L230), [ledger L231](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L231), [thread](https://ampcode.com/threads/T-01a28d38-63f4-725e-a629-7e9e9ec1b596)
+
+### PAR-24 · Deferred probing at the sync · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (tree and 8-thread gap hunt), as G2
+- **Cross-examined by:** none recorded
+- **Mechanism:** Workers can't probe columns during a round, because shared tables are locked. Collect those columns and probe them on one thread at the sync.
+- **Evidence:** An indirect test only. Turning node probing off in the serial search changed little: LP iterations 0.996, pooled 0.940, and nodes 0.972, over 56 pairs on the long files, seeds 0 to 2. No 8-thread result with deferred probing was found; the findings say it was not run at 8 threads.
+- **Decision:** Killed by pre-screen on the ground that probing at nodes is no lever even at 1 thread, so restoring it at 8 threads can't gain much. The implementation itself was not measured.
+- **Reopen if:** A model family turns up where node probing at 1 thread clearly reduces LP iterations.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+
+### PAR-25 · Tree heuristics during ramp-up · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (tree and 8-thread gap hunt), as H1
+- **Cross-examined by:** none recorded
+- **Mechanism:** At 8 threads RINS and RENS stay off in the tree until the node limit reaches 100 a worker, about 1,127 nodes in. Allow them from the start of ramp-up, as the serial search does.
+- **Evidence:** 4 runs at 8 threads on top of A1 and T1. Three were identical. The fourth, neos-885086 at seed 0, hit its limit with 7,048 nodes against 1,138.
+- **Decision:** Killed by pre-screen. Four runs are a small test: they show no gain, not that the idea can never help. neos-885086 also swings widely by seed.
+- **Reopen if:** The heuristic scheduler (STR-04) finds that calls in the first rounds pay for themselves, or ramp-up lasts longer on another set of models.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+
+### PAR-26 · Fixed serial warm-up of 100 nodes before ramp-up · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (T4 diagnostic)
+- **Cross-examined by:** Opus 5.6 built it alone and moved on to the cause when the wider counts came in
+- **Mechanism:** One worker runs the serial path until 100 nodes are done, so all workers start from its pseudocosts and cuts. Also called: N=100, `kSerialWarmupNodes`, `t4-serial-warmup.patch`.
+- **Evidence:** 8 threads against A1 and T1. On ten models picked for a large 8-thread penalty, six seeds: LP iterations 0.862 (0.787 to 0.945), critical path 0.931 (0.859 to 1.009). On 17 long files without neos-885086, seeds 0 to 2: LP iterations 0.889 (0.816 to 0.968), critical path 0.975 (0.911 to 1.043). With 300 nodes, one informal wall check read 1.040.
+- **Decision:** Killed by the coordinator before timing. Seven cores idle during the warm-up, and on trees of a few hundred to 2,000 nodes the critical path rises 11 to 14%. This rejects the fixed node count, not giving workers a better start.
+- **Reopen if:** PAR-02 shows which part of the warm-up helps and a way to supply it with all workers busy.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [thread](https://ampcode.com/threads/T-01a29aa5-bfe4-761b-83f6-e1e59f863ef0)
+
+### PAR-27 · Forked subtree forest · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Astra 6.3 (big swings oracle)
+- **Cross-examined by:** Fable 5.2 priced it beside racing roots; a Sol 6.2 thread was refused by its provider's safety check, and Opus 5.5 ran the screen
+- **Mechanism:** Split a dive into independent subtrees with private copies of the parent's state, solve them on separate cores and join them in tree order. Also called: forked proof forest.
+- **Evidence:** 9 fresh models and 3 seeds, simulated on one core and projected against today's 8-thread search. Nodes were 1.59 to 2.04 times 1 thread, where today's search takes 1.42. Projected speed was 0.53 to 0.73 times today's (higher is better). The parent's basis cut a task's first LP from 142 to 223 iterations down to 27 to 32, and didn't change the verdict.
+- **Decision:** Every arm failed the stop rule set before the run. Subtrees can't share pruning or conflicts, and copying state costs about 5 ms a child. The tree-search rebuild replaced it.
+- **Reopen if:** Tasks can share cuts, conflicts and incumbents cheaply, or the optimum is already known at the split.
+- **Links:** [ledger L161](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L161), [thread](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159), [thread](https://ampcode.com/threads/T-01a29094-6404-7110-8fd3-4beacef83bad)
+
+### PAR-28 · Rebuild the tree search with owned queues and delayed packets · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (5x roadmap, revision 9)
+- **Cross-examined by:** A second Opus 5.5 thread added the packet delay a threaded build must have
+- **Mechanism:** Each worker owns the nodes it opens and runs on its own work clock. Workers exchange stamped packets at a fixed lag L and hand nodes over by best bound, so the round barrier goes. Also called: tree-search rebuild, slot search, `detpar`.
+- **Evidence:** Simulated on 23 long models and 3 seeds. Without delay, predicted wall at L = 2 was 0.875 of today's: 0.777 on 12 large trees and 0.995 on 11 small ones, against a bar of 1.25 times faster. With real delay on the 12 large trees it was 0.846 (0.772 to 0.927) at L = 1 and 0.881 (0.799 to 0.971) at L = 2. The hand-over reserve made it 0.913 and 0.948.
+- **Decision:** Rejected: every delayed form is above the 0.82 line. The delay costs idle time, not extra work. This rejects the packet design as specified.
+- **Reopen if:** The clean search coordinator (STR-02) makes a prototype cheap and PAR-02 has removed part of the tree inflation.
+- **Links:** [ledger L161](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L161), [ledger L162](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L162), [ledger L163](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L163), [thread](https://ampcode.com/threads/T-01a291c8-9989-718d-80d4-d5cc151359fc), [thread](https://ampcode.com/threads/T-01a292df-8758-72e2-a8e0-e1b6e073004c)
+
+### PAR-29 · Worker roles: four hunters, four provers · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (5x roadmap, revision 11)
+- **Cross-examined by:** Opus 5.5 ran the arm; Fable 5.2 read the results and closed the rule
+- **Mechanism:** Some workers plunge to find incumbents. The rest always take the best-bound node, whose work can't go stale. H is the number of hunters. Also called: roles arm, H = 4.
+- **Evidence:** Simulated inside the rebuilt search, H = 4 against H = 8 on 22 models: time to the final incumbent 0.999, nodes 0.821, LP iterations 1.077. Predicted wall over today was 0.932, against 0.875 for eight hunters.
+- **Decision:** Closed by the roadmap. Four hunters find the incumbent as fast as eight, but provers pay a cold LP at nearly every node. The saved parent basis that should have fixed this saved no LP iterations (PAR-30). There is no ledger row for the verdict.
+- **Reopen if:** Warm node installs (Brief 2) land. They start a queued node at 0.210 of the cold LP iterations in a shadow count, which removes the stated cause of loss.
+- **Links:** [ledger L163](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L163), [ledger L151](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L151), [thread](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130), [thread](https://ampcode.com/threads/T-01a291c8-9989-718d-80d4-d5cc151359fc)
+
+### PAR-30 · Row-keyed parent basis for queued nodes, without the parent's cut rows · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (5x roadmap), as step 2 of the rebuild
+- **Cross-examined by:** The warm-install shadow (Opus 5.5) later separated the basis from the missing cut rows
+- **Mechanism:** Save the parent's basis on the node, keyed by row identity, and install it when a worker takes the node from the queue. Also called: `mip_node_basis`, NBNOREPAIR.
+- **Evidence:** 6 models and 3 seeds at 8 threads, wall over master: basis alone 1.061, slower on every model; only where it maps without repair 1.054; with root tasks 1.004. Of 33k installs, 2.3% are exact, 25% map cleanly and 72% need repair, because the parent's cut rows are gone.
+- **Decision:** Rejected. Even exact starts changed the LP vertex and the path, and saved no LP iterations. This rejects a basis without its rows.
+- **Reopen if:** Already superseded. Brief 2, warm node installs, restores the cut rows with the basis; it is Active and catalogued with the LP work.
+- **Links:** [ledger L184](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L184), [ledger L151](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L151), [thread](https://ampcode.com/threads/T-01a291c8-9989-718d-80d4-d5cc151359fc), [thread](https://ampcode.com/threads/T-01a29a62-0954-7071-aff2-5776c2356082)
+
+### PAR-31 · Depth-two sibling release with ordered commits · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Astra 6.3 (gap list item 7)
+- **Cross-examined by:** Opus 5.5 ran the probe; Fable 5.2 checked the projection's inflation assumption
+- **Mechanism:** While a worker dives, release the sibling nodes two levels down as tasks for other workers, and commit their results in a fixed order. Also called: rebuild #7, `HIGHS_DSR`.
+- **Evidence:** Simulated 8 workers, seed 0, 28 long models. Nodes over master at 1 thread: 2.345 on 20 large trees, against 1.411 for master's own 8 workers. Projected 8-thread wall over master's: 1.078, or 1.086 with heuristics, with 13 to 14 of 27 models slower. Worst node ratios: pg 9.8, ran12x21 6.8, binkar10_1 6.4.
+- **Decision:** Rejected. The rule was to build at a node inflation of 1.4 or less and to park above master's 1.56.
+- **Reopen if:** Siblings can exchange the incumbent within a task. The ledger lists that form as unexplored.
+- **Links:** [ledger L185](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L185), [thread](https://ampcode.com/threads/T-01a291c8-9989-718d-80d4-d5cc151359fc), [thread](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130)
+
+### PAR-32 · Best-bound tree order until the root tasks deliver · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (5x roadmap, revision 16)
+- **Cross-examined by:** Opus 5.5 found the structural reason it can't act
+- **Mechanism:** Root sub-MIPs that run as tasks deliver their incumbent late. Until then, let all workers, or all but one hunter, take best-bound nodes, whose work can't be wasted. Also called: rebuild repair 3.
+- **Evidence:** Simulated, 8 models and 3 seeds. Best bound for all workers: 1.000 on 24 of 24 runs, with identical paths. One hunter: 0.966, with mixed signs.
+- **Decision:** Rejected. The window before the stamp holds 0 or 1 nodes, because the first tree round is the root's strong branching on one worker. There is nothing for an order rule to change.
+- **Reopen if:** Task results are merged at strong branching's commit points. The ledger notes that form as unexplored, worth about 0.047 on six models, and it changes the path.
+- **Links:** [ledger L164](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L164), [ledger L183](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L183), [thread](https://ampcode.com/threads/T-01a291c8-9989-718d-80d4-d5cc151359fc)
+
+### PAR-33 · Solve the second child's LP on a helper · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (combinations oracle), as brief 10
+- **Cross-examined by:** The Search worker (Opus 5.5) proved bit-identical replay before timing, and P (Opus 5.5) reviewed the side-task design
+- **Mechanism:** While a worker handles a node's first child, a side task solves the second child's LP on a copy. On backtrack the worker installs the result if nothing relevant changed. Also called: `mip_sibling_lp`, R+b10.
+- **Evidence:** Qualifying second-child LPs are 6.71% of the 8-thread critical path. The screen against placebo R, 11 long files at 8 threads, read wall 1.0364 (1.0046 to 1.0691), worst model 1.141, with 46 of 66 runs finished.
+- **Decision:** Killed at its registered line, which stopped it above 0.97 or with any model above 1.05. The ledger row still says Registered. The path was identical in every pair, so this is pure overhead.
+- **Reopen if:** LP copies become cheap, for example through an LP session (STR-03). The time spent copying and waiting was being instrumented when the thread handed over.
+- **Links:** [ledger L253](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L253), [thread](https://ampcode.com/threads/T-01a2932c-6500-74fd-9bc6-1bb09cff90d6), [thread](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54)
+
+### PAR-34 · Parallel strong branching at the root · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (research coordination), after the parallel worker's finding
+- **Cross-examined by:** Fable 5.2 measured a ceiling from its own logs
+- **Mechanism:** The first tree node runs on one worker while seven wait. Split its strong-branching candidates over all workers and commit results in serial order, so the path stays the same.
+- **Evidence:** 29 long models at 8 threads: 4.6% of summed wall, ceiling 0.949, or 0.952 per call with perfect prediction. The later idle-core count gives the first tree node 5.4% of 8-thread capacity. Fable 5.2's earlier logs on 23 models gave 7.4% of wall.
+- **Decision:** Rejected before building, because it is under the 5% kill line. This is a size limit on this set, not a fault in the design.
+- **Reopen if:** Root strong branching takes a much larger share on a set that matters, or cuts and root LPs get faster and leave it exposed.
+- **Links:** [ledger L183](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L183), [thread](https://ampcode.com/threads/T-01a291c8-9989-718d-80d4-d5cc151359fc), [thread](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130)
+
+### PAR-35 · Race concurrent roots with different seeds · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (architecture oracle), as racing ramp-up with shared incumbents
+- **Cross-examined by:** Astra 6.3 agreed to test its forest without a race
+- **Mechanism:** Solve the root on idle cores with five seeds, then keep the best one, either at the end of the root or after some nodes. Also called: racing, portfolio, concurrent root.
+- **Evidence:** Simulated on 23 long models at 8 threads, time ratios: 1.027 at the root, 1.016 after 100 nodes, 0.995 after 300 and 1.163 after 1,000. The best of five seeds, known afterwards, is 0.73 of seed 0. Root bound and root incumbent don't predict a seed's time (rank correlations 0.01 and 0.13).
+- **Decision:** Rejected. No rule that reads counts can find the fast seed, waiting for the slowest of five roots costs about 5% of wall, and races after the root take cores from the tree.
+- **Reopen if:** Someone finds an early signal that predicts which seed will be fast. The one follow-up kept was to share only the best checked incumbent before the forest splits, and that forest is dead (PAR-27).
+- **Links:** [ledger L205](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L205), [thread](https://ampcode.com/threads/T-01a287ff-4534-7570-8395-b437fb51dcd9), [thread](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
+
+### PAR-36 · Race HiPO on eight threads against simplex for the first root LP · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** not recorded; it was in the backlog on 2026-12-18 as a root race on idle cores
+- **Cross-examined by:** Astra 6.3 measured it; the coordinator (Opus 5.5) later doubted the BLAS build used
+- **Mechanism:** While one core runs dual simplex on the first root LP, HiPO runs on the others and the first to finish wins.
+- **Evidence:** With hindsight, HiPO saves 0.224 s in total over 33 completed simplex first LPs. Three PyPSA files hit the cap.
+- **Decision:** Rejected on size. The completed LPs were small, so this doesn't speak for energy models whose root LP runs for minutes. The journal also says the build's BLAS was unknown and asks for a recheck on the pinned OpenBLAS; no recheck was found.
+- **Reopen if:** The target is LP-bound energy roots. Track 5's budgeted hand-off to HiPO is Active there, in the LP theme, and doesn't need a race.
+- **Links:** [ledger L206](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L206), [thread](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
+
+### PAR-37 · Run serial phases outside the tree on idle cores · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (research coordination), as Track C
+- **Cross-examined by:** none recorded
+- **Mechanism:** Pick the largest serial phase and make it parallel: a root LP race, probing or presolve, re-solves after restarts, or the root cut rounds with separators side by side. Also called: serial-phase lane.
+- **Evidence:** 23 long models with the opportunistic option on, share of 8-thread capacity: root cut rounds 6.8%, first root LP 1.7%, work redone after restarts 1.4%, presolve 0.6%, probing 0.6%. Root RENS (11.4%) and root reduced cost (5.3%) belong to PAR-08. Running separators side by side could save only 2.6% of root wall on six root-heavy models, because one separator dominates each round.
+- **Decision:** Closed before code. No phase reached the 8% line, and removing all of them caps the gain at about 1.11 times.
+- **Reopen if:** The tree gets much faster and one of these phases passes 8% of capacity, or the target set moves to root-bound models.
+- **Links:** [ledger L229](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L229), [ledger L250](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L250), [thread](https://ampcode.com/threads/T-01a28c97-3589-746a-ad96-b439f3c2f9db)
+
+### PAR-38 · Hand separator rows to idle workers · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (combinations oracle)
+- **Cross-examined by:** The profiler (Opus 5.5) counted it
+- **Mechanism:** Separator rows that add no cut and draw no random number don't affect the path, so idle workers could process them. Also called: profiler separator column.
+- **Evidence:** 25 allowed files at 8 threads. Such silent rows are 44% (tableau, long files), 3% (path, long files), 17% and 5% (energy files) of row work, against a line of 90%. They are at most 1.18% of busy CPU.
+- **Decision:** Killed at its count. Most path rows draw in `findRow` and most tableau rows draw in `determineCover`, so farming them out would change the random stream and the path.
+- **Reopen if:** Separators get a random stream per row, which itself changes the path and needs its own test. The CPU share would still limit the gain.
+- **Links:** [ledger L124](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L124), [thread](https://ampcode.com/threads/T-01a2932c-097a-7533-8278-c7ee910697fa), [thread](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54)
+
+### PAR-39 · Prepare the restarted root on an idle core · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (combinations oracle), as brief 11
+- **Cross-examined by:** The primal engine worker (Opus 5.5) counted it, and Fable 5.2 then closed its own brief
+- **Mechanism:** While the tree still runs, a spare core solves the root that a restart would need, so the restart costs no wall time. Also called: speculative restart.
+- **Evidence:** From the source and partial counts: restarted roots take 16% and 28% of wall on air04 and mine-166-5, but only 2.4% and 4.0% repeats earlier work.
+- **Decision:** Rejected as infeasible as designed. A restart clears the open nodes, so running the root ahead saves no wall time. This rejects the design, not the size of the target.
+- **Reopen if:** Restarts keep the open nodes, so the tree can go on while the new root is prepared.
+- **Links:** [ledger L102](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L102), [thread](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54)
+
+### PAR-40 · Detach tree sub-MIPs from the search round · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (combinations oracle), as brief 24
+- **Cross-examined by:** Opus 5.5 found contrary cases on energy files; Sol 6.1 began an energy count
+- **Mechanism:** A round waits when one worker is inside a RINS or RENS sub-MIP. Run the sub-MIP as its own task. Also called: tree arms as tasks, B2.
+- **Evidence:** 10 long files at 8 threads, seed 0: such waits are 3.24% of wall (repeat 3.26%), noswot 17.2%. An idle-core count on 29 files puts the saving at 2.6%. On energy files one sub-MIP held the search for 546 s. An energy screen stopped at 10 of 26 files, with 12.55% of wall under its broad definition of a stall and 1.13% under a narrow one.
+- **Decision:** Killed on long files, under the 5% line, and not built. The coordinator reopened it for energy files only; the quota hold stopped that count without a verdict, and nobody is working on it now.
+- **Reopen if:** The energy count is finished and passes 5%. A work budget for tree sub-MIPs is the cheaper repair to try first.
+- **Links:** [ledger L122](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L122), [ledger L163](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L163), [thread](https://ampcode.com/threads/T-01a29362-6d9f-76ae-a772-90b995bac86d), [thread](https://ampcode.com/threads/T-01a29364-d6e2-75b2-a743-7c92449a1915), [thread](https://ampcode.com/threads/T-01a294cd-e763-706e-b5fe-76bdc770087f)
+
+### PAR-41 · Run a root sub-MIP's own tree on the parent's idle workers · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.5 (research coordination), as brief 26
+- **Cross-examined by:** Fable 5.2 predicted which kill line would fire; the brief 25 trace (Opus 5.5) confirmed it
+- **Mechanism:** Every sub-MIP uses one worker, because `getMaxNumWorkers()` returns 1 for it. Let a root sub-MIP search its tree with the seven idle cores.
+- **Evidence:** 11 files at 8 threads, seed 0. A root sub-MIP's wall is 78.5% nested sub-MIPs, 14.0% its own root and 5.8% its own tree, against a line of 40%. Only 1.09 threads are runnable during root sub-MIPs.
+- **Decision:** Killed at its count and not built. The time is in nested sub-MIPs, not in the tree that would run in parallel. The ledger and its briefs number this 26 and the anatomy count 25; early messages have them the other way round.
+- **Reopen if:** Sub-MIPs stop nesting deeply, for example under an effort rule, so their own trees dominate.
+- **Links:** [ledger L131](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L131), [ledger L132](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L132), [thread](https://ampcode.com/threads/T-01a29328-315d-724c-98a8-1bb6492ffc58)
+
+### PAR-42 · Run root reduced cost and RENS as two parallel tasks · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** the HiGHS Research Space, as brief 27 variant A (model not recorded); Fable 5.2 designed the count
+- **Cross-examined by:** The coordinator (Opus 5.5) first closed it as a repeat of PAR-08, then allowed a count; Opus 5.5 (idle-core LNS worker) ran it
+- **Mechanism:** Start both root sub-MIPs from the same saved LP point and merge their results in a fixed order, so the second one costs an idle core and no wall time. Also called: root arms in parallel, brief 27 A.
+- **Evidence:** 10 long files and seeds 0 to 2 at 8 threads, emulated without new code. The first-pass incumbent is worse than master's on 8 of 30 runs, against a line of more than 3. The saving is 3.14% of pooled wall, or 1.51% without the runs where the gate skips RENS.
+- **Decision:** Killed at its count. Without reduced cost's cutoff and fixings, RENS starts from a worse state.
+- **Reopen if:** RENS no longer depends on reduced cost's result, or a rule can tell in advance when the pair is independent.
+- **Links:** [ledger L142](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L142), [thread](https://ampcode.com/threads/T-01a29362-4db5-71c5-86af-6d6b8850ed05)
+
+### PAR-43 · Run nested sub-MIP pairs side by side · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** the HiGHS Research Space, as brief 27 variants B and C (model not recorded); Fable 5.2 designed the count
+- **Cross-examined by:** none recorded
+- **Mechanism:** Inside a root sub-MIP, its nested reduced-cost and RENS sub-MIPs run together when both start from identical input, so the path stays the same. B covers level 2, C all depths.
+- **Evidence:** 11 files at 8 threads, seed 0, an upper bound from logs. Level 2 saves 0.00% of pooled wall. All depths save 0.21%, with 1 file over 3% (mine-90-10 at 4.47%). Of 59 level-2 reduced-cost calls, 46 had no RENS after them.
+- **Decision:** Killed at step 0: the line was 2%. Nested work comes as chains, not as sibling pairs. Variant D, the top-level pair with identical input, was already dead.
+- **Reopen if:** The gate before nested RENS opens far more often, so that real pairs exist.
+- **Links:** [ledger L139](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L139), [thread](https://ampcode.com/threads/T-01a29328-315d-724c-98a8-1bb6492ffc58)
+
+### PAR-44 · Start nested sub-MIPs beside the parent sub-MIP's cut loop · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Fable 5.2 (5x roadmap, revision 42), as rank 2
+- **Cross-examined by:** Opus 5.5 counted it from traces
+- **Mechanism:** Inside a root sub-MIP, launch its nested sub-MIPs from its first LP, next to its own cut loop, and join them in a fixed order. Also called: depth overlap in the root arms.
+- **Evidence:** 11 files at 8 threads, seed 0, an upper bound with no loss for late delivery. Pooled over the 10 long files it saves 2.48%, against a line of 3%. The best files are mod011 at 8.02%, mine-166-5 at 7.45% and mine-90-10 at 4.96%.
+- **Decision:** Killed at its count. The nested chain is 3 to 4 times longer than the gap it could hide in. PAR-08 also shows that sub-MIPs started from an early LP find worse incumbents.
+- **Reopen if:** Nested chains get much shorter, or the target is a family like mod011 where the bound is high.
+- **Links:** [ledger L144](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L144), [thread](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130), [thread](https://ampcode.com/threads/T-01a29328-315d-724c-98a8-1bb6492ffc58)
+
+### PAR-45 · Remove allocation and false sharing at 8 threads · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Neon (gap hunt against COPT and Gurobi)
+- **Cross-examined by:** a diagnostic thread measured its share of CPU
+- **Mechanism:** Keep propagation's buffer between calls instead of allocating it each time, write the conflict-age flags only when they change, and reset worker domains in parallel. Also called: N6 Part A, `mmap` and TLB shootdowns.
+- **Evidence:** The work it would remove is 0.14% of CPU, as reported by the diagnostic thread. The proposal claimed a gain of 1.04 to 1.12 times.
+- **Decision:** Killed: too small to matter even if it cost nothing.
+- **Reopen if:** A profile on much larger models shows allocation or cache-line contention above 1% of CPU.
+- **Links:** [measurement](https://ampcode.com/threads/T-01a299f4-4b6c-743e-a839-99b162c1bbc0), [proposal](https://ampcode.com/threads/T-01a2987f-fd4c-739a-90ea-619fc8dccb09)

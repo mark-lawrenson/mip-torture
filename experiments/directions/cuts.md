@@ -1,0 +1,377 @@
+# Cuts
+
+See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
+
+### CUT-01 · Root cut-round stopping rule · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6, from a lead in the N4 screen
+- **Cross-examined by:** none recorded
+- **Mechanism:** HiGHS stops the root cut loop after a few stalled rounds and after a round budget. Letting the loop run longer may close more of the root gap and shrink the tree. Also called: stall rounds, rounds factor, root rounds.
+- **Evidence:** In the lead, stalled rounds allowed went from 3 to 20 and the rounds factor from 2 to 1000. Root gap closed rose by 6.13 points on average over 16 files. One file, mkc1, gave 61.7 of its own; without it the mean is about 2.4. There is no whole-solve result yet.
+- **Decision:** Running on 19 long files, seeds 0-2, 8 threads. The line, written before any run, is wall time at most 0.97, at most 0.99 without the best file, and LP iterations (count) at most 1.00.
+- **Reopen if:** Not applicable while the screen runs.
+- **Links:** [screen](https://ampcode.com/threads/T-01a29a71-b48b-75ac-8bf6-0b459b96496a), [lead](https://ampcode.com/threads/T-01a29a54-8a46-7079-9d19-92a6de0b34cc)
+
+### CUT-02 · Looser root parallelism limit, maxpar 0.85 · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Neon (gap hunt against commercial solvers)
+- **Cross-examined by:** Opus 5.5 checked the brief; Opus 5.6 screens it
+- **Mechanism:** At the root, cut selection rejects a cut that is too parallel to one already chosen, at a fixed limit of 0.1. A limit of 0.85 at the root would admit more strong cuts. Also called: N1, maxpar, root orthogonality.
+- **Evidence:** The check found that 88% of efficacious candidates are rejected at 0.1, and that 62% would pass at 0.85. The first solves went the wrong way: LP iterations (count) 1.172 (0.970 to 1.483) on seed 0, at 8 threads, with neos-3703351-marne at 5.76 and still 1.073 without that file.
+- **Decision:** Still listed as an Active screen, but this arm was moved to the end of the queue after seed 0. An older, milder form, maxpar 0.3, failed its line (CUT-24).
+- **Reopen if:** Not applicable while the screen is open. Seed 0 alone does not settle it.
+- **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [check of the brief](https://ampcode.com/threads/T-01a2987f-c654-75ae-aad5-312696b170bc)
+
+### CUT-03 · Hybrid root cut score · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Neon (gap hunt against commercial solvers)
+- **Cross-examined by:** Opus 5.5 checked the brief; Opus 5.6 screens it
+- **Mechanism:** Rank root cuts by a mix of efficacy, objective parallelism, distance to the incumbent and integer support, instead of the present score that divides by the number of active nonzeros. Also called: N1 hybrid score, commercial cut selection.
+- **Evidence:** Seed 0, 19 long files, 8 threads: LP iterations (count) 1.023 (0.855 to 1.221), 1.063 without mc7, and nodes 0.999. Single files run from 0.51 (mc7) to 2.21 (neos-885086).
+- **Decision:** Alive but behind. Under the unchanged line, seeds 1-2 must now average 0.930 overall and 0.970 without the best file. Seed 1 is queued.
+- **Reopen if:** Not applicable while the screen runs.
+- **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [check of the brief](https://ampcode.com/threads/T-01a2987f-c654-75ae-aad5-312696b170bc)
+
+### CUT-04 · Age LP cuts by how much they bloat the LP · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Neon (gap hunt against commercial solvers)
+- **Cross-examined by:** Opus 5.6 screens it
+- **Mechanism:** Remove idle cut rows from the LP sooner when the cuts have made the LP much larger than the original model, and later when they have not. The aim is cheaper LPs without losing useful cuts. Also called: N1 LP cut aging, bloat-adaptive aging.
+- **Evidence:** Seed 0, 19 long files, 8 threads: LP iterations (count) 1.061 (0.968 to 1.185), 1.086 without its best file, nodes 1.182. Single files run from 0.71 (n7-3) to 2.04 (g200x740).
+- **Decision:** Behind, but not dropped. To reach the line, seeds 1 and 2 must average 0.913 overall and 0.960 without the best file. The nearest earlier trials are fixed cut-pool ages of 15 and 60, which failed (CUT-24), and leaving idle cut rows out of node LPs, which saved too little (CUT-25).
+- **Reopen if:** Not applicable while the screen runs.
+- **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba)
+
+### CUT-05 · Gated fixed-charge network cuts · Reopened
+
+- **Theme:** Cuts
+- **Proposed by:** Fable 5.2 (literature pick 1)
+- **Cross-examined by:** Opus 5.5 built and measured it; Fable 5.2 reopened it; Opus 5.6 added the gate
+- **Mechanism:** Find a fixed-charge network in the model and separate directed cut-set cuts by max flow. The gate keeps the separator only if half of the tested nodes are violated and half of the fractional columns lie on arcs. Also called: `HighsNetworkCutSeparator`, cut-set long shot, Pick 1.
+- **Evidence:** First form: ran13x13 over 13 seeds at 1.171 (0.92 to 1.49) in time against a cap of 1.10. Gated form, six seeds, LP iterations (count): mc7 0.308 (0.126 to 0.752), g200x740 0.713 (0.519 to 0.980), the other 17 files identical; 19 files 0.919, 0.990 without mc7.
+- **Decision:** The screen passes and the gates are still to come. A registered check on generated network models read 0.803 (0.712 to 0.905) on the 35 models where the gate opened. It failed one point: on 9 of 105 runs the gate shut again after a restart.
+- **Reopen if:** Already reopened. If it fails again, more independent network families would be needed.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L96), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L201), [gated form](https://ampcode.com/threads/T-01a29aa5-9d51-7627-841d-0070042640e6), [re-examination](https://ampcode.com/threads/T-01a29a72-45aa-7724-b853-0763f42f7ec9), [first build](https://ampcode.com/threads/T-01a29328-315d-724c-98a8-1bb6492ffc58), [literature oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+
+### CUT-06 · Tableau node budget for cut aggregation · Parked
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.5 (Track C)
+- **Cross-examined by:** rerun as part of a combined patch, and rebased for dedicated timing
+- **Mechanism:** Limit how many rows the tableau separator tries at nodes, because most tries there give no cut. The c4 form applies the limit only while under 2% of node tableau cuts enter an LP. Also called: Track C, c3, c4, reject hopeless node cut aggregations.
+- **Evidence:** On the development panel c3 read 0.923 and c4 0.925. On `long-bench` they read 0.9561 and 0.9852 in time, no difference shown. neos-1456979 is 1.65 times slower every time. Exact rejection without a budget can save at most 0.2%.
+- **Decision:** Held as a component, not accepted. The rebased form is combined with probing undo (PRE-05) and presolve scaling (PRE-06), and waits for dedicated timing.
+- **Reopen if:** The cause of the neos-1456979 loss is found, or the combined patch gets its fixed-round timing.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L49), [parked list](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L315), [Track C](https://ampcode.com/threads/T-01a27c21-7ac4-762a-8ccc-161683a22b22)
+
+### CUT-07 · Node separation on or off, from paired shadow subtrees · Parked
+
+- **Theme:** Cuts
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** compared with Track 3's separate knockout choice
+- **Mechanism:** At sampled nodes, solve the same subtree twice for 2 s of CPU, with and without node separation, and keep the cheaper setting for that model. Also called: Brief 13, shadow subtrees.
+- **Evidence:** 10 allowed long models, seeds 0-2, 8 threads, 1,887 pairs. The rule disagrees with the held-out choice on 8 of 10 models, against a line of more than 2; the sign agrees on 9 of 10. CPU of off over on runs from 0.285 (ran12x21) to 1.304 (noswot).
+- **Decision:** Near miss, parked for repair. A shadow bug may have started some pairs from the wrong node (fixed as `bf7d703ce`), so the measurement must be rerun. The repair, off at a CPU ratio of 1.05 or more, was fitted afterwards and is to be judged on the 8 refill files alone.
+- **Reopen if:** The clean rerun and the refill run confirm the 1.05 rule.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L140), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L141), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54)
+
+### CUT-08 · Price of node cuts as a share of tree CPU · Parked
+
+- **Theme:** Cuts
+- **Proposed by:** not recorded
+- **Cross-examined by:** Sol 6.1 (Cuts worker) repeated the count and kept both readings
+- **Mechanism:** A count, not a change: how much of tree CPU goes into separation at nodes, and how much dearer each LP iteration becomes with cuts. It decides whether cheaper node cuts are worth building. Also called: cut node price, node-price count.
+- **Evidence:** Ten clean pairs give 18.83% of tree CPU without the LP re-solves and 27.38% with them. The iteration-price ratio of mod011 moved from 1.14201 to 1.19388 in a repeat with the same counts, across the 1.15 line.
+- **Decision:** Held. The original line, a quarter of the tree, did not say whether re-solves count or how files are pooled, so neither reading may close it afterwards. No solver change is authorised from this count.
+- **Reopen if:** The scope is fixed in writing first and the count is repeated on a quiet machine.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L34), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L26), [Cuts worker](https://ampcode.com/threads/T-01a294cc-6c72-73a0-ab8e-ea78e6b3f2ab)
+
+### CUT-09 · Path separator off at nodes · Unexplored
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.5 (Track 3 worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Switch off only the path separator at nodes and keep the others, as was done for mod-k cuts. It would help if path cuts cost more than they save on some models. Also called: `nopath`, no-path arm.
+- **Evidence:** None. The arm was queued behind the knock5 runs, and the queue was stopped before it launched because the job in front of it would have run a test on an excluded file.
+- **Decision:** Never ran. Its kill line was written: a CPU score, time with separation on over time without the path separator, under 1.08 on 2 of mod011, qiu and rmatr100-p5, over 3 seeds.
+- **Reopen if:** Someone has an 8-core machine free; the scorer and the line exist.
+- **Links:** [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983), [successor](https://ampcode.com/threads/T-01a294ca-f752-7582-807f-a02a4623c119)
+
+### CUT-10 · Skip mod-k cuts at nodes · Landed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.5 (Track 3 worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** At nodes, mod-k cuts almost never move the bound, so the separator is skipped there. Also called: Track 3, `mip_separation_by_yield`.
+- **Evidence:** Time against the fork before it: 1 thread `bench` 1.0016, `corpus-bench` 0.9985, `long-bench` 0.9723 (0.71 to 1.23); 8 threads 1.0055, 1.0152, 1.0352 (0.91 to 1.21). `light` 80,473 and `wide` 8,762 cases, 0 failures.
+- **Decision:** Landed as an option, on by default. Every battery said "no difference shown", so it was accepted as not slower, not as a proven speedup.
+- **Reopen if:** Not needed; landed. A model family whose node bounds move on mod-k cuts would argue for switching it off.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L220), [`771fd6c`](https://github.com/mark-lawrenson/HiGHS/commit/771fd6c68d745192bb62c8108c19dfa67eec2bbb), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983)
+
+### CUT-11 · Small wins, cut items · Landed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.5 (Cut kernels worker)
+- **Cross-examined by:** the small-wins integrator repeated identity and gates
+- **Mechanism:** Same path, less work. LP aggregation and untransform call `termIsZero` only for values small enough to be zero, and aggregation collects a row's first touches in scratch. Also called: batch 6, cuts trio.
+- **Evidence:** Identical on 95 of 95 MIP runs. Instructions on the 12-file set 0.98919 for the whole batch, about −0.49% of it from the cuts trio.
+- **Decision:** Landed on identity and instruction counts, without a claim about time. The other half of the batch is an interior point item.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L94), [`f6c62ec00`](https://github.com/mark-lawrenson/HiGHS/commit/f6c62ec001deda406944d0283a4ca8690853fe18), [Cut kernels](https://ampcode.com/threads/T-01a2932c-4e63-761c-9643-e6c8b2ed3c0b)
+
+### CUT-12 · Sync cuts that have already left a worker's LP · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Fable 5.2 (tree gap hunt)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Also send cuts to the global pool that a worker found and then dropped before the sync. Also called: G6.
+- **Evidence:** LP iterations 1.006, measured against the G5 arm (CUT-29) and not against master, at 8 threads.
+- **Decision:** Closed: nothing on top of an idea that itself failed.
+- **Reopen if:** Dropped cuts are shown to be violated again at other workers' nodes.
+- **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+
+### CUT-13 · Age the cut pool once per separation round · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Fable 5.2 (tree gap hunt)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Change when cuts in the pool grow older, so that ageing follows separation rounds. Also called: G4.
+- **Evidence:** LP iterations 1.036 with one worker. The thread text read here gives no file or seed count.
+- **Decision:** Closed as a loss before any 8-worker run was found.
+- **Reopen if:** The cut pool rules are redesigned in the Cuts theme.
+- **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+
+### CUT-14 · Switch node separation off per model from an online signal · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.5 (Track 3 worker)
+- **Cross-examined by:** the Analyst thread rescored the 116 knockout logs
+- **Mechanism:** Watch the gap closed per round, or separation's share of LP iterations early in the run (`frac`), and turn node separation off where it does not pay. Also called: Track 3 probe 2, adaptive node separation.
+- **Evidence:** 8 threads, 600 s. Separation off everywhere is 1.227 times slower over 35 models; the better mode per model in hindsight is 0.880 on 23 long models. The `frac` rule read 0.942 in sample and 0.980 on seed 2 against a line of 0.95, and neos5 lost at 1.49 against 1.25.
+- **Decision:** Killed out of sample. This rejects these signals, not the per-model prize. Track 3 ended with CUT-10.
+- **Reopen if:** A signal separates losers from gainers on unseen seeds. CUT-07 is the open attempt.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L76), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983)
+
+### CUT-15 · Pooled rule that switches tableau cuts off at nodes · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.5 (Track 3 worker)
+- **Cross-examined by:** timed again on dedicated hardware
+- **Mechanism:** Sample tableau separation at nodes, pool the results over workers, and switch it off where it does not pay. Also called: pooled tableau rule.
+- **Evidence:** 8 threads, 23 long models, 3 seeds: 1.002 over 69 pairs, and 0.965 on the five switched-off models against a line of 0.95. 1 thread: 0.948 on the quiet panel, then 0.9985 (0.8954 to 1.1306) on 9 pairs in the dedicated `speedup`.
+- **Decision:** Killed at 8 threads by its line. The 1-thread form was closed because it cannot move the 8-thread target; the 1-thread question itself is not resolved.
+- **Reopen if:** 1-thread speed becomes a goal, or tableau separation takes a much larger share of 8-thread CPU.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L221), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L197), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983)
+
+### CUT-16 · Incremental path separation · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Fable 5.2 (literature oracle, pick 3)
+- **Cross-examined by:** Opus 5.5 (Track 3) made the count
+- **Mechanism:** Skip a start row of the path separator when none of its inputs changed since the last call and that call added no cut. Also called: gap #3.
+- **Evidence:** 23 long models, seed 0. 1 thread: 31% of start rows can be skipped, but only 1.6% of path start-row time, against a 30% kill rule; the check itself costs 5.6%. 8 threads: 37% of rows, 2.1% of time, check 5.9%.
+- **Decision:** Killed at the count; nothing was built. The time is in the rows that change. It also cannot be exact, because skipping a row shifts the random stream.
+- **Reopen if:** The random stream is made independent per row and the expensive rows turn out to repeat.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L222), [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983)
+
+### CUT-17 · Local cuts from node bounds, and disjunctive cuts · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** not recorded; Astra 6.3 proposed the earlier subtree form, M20
+- **Cross-examined by:** Opus 5.5 (Track 2) built both forms after M20 had failed
+- **Mechanism:** Separate with the node's tighter bounds, so that cuts hold only in that subtree, or derive cuts from strong-branching duals. Also called: Track 2, `mip_local_cuts`, M20.
+- **Evidence:** Local cuts, 1 thread, 23 long models, 5 seeds: time 0.960, LP iterations 0.965, nodes 0.952, inside the seed noise. Disjunctive cuts cover 7.5% of the tree by weight (rule 10%) and close 0.3% of the node gap (rule 10%). M20 counted a net −0.162% on 14 models.
+- **Decision:** Killed. Locality adds 1.06 times per LP iteration over global cuts at the same node, which is too little.
+- **Reopen if:** Another change needs local rows in the LP, so that their cost is already paid.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L207), [Track 2](https://ampcode.com/threads/T-01a29036-da68-734e-bb12-2dccf04e86de), [M20](https://ampcode.com/threads/T-01a277f8-7b41-7482-8f3f-9b3759213249)
+
+### CUT-18 · Rank-1 cuts from several bases · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Fable 5.2 (literature oracle)
+- **Cross-examined by:** Opus 5.5 (Track 3) tested it
+- **Mechanism:** Collect rank-1 Gomory mixed-integer cuts from many LP bases and add them at the root, to lift the first bound without high-rank cuts. Also called: Track 3 pick #6, multi-basis cuts.
+- **Evidence:** Proof mode, 8 threads, 5 seeds, nodes with cuts over plain: qiu 1.19, mine-90-10 1.47, seymour1 1.66, mine-166-5 0.78; 1.23 over the four against a line of 0.75. Time is 1.9 to 3.3 times worse on every model.
+- **Decision:** Killed. The rows lift the first LP bound but crowd out HiGHS's own cuts and grow the tree.
+- **Reopen if:** Cut selection can choose between these rows and HiGHS's own, instead of taking them as fixed model rows.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L194), [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983)
+
+### CUT-19 · Multi-row path aggregation as in SCIP · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** not recorded
+- **Cross-examined by:** none recorded
+- **Mechanism:** Combine several rows better before cut generation, since SCIP wins some models on tree size.
+- **Evidence:** Scoped only: 23 long models, 80 runs against SCIP 10.1.0. The oracle lift is 2.3% of solve time, and −3.8% after seed noise. Adding all of SCIP's aggregation cuts to HiGHS is 12.1% slower.
+- **Decision:** Killed at the scope (Opus 5.5). SCIP's cuts on these models come mostly from single rows, as HiGHS's do. The parked lead on `pg`, 0.38 in time, was seed and path noise in the next trial (CUT-20).
+- **Reopen if:** A model set appears where SCIP's multi-row cuts close clearly more root gap over several seeds.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L238), [scope](https://ampcode.com/threads/T-01a287ee-e345-700c-977e-4fe875cba108)
+
+### CUT-20 · Single-row cMIR cuts by SCIP's rule · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** not recorded (roadmap track 4)
+- **Cross-examined by:** tested on four seeds, which exposed the earlier leads as noise
+- **Mechanism:** Choose the bound substitutions and the divisor of a mixed-integer rounding cut as SCIP 10.1.0 does.
+- **Evidence:** Offline, root only, 28 long models, four seeds: SCIP's rule closes +0.79 points more root gap (per seed +1.75, +0.69, −0.55, +1.29), against a bar of 3. On 5.25 M identical rows HiGHS's rule gives the more efficacious cut 15,011 times to 2,860.
+- **Decision:** Killed (Opus 5.5): below the bar, and a seed change alone moves a model by 2.4 to 4.2 points.
+- **Reopen if:** The slack-row start, which lifts ns1830653 by 6 to 7 points, shows on more than one model.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L239), [trial](https://ampcode.com/threads/T-01a288e6-48f9-77ec-bdeb-44fa36aaca2f)
+
+### CUT-21 · SCIP cut-class attribution · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** not recorded
+- **Cross-examined by:** none recorded
+- **Mechanism:** Switch SCIP's cut families on and off to learn which family HiGHS lacks and should gain.
+- **Evidence:** The best family is worth 2.7 points.
+- **Decision:** Stopped by its own rule before any timing (Opus 5.5). It rejects copying a whole SCIP cut family on this model set.
+- **Reopen if:** The model set changes, for example towards network design, where CUT-05 shows a missing family can matter.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L50), [trial](https://ampcode.com/threads/T-01a27e34-8d55-760f-b5dc-ee999542b099)
+
+### CUT-22 · Faster separation kernels and transform bound cache · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** not recorded
+- **Cross-examined by:** Sol 6.1 (Cuts worker) did the later instruction count
+- **Mechanism:** Same cuts, less time: tighter loops in separation, or a cache of the bounds that the LP transform reads. Also called: separation kernels, cuts transform-bound cache.
+- **Evidence:** Separation kernels are 0.9 to 2.4% of solve time. For the cache on qiu, 30 nodes at one thread, bound reads take 6.0044% of the transform's instructions, and at most 9.2086% on a generous attribution, against a 15% line.
+- **Decision:** Killed at the counts; no cache was built. The small exact items that did pay are in CUT-11.
+- **Reopen if:** A profile shows separation taking a much larger share of CPU.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L50), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L26), [Cuts worker](https://ampcode.com/threads/T-01a294cc-6c72-73a0-ab8e-ea78e6b3f2ab)
+
+### CUT-23 · Store pool cuts as records · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.5 (Cut kernels worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Keep each cut's index and value side by side in the cut pool (array of structs), for fewer cache misses on the same path. Also called: P10, `sw-cuts-aos`.
+- **Evidence:** Root only, 1 thread, 5 alternating repeats, identical paths. CPU geomean 0.9975 over 4 gas files against a line of 0.98 or less; best file gasprod2-1 at 0.9817. Controls qiu 1.0103 and mod011 1.0016.
+- **Decision:** Killed by its line. It rejects this layout for these files.
+- **Reopen if:** Cut pool scans take a much larger share of the profile.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L114), [Cut kernels](https://ampcode.com/threads/T-01a2932c-4e63-761c-9643-e6c8b2ed3c0b)
+
+### CUT-24 · Cut pool score, parallelism 0.3 and pool age · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.5 (Tuning worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Try other constants in cut selection: score by efficacy, or by efficacy over the root of the active nonzeros, parallelism limit 0.3, and pool ages 15 and 60.
+- **Evidence:** 29 long files, 2 seeds, 1 thread: the best setting reads 0.963 and wins on 16 of 29 files, against a line of 0.93 and 18 of 29. mine-90-10 is over 1.5 times slower under efficacy scoring.
+- **Decision:** Killed by its line. It rejects these constants, not every change to selection.
+- **Reopen if:** The related Neon screens (CUT-02, CUT-03, CUT-04) show a gain at 8 threads.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L100), [Tuning](https://ampcode.com/threads/T-01a2932d-20b4-7065-a60e-c159c655c670)
+
+### CUT-25 · Leave idle cut rows out of node LPs · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** the proposer itself rated it low before the count
+- **Mechanism:** Cut rows with a zero dual (slack basic) carry no bound at the node, so drop them from the node LP to make each node cheaper. Also called: Brief 14, zero-dual rows, thin cut rows in dives.
+- **Evidence:** 8 threads, 3 seeds, five files. Zero-dual rows are 0.43 to 0.84 of cut rows at the median node, so that line passes. A shadow LP without them saves a median 8.9% of wall per node against a line of 15%; only ran13x13 clears it, at 33.8%.
+- **Decision:** Killed at its count, on the second line. The LP is only 41 to 87% of node wall time.
+- **Reopen if:** Node time outside the LP falls, or the saving shows on more than one family.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L148), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54)
+
+### CUT-26 · Lazy precedence rows · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Keep two-nonzero ordering rows in the model and in propagation, but out of the LP until a solution violates them. Also called: Brief 23.
+- **Evidence:** 74 allowed files after presolve, 3 seeds. Such rows are 99.2% of mine-90-10 and 99.5% of mine-166-5, but 90.7 to 98.8% of them are tight at some optimal LP in a run (line 40%), and 60 to 63% at the median sampled LP (line 25%).
+- **Decision:** Killed at the count; not built. Each node needs few rows, since 5 to 7% have a nonzero dual, but a run needs most of them.
+- **Reopen if:** A model family has many ordering rows that stay slack for the whole run.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L123), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54)
+
+### CUT-27 · RENS and RINS copies age out cuts they never pinned · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Track 1 worker, from reading the code (model not recorded)
+- **Cross-examined by:** a detector build and a positive control
+- **Mechanism:** A suspected bug: the heuristics' copy of the LP might release cuts it never held, so that the pool deletes a cut another LP still uses. Also called: `heurlp` cut-pin claim.
+- **Evidence:** The copies only call `removeObsoleteRows(false)`, which never notifies the pool. A detector that aborts on the fault found nothing on `light` 20,490, `wide` 2,151 and 50 corpus files at 1 and 2 threads. A control build with the fault aborts on 13 of 50.
+- **Decision:** Refuted; there is nothing to fix. 8 threads were not checked directly.
+- **Reopen if:** Someone lets the copies call `performAging` or `removeCuts()`.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L186)
+
+### CUT-28 · Four-anchor RLT cuts at the root · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Astra 6.3 (big swings oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Multiply rows by four chosen binaries and their complements (reformulation-linearisation) and use the results as root cuts. Also called: RLT, root swings round two.
+- **Evidence:** 15 files: a median lift of 0.48% of the residual gap on 9 of them, six runs hit their caps, and 0 of 55 roundings improved.
+- **Decision:** Killed at the measurement; no separator was built. The same ledger row also covers a race of HiPO at the root and probing before queueing, which belong to other themes.
+- **Reopen if:** A family with strong products of binaries shows a lift that is worth the added rows.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L206), [oracle](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
+
+### CUT-29 · Return stranded cuts to the worker's own pool · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Fable 5.2 (tree and 8-thread gap hunt)
+- **Cross-examined by:** the same thread repeated it on fresh seeds
+- **Mechanism:** At 8 threads, a cut that leaves a worker's LP is lost to that worker. Give it back to the worker's own pool. Also called: T2, G5, stranded cuts.
+- **Evidence:** LP iterations (count) at 8 threads: 0.975 on seeds 0-2, 1.030 on seeds 3-5, and 1.002 (0.961 to 1.045) on all six.
+- **Decision:** Killed on fresh seeds; the first three seeds were noise. Two neighbours in the same hunt fell too: G4, cut-pool aging, at 1.036 with one worker, and G6, syncing cuts already dropped, at 1.006 against G5.
+- **Reopen if:** Cut sharing changes so that many more cuts are stranded.
+- **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+
+### CUT-30 · Keep the tighter of two duplicate pool cuts · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Neon
+- **Cross-examined by:** none recorded
+- **Mechanism:** The pool's duplicate check compares coefficients and ignores the right-hand side, so it may throw away a tighter copy of a cut it already holds. Also called: tighter-RHS drops, `isDuplicate`.
+- **Evidence:** A root-only count on 19 allowed files found 82 strictly tighter cuts among about 260,000 duplicates.
+- **Decision:** Killed by the count as noise. The fault is real but far too rare to matter for speed.
+- **Reopen if:** Another change makes the separators produce the same row with different sides much more often.
+- **Links:** [census](https://ampcode.com/threads/T-01a296ee-d251-718f-9d70-547374f0e78c)
+
+### CUT-31 · Stall detector `+=` fix on its own · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Neon (part of brief N1)
+- **Cross-examined by:** Opus 5.5 checked the claim
+- **Mechanism:** The root loop's stall test keeps a running average direction, and one line assigns where it should add. The brief expected the slip to end the cut loop too early. Also called: N1 stall-detector fix.
+- **Evidence:** The harmful case, a negative round, occurred in 0 of 587 rounds. The fix alone gave about +0.2 points of root gap, against a line of +2.5.
+- **Decision:** Killed as a speedup on its own. The code slip may still be worth cleaning up. How long the loop should run is tested directly in CUT-01.
+- **Reopen if:** Negative rounds appear on another model set.
+- **Links:** [check](https://ampcode.com/threads/T-01a2987f-c654-75ae-aad5-312696b170bc), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba)
+
+### CUT-32 · N4 separator repairs: GMI, Strong-CG, flow cover, mod-k, cover order · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Neon
+- **Cross-examined by:** Opus 5.6 tested each part
+- **Mechanism:** A bundle of repairs to HiGHS's separators: textbook GMI and Strong-CG rounding, flow covers, no early return in mod-k, another cover order, and a guard against basic values scaled away. Also called: N4 cut work.
+- **Evidence:** 16 files, 1 seed, mean points of root gap: GMI +4.03, but on 3 files where 4 were needed; flow cover +1.52; mod-k −0.02; cover order −0.28; Strong-CG added nothing. Values were scaled away in 0 of 24,278 cases. A looser tableau filter raised LP iterations 55 to 62% on 3 of 4.
+- **Decision:** Killed as written. The thread's lead on longer root rounds became CUT-01.
+- **Reopen if:** GMI's gain shows on a fourth independent file and over more seeds.
+- **Links:** [brief](https://ampcode.com/threads/T-01a2987f-fd4c-739a-90ea-619fc8dccb09), [test](https://ampcode.com/threads/T-01a29a54-8a46-7079-9d19-92a6de0b34cc)
+
+### CUT-33 · Swap cuts within a root batch · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Astra 6.3 (performance oracle)
+- **Cross-examined by:** a second Astra 6.3 thread ran the screen
+- **Mechanism:** Root selection takes cuts in score order, so one early cut can block two cuts that fit together. Exchange it for that pair when the pair makes a stronger batch. Also called: M22, root cut batch swaps.
+- **Evidence:** 14 development models: 5 of 380 batches (1.3%) had a qualifying exchange, and eleven models had none. Bound gain per LP iteration was +13.75% on aflow40b, −4.42% on g200x740 and −15.91% on timtab1.
+- **Decision:** Killed at the shadow screen: too rare, with the gain on one model.
+- **Reopen if:** Selection changes (CUT-02, CUT-03) leave many more near-equal candidates.
+- **Links:** [screen](https://ampcode.com/threads/T-01a2781e-a38b-72f1-ac18-a74350d9b2c0)
+
+### CUT-34 · Reuse shared row prefixes in the mod-k separator · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.5 (experiment backlog)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Mod-k aggregations that start with the same rows could share the partial sum instead of building it again. Also called: mod-k partial-aggregate reuse.
+- **Evidence:** 22 models: it could save at most 0.11% of CPU.
+- **Decision:** Killed at the count; nothing was built. Mod-k separation at nodes has been off by default since CUT-10, so the possible saving is smaller still.
+- **Reopen if:** Mod-k separation takes a visible share of CPU again.
+- **Links:** [trial](https://ampcode.com/threads/T-01a27bbe-fe86-7775-9b97-43c8aa20bd6d)

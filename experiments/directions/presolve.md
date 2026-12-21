@@ -1,0 +1,267 @@
+# Presolve
+
+See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
+
+### PRE-01 · Skip rescaling a row that rounding leaves unchanged · Active
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.5 (Presolve worker)
+- **Cross-examined by:** two dedicated timing batches; Opus 5.6 now explains the losing files
+- **Mechanism:** Presolve rescales integral rows even when the factor changes nothing, and each such rescale resets implied bounds and starts work again. Skip it, but still queue the row's columns. Also called: presolve step 2, milestone 3 step 2, M3 step 2.
+- **Evidence:** Presolve CPU falls 36% on `pypsa-eur-elec-uc-50-168h` and 44% on `pypsa-de-elec-uc-2-8h`. Reduced models are identical on 72 of 96 files. Dedicated batch 1, 1 thread, long: 1.0221 (0.9968 to 1.0575), 13 pairs. Batch 2, four rounds: 0.9048 (0.8186 to 0.9961), 25 pairs from 9 of 27 files.
+- **Decision:** A near miss, with no difference shown. It changes the search path, so it needs a `speedup` verdict; keeping the old path loses the saving. On fresh seeds the losing models average 1.04 in LP iterations (count), and a last count is running.
+- **Reopen if:** Not applicable while the count runs. If parked again, a fixed-round timing would decide it.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L33), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L72), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L227), [parked list](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L323), [current thread](https://ampcode.com/threads/T-01a29a62-5469-7208-8691-1db7c13fddee), [Presolve worker](https://ampcode.com/threads/T-01a2904c-f6d6-704b-bea5-46a495b2c2fd)
+
+### PRE-02 · Work budget for probing in presolve · Parked
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.5 (Presolve worker)
+- **Cross-examined by:** the Idle LNS thread found the air03 side effect; Sol 6.1 took the work over
+- **Mechanism:** Charge each probe that deletes no column and makes no substitution for the domain changes it caused, and stop probing when the charge passes 20 times the nonzeros. Also called: probing budget, `presolve-probebudget`.
+- **Evidence:** Saving part, on ab67-40-100 and fresh neighbours: whole-solve time 0.459, worst 0.581, against a line of 0.80. Guard: 0.9986, 1.0036, 1.0019 at 1 thread and 0.9976, 0.9875, 0.9458 at 8 threads, no difference shown and no failed answer.
+- **Decision:** Both timing parts pass, but landing is blocked. On air03 probing stops after 273 of 1,001 probes and LP iterations (count) go from 583 to 590, though the reduced model is identical. The code is `452c17955`, not pushed.
+- **Reopen if:** The air03 path change is explained or accepted.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L69), [Presolve successor](https://ampcode.com/threads/T-01a294cd-ca7c-7478-84b4-badaecd568bf), [Presolve worker](https://ampcode.com/threads/T-01a2904c-f6d6-704b-bea5-46a495b2c2fd)
+
+### PRE-03 · Lattice reformulation for small general-integer models · Parked
+
+- **Theme:** Presolve
+- **Proposed by:** Fable 5.2 (literature pick 4)
+- **Cross-examined by:** Sol 6.1 repaired the in-solver build of Opus 5.5
+- **Mechanism:** Replace x by U·y, with U unimodular from basis reduction, so that branching follows the thin directions of the feasible set. Also called: lattice reformulation, rangespace, basis reduction.
+- **Evidence:** gen-ip054 solves in 12 to 24 s at 1 thread, where every baseline runs to 300 s. gen-ip002 is not solved in 300 s by any form. The in-solver build solves gen-ip016 to optimality 6 of 6 times in 5.37 to 8.66 s. It fits 2 of 96 pool files and none of the long set. A later count saw the restart trigger fire 0 times in 379.
+- **Decision:** Held. The repaired build, `0ed03fdc1`, keeps the original path for callbacks, saved solutions and effort limits, and passes four gates. `speedup` was never launched. The structure gate fires on 34% of `bench` instances and 5 of 50 corpus files.
+- **Reopen if:** Someone runs `speedup fast`, which it must pass without "slower".
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L77), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L27), [Sol 6.1](https://ampcode.com/threads/T-01a294cd-d659-7122-ae81-eec34b2e4e27), [Opus 5.5](https://ampcode.com/threads/T-01a29328-4caf-742f-aba3-61b4238a4df0)
+
+### PRE-04 · Check the time limit inside clique merging · Parked
+
+- **Theme:** Presolve
+- **Proposed by:** not recorded
+- **Cross-examined by:** none recorded
+- **Mechanism:** Clique merging and clique partitioning can run long past the time limit. Check the clock between complete merges and between complete neighbourhood queries. Also called: clique-loop fix, `presolve-clique-limit`.
+- **Evidence:** The code exists as `e53c58888`, 8 files, not pushed. No completed identity, gate or guard result was found.
+- **Decision:** Queued as a correctness fix and stopped by a hold on solver work, not by a measurement. A guard result once quoted for it belongs to the probing budget (PRE-02).
+- **Reopen if:** The Presolve owner has time: it needs identity on the allowed files when no limit binds, then the gates and the guard.
+- **Links:** [Presolve successor](https://ampcode.com/threads/T-01a294cd-ca7c-7478-84b4-badaecd568bf)
+
+### PRE-05 · First-write undo log for probing row activities · Parked
+
+- **Theme:** Presolve
+- **Proposed by:** a profile-backed list, "Four routes to 2×" (model not recorded)
+- **Cross-examined by:** later included in the combined patch of Track C
+- **Mechanism:** After each probe the solver restores row activities by revisiting every incident row. Save each activity at its first change and copy it back instead. Also called: probing undo.
+- **Evidence:** 32 paired solves at 600 s follow identical paths. CPU is 0.990 over the panel, and 0.988 to 0.996 when any one model is left out. Only app1-2 gains, at about 0.92. `light` 55,194 and `wide` 10,986 cases, 0 failures.
+- **Decision:** Safe but neutral on its own, so it is kept as a component (Opus 5.5). It sits in the patch with CUT-06, waiting for dedicated timing.
+- **Reopen if:** The combined patch is timed, or probing-heavy models enter the target set.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L49), [trial](https://ampcode.com/threads/T-01a27bb7-a6ef-70c9-a08c-b6b1a7c57120)
+
+### PRE-06 · Row scaling for the dependent-equation check · Parked
+
+- **Theme:** Presolve
+- **Proposed by:** a profile-backed list, "Four routes to 2×" (model not recorded)
+- **Cross-examined by:** row-space and optimality checks asked for by the coordinator
+- **Mechanism:** Presolve factorises the equations to find dependent ones, and can waste its time pivoting on a dense row. Scaling by the right-hand side avoids that pivot. Also called: presolve RHS scaling, dependent-equation core.
+- **Evidence:** One LP with many dependent equations takes 0.62 of its CPU time and a second 0.90. The other models follow the same paths as before. Both correctness checks are clean.
+- **Decision:** Held as a component (Opus 5.5). A battery chosen to favour such models would be fitted to them, so it never got its own verdict. It is in the combined patch with CUT-06.
+- **Reopen if:** The combined patch is timed, or users report slow dependent-equation checks.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L49), [trial](https://ampcode.com/threads/T-01a27bc3-22a5-7171-b371-8656e0e5b6c5)
+
+### PRE-07 · Rebuild the clique table in bulk · Parked
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.5 (Presolve worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** When presolve shrinks the problem it rebuilds the clique table one insertion at a time. Building it in one pass would be faster, but must keep the same iteration order or the search path changes. Also called: clique-table rebuild.
+- **Evidence:** A profile only: 22% of presolve on mzzv11 after milestone 2, and 27% in a later reading.
+- **Decision:** Parked in the ledger, because the hash tree orders equal hash chunks by insertion. The one small attempt, presizing the edge table, is killed in PRE-13.
+- **Reopen if:** An order-preserving bulk build is designed, or a path change here is judged worth a `speedup` verdict.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L226), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L198), [Presolve worker](https://ampcode.com/threads/T-01a2904c-f6d6-704b-bea5-46a495b2c2fd)
+
+### PRE-08 · Do not rescan unchanged singleton columns · Parked
+
+- **Theme:** Presolve
+- **Proposed by:** not recorded (transition-zero list)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Presolve looks at singleton columns again although nothing around them changed; remember that and skip the scan. Also called: TZ #49, singleton cache.
+- **Evidence:** Reduced models are identical on 63 inputs, but only 0.039% of MIP presolve CPU is in the target.
+- **Decision:** Deferred: far too small for MIP.
+- **Reopen if:** A profile of larger LPs shows a real share; the ledger asks for that before any timed trial.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L44)
+
+### PRE-09 · Faster clique merging and subsumption · Landed
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.5 (Presolve worker)
+- **Cross-examined by:** shadow builds repeated the full search after every shortcut
+- **Mechanism:** Search only literals that gained a neighbour since the clique was last maximal, skip subsumption where no subset can have changed, and start with the members in fewest cliques. Also called: presolve milestones 1 and 2.
+- **Evidence:** Reduced models are identical on 96 of 96 files, with 0 mismatches in 1.73M shadow answers. Presolve CPU, 1 thread: milestone 1 mzzv11 0.67, mzzv42z 0.77, neos-787933 0.55; milestone 2 on top of it mzzv11 0.75, widden 0.75, mzzv42z 0.86.
+- **Decision:** Landed on identity and gates. `speedup t8` was not run, since with one path it could only show presolve time.
+- **Reopen if:** Not needed; landed. What is left is PRE-07.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L225), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L226), [`0fe00a0`](https://github.com/mark-lawrenson/HiGHS/commit/0fe00a0f60da3e9c3929dcf763e5fcf670624167), [`d8d337b`](https://github.com/mark-lawrenson/HiGHS/commit/d8d337b50bb992dc469f0d5473749d66e96968b2), [Presolve worker](https://ampcode.com/threads/T-01a2904c-f6d6-704b-bea5-46a495b2c2fd)
+
+### PRE-10 · Small wins, presolve and propagation items · Landed
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.5 (Presolve and Propagation workers)
+- **Cross-examined by:** the small-wins integrator repeated identity and gates
+- **Mechanism:** Same result, less work: stop a dual-fixing bound early (milestone 3 step 1), share one `okFromCSC` term (milestone 8), find size-two clique subsets by edge (batch 1), erase dominated lurking bounds directly (batch 2), compute hash monomials once (batch 11, P6, the idea of TZ #38), cheaper bound terms (batch 12, P2a and P8), and inlined dual-fix probing checks (batch 20, P28).
+- **Evidence:** Presolve CPU: milestone 8 0.951 on pypsa-eur-uc-50; batch 1 −5.6% on mzzv42z and −6.9% on mzzv11. Whole-solve instructions: batch 2 0.99994, batch 11 0.99870, batch 12 0.99903, batch 20 0.99990, and 0.94221 on air03.
+- **Decision:** All landed on identity, without a wall-time claim. The ledger still holds an older row that defers TZ #38.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L227), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L70), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L75), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L78), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L119), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L42), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L128), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L11), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L16), [`fef3e7e`](https://github.com/mark-lawrenson/HiGHS/commit/fef3e7eea9915e6be218244bf79e43d8e8706020), [`b6ae2f5`](https://github.com/mark-lawrenson/HiGHS/commit/b6ae2f567), [`4f4679677`](https://github.com/mark-lawrenson/HiGHS/commit/4f46796772c5fa7582c0f4ba9cf89187f8adf6e1), [`decc5f2d3`](https://github.com/mark-lawrenson/HiGHS/commit/decc5f2d356e7f18035974ff2b78c37d68b51928), [`8ef82b44b`](https://github.com/mark-lawrenson/HiGHS/commit/8ef82b44b38dc841cdd5a25d9cbe2ffc517a57be), [`64abf0b53`](https://github.com/mark-lawrenson/HiGHS/commit/64abf0b532b58c8082dd34634974a6d442692783), [`740516bd0`](https://github.com/mark-lawrenson/HiGHS/commit/740516bd05e1869b7dd923e8d16a9ba4053f52e3), [Propagation](https://ampcode.com/threads/T-01a2932c-3d29-74be-be91-2df61a1c5d2f)
+
+### PRE-11 · MIP correctness fixes · Landed
+
+- **Theme:** Presolve
+- **Proposed by:** the harness found each wrong answer; Opus 5.5 fixed the two landed ones
+- **Cross-examined by:** gates, stored failures and unit tests that fail without each fix
+- **Mechanism:** Four upstream bugs. (1) `96ad1462`: round an integer column's implied bounds before strengthening coefficients. (2) `db242d40`: build implied bound cuts only from finite bounds. (3) `c2d4a351`: a false "Infeasible" from enumeration probing in presolve. (4) transportmoment: an unbounded root resolve is treated as an LP failure.
+- **Evidence:** For (1) and (2) no battery was "slower" and the gates had 0 failures. For (3), upstream is wrong 12 of 12 times with presolve on and right 12 of 12 with it off. Its fix has a 1-thread guard of 1.0006, 1.0088 and 1.0161, the last on 4 long pairs.
+- **Decision:** (1) and (2) landed. (3) landed as [`6c6770cd0`](https://github.com/mark-lawrenson/HiGHS/commit/6c6770cd0e65e99fe22fb5bf3690b53f42676103), and its skip is marked fixed. (4) passed its check as `d55193215` and is being rebased; it keeps an approved skip until it lands.
+- **Reopen if:** Not needed for the landed two. The bank replays all of them in every gate.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L57), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L67), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L156), [`b0bb223`](https://github.com/mark-lawrenson/HiGHS/commit/b0bb223a4770d645337d49b463d59482c1d60f4a), [`cf31fce`](https://github.com/mark-lawrenson/HiGHS/commit/cf31fceb1c5529d61db82c839515e409cb3aa4bd), [96ad1462](https://ampcode.com/threads/T-01a28dfe-a085-733b-8fb3-79be884b6bea), [db242d40](https://ampcode.com/threads/T-01a28eea-d557-752d-a66a-aa21a8beef61), [c2d4a351](https://ampcode.com/threads/T-01a29a62-261a-72cf-9ac9-113c657b7895), [transportmoment](https://ampcode.com/threads/T-01a29a62-5469-7208-8691-1db7c13fddee)
+
+### PRE-12 · Cheaper clique lookup · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** not recorded
+- **Cross-examined by:** rerun on rewritten neighbours, which overturned the first reading
+- **Mechanism:** Answer "are these two literals in a common clique" with less work, keeping the tree the same.
+- **Evidence:** The search is the same on original files, but 1.4 to 1.7 times slower on rewritten neighbours of one model.
+- **Decision:** Killed. It rejects this lookup, and it is the standing example of a change that looks fine only on the files as they are.
+- **Reopen if:** A new lookup is checked on neighbours first.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L40)
+
+### PRE-13 · Presize the edge table in the clique rebuild · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.5 (Presolve worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Reserve the hash table for clique edges at its final size, so that the rebuild does not grow it repeatedly. Also called: P11a.
+- **Evidence:** Instructions in presolve at 1 thread on 66 allowed files: 0.9988 over the set. The best file is misc07 at −3.9%, and none reaches 5%. Reduced models are identical.
+- **Decision:** Killed, below the bar. An earlier −6.0% was on a file that is now excluded.
+- **Reopen if:** Folded into a full bulk rebuild (PRE-07).
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L110), [Presolve worker](https://ampcode.com/threads/T-01a2904c-f6d6-704b-bea5-46a495b2c2fd)
+
+### PRE-14 · Keep row origins through clique merging · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.5 (Presolve worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** A clique remembers the row it came from, and the rebuild forgets it. Keeping the origin might let merging delete more redundant rows. Also called: origin shadow count.
+- **Evidence:** On 66 allowed files, the most rows any merge would delete is 11 of 245k; on 52 files it is none. With kept origins a row clique could delete itself against its own mapped copy, 2,652 to 12,051 times per pypsa file.
+- **Decision:** Killed at the count. The reset is needed for correctness.
+- **Reopen if:** Not worth another try without a different way to tell a clique from its own copy.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L111), [Presolve worker](https://ampcode.com/threads/T-01a2904c-f6d6-704b-bea5-46a495b2c2fd)
+
+### PRE-15 · Faster member loop in clique merging · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.5 (Presolve worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** In `runCliqueMerging`, test candidates against one marked neighbourhood instead of intersecting hash sets for each member. Also called: presolve m9.
+- **Evidence:** Presolve CPU, best of 3: mzzv11 0.961 against a line of 0.90, mzzv42z 0.997, pypsa-eur-uc-50 0.976, irish 1.019. Reduced models are identical on 96 of 96 files.
+- **Decision:** Killed by its line; the gates were not run. Raising the marking threshold gave nothing either.
+- **Reopen if:** A subset index for clique subsumption is built, which the ledger names as untried.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L198), [Presolve worker](https://ampcode.com/threads/T-01a2904c-f6d6-704b-bea5-46a495b2c2fd)
+
+### PRE-16 · Stop probing by its yield · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Fable 5.2 (roadmap oracle)
+- **Cross-examined by:** the Presolve worker made the count
+- **Mechanism:** Stop presolve probing when recent probes have found nothing: no fixing, deletion, clique or implication. Also called: probe-yield stop.
+- **Evidence:** Work after the last useful probe is 1.0% by domain changes, 7.3% by clique entries and 3.1% by time over 7 set-packing models, against a line of 30%. Nearly all the yield is new cliques: on ab67-40-100, 6,963 of 7,011 useful probes give only cliques.
+- **Decision:** Killed at its count: probing keeps yielding, so the rule would never fire early enough.
+- **Reopen if:** The value of the cliques it finds can be judged. PRE-02 limits work instead of waiting for no yield.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L153), [roadmap](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130)
+
+### PRE-17 · Presolve again at subtree entry · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** not recorded
+- **Cross-examined by:** repaired several times in the same thread before it was closed
+- **Mechanism:** Presolve the node's problem before searching its subtree, by removing fixed columns and redundant rows or by splitting components. Also called: subtree re-presolve.
+- **Evidence:** The best form removes only fixed columns. Median wall time over baseline is 1.1916 on neos-911970 and 1.1820 on neos18. Splitting adds 4.7% and 16.4% on its two best cases. Removing 1,487 redundant rows on neos18 cut instructions to 0.677, on one family.
+- **Decision:** Killed (Sol 6.1): setup and audits cost more wall time than they save. One part is parked: deleting rows and basic slacks from the existing LU, whose cost per row was never measured.
+- **Reopen if:** Row deletion from the live factor is shown to be cheap.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L169), [trial](https://ampcode.com/threads/T-01a291cd-b3ba-700a-9b73-9e51b31685ae)
+
+### PRE-18 · Two-row bound strengthening in presolve · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** not recorded
+- **Cross-examined by:** Opus 5.5 measured it with an exact LP over every pair of rows
+- **Mechanism:** Combine two rows to derive bounds that neither row gives alone. Also called: two-row presolve, `tworowbnd`.
+- **Evidence:** After single-row propagation to a fixpoint, all row pairs together tighten 5 integer bounds on 19 long files, all on neos-3703351-marne.
+- **Decision:** Killed by pre-screen: even a perfect version finds almost nothing on these files. An earlier exposure screen at tree nodes, M26, was closed separately and is in the Tree size theme.
+- **Reopen if:** A new model set has many overlapping knapsack or equality rows.
+- **Links:** [presolve and root probe](https://ampcode.com/threads/T-01a2979f-1f36-7708-ac2b-ef19a7f6a47c), [report](https://ampcode.com/artifacts/presolve-and-root-swing-probe-ae59c0ea-7eda-48c6-9f21-8d132621afcb)
+
+### PRE-19 · Copy SCIP's presolve · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** not recorded
+- **Cross-examined by:** measured twice, by Fable 5.2 (roadmap) and Opus 5.5
+- **Mechanism:** Give HiGHS the model as SCIP presolves it, to see whether SCIP's reductions are worth adding. Also called: SCIP presolve copy.
+- **Evidence:** 18 files: 1.024 in wall time and 0.970 in LP iterations (count). SCIP's extra multi-row presolvers change almost nothing: statistics are identical on 16 files. The roadmap quotes 0.97 in time on the 11 models where the presolved size changes.
+- **Decision:** Killed by pre-screen. The two figures differ in sign, because the second counts only the models that change, but neither shows a gain worth the work.
+- **Reopen if:** A family appears where SCIP's presolved model is much smaller and the gain holds over several seeds.
+- **Links:** [presolve and root probe](https://ampcode.com/threads/T-01a2979f-1f36-7708-ac2b-ef19a7f6a47c), [roadmap](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130)
+
+### PRE-20 · Split the model into connected components · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Neon
+- **Cross-examined by:** an earlier Opus 5.5 count, D1, had looked at the same thing
+- **Mechanism:** If the presolved model falls into independent blocks, solve each block alone and add up the results. Also called: connected-component decomposition, D1.
+- **Evidence:** 17 of 19 long files stay a single component at the root. Only neos-1430701 has 4 components that are not trivial. D1 found splits on 4 files, covering at most 2.9% of the nonzeros.
+- **Decision:** Killed by pre-screen as a broad speedup. The Neon thread calls it a niche specialist, so the idea is right for decomposable models but these are rare.
+- **Reopen if:** A user or a benchmark brings models that split after presolve.
+- **Links:** [census](https://ampcode.com/threads/T-01a296ee-d251-718f-9d70-547374f0e78c)
+
+### PRE-21 · Clique-aware row activities · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Neon
+- **Cross-examined by:** none recorded
+- **Mechanism:** At most one binary of a clique can be 1, so a row that contains several has a tighter activity bound than HiGHS computes. Cliques that are the row itself give nothing new. Also called: non-self clique row-activity tightening.
+- **Evidence:** A root census on 19 allowed long files found 12 bound changes in all.
+- **Decision:** Killed by pre-screen.
+- **Reopen if:** A model family has knapsacks over many overlapping cliques. The census covered the root only, not nodes.
+- **Links:** [census](https://ampcode.com/threads/T-01a296ee-d251-718f-9d70-547374f0e78c)
+
+### PRE-22 · Implied integrality from network structure · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (speedup oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Continuous columns that form a network matrix with integral data must be integral at a vertex, so the objective may be integral too and nodes can be cut off by rounding. Also called: `NETINT`, network implied integrality.
+- **Evidence:** It applies: 252 continuous columns on ran12x21 and 169 on ran13x13. Node ratios swung both ways across seeds, on five network files and three corpus files.
+- **Decision:** Dropped by the oracle as too small or too noisy. The exact ratios were not copied into its report, so none are given here.
+- **Reopen if:** It is combined with the network cuts of CUT-05, which find the same structure.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
+
+### PRE-23 · Pass local continuous fixings to the node LP · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Astra 6.3 (performance oracle)
+- **Cross-examined by:** gpt-6.2-sol repaired the replay and checked the two disputed prunes exactly
+- **Mechanism:** Propagation at a node can fix continuous columns that the node LP still treats as free. Pass the fixings on and the LP needs fewer pivots. Also called: M29.
+- **Evidence:** Isolated replay on 14 development models: pivots saved +2.580%, CPU −1.228%, a loss. Proving the fixings cost 38.997 s, against 27.028 s saved in the LPs.
+- **Decision:** Killed: it is valid but costs more than it saves. The two status changes that stopped the first run were correct prunes.
+- **Reopen if:** The fixings come for free from work that is done anyway.
+- **Links:** [first screen](https://ampcode.com/threads/T-01a278b5-a192-7115-b721-e17ac44ea70e), [repair](https://ampcode.com/threads/T-01a27942-e8ab-7795-a289-2c5604b03682)
+
+### PRE-24 · Skip blocks of row entries in propagation · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Astra 6.3 (performance oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Split each row into blocks of 16 entries and skip a block when a cheap bound shows that no entry in it can be tightened. Also called: M30, propagation block skipping.
+- **Evidence:** 14 models: 35.45% of visited entries could be skipped, but the net whole-solve CPU is 0.09104% against a line of 10%. No family reaches 5%.
+- **Decision:** Killed at the shadow screen, with no replay.
+- **Reopen if:** Propagation over long rows becomes a large share of CPU on a new model set.
+- **Links:** [screen](https://ampcode.com/threads/T-01a278cd-713b-774d-bb7f-fd61b865561b)

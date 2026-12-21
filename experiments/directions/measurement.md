@@ -1,0 +1,135 @@
+# Measurement
+
+See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
+
+### MEAS-01 · Standing of the fork against upstream 1.16.1 · Active
+
+- **Theme:** Measurement
+- **Proposed by:** the owner's speed target; the current run is by Opus 5.6
+- **Cross-examined by:** the coordinator recomputed the check of eight files from raw logs
+- **Mechanism:** Time the fork and upstream 1.16.1 on the same files at 8 threads, deterministic, with an A/A control beside them. Also called: milestones 1.5x, 2x, 3x and 5x, north star, baseline row, twox.
+- **Evidence:** 19 long files, seeds 0-2, `cc9d0efb8`: time 0.725 (0.659 to 0.798), so 1.38x upstream; control 0.995. Seed 0 on 18 files had read 0.793 (0.682 to 0.920). An older `speedup t8` for `cecf8de` gave long 0.7616 (0.6641 to 0.8383), on a set that still held benchmark files. On eight files that looked worse at seed 0, seeds 3 to 8 gave 0.967 (0.886 to 1.055) LP iterations.
+- **Decision:** A working estimate, not a milestone claim. That needs a fresh `speedup t8` against the best upstream build.
+- **Reopen if:** Already open. Do not search for a cause of one bad seed: the three seeds read 0.794, 0.754 and 0.637.
+- **Links:** [ledger L12](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L12), [ledger L160](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L160), [ledger L203](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L203), [current run](https://ampcode.com/threads/T-01a29a72-1edc-7636-a41c-b7a5c9ea01e9)
+
+### MEAS-02 · Work counts miss the workers that lose the race · Active
+
+- **Theme:** Measurement
+- **Proposed by:** not recorded
+- **Cross-examined by:** the coordinator recomputed the RINS counts with the lost heuristic work added
+- **Mechanism:** When one worker ends the search, HiGHS drops the other workers' statistics from the last round. Reported nodes and LP iterations are then too low, most of all on neos-885086. Also called: lost statistics, dropped last-round work.
+- **Evidence:** For the RINS pair on neos-885086, 8 threads, seeds 0, 1 and 2, LP iterations read 0.046, 0.316 and 0.990 as reported, and 0.023, 0.557 and 0.990 with heuristic work counted. For the conflict-weight change the file reads 0.680 reported and 0.822 with the lost work counted.
+- **Decision:** Active: separate counters for the lost work are being built, which the search must not read. Lost tree work differs between identical runs, so it is a size and not an identity check. Until the counters land, give every pooled count with and without neos-885086, and say whether lost work is in it.
+- **Reopen if:** Not applicable while the counters are being built.
+- **Links:** [ledger L9](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L9), [ledger L17](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L17), [conflict weight](https://ampcode.com/threads/T-01a29a61-db1b-75b2-84b4-372d444dd757), [heuristic count](https://ampcode.com/threads/T-01a294ca-e8f2-7761-814c-ab50b4498f4c)
+
+### MEAS-03 · Published solver logs: how much of the gap the root closes · Parked
+
+- **Theme:** Measurement
+- **Proposed by:** Fable 5.2 (5x roadmap, probe E1)
+- **Cross-examined by:** Sol 6.1 ran it and found that the measure does not match the question
+- **Mechanism:** Read published HiGHS and COPT logs in aggregate and compare how much of the gap each closes at the root. It would show whether cuts deserve a larger share of the roadmap. Also called: roadmap E1, root-bound closure. No model is run and no file is named.
+- **Evidence:** 167 pairs, COPT minus HiGHS, median difference -0.345 to +0.244 percentage points; -1.177 to +1.458 over all 180 with undefined pairs kept as unknown. The line was +10 points.
+- **Decision:** Unresolved. The first printed bound is not a common LP bound before cuts, so this is only a proxy. Do not move the roadmap share of cuts because of it.
+- **Reopen if:** Logs with a verified LP bound before cuts become available for both solvers.
+- **Links:** [ledger L19](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L19), [ledger L157](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L157), [findings](https://ampcode.com/artifacts/published-log-probes-5fb4f68c-bd60-4c33-85cc-0b33b26b3ac0?version=1)
+
+### MEAS-04 · Speedup verdicts: sequential, fixed rounds and seed noise · Landed
+
+- **Theme:** Measurement
+- **Proposed by:** the Research Space chose the fixed-round mode; Opus 5.5 (harness worker) built it
+- **Cross-examined by:** the harness worker simulated false positives and power before the reading was chosen
+- **Mechanism:** `speedup` times both builds on fresh neighbours of the files. The sequential mode asks for more rounds while the answer is close. The fixed mode sets the rounds first and reads once. Also called: `--effect`, `--rounds`, `speedup t8`, SURE, seed null.
+- **Evidence:** A path change must overcome seed noise: for 23 models at 8 threads two standard deviations are 12%, 7% and 5% at one, three and five seeds a side. At 8 threads, a real gain of 20, 15, 10 or 8% needs 2, 4, 12 or 20 fixed rounds. False "faster" is 0.08 to 0.33%.
+- **Decision:** On mip-torture main. Below 8% the fixed mode refuses, so small path changes must be bundled or measured by counts.
+- **Reopen if:** The table was sized on 29 long files and the set now has 19; the ledger says it is to be redone.
+- **Links:** [ledger L160](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L160), [ledger L212](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L212), [ledger L214](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L214), [ledger L254](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L254), [harness](https://ampcode.com/threads/T-01a29371-fd29-755c-aca1-ffcfd52a0cae), [rules](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/AGENTS.md)
+
+### MEAS-05 · Landing rule with a placebo for changes that remove cost but move the path · Landed
+
+- **Theme:** Measurement
+- **Proposed by:** the HiGHS Research Space
+- **Cross-examined by:** its first use, on carried pricing weights, was held before timing
+- **Mechanism:** If a change saves cost but also changes the search, compare it with a placebo: the same change plus the old cost, paid and thrown away. Then check the path in counts and guard against the real baseline. Also called: three-part rule, P1 rule.
+- **Evidence:** The first placebo matched its change in nodes and LP iterations on 29 of 29 long files at 8 threads. The change itself moves LP work by a third per model at random, so a plain `speedup t8` could not have shown its expected 0.93.
+- **Decision:** In force in `AGENTS.md`. The placebo must be proven to follow the same path first, and all lines are registered before the run. Changes of search strategy still need a "faster" verdict.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger L80](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L80), [rules](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/AGENTS.md)
+
+### MEAS-06 · Small-wins pipeline and how results are scored · Landed
+
+- **Theme:** Measurement
+- **Proposed by:** Mark asked for it; the coordinator wrote the rules
+- **Cross-examined by:** none recorded
+- **Mechanism:** A change that keeps answers, nodes and LP iterations lands on gates and on instructions saved, without timing. A change that moves the path sets its kill line first and is timed in a bundle. Also called: identity items, batches, tally, Mittelmann scoring.
+- **Evidence:** An identity item needs a whole-solve instruction saving of 0.5%, or 5% of its subsystem, with identity on 50 corpus and 29 long files. Neither build solves 32 of the 67 files of the old broad pool at 8 threads, so counting those as 1 would hide any milestone past about 2x.
+- **Decision:** In force. Time-outs count at the limit in the shifted geometric mean, with the solved count beside it. COPT's published figures are the reference, and no benchmark file is run for them.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger L73](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L73), [ledger L74](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L74), [pipeline](https://ampcode.com/artifacts/small-wins-pipeline-7dda7067-c2d7-444c-834a-6f771e8ef3f1)
+
+### MEAS-07 · Test files without benchmark or holdout models · Landed
+
+- **Theme:** Measurement
+- **Proposed by:** the HiGHS Research Space, enforcing the owner's rule
+- **Cross-examined by:** a later Sol audit found that the first list of banned names was incomplete
+- **Mechanism:** No battery may hold a model from the MIPLIB benchmark set or Mittelmann's tables, so that no change is fitted to them. New files came from a seeded screen of the MIPLIB collection. Also called: option A, refills, allowed list, `corpus`, `corpus-long`, `corpus-long-wide`.
+- **Evidence:** 21 of 50 corpus files and 18 of 29 long files left. The sets are now 50 corpus files, 19 long and 40 long-wide, the last for acceptance only. The full exclusion list has 327 names; the first one had 40.
+- **Decision:** On mip-torture main. Verdicts from before 2026-12-20 stand, but they include neighbours of benchmark files, so do not compare their ratios with later ones.
+- **Reopen if:** Not needed; landed. Siblings of benchmark files are allowed, holdout families are not.
+- **Links:** [ledger L36](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L36), [ledger L91](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L91), [ledger L214](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L214), [ledger L215](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L215), [ledger L218](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L218), [harness](https://ampcode.com/threads/T-01a29371-fd29-755c-aca1-ffcfd52a0cae)
+
+### MEAS-08 · Two build profiles: portable for work, best for headlines · Landed
+
+- **Theme:** Measurement
+- **Proposed by:** Mark, through the HiGHS Research Space
+- **Cross-examined by:** none recorded
+- **Mechanism:** Daily comparisons use portable builds. Headline runs build both sides with the same best flags: x86-64-v3, link-time optimisation, and profile-guided optimisation trained on the same files. Also called: `MT_BUILD_PROFILE=best`, build flags, PGO, LTO.
+- **Evidence:** The best build has 10,331 AVX2/FMA instruction hits against 2,785. `speedup` refuses to compare two builds with different profiles. How much faster the best upstream build is has not been measured.
+- **Decision:** On mip-torture main. A milestone reports two numbers: fork against upstream with both on the best flags, and best flags against portable for each. PGO trains on 29 corpus files that are in no benchmark set.
+- **Reopen if:** Not needed; landed. A new flag list makes a new profile, so results with the old one do not carry over.
+- **Links:** [ledger L83](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L83), [ledger L213](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L213), [harness](https://ampcode.com/threads/T-01a29371-fd29-755c-aca1-ffcfd52a0cae)
+
+### MEAS-09 · Tracking panel and a reading for unsolved pairs · Landed
+
+- **Theme:** Measurement
+- **Proposed by:** the HiGHS Research Space; Opus 5.5 (harness worker) built it
+- **Cross-examined by:** the harness worker ran upstream against itself on three files
+- **Mechanism:** Every build is timed on the same fixed texts, so gains of 1% add up visibly. Where neither build solves a file, the panel shows the primal-dual integral and the time to reach the baseline's final gap. Also called: `--panel`, `--track`, `MT_TRACK_GAP`.
+- **Evidence:** Upstream against itself at a 5 s limit gave integral ratios of 0.9977, 0.9623 and 1.0007. One pair can thus differ by about 4% from timing alone.
+- **Decision:** On mip-torture main, for tracking only. It has no verdict and never decides a landing. A milestone needs fresh draws.
+- **Reopen if:** Not needed; landed. The tally restarted when the long set changed, so check the panel's digest before comparing two readings.
+- **Links:** [ledger L116](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L116), [ledger L212](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L212), [ledger L215](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L215), [ledger L217](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L217), [harness](https://ampcode.com/threads/T-01a29371-fd29-755c-aca1-ffcfd52a0cae)
+
+### MEAS-10 · Harness faults that made results wrong · Landed
+
+- **Theme:** Measurement
+- **Proposed by:** Opus 5.5 (HiPO and harness workers)
+- **Cross-examined by:** each fix has a self-test or a control run in the harness
+- **Mechanism:** Four repairs: one pinned OpenBLAS for every HiPO build, no run when the baseline worker is missing, skips for upstream simplex bugs in the `lp` battery, and replays that keep a recorded iteration limit. Also called: openblas-serial race, baseline-missing, exit 2.
+- **Evidence:** With Debian's single-threaded OpenBLAS, HiPO's parallel tree gave 4 different solutions in 4 runs at 8 threads; with the pinned one, 8 runs were identical. Without `shim-hipo`, `run hipo` reported 27 failures.
+- **Decision:** On mip-torture main. HiPO timings at 8 threads from before the pin are suspect. No path accepted a corrupted answer.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger L103](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L103), [ledger L208](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L208), [ledger L209](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L209), [ledger L210](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L210), [ledger L211](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L211), [ledger L216](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L216), [harness](https://ampcode.com/threads/T-01a29371-fd29-755c-aca1-ffcfd52a0cae)
+
+### MEAS-11 · Final timing on rented dedicated hardware · Landed
+
+- **Theme:** Measurement
+- **Proposed by:** not recorded
+- **Cross-examined by:** each batch times upstream or the base against itself
+- **Mechanism:** Shared cloud machines are noisy, so verdicts run on a rented server with every job pinned to its own physical cores. Also called: Cherry, batch 1, batch 2, A/A control.
+- **Evidence:** Batch 1: upstream against itself 0.9992 (0.9973 to 1.0010) on long models, largest gap on a pair 0.84%, for €1.22. Of its three candidates none was held. In batch 2 the control on long models read 1.0012 (0.9999 to 1.0025).
+- **Decision:** In use. A tight control shows that the machine is quiet. It does not show that a change of path is an improvement, because search paths still differ by seed.
+- **Reopen if:** Not needed; in use. Renting needs a cost cap and a scheduled deletion.
+- **Links:** [ledger L24](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L24), [ledger L38](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L38), [ledger L72](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L72)
+
+### MEAS-12 · Published solver logs: when the final incumbent is found · Killed
+
+- **Theme:** Measurement
+- **Proposed by:** Fable 5.2 (5x roadmap, probe A1)
+- **Cross-examined by:** Sol 6.1 ran it and widened the interval for log rounding
+- **Mechanism:** Compare how late in its run each solver finds its final incumbent, from published HiGHS and COPT logs in aggregate. A large lead for COPT would put more effort on primal heuristics. Also called: roadmap A1. It is not the conflict-weight change A1.
+- **Evidence:** 113 pairs with incumbents: the HiGHS minus COPT difference in median share lies between -13.40 and +16.85 points. The 89 pairs with a strict 1.16.1 banner reach at most +13.77. The line was +20.
+- **Decision:** Failed its line at the resolution of the logs. It assumes that the logs print every new solution. It says nothing about the quality of incumbents.
+- **Reopen if:** Logs with exact solution times are published.
+- **Links:** [ledger L18](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L18), [ledger L157](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L157), [findings](https://ampcode.com/artifacts/published-log-probes-5fb4f68c-bd60-4c33-85cc-0b33b26b3ac0?version=1)

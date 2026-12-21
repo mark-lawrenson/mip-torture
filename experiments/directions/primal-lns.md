@@ -1,0 +1,355 @@
+# Primal/LNS
+
+See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
+
+### HEUR-01 · RINS fixes columns by the tree node's LP · Active
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Neon (Programme A gap hunt)
+- **Cross-examined by:** Opus 5.5 checked the code claim and counted exposure; the coordinator recomputed the figures of the Opus 5.6 screen
+- **Mechanism:** RINS compares the incumbent with its own global LP, not with the LP of the node it was called from. The change uses the node's LP and adds a missing propagation step in the fractional loop. Also called: N7, the N7 pair, Wave 2 N7, `relaxationsol` against `currlpsol`, rinsN, rinsP.
+- **Evidence:** Exposure: 6.3% of the fixings disagree with the node LP. Pair, 19 long files, seeds 0-2, 8 threads: LP iterations 0.945 (0.802 to 1.048), but 1.018 without neos-885086. Node LP alone on seed 0: 0.892, or 1.050 without that file. Propagation alone: 1.001.
+- **Decision:** The pair is rejected. It missed its line of 0.96 overall and 1.00 without the best file. That line was not blind: part of the data had been seen. Only the node LP half is still being tested, on seed 1.
+- **Reopen if:** The node LP half passes the same line on seeds 3 to 5.
+- **Links:** [ledger L9](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L9), [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [diagnostic](https://ampcode.com/threads/T-01a299f4-4b6c-743e-a839-99b162c1bbc0), [brief](https://ampcode.com/artifacts/programme-a-briefs-n7-n9-84ec934d-ab19-4009-8fde-b4b5f69212fa?version=1)
+
+### HEUR-02 · Repaired Feasibility Jump, objective-aware and seeded from the root LP · Active
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Neon (Programme A gap hunt)
+- **Cross-examined by:** Opus 5.6 confirmed the code defect, rebuilt the brief's version and removed its parts one at a time
+- **Mechanism:** After Feasibility Jump raises the weight of the objective it forgets to refresh its list of good moves, so it picks columns at random. The repair refreshes the list, makes jumps aware of the objective, and adds a second jump that starts from the rounded root LP. Also called: N8, `updateGoodMoves`, fj31.
+- **Evidence:** 19 long files, 8 threads, LP iterations on the critical path, worker's figures. Seeds 0-2: 0.849 (0.620 to 1.162), but 0.984 (0.940 to 1.030) without neos-885086. Six seeds without that file: 1.006 (0.963 to 1.051). On 29 corpus files: 0.940 (0.881 to 1.003).
+- **Decision:** Still active. The worker reads it as a repair for models like neos-885086, not a general speedup. The brief's fix alone failed its root line, 1 file against 4. The jump costs 0.7% of wall on the long files. The three parts that matter are objective-aware jumps, a good move after an objective bump, and the LP seed: together they end neos-885086 at one node on 10 of 10 seeds. They now need a neutral reading on the other files and a gain on two models outside the development set.
+- **Reopen if:** Already open. It could land as a narrow fix if the jump costs almost nothing where it finds nothing.
+- **Links:** [screen](https://ampcode.com/threads/T-01a29a62-6367-7525-a303-0d083b472d37), [proposal](https://ampcode.com/threads/T-01a2989f-2295-7433-81f0-4f0e960b1792), [brief](https://ampcode.com/artifacts/programme-a-briefs-n7-n9-84ec934d-ab19-4009-8fde-b4b5f69212fa?version=1)
+
+### HEUR-03 · Stop heuristic calls that do not pay · Active
+
+- **Theme:** Primal/LNS
+- **Proposed by:** not recorded (coordination assigned the count)
+- **Cross-examined by:** Opus 5.5 started the count, Sol 6.1 finished it and corrected the logging; Opus 5.6 now measures what each call saves
+- **Mechanism:** Find how much heuristic time was useless in hindsight, then stop such calls early. Also called: heuristic waste, whole-solve yield count, roadmap A3 (stop sub-MIPs once the final incumbent is held).
+- **Evidence:** 57 runs, seeds 0-2, 8 threads: hindsight waste is 757.033 s of 6,545.8 process CPU s, or 11.5652%. RINS supplies 10.4648 points and RENS 0.7008. One file, neos-885086, supplies about 77%; without it the figure is 4.1352%. Six other files exceed 5% of their own CPU on every seed.
+- **Decision:** The count passed its 5% screen with a warning about concentration. It is a lead, not removable time, because hindsight knows which calls failed. The heuristic scheduler thread is measuring a realistic policy and stops if that is worth under 5% of wall time without neos-885086.
+- **Reopen if:** Already open. A rule must use only what is known when the call starts.
+- **Links:** [ledger L17](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L17), [count](https://ampcode.com/threads/T-01a294ca-e8f2-7761-814c-ab50b4498f4c), [scheduler](https://ampcode.com/threads/T-01a29acf-a754-747d-af47-c9b876a34ece)
+
+### HEUR-04 · At most one nested RENS or RINS inside a sub-MIP · Reopened
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.5 (Track 1 worker), from a trace of nexp-150-20-8-5
+- **Cross-examined by:** the coordinator (Opus 5.5) made it a separate item; Sol 6.1 ran the dedicated timing
+- **Mechanism:** Inside a sub-MIP, RENS and RINS often start another sub-MIP that returns nothing, then try the same one again. The guard allows one nested launch and then dives. Also called: nesting guard, Track 1 guard, `6607f8069`, `b13841f90`, `9c3c06e25`, and just "Track 1" in the stack.
+- **Evidence:** On master's own path, 58 of the first 118 sub-MIPs of one nexp run were nested launches without improvement. Alone, at 1 thread: nexp 1.012 over 5 seeds and pooled long LP iterations 0.972. Dedicated `speedup t8`: corpus 0.9799 (0.9575 to 0.9993), long 0.9946 (0.9543 to 1.0318), with 5 comparable pairs.
+- **Decision:** Parked after that verdict: the fast guards passed and the long models showed no gain. Opus 5.6 reopened it as one part of the stack with eight prepared nodes and S2.
+- **Reopen if:** Already reopened. It lands only if the stack shows a gain that needs it.
+- **Links:** [ledger L24](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L24), [ledger L79](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L79), [stack](https://ampcode.com/threads/T-01a29aa5-cefd-7630-9083-dae4a32af85b), [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb)
+
+### HEUR-05 · Smaller node and leaf limits for sub-MIPs at depth 1 · Parked
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.5 (Track 1 worker)
+- **Cross-examined by:** Fable 5.2 supplied two kill lines; the coordinator replaced one line after seed 0 had been read
+- **Mechanism:** Sub-MIPs nested three deep give more improvements per LP iteration than the levels above them. The rule gives a depth-1 sub-MIP a quarter of master's node and leaf limits, so the chain gets cheaper. Also called: rule N, N1, N2 (depth 2), N1r (repair), nested effort rule. It is not Neon's N1 or N2.
+- **Evidence:** Counts at 1 thread, seeds 0-2, 28 files. N1: total LP iterations 0.840, carried improvements 226 against 219, work to the 0.1% target 0.859, but ran13x13 seed 2 at 4.99. N2: 4.82 improvements per 1e5 LP iterations against 4.84.
+- **Decision:** N1 passed every line and its light and wide gates; its timing never ran because of the quota stop. N2 failed its count. N1r was rejected by construction, because its extension never fires.
+- **Reopen if:** Someone runs `speedup` and `speedup t8` for `1dc62a1f8` after a rebase. If it falls just short, grant one more quarter when an interrupted dive returns an improving solution.
+- **Links:** [ledger L149](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L149), [ledger L150](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L150), [ledger L152](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L152), [ledger L29](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L29), [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb), [Track 1 successor](https://ampcode.com/threads/T-01a294cc-5458-7451-a0ba-9cc63e50bdf7)
+
+### HEUR-06 · Track 1 primal engine: LP budgets for sub-MIPs and a bandit over neighbourhoods · Parked
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (5x roadmap, track 1)
+- **Cross-examined by:** Fable 5.2 set the band rule and read the results; the dedicated batch timed the core
+- **Mechanism:** The engine used a bandit to choose between RINS, mutation, crossover and local branching, and ran 1-opt on new incumbents. The core that remains caps LP work per sub-MIP and skips the analytic centre inside sub-MIPs. Also called: `mip_primal_engine`, `mip_primal_engine_arms`, primal ledger, `2ba04c4f8`.
+- **Evidence:** Full engine: LP iterations to an incumbent within 0.1% read 0.885 (0.817 to 0.957) over 300 pairs. Core at 1 thread: 0.971 ±3.6% over 176 pairs; dedicated long 0.9429 (0.8344 to 1.0586). At 8 threads: long 0.968 (0.858 to 1.126).
+- **Decision:** The engine missed the line for continuing, so the bandit, the chain on new incumbents and guided plunging went behind an option that is off by default. Neither `speedup` was held for the core. An ablation put the whole energy gain on skipping the analytic centre (see HEUR-13); the budgets alone read 1.014.
+- **Reopen if:** The heuristic scheduler needs its parts, or an arm brings the final incumbent at half of today's work.
+- **Links:** [ledger L159](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L159), [ledger L182](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L182), [ledger L325](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L325), [ledger L72](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L72), [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb), [roadmap](https://ampcode.com/artifacts/5-mip-algorithm-roadmap-03b62cca-80f7-4b72-a9c1-a53ae63a3806)
+
+### HEUR-07 · Faster Feasibility Jump inner loop, same path · Parked
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.5 (Profiler worker)
+- **Cross-examined by:** Sol 6.1 took over the identity check and found that empty prefixes had been counted as matches
+- **Mechanism:** Compute a constraint's score once per move and not once per neighbour, and drop a temporary vector in `updateValue`. Also called: P23, post-swap identity, `2ecf050dc`.
+- **Evidence:** The function is 2.90% of pooled instructions on the profile set. The change reads 0.9933461 of pooled instructions. Light and wide passed 177,127 cases with 0 failures. Identity: 73 of 74 pairs qualify at 1 thread and 59 of 74 at 8 threads, with no difference in any qualified pair.
+- **Decision:** Held, not disproved. The remaining pairs are heavy energy files whose capped runs produced nothing to compare, and the quota stop ended the recovery.
+- **Reopen if:** Someone finishes the missing pairs, by stopping after the first top-level incumbent through the callback API, and rebases it.
+- **Links:** [ledger L29](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L29), [Track 1 successor](https://ampcode.com/threads/T-01a294cc-5458-7451-a0ba-9cc63e50bdf7), [Profiler](https://ampcode.com/threads/T-01a2932c-097a-7533-8278-c7ee910697fa)
+
+### HEUR-08 · Use restarted roots for LNS jobs and helpers · Parked
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** Opus 5.5 counted it
+- **Mechanism:** After a restart the solver runs a root again, this time with an incumbent and with most cores idle. LNS jobs or parallel kernels could use that time. Also called: brief 19.
+- **Evidence:** Restarted roots take 4.61% of wall on the long files and 3.40% on the energy files, with about 1 runnable thread. The kill line was under 3% of wall or more than 4 runnable threads.
+- **Decision:** The count did not kill it, but nothing was built. Its most direct use has failed since: idle LNS v3 opened its window at every restarted root (HEUR-14).
+- **Reopen if:** A heuristic is found that pays at a root with an incumbent, or parallel LP kernels can use the window.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54), [count](https://ampcode.com/threads/T-01a292df-8758-72e2-a8e0-e1b6e073004c), [brief](https://ampcode.com/artifacts/combination-and-repair-ideas-0e79b4ce-527c-484c-a3f0-edba17d5828c)
+
+### HEUR-09 · Do not lower the fixing rate after a sub-MIP that only the cutoff emptied · Unexplored
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Neon (Programme A gap hunt)
+- **Cross-examined by:** Opus 5.5 counted the cases; Opus 5.6 found that the cutoff labels in that count are unreliable
+- **Mechanism:** When a sub-MIP ends infeasible, the next one fixes fewer columns. But it often ends infeasible only because nothing beats the incumbent, which says nothing about the fixings. Also called: N7 fixing-rate controller, `determineTargetFixingRate`, cutoff-poisoned rate.
+- **Evidence:** 19 long files, one seed, 15 s, 8 threads: 692 of 1,898 sub-MIPs ended infeasible. Only 37 were proven to come from the cutoff, which gives 3.1% and would kill the idea. Another 604 are unclassified; counting them gives 34.9% and keeps it.
+- **Decision:** Unresolved. Solving those sub-MIPs again without the cutoff is queued last in the N7 thread.
+- **Reopen if:** That classification shows that the cutoff causes a large share. Then a new rule for the rate needs its own screen.
+- **Links:** [diagnostic](https://ampcode.com/threads/T-01a299f4-4b6c-743e-a839-99b162c1bbc0), [N7 screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/artifacts/programme-a-briefs-n7-n9-84ec934d-ab19-4009-8fde-b4b5f69212fa?version=1)
+
+### HEUR-10 · Feasibility Jump and the feasibility pump stop at the time limit · Landed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.5 (time-limit worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Feasibility Jump's progress callback also checks the limits, and the pump checks before each round and every 1024 columns. Upstream 1.16.1 has both gaps. An earlier fix, `6c3891e`, made central rounding and the analytic-centre solve at the root obey the limit.
+- **Evidence:** At a 3 s limit and 1 thread, an energy model stops at 3.43 s instead of 5.06 s, and `neos-3988577-wolgan` at 3.18 s instead of 4.22 s. With no limit hit, paths are identical on all 29 long models at 1 and 8 threads.
+- **Decision:** Landed as a correctness fix, with no speed claim. The five gates were clean. It was also ported to Rust.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger L240](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L240), [ledger L241](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L241), [ledger L242](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L242), [`d1febfb`](https://github.com/mark-lawrenson/HiGHS/commit/d1febfb), [fix](https://ampcode.com/threads/T-01a2894d-70f2-7798-b1cb-7967087e4c19)
+
+### HEUR-11 · Limit how many workers run RINS at once · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Neon (algorithm briefs)
+- **Cross-examined by:** a second Neon thread ran the count
+- **Mechanism:** At 8 threads several workers may start RINS in the same round. Allow one slot for RINS, or two before the first incumbent. Also called: Brief B, B1, B2, heuristic stampede gating.
+- **Evidence:** 57 runs, 19 long files, seeds 0-2, 8 threads: heuristic LP iterations fell to 0.5306, but total LP iterations read 1.0163 and nodes 1.0558.
+- **Decision:** B1 failed both kill lines (LP iterations above 0.96, nodes above 1.05). B2, which skips further RINS calls, was not run, because it could only delay incumbents more. The kill list names B2 as killed, but it has no measurement.
+- **Reopen if:** The heuristic scheduler in the Structural theme finds calls that never pay.
+- **Links:** [count](https://ampcode.com/threads/T-01a296ee-e0bf-7574-b29e-84079b6ca2cf), [brief](https://ampcode.com/threads/T-01a2954f-8f60-74aa-9cd1-afa79354d4bf)
+
+### HEUR-12 · Proximity search and local branching at the root · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle) as brief 15; Neon again as N9
+- **Cross-examined by:** Opus 5.5 screened brief 15; Opus 5.6 screened N9 and redid its first runs after a memory bug
+- **Mechanism:** Search near the incumbent without choosing which columns to fix. Proximity search minimises the distance under a cutoff, and local branching limits the distance with one row. Also called: brief 15, proximity jobs, N9, soft-fixing LNS.
+- **Evidence:** Brief 15, in its best case, passed on 2 of 11 models against a line of 6 and cost a median 5.1 times the base work. N9, 8 threads, seeds 0-2, critical-path LP iterations: local branching 1.056 (0.952 to 1.171) over 54 pairs, proximity 1.264 (1.051 to 1.522) over 53. With that work free: 0.939 (0.859 to 1.026) and 1.002 (0.939 to 1.068).
+- **Decision:** Killed as built, against a line of 0.94. Running root sub-MIPs in parallel, the third part of N9, had a ceiling of 1.5% of wall against a 4% line and was not built. Better root solutions did not shorten the solve.
+- **Reopen if:** Local branching becomes far cheaper, since it reads 0.939 when its own work is free. Idle cores would not rescue proximity search, as the free case shows.
+- **Links:** [N9 screen](https://ampcode.com/threads/T-01a29a62-6367-7525-a303-0d083b472d37), [brief 15 screen](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54), [brief 15](https://ampcode.com/artifacts/combination-and-repair-ideas-0e79b4ce-527c-484c-a3f0-edba17d5828c)
+
+### HEUR-13 · No analytic centre inside sub-MIPs · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.5 (Track 1 worker)
+- **Cross-examined by:** Opus 5.5 (Tuning worker) tested the wider version, with the centre off everywhere
+- **Mechanism:** The interior-point solve that finds the analytic centre costs a lot on energy models, so skip it inside sub-MIPs. Also called: noac, AC-off, `a4a05dd45`, `ce9000a6d`, `mip_find_analytic_centre=false`.
+- **Evidence:** In the Track 1 ablation the centre gave the whole energy gain, 0.869. But nexp-150-20-8-5 read 1.515 over 5 seeds at 1 thread, and 1.552 over 4 seeds with the nesting guard. The global version read 1.014 on small corpus models and 0.900 (0.774 to 1.039) on long ones, at 1 thread.
+- **Decision:** Rejected. Without the centre, nexp's sub-MIPs return worse early incumbents and the tree grows. No measured, deterministic signal separates nexp from the energy models.
+- **Reopen if:** A deterministic cost proxy, such as the parent's interior-point iterations times LP nonzeros, is registered first and then holds on files other than these.
+- **Links:** [ledger L79](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L79), [ledger L182](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L182), [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb), [Tuning](https://ampcode.com/threads/T-01a2932d-20b4-7065-a60e-c159c655c670)
+
+### HEUR-14 · LNS jobs on idle cores beside the tree search · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** not recorded
+- **Cross-examined by:** Fable 5.2 (combinations and repairs oracle) set the guard lines and ordered the effort curve first
+- **Mechanism:** Run RINS, RENS, local branching, crossover and proximity sub-MIPs on cores the 8-thread search leaves idle, and merge their incumbents at fixed points. Also called: Idle LNS v1, v2 and v3, idle-core LNS, root-window LNS, `HighsIdleLns`, `e4f576153`.
+- **Evidence:** v1 ran at 1.346 of master's wall time and stopped after 4 models. v2 read 1.006 on time to 1% and 1.042 on wall, and used 12 to 15 threads. v3, on 7 late models, seeds 0 to 4, 8 threads: time to the 0.1% target 1.182 against a line of 0.95, with mod011 at 2.05.
+- **Decision:** All three versions failed. The tree never waits for the jobs, but merged incumbents and job CPU change its path. Where jobs did nothing, thread start and lost parallel clique queries still cost 5 to 11%.
+- **Reopen if:** A neighbourhood is first shown to pay on LP iterations with its work charged, and the fixed overhead is gone.
+- **Links:** [ledger L125](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L125), [Idle LNS](https://ampcode.com/threads/T-01a29362-4db5-71c5-86af-6d6b8850ed05), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54)
+
+### HEUR-15 · Chain root heuristics past the effort gate · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** Opus 5.5 built it and tested each form and one repair
+- **Mechanism:** At the root, reduced cost and RENS run only while heuristic work stays under a budget. A chain lets one follow the other past that budget, or links them once across a root restart. Also called: brief 17, forms B and B-r, repair (a), root heuristic gate, `mip_root_heuristic_chain`, `854fd295b`.
+- **Evidence:** On all four named pairs, the gate at effort 0.05 blocks the call that finds effort 0.4's final incumbent. Form B passed on work to target, 0.929, but whole-solve wall at 8 threads was 1.098 on rmatr100-p5 and 1.202 on mod011. B-r read 1.354 and 1.283 on air04. Repair (a) read 1.071 wall and 1.027 LP iterations on air04, against a line of 1.00.
+- **Decision:** All forms failed their whole-solve line. The last link of a chain always wastes its work, and on air04 the sub-MIPs cost more than the tree they replace.
+- **Reopen if:** A signal known before the call says whether the next link will improve the incumbent.
+- **Links:** [ledger L126](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L126), [ledger L133](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L133), [ledger L137](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L137), [ledger L138](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L138), [worker](https://ampcode.com/threads/T-01a29362-4db5-71c5-86af-6d6b8850ed05), [briefs](https://ampcode.com/artifacts/combination-and-repair-ideas-0e79b4ce-527c-484c-a3f0-edba17d5828c)
+
+### HEUR-16 · Raise heuristic effort from 0.05 to 0.4 · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle) as the free-effort curve
+- **Cross-examined by:** Opus 5.5 (Tuning) tested it as a default; Sol 6.1 finished the test of an automatic rule
+- **Mechanism:** Give sub-MIPs eight times today's share of LP work, so the final incumbent arrives earlier and the tree shrinks. Also called: brief 5(b), `mip_heuristic_effort` 0.4, he04, screen F.
+- **Evidence:** On 11 models with late incumbents, 5 seeds, 8 threads, tree-only LP iterations to the target fell to 0.553 (0.519 to 0.646 leaving one model out). Wall to target read 0.943 on 7 of them. But `corpus-bench` read 1.044 with 2 wins against 12, and the 1-thread screen of long-running models read 1.2887 (1.0747 to 1.4709) with two time-outs.
+- **Decision:** Rejected as a default and as a rule for long-running models. The first figures were taken on models chosen for late incumbents, stopped at the target, so they leave out the cost of proving optimality.
+- **Reopen if:** Something known early in the solve identifies the models with late incumbents.
+- **Links:** [ledger L125](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L125), [effort curve](https://ampcode.com/threads/T-01a29362-4db5-71c5-86af-6d6b8850ed05), [Tuning](https://ampcode.com/threads/T-01a2932d-20b4-7065-a60e-c159c655c670), [screen F](https://ampcode.com/threads/T-01a294cb-04fe-75c6-960c-ab47961951a5)
+
+### HEUR-17 · Turn RINS, RENS or root reduced cost off · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.5 (Tuning worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Save sub-MIP work by switching one heuristic off by default, or only on models with a small root LP. Early climbing rounds had also changed heuristic budgets without a gain above seed noise.
+- **Evidence:** RINS off grows nexp's time to at least 2.17 times. The other settings read 1.023 to 1.051 on `long-bench`. Losing a source of early incumbents grows the tree 2.5 to 11 times.
+- **Decision:** Rejected as defaults and in gated form. No threshold on root LP work separates small models from long ones. The early budget changes were rejected too, with no node counts archived.
+- **Reopen if:** The scheduler (HEUR-03) predicts, call by call, which runs will not pay.
+- **Links:** [ledger L107](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L107), [ledger L41](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L41), [Tuning](https://ampcode.com/threads/T-01a2932d-20b4-7065-a60e-c159c655c670)
+
+### HEUR-18 · Agreement neighbourhoods: DINS, crossover and graph balls · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** Opus 5.5 (Track 1 worker) screened it
+- **Mechanism:** Fix the columns on which good solutions or the LP agree and search the rest, hoping the final incumbent lies in that neighbourhood. Also called: brief 5(a), DINS, last-two agreement, constraint-graph ball.
+- **Evidence:** On 11 models with late incumbents, the neighbourhood held the final incumbent on 2, one of them trivially, against a line of 7. DINS held it on 1 and crossover agreement on 2. The graph ball covers every integer column on 9. The incumbent halfway through the work differs from the final one in only 0.0 to 11.2% of the integers.
+- **Decision:** Closed as quality neighbourhoods. The final incumbent is close, but no rule found which columns to free.
+- **Reopen if:** A new rule for choosing columns holds the final incumbent on at least 7 of the 11.
+- **Links:** [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54), [briefs](https://ampcode.com/artifacts/combination-and-repair-ideas-0e79b4ce-527c-484c-a3f0-edba17d5828c)
+
+### HEUR-19 · Cap sub-MIP nesting and cache empty regions · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** Opus 5.5 (Track 1 worker) counted it from traces
+- **Mechanism:** Stop sub-MIPs from nesting beyond depth 2, and skip a sub-MIP whose region an earlier one already proved empty. Also called: brief 6, depth cap, dominated sub-MIPs, no heuristics at depth 2.
+- **Evidence:** At 1 thread, dominated work is 2.8% of sub-MIP LP iterations, or 1.4% on the allowed files. Depth 3 or deeper takes 30.3%, but 153 of 271 improvements that reach the top come through such chains. On the allowed files it is 49 of 66.
+- **Decision:** Both halves are closed. The cache has too little to save, and the cap would cut the depth that yields most per LP iteration. The finding led to smaller limits at depth 1 (HEUR-05).
+- **Reopen if:** A trace on other files shows that deep chains rarely improve the top-level incumbent.
+- **Links:** [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54), [briefs](https://ampcode.com/artifacts/combination-and-repair-ideas-0e79b4ce-527c-484c-a3f0-edba17d5828c)
+
+### HEUR-20 · Reach deep neighbourhoods directly from the top level · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** Opus 5.5 read it from the Track 1 trace and from the idle LNS jobs
+- **Mechanism:** Improvements often come from small sub-MIPs three levels down. Let the top level fix that many columns at once, and so pay for one sub-MIP set-up and not three. Also called: brief 18, compounded fixing rate.
+- **Evidence:** The median compounded fixing rate behind 57 carried improvements was 0.921. But jobs that fixed 0.9 or more of the columns directly brought 0 improvements over 114,826 LP iterations, against 2 over 263,609 at rates of 0.5 to 0.7. The line asked for twice the yield.
+- **Decision:** Rejected. High fixing rates did not pay when applied directly. The oracle had warned that the presolve and cuts between levels may be what makes the deep fixings good.
+- **Reopen if:** A way is found to choose the deep fixings without solving the levels between.
+- **Links:** [ledger L108](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L108), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54), [Idle LNS](https://ampcode.com/threads/T-01a29362-4db5-71c5-86af-6d6b8850ed05)
+
+### HEUR-21 · Favour reduced-cost sub-MIPs in deep chains · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** Opus 5.5 read it twice, in the Track 1 trace and in the idle LNS jobs
+- **Mechanism:** If the reduced-cost neighbourhood finds most of the deep improvements, give it more of the budget. Also called: brief 22, RC arm.
+- **Evidence:** 28 files with sub-MIPs, 1 thread, seed 0: 18 of 63 deepest improving calls are reduced cost (0.29), 39 are RENS and 6 RINS. In the idle LNS jobs reduced cost gave 14.5 improvements per million LP iterations against 8.6 for the other arms.
+- **Decision:** Both readings missed their lines, half of the deep finders and twice the yield of the other arms.
+- **Reopen if:** The scheduler's per-call figures show a larger advantage over several seeds.
+- **Links:** [ledger L113](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L113), [Idle LNS](https://ampcode.com/threads/T-01a29362-4db5-71c5-86af-6d6b8850ed05), [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb)
+
+### HEUR-22 · Stand-alone guided and pseudocost dives · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (5x roadmap, probe A2)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Start separate dives from tree nodes, only to find incumbents. Also called: roadmap A2, shadow dives.
+- **Evidence:** 11 models with late incumbents, 3 seeds, 8 threads: 5,438 dives, of which 0.6% came within 0.1% of the optimum. Dives lead the base run on 1 model at two seeds of three, against a line of 4. They cost 0.48 of the base LP iterations.
+- **Decision:** Rejected. When a dive wins, the worker at that node usually finds the same point in the same round.
+- **Reopen if:** A dive uses information the tree search does not have. Changing only the scoring rule is not enough.
+- **Links:** [ledger L87](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L87), [roadmap](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130)
+
+### HEUR-23 · Search under a guessed cutoff · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (5x roadmap, probe A4)
+- **Cross-examined by:** Fable 5.2 (combinations and repairs oracle) checked the estimate against each class of guess
+- **Mechanism:** At the end of the root, assume the optimum lies 90% of the way from the bound to the incumbent, and prune with that value. A failed guess costs its own run plus a normal one. Also called: roadmap A4, guessed cutoff, c = z_lb + 0.9 (z_inc − z_lb).
+- **Evidence:** 11 long files, 3 seeds, 8 threads: LP iterations with failures charged 1.130, or 1.067 without noswot, against a line of 0.90. 13 of 33 guesses fell below the optimum and read 1.684. Valid guesses read 0.872.
+- **Decision:** Rejected. A valid cutoff does shorten the proof, but wrong guesses cost more than right ones save.
+- **Reopen if:** A rule predicts the optimum far more reliably, or a failed guess can keep most of its work.
+- **Links:** [ledger L98](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L98), [roadmap](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130), [screen](https://ampcode.com/threads/T-01a292df-8758-72e2-a8e0-e1b6e073004c)
+
+### HEUR-24 · A task that hunts incumbents under a cutoff level · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** Opus 5.5 (delayed-packet worker) measured the cutoff curve
+- **Mechanism:** One task searches with an artificial cutoff to find a better point sooner while the main search goes on. Also called: brief 16, cutoff-level hunter.
+- **Evidence:** On 11 models with late incumbents, reaching a point under the level took 0.468 of the default's work at level +0.10, and more than 0.15 on 10 of the 11. Levels below the optimum were proven infeasible in 138 of 138 runs, at 0.41 to 0.54 of a whole solve.
+- **Decision:** Rejected. The same curve closes the version in which the level limits the main search and a failure restarts it.
+- **Reopen if:** A hunter needs under 0.15 of the default's work on most of these models.
+- **Links:** [ledger L97](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L97), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54), [curve](https://ampcode.com/threads/T-01a292df-8758-72e2-a8e0-e1b6e073004c)
+
+### HEUR-25 · Band search with a level fixed at the root · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (combinations and repairs oracle)
+- **Cross-examined by:** Sol 6.1 finished the screen and repeated five runs on another orb
+- **Mechanism:** Fix a level part of the way up the gap, search only nodes below it, and release the held nodes when the level is lifted. It avoids the lost work of a wrong guess (HEUR-23). Also called: brief 21, un-pruning.
+- **Evidence:** 33 runs, 11 long files: LP iterations 1.078220 against a line of 0.97. The 7 runs that lifted from an empty queue read 1.315850 and the 22 valid starts 0.998886. Nodes fell to 0.832, but node LP work per node rose to 1.227.
+- **Decision:** Failed all three lines of the first step. All 33 answers were right. It rejects a static level, not a moving one.
+- **Reopen if:** A moving level does not raise LP work per node or the number of restarts. A new choice of F needs fresh seeds.
+- **Links:** [ledger L118](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L118), [screen](https://ampcode.com/threads/T-01a294cc-4356-7654-825c-753b46f61ac2), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54)
+
+### HEUR-26 · Objective pump, root repair sub-MIP and pool crossover · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Neon (Dec 23 briefs)
+- **Cross-examined by:** Opus 5.5 ran the three parts together and one at a time
+- **Mechanism:** Three ways to reach a good incumbent early: a feasibility pump that keeps the objective, a small sub-MIP that repairs violated rows, and a crossover of stored incumbents. Also called: Brief F, Objective FP 2.0, violated-row repair, pool crossover.
+- **Evidence:** 19 long files, seeds 0-2, 8 threads, 57 runs an arm. The line asked for a better or much earlier final incumbent on 5 models; every arm scored 0. For all parts, pump, repair and crossover: nodes 0.790, 1.045, 0.969 and 0.893; critical-path LP iterations 1.011, 1.010, 1.018 and 1.030. No wrong answers.
+- **Decision:** Killed. Repair and crossover raised the incumbent 17 and 53 times, but the tree reaches those points anyway. The pump improved it once in 33 runs.
+- **Reopen if:** A repair brings solutions the tree does not find by itself, shown by an earlier final incumbent on 5 models.
+- **Links:** [screen](https://ampcode.com/threads/T-01a2979f-145c-76ee-96a6-ec916bd2f66e), [proposal](https://ampcode.com/threads/T-01a296ee-d251-718f-9d70-547374f0e78c), [brief](https://ampcode.com/artifacts/dec-23-mip-briefs-d-f-966a722c-de2d-446c-996f-0e914231561a?version=1)
+
+### HEUR-27 · Turn Feasibility Jump off inside sub-MIPs · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Neon (Programme A gap hunt)
+- **Cross-examined by:** Opus 5.5 checked the code and counted the calls
+- **Mechanism:** Feasibility Jump also runs in every sub-MIP. If it seldom finds a point there, skip it. Also called: N7 second part, sub-MIP FJ disable.
+- **Evidence:** 19 long files, one seed, 15 s runs, 8 threads: it found a feasible point in 74% of 1,398 calls and took 5.5% of sub-MIP time.
+- **Decision:** Killed at the count. The brief's own rule says to keep it on. Such short runs say little about sub-MIPs late in the tree, and a feasible point is not always an improvement.
+- **Reopen if:** A count over whole solves shows that these points seldom improve the top-level incumbent.
+- **Links:** [diagnostic](https://ampcode.com/threads/T-01a299f4-4b6c-743e-a839-99b162c1bbc0), [brief](https://ampcode.com/artifacts/programme-a-briefs-n7-n9-84ec934d-ab19-4009-8fde-b4b5f69212fa?version=1)
+
+### HEUR-28 · Pure-integer Feasibility Jump seeded from the LP under a cutoff · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Neon (big-swing hunt)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Start Feasibility Jump from the root LP solution, with a cutoff on the objective, to improve the incumbent before the tree. Also called: LP-seeded cutoff Feasibility Jump, pure-integer FJ.
+- **Evidence:** A root-only count on 19 long files improved 1 of them, mine-166-5. No timing was taken.
+- **Decision:** Ruled out by its proposer after that count. It rejects this version at the root only. The repaired jump that knows the objective (HEUR-02) is a different change and is still being tested.
+- **Reopen if:** HEUR-02 shows a gain on files other than neos-885086.
+- **Links:** [count](https://ampcode.com/threads/T-01a296ee-d251-718f-9d70-547374f0e78c)
+
+### HEUR-29 · Near-feasible RINS, clique construction and kernel search · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Astra 6.3 (big-swings gap list)
+- **Cross-examined by:** a Fable audit found 3 of 90 files exposed; Opus 5.5 built the arms and counted exposure
+- **Mechanism:** Three ways to a first incumbent on hard models: RINS from points that are almost feasible, building a solution clique by clique and repairing it, and a MIP on a small kernel of columns. Also called: gap list #1, #6 and #9, `track1-arms`.
+- **Evidence:** At 1 thread #1 fires on 6 of 96 files, #6 on 7 and #9 on 2. The time before the first incumbent on #1's and #6's files is 2.6% of the total. The ceilings are 0.3%, 0.7% and 0.1%, and #9 never fires at 8 threads.
+- **Decision:** Rejected on exposure without a screen. The arms are built, off by default, and unpushed.
+- **Reopen if:** The target set gains many models on which HiGHS finds no incumbent for a long time.
+- **Links:** [ledger L181](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L181), [gap list](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159), [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb)
+
+### HEUR-30 · Charge sub-MIPs by success rate · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Fable 5.2 (an oracle) suggested the charge; Opus 5.5 (Track 1 worker) built the arms
+- **Cross-examined by:** the oracle set the 2% line before the runs
+- **Mechanism:** Two changes to the effort rule of the Track 1 core (HEUR-06): drop the rule that scales effort by success, and charge a sub-MIP stopped by its budget 1.27 times its work, so that savings are not spent on more sub-MIPs. Also called: effort-rule arms, `moreHeuristicsAllowed`, `8dfd7dba5`.
+- **Evidence:** 60 files, 3 seeds a side, 1 thread, against the core: no success rule 0.994 ±0.9%, the charge 0.992 ±1.7%, both 0.991 ±1.5%. The control read 1.001 ±1.9%.
+- **Decision:** No arm beat the core by 2%, so the core keeps its rule.
+- **Reopen if:** The scheduler replaces the rule as a whole. Small changes to this one are not worth another run.
+- **Links:** [ledger L182](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L182), [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb)
+
+### HEUR-31 · One shared work budget for nested sub-MIPs · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Sol 6.2 (an earlier thread that stalled)
+- **Cross-examined by:** Opus 5.5 finished it, explained the near miss and repaired it twice
+- **Mechanism:** Give a whole tree of nested sub-MIPs one LP and node allowance, not one for each sub-MIP. Also called: shared MIP heuristic budget, heur-budget v2, v3 and v4.
+- **Evidence:** 14 models, 2 seeds, 1 thread, CPU: v2 0.975 and v4 1.027 over 28 pairs each, with noise of about ±11%. Sub-MIPs take a median of 12% of solve time, so removing them at no cost would give 0.879.
+- **Decision:** Rejected. In v2 the first nested sub-MIP spent about 95% of the allowance, and the effort rule then started more weak sub-MIPs. The repair helped cod105 and slowed other models.
+- **Reopen if:** The scheduler measures a share of heuristic time large enough to beat this ceiling.
+- **Links:** [worker](https://ampcode.com/threads/T-01a27b6c-9739-7341-b6c2-d1f5d1967a1b), [start](https://ampcode.com/threads/T-01a27992-708b-7710-ab10-17a9680aa1f9)
+
+### HEUR-32 · Join pieces of failed sub-MIPs whose violations cancel · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Astra 6.3 (big-ideas list, number 5)
+- **Cross-examined by:** Opus 5.5 ran a control that favours the idea; the roadmap's admission rule gave the same answer
+- **Mechanism:** Two failed partial solutions may break the same row in opposite directions. Combining patches from them could give a feasible point. Also called: residual cancelling, patch joining, long shot 5.
+- **Evidence:** The control hands the solver its final incumbent for free, with RINS, RENS and root reduced cost off. On 12 fresh neighbours at 8 threads it is 1.243 times as fast as master, higher being better, against a line of 1.5. The long pool alone reads 1.515.
+- **Decision:** Killed at this control, with no join code written. Even a perfect hunter would miss the line. Only one of three seeds was timed.
+- **Reopen if:** A hunter brings the optimum at well under a quarter of today's work.
+- **Links:** [ledger L190](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L190), [control](https://ampcode.com/threads/T-01a2927c-1c58-706a-ae7d-d7d014972595)

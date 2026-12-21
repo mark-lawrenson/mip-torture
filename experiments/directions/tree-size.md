@@ -1,0 +1,509 @@
+# Tree size
+
+See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
+
+### TREE-01 · Fresh oracle round on shrinking the tree · Active
+
+- **Theme:** Tree size
+- **Proposed by:** the HiGHS Research Space, for Mark
+- **Cross-examined by:** planned: each oracle's report goes to the other two, and round two attacks or combines them
+- **Mechanism:** Three models look independently for broad ways to shrink trees on the 19 allowed long files: bound closure, cut strength, branching and reliability scoring, and conflict-driven search. This entry is a search for ideas, not one mechanism. Each idea that survives should get its own entry.
+- **Evidence:** No result yet. The earlier Fable 5.2 tree gap hunt reported that no new 10% tree-shrinking change showed up at 8 threads, and the earlier Opus 5.6 round found no way to skip or shorten node LPs that reaches 1.15x (a speedup, higher is better).
+- **Decision:** The first independent round was running at 23:25Z on 2026-12-21.
+- **Reopen if:** Not applicable while the round runs.
+- **Links:** [Astra 6.3](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1), [Fable 5.2](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [Opus 5.6](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231), [earlier Fable hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+
+### TREE-02 · Local binary probing at tree nodes with 8 threads · Active
+
+- **Theme:** Tree size
+- **Proposed by:** Neon (gap hunt against COPT and Gurobi)
+- **Cross-examined by:** Fable 5.2 measured serial node probing first; Opus 5.6 screens the idea
+- **Mechanism:** HiGHS turns probing off while the parallel lock is held. Probing on each worker's own local domain, without the lock, could fix more binaries at nodes. Also called: N2 probe, local probing, node presolve probing unlock.
+- **Evidence:** The brief says 56% of 8-thread probing calls are gated off, skipping 84k binaries. Fable's count says probing is worth little even where it runs: serial LP iterations (count) are 0.996 without node probing.
+- **Decision:** The screen is Active. Its line is LP iterations, scaled for probing CPU, at most 0.96 over the 19 long files and at most 1.00 without the best file, first on seeds 0-2 and then on fresh seeds 3-5. Fable had already closed the related form, probing deferred to the sync, for lack of a lever.
+- **Reopen if:** Not applicable while the screen runs. If it fails, a model class where serial node probing clearly pays.
+- **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [Fable's count](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+
+### TREE-03 · Keep bounds implied by both strong-branching children · Parked
+
+- **Theme:** Tree size
+- **Proposed by:** Neon for the current form; an earlier trial ran in an Astra 6.3 thread
+- **Cross-examined by:** Opus 5.6 (count screen); the coordinator recomputed the count
+- **Mechanism:** When strong branching solves both children of a candidate, any bound that holds in both also holds at the parent. Keep it. Also called: N2 harvest, strong-branching bound harvest, common strong-branch deductions.
+- **Evidence:** Seed 0, 19 long files, 60 s each, 8 threads: 268 common bounds from 1,987 candidates with both children solved (13.5%), on 11 files, 206 of them on n7-3 and aflow40b. Over 134,975 branching decisions the bounds cut off the LP solution 3 times. The earlier trial, on 29 rewritten long neighbours at 30 s, found common tightenings in 143 of 3,379 opposite-direction pairs.
+- **Decision:** Held, not worth full solves at this exposure. It is not rejected, because its written drop line (under 2% of candidates, or fewer than 4 files) was not met.
+- **Reopen if:** A change makes strong branching solve both children much more often.
+- **Links:** [ledger L10](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L10), [count](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [earlier trial](https://ampcode.com/threads/T-01a26c43-b9b1-7064-b92e-d4ec1b4cfcee)
+
+### TREE-04 · Node-selection weights between lower bound and estimate · Parked
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.5 (Search worker)
+- **Cross-examined by:** Sol 6.1 (successor thread) ran the screen
+- **Mechanism:** HiGHS ranks open nodes with fixed weights, for example an even split between lower bound and estimate. Other weights may reach the proof with less work. Also called: S2, node-selection constants. The thread text read here does not state the exact weights tried.
+- **Evidence:** Wall time 0.95337 (95% interval 0.89040 to 1.02078). The worst model stayed inside the 1.30 guard, but nodes rose overall. The two Search screens each finished 77 runs with agreeing optimal answers.
+- **Decision:** Near miss against a line of 0.95. Only the `light` gate finished (155,976 cases, 0 failures); `wide` was interrupted and neither 8-thread stage launched. It is unaccepted and incompletely gated. A stack thread now tries it together with I1 and Track 1.
+- **Reopen if:** The stack of I1, S2 and Track 1 gains from it, or a fixed-round timing on dedicated hardware meets the line.
+- **Links:** [screen](https://ampcode.com/threads/T-01a294cd-83b6-707e-af79-097a69f713a8), [proposal](https://ampcode.com/threads/T-01a2932c-6500-74fd-9bc6-1bb09cff90d6), [stack](https://ampcode.com/threads/T-01a29aa5-cefd-7630-9083-dae4a32af85b)
+
+### TREE-05 · Size of the per-model settings prize (four arms) · Parked
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.5 (Track 3 worker)
+- **Cross-examined by:** Fable 5.2 (results analyst) read interim figures
+- **Mechanism:** Run every model with four settings (default, node separation off, sub-MIPs off, both off) and measure how much a correct per-model choice would save. This sizes automatic tuning before anyone builds a selector. Also called: knock5, probe 1 extended.
+- **Evidence:** Registered for 18 allowed long files, 8 threads, 600 s, seeds 0-2. First part, 10 allowed long files: held-out best of four 0.775, hindsight 0.761; each arm used everywhere loses (1.038 separation off, 1.074 sub-MIPs off, 1.164 both off). A coordination note puts the prize at about 0.90 unfitted. The refill runs were last seen at 63 of 96. The older two-arm hindsight figure was 0.880 on 23 long models.
+- **Decision:** The first 10 files pass the line, a held-out best of four under 0.88. No verdict was found for all 18 files or the 8 refills. Learned defaults by model class stay closed, because ran12x21 and ran13x13 pick opposite arms.
+- **Reopen if:** The remaining runs are finished and scored against the registered seed-noise null.
+- **Links:** [first-part figures](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54), [ledger L141](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L141), [ledger L76](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L76), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983), [successor](https://ampcode.com/threads/T-01a294ca-f752-7582-807f-a02a4623c119)
+
+### TREE-06 · Probe fractional binaries against the incumbent before queueing · Parked
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (big swings oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Before a node enters the queue, probe 16 fractional binaries against the incumbent and keep the free fixings. Also called: pre-queue probing, root swings round two.
+- **Evidence:** 12 files, seeds 0-2: it triggered consistently only on mine-166-5. There the fixings cut LP iterations by 19% and gave 1.22x at 8 threads (speedup, higher is better). After charging the probes' ideal 8-way cost, 1.11x is left there and about 1.008x across the pool.
+- **Decision:** Held as an idea, not started: 0 to 1% expected, with regression risk. The two other ideas in the same ledger row (racing HiPO at the root and RLT cuts) belong to other themes and are closed.
+- **Reopen if:** At least two new families close 5% of the residual gap with lower charged work over three seeds. Any exclusion needs dual or Farkas validation on global rows.
+- **Links:** [ledger L206](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L206), [oracle](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
+
+### TREE-07 · Trial trees on idle root cores to choose settings · Unexplored
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (literature pick 5)
+- **Cross-examined by:** none recorded
+- **Mechanism:** While the root runs, idle cores each start a short tree with different settings, and the solver commits to the best. Also called: learned menu, T5 menu.
+- **Evidence:** No measurement found. The oracle expected 1.0 to 1.06x (speedup, higher is better). It was routed to Track 5 as a 2,000-node prefix probe, with kill rules recorded.
+- **Decision:** Queued behind Track 5's root LP hand-off, and no run was found. Related evidence is discouraging: an online signal failed (CUT-14) and paired shadow subtrees missed their line (CUT-07).
+- **Reopen if:** TREE-05 confirms a held-out prize under 0.88. Without that prize there is nothing for trial trees to win.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+
+### TREE-08 · Reliability threshold driven by measured LP work · Unexplored
+
+- **Theme:** Tree size
+- **Proposed by:** Neon (gap hunt against COPT and Gurobi)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Scale `minreliable`, the number of observations before a pseudocost is trusted, by the LP work seen so far. It is one part of a deterministic telemetry controller that also throttles node separation and sizes conflict pools. Also called: N3 telemetry controller, Phase-1 telemetry, `rel`.
+- **Evidence:** No measurement found. The brief expected 1.10 to 1.18x (speedup) for the whole controller.
+- **Decision:** The N1-N3 screen lists this arm as not queued. Only the conflict pool part is being screened (CON-03).
+- **Reopen if:** A screen of this arm alone is registered. The failures of other strong-branching budgets (TREE-13) should be read first.
+- **Links:** [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [N1-N3 screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d)
+
+### TREE-09 · Backdoor branching priorities · Unexplored
+
+- **Theme:** Tree size
+- **Proposed by:** considered by Fable 5.2 (literature oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Find a small set of integer variables that decides the rest, and give them branching priority.
+- **Evidence:** No run on HiGHS found. The oracle's note gives a published result of 0.98 of CPLEX's time.
+- **Decision:** Considered and not picked, because the published gain is small. This is a judgement from the literature, not a test.
+- **Reopen if:** A class of models we care about has small backdoors that are cheap to find at the root.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+
+### TREE-10 · Restart when a tree-size estimate says so · Unexplored
+
+- **Theme:** Tree size
+- **Proposed by:** considered by Fable 5.2 (literature oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Estimate the final tree size during the search and restart when the estimate is bad, instead of using fixed restart rules.
+- **Evidence:** No run on HiGHS found. The oracle's note gives a gain of 4% overall. Related HiGHS figures: with the optimum given, restarts switched off read 1.03, and repeated roots are 5.2% of 8-thread wall (Fable, 3 seeds).
+- **Decision:** Considered and not picked. The three restart changes that were tested all lost (TREE-27, TREE-28, TREE-29).
+- **Reopen if:** A count shows restarts at the wrong moment on several files.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64), [roadmap oracle](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130)
+
+### TREE-11 · Faster branching candidate and pseudocost scoring · Landed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.5 (Search worker)
+- **Cross-examined by:** the small-wins integrator reran identity and gates
+- **Mechanism:** Candidate selection reads the tolerance and node queue once and reuses its score buffers. Pseudocost scoring computes its column-independent denominators once per pass. The tree is unchanged. Also called: small wins batch 3.
+- **Evidence:** Identical on 95 of 95 runs. Instructions on the 12-file set 0.99989; `HighsSearch::` self instructions 0.8971. All gates had 0 failures.
+- **Decision:** Landed as an identity item. A node-queue pruning skip (`0e0be6350`) was dropped at 2.0% of its subsystem, below the bar.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger L81](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L81), [`aa590dd34`](https://github.com/mark-lawrenson/HiGHS/commit/aa590dd34021d8e2bdb19cd2c179b98219780c93), [thread](https://ampcode.com/threads/T-01a2932c-6500-74fd-9bc6-1bb09cff90d6)
+
+### TREE-12 · Expose cut-round, node-round and restart constants as options · Landed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.5 (Tuning worker)
+- **Cross-examined by:** the small-wins integrator reran identity and gates
+- **Mechanism:** Twelve fixed MIP constants for cut rounds, node rounds and restarts become options, and `simplex_update_limit` reaches the LP relaxation, so that settings can be screened without a rebuild. Also called: batch 13, Tuning options.
+- **Evidence:** Every default equals the old constant. Identity 66 of 66 at defaults and 192 of 192 on 32 Netlib LPs. Instructions 1.00004 against batch 12, the cost of reading options.
+- **Decision:** Landed with no speed claim. No result of a screen that varies these options was found.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger L129](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L129), [`854fd295b`](https://github.com/mark-lawrenson/HiGHS/commit/854fd295ba7fa53ec6da41d14258ee0c3ce29123), [thread](https://ampcode.com/threads/T-01a2932d-20b4-7065-a60e-c159c655c670)
+
+### TREE-13 · Size of the strong-branching budget (none, half, larger, shared, full) · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.5 (Search worker) for the half budget; Fable 5.2 for the full, zero, larger and shared budgets
+- **Cross-examined by:** Sol 6.1 ran the half-budget screen
+- **Mechanism:** Spend more or fewer LP iterations on testing branching candidates, or let the 8 workers share one budget. Also called: S1, full SB, no SB, SB budget probe.
+- **Evidence:** Half budget: wall time 1.08760, with qiu 1.8803 and g200x740 1.3171. With the optimum given, 3 seeds: full strong branching 0.970 time and 0.891 nodes; none 1.03 time and 2.26x nodes; the best choice per model in hindsight 0.879. At 8 threads: shared budget 1.044 LP iterations (8 pairs); larger budget 0.851 nodes but 1.128 LP iterations (11 pairs).
+- **Decision:** S1 broke its registered 1.30 guard on two models. The shared and larger budgets were dropped as doing nothing or harm. This rejects each global setting. A budget chosen per model was never built.
+- **Reopen if:** A signal known early in the solve predicts which models want more strong branching.
+- **Links:** [S1 screen](https://ampcode.com/threads/T-01a294cd-83b6-707e-af79-097a69f713a8), [optimum-given round](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130), [8-thread arms](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+
+### TREE-14 · Strong-branching lookahead (stop after candidates that do not improve) · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.5 (first climb thread); the later replay came from the second wave of ideas, model not recorded
+- **Cross-examined by:** a second Opus 5.5 thread replayed recorded decisions offline
+- **Mechanism:** Test unreliable candidates best pseudocost first, and stop after 8 in a row that do not change the best one. Also called: L8, L4, Track D (first use of that name).
+- **Evidence:** Offline replay: a ceiling of 2.70% of solve on average for a lookahead of 8. A lookahead of 4 reads 3.84% on paper, mostly root strong branching on 5 models. The earlier live trial did not hold up against upstream; its ratio was not recovered.
+- **Decision:** Stopped by its own rule, a ceiling under 3% of the solve, before any timing.
+- **Reopen if:** Strong branching becomes a much larger share of the solve, for example after node LPs get cheaper.
+- **Links:** [ledger L50](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L50), [replay](https://ampcode.com/threads/T-01a27d3f-6857-76c7-ac23-4abd4193978f), [first trial](https://ampcode.com/threads/T-01a25ef2-75e4-755e-b6c2-42b91fc64372)
+
+### TREE-15 · Early changes to branching and heuristic budgets · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** not recorded
+- **Cross-examined by:** none recorded
+- **Mechanism:** The first climbing rounds changed branching rules and heuristic budgets to shrink the tree.
+- **Evidence:** Gains stayed within the variation from changing the random seed. No node counts were archived. For scale, changing only the seed on upstream 1.16.1 changed 5 of 497 node counts on generated instances.
+- **Decision:** Rejected as a group. The ledger does not list the individual settings, so this row cannot rule out a specific rule.
+- **Reopen if:** A specific rule is named, with a predicted counter and at least 3 seeds a side.
+- **Links:** [ledger L41](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L41), [ledger L254](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L254), [climb thread on long models](https://ampcode.com/threads/T-01a25ef2-75e4-755e-b6c2-42b91fc64372)
+
+### TREE-16 · Dive into the child with more inferences per objective loss first · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (experiment backlog thread)
+- **Cross-examined by:** Sol 6.2 repeated it on a second seed
+- **Mechanism:** Pick which child a main-tree dive visits first by `kHybridInferenceCost` (inferences per predicted objective loss) instead of `kRootSol`. Also called: M25, dive child-visit order.
+- **Evidence:** 14 development models. Seed 0: nodes 15.04% lower, LP iterations 7.90% lower, CPU 8.13% lower, but 4.91% without aflow40b. Seed 1: CPU 2.38% higher, and 10.09% higher without pg.
+- **Decision:** Missed the line of more than 5% without the strongest family on seed 0, narrowly, and failed clearly on seed 1. It never got a ledger row. TREE-17 later tried the same rule at 8 threads and also failed.
+- **Reopen if:** A new child-choice signal exists. More seeds of this rule are not worth it.
+- **Links:** [seed 0](https://ampcode.com/threads/T-01a27850-60f4-749f-af7e-b9511572ea0d), [seed 1](https://ampcode.com/threads/T-01a27942-68c1-7134-b2c4-4a55d47fb9d7), [audit](https://ampcode.com/threads/T-01a27928-c701-77fc-83da-d66d409126c1)
+
+### TREE-17 · Split workers between finding solutions and proving the bound · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** not recorded (one of the lettered briefs next to Neon's A to C)
+- **Cross-examined by:** Opus 5.5 built and screened it
+- **Mechanism:** Half the workers choose dive children by `kHybridInferenceCost`, the other half by `kRootSol`, so that the group both hunts and proves. Also called: Brief E.
+- **Evidence:** Three arms, each 57 runs (19 long files, seeds 0-2, 8 threads, 300 s). The brief's design did better on 1 model and worse on 6, with nodes to optimal 0.965, ran12x21 wall 1.20, the pooled critical path in LP iterations 1.093, and 65 restarts against 53. The figures of the other two arms were not recovered.
+- **Decision:** All three arms failed the kill line, with no wrong answers. The build left out strong-branching tie-breaks and the brief's blended node score, so it rejects this simplified form.
+- **Reopen if:** The split itself, with the missing parts, shows fewer LP iterations on most models rather than one.
+- **Links:** [screen](https://ampcode.com/threads/T-01a2979f-145c-76ee-96a6-ec916bd2f66e)
+
+### TREE-18 · Score branching candidates by tree growth · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (research coordination thread)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Rank candidates by how fast the subtree is expected to grow, instead of by the product of gains. Also called: M21.
+- **Evidence:** 14 development models, seed 0, run by Astra 6.3: time 2.51% lower, but nodes 12.98% higher. Without the strongest family, ns1830653, time is 0.43% higher and nodes 18.45% higher.
+- **Decision:** Screened out on the first seed, below the required 5%. It never got a ledger row. TREE-19 tested a more exact tree-size score later and lost by more.
+- **Reopen if:** Not worth repeating as a ranking rule. See TREE-19 for the parts that remain untested.
+- **Links:** [thread](https://ampcode.com/threads/T-01a27808-30b2-7451-a4a4-765b21f08d89), [proposal](https://ampcode.com/threads/T-01a26d19-f159-74ef-8bc6-d3edf794c759)
+
+### TREE-19 · SVTS branching score (binomial tree-size estimate) · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (literature pick 7)
+- **Cross-examined by:** Sol 6.1 built and measured it
+- **Mechanism:** Rank the final candidates by an estimate of the tree needed to close the gap, exact to depth 100 and then extrapolated, with the native score as tie-breaker.
+- **Evidence:** 27 fresh texts, 25 comparable pairs to equal primal and dual targets: charged work 1.1639, LP iterations 1.1719, nodes 1.2864. mas76 1.787, blend2 1.425, aflow30a 1.231, mod011 1.000. The rule changed 9.29% to 15.95% of choices, so it had enough exposure.
+- **Decision:** No family saved 5%. This rejects the scoped form only: main tree, final ranking. Dominance filtering, SCIP's fallback rules, evaluation order and hybrids are untested.
+- **Reopen if:** One of those untested parts is measured alone and lowers nodes on at least two families.
+- **Links:** [ledger L174](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L174), [probe](https://ampcode.com/threads/T-01a29218-9a3f-74be-9c34-b21037e8a4ff), [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+
+### TREE-20 · Ancestral pseudocosts · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (gap list 5, from SCIP)
+- **Cross-examined by:** Sol 6.1 built and measured it
+- **Mechanism:** After both children are solved, credit the parent's branching with 0.2 of the smaller child gain, scaled by its displacement. It needs no extra LP solves.
+- **Evidence:** 48 fresh draws at 3 seeds. 7.09% of branching choices changed. On the 24 affected draws, to equal targets: charged work 1.00335 (0.98867 to 1.01610), LP iterations 1.00307, nodes 1.00034.
+- **Decision:** No saving. This rejects the variant with weight 0.2, not the idea. One near miss, nu25-pr12 at 0.899, depends on how the work is charged.
+- **Reopen if:** Another weight or a deeper ancestor rule changes nodes by several percent on two or more families.
+- **Links:** [ledger L173](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L173), [probe](https://ampcode.com/threads/T-01a291d1-da03-77e0-a0dc-a3cb210f592a), [gap list](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
+
+### TREE-21 · Record a cutoff observation when a child LP exceeds the bound · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Neon (algorithm briefs)
+- **Cross-examined by:** a second Neon thread ran the count
+- **Mechanism:** When a child's LP is solved to optimality but its value is past the cutoff, HiGHS does not count it as a cutoff in the pseudocosts. Counting it should steer branching to variables that prune. Also called: Brief A2.
+- **Evidence:** 57 runs, 19 long files, seeds 0-2, 8 threads. Together with A1 (CON-01) LP iterations are 0.9605, against 0.9602 for A1 alone.
+- **Decision:** Dropped: no gain over A1 alone, and it breaks 1-thread identity. It was tested only on top of A1, never alone.
+- **Reopen if:** A1 is not landed, or a new scoring rule uses cutoff counts more strongly.
+- **Links:** [count](https://ampcode.com/threads/T-01a296ee-e0bf-7574-b29e-84079b6ca2cf), [brief](https://ampcode.com/threads/T-01a2954f-8f60-74aa-9cd1-afa79354d4bf)
+
+### TREE-22 · Share pseudocosts across symmetric columns · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (speedup oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Columns in the same symmetry orbit behave alike, so a branching observation on one could count for all of them.
+- **Evidence:** 1.14x slower on seeds not used while building it. The thread text read here gives no file count.
+- **Decision:** Stopped early by the oracle.
+- **Reopen if:** The full stabilizer work in the Symmetry theme lands and changes which columns are really interchangeable at a node.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
+
+### TREE-23 · Branch on small integer sums of linked variables · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (big swings oracle)
+- **Cross-examined by:** Sol 6.1 measured it; Fable 5.2 asked whether the control was restarted the same way, and it was
+- **Mechanism:** Branch on the sum of a few tightly linked integer variables instead of on one variable. Also called: linked sums, small-integer-sum branching.
+- **Evidence:** Fixed panel of mitre, mas76, mik-250-20-75-4 and six random controls, 3 seeds, all work charged: overall 1.0432, families 1.0330 to 1.1993. mas76 gained 6.9x weaker-child bound per LP tick and still spent 23% more work.
+- **Decision:** No family at or below 0.85. Strong local child bounds did not carry into the search. Scope: the first level only, with children restarted without root conflicts, pseudocosts or cliques.
+- **Reopen if:** An in-place version that keeps conflicts and pseudocosts is cheap to build. Local bound gain alone is not a reason.
+- **Links:** [ledger L168](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L168), [ledger L170](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L170), [probe](https://ampcode.com/threads/T-01a291cd-9bfc-7675-bdd0-28016e2b0f9b), [oracle](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
+
+### TREE-24 · Balanced group branching · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** not recorded
+- **Cross-examined by:** none recorded
+- **Mechanism:** In a binary row where exactly one variable is 1, split the variables still free into two groups and branch on the group, so that both children change by a similar amount. Also called: M16.
+- **Evidence:** 14 development models in an Astra 6.3 thread. On worst-child bound gain per LP iteration, group branching won 21 paired probes, tied 4 and lost 42. Only three models had eligible branches, and only eil33-2 looked good.
+- **Decision:** Stopped because the benefit sat on one model. It never got a ledger row.
+- **Reopen if:** The pool gains several families with large set-partitioning rows.
+- **Links:** [thread](https://ampcode.com/threads/T-01a277bd-2246-76a6-8d47-d4813594411b)
+
+### TREE-25 · Branch on tableau (GMI) disjunctions as new integer columns · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (literature pick 5)
+- **Cross-examined by:** Opus 5.5 built and measured it
+- **Mechanism:** Add 20 integer columns z = πx, taken from root tableau rows, and let strong branching choose them. Also called: d20, general disjunctions.
+- **Evidence:** ran12x21, ran13x13 and aflow30a, seeds 0-2. Nodes at 8 threads: 1.31, 1.03 and 1.84 against a line of 0.75 on two of three. Branching on z saves 12 to 20% of nodes, but the added rows alone cost 1.07 to 1.76.
+- **Decision:** Tried and failed with evidence. Branching on z works; the rows it needs cost more than it saves.
+- **Reopen if:** Disjunctions can be used per node with local rows, which is the published form, or without rows in every node LP.
+- **Links:** [ledger L200](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L200), [probe](https://ampcode.com/threads/T-01a29328-57f3-73db-8ccd-67867ce13a28), [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+
+### TREE-26 · Keep one worker away from its neighbours' subtrees · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Neon (algorithm briefs)
+- **Cross-examined by:** a second Neon thread ran the count
+- **Mechanism:** With 8 workers the round hands out closely related nodes. Slot 0 is given a more distant node, to cut duplicated work. Also called: Brief A Phase B, slot-0 anti-clustering.
+- **Evidence:** 57 runs, 19 long files, seeds 0-2, 8 threads, on top of A1: LP iterations 0.9504, pooled 0.9571, nodes 0.9338. Pooled LP iterations are 1.061x those of A1 alone. 56 of 57 runs finished, against 57 for the other arms. The share of close cousins fell from 10.0% to 3.6%.
+- **Decision:** Missed the kill line of 0.94 and the advance line of 0.92.
+- **Reopen if:** The study of the 8-thread proof tree in the Parallel theme shows that clustering causes the extra work.
+- **Links:** [count](https://ampcode.com/threads/T-01a296ee-e0bf-7574-b29e-84079b6ca2cf), [brief](https://ampcode.com/threads/T-01a2954f-8f60-74aa-9cd1-afa79354d4bf)
+
+### TREE-27 · Let all workers vote on restarts at the same time · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Neon (algorithm briefs)
+- **Cross-examined by:** a second Neon thread ran the count
+- **Mechanism:** At 8 threads the restart test can starve, because each worker's votes are counted apart. Judge restarts once per sync over all workers, and repair the `gapReduction` reset. Also called: Brief C1 (not the conflict pool's C1, CON-04), joint post-sync restart cadence.
+- **Evidence:** 57 runs, 19 long files, seeds 0-2, 8 threads: LP iterations 1.0150, pooled 1.0338, nodes 1.0129. Tree restarts went from 7 to 11.
+- **Decision:** Failed its kill line (LP iterations above 0.97).
+- **Reopen if:** A count shows files where a missing restart costs work. The hint was mc7 at seed 0, and mc7 showed no excess on fresh seeds: 1.011 of upstream's LP iterations over seeds 3 to 8.
+- **Links:** [count](https://ampcode.com/threads/T-01a296ee-e0bf-7574-b29e-84079b6ca2cf), [brief](https://ampcode.com/threads/T-01a2954f-8f60-74aa-9cd1-afa79354d4bf), [ledger L12](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L12)
+
+### TREE-28 · Restart after a new incumbent fixes many columns · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Neon (algorithm briefs)
+- **Cross-examined by:** a second Neon thread ran the count
+- **Mechanism:** When a new incumbent lets reduced costs fix many columns in mid-search, restart with a fresh presolve. Also called: Brief C2, post-incumbent fixing restart, aggressive mid-solve restarts.
+- **Evidence:** 57 runs, 19 long files, seeds 0-2, 8 threads, on top of C1: LP iterations 1.0687, pooled 1.1707, nodes 1.0652. It made 63 fixing restarts on 11 files.
+- **Decision:** Failed its kill line (LP iterations above 0.94) by a wide margin. It was tested only together with C1.
+- **Reopen if:** Restarts become much cheaper, for example by keeping cuts, pseudocosts and conflicts and by skipping repeated root work.
+- **Links:** [count](https://ampcode.com/threads/T-01a296ee-e0bf-7574-b29e-84079b6ca2cf), [brief](https://ampcode.com/threads/T-01a2954f-8f60-74aa-9cd1-afa79354d4bf)
+
+### TREE-29 · Keep the live search tree instead of restarting after branching · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (experiment backlog thread)
+- **Cross-examined by:** a separate Astra 6.3 thread measured it
+- **Mechanism:** When HiGHS would restart after branching has begun, keep the open tree, so that finished work is not thrown away. Also called: M23, post-branching tree restarts.
+- **Evidence:** 14 development models, seed 0: CPU time 3.15% higher. The baseline made five main-tree restarts on four models, and CPU left after the first restart averaged 17.86% across the panel.
+- **Decision:** Rejected against a required saving of 5%. The restarts HiGHS makes pay for themselves here. It never got a ledger row.
+- **Reopen if:** The pool contains models where restarts clearly lose. With the optimum given, switching all restarts off read 1.03 in Fable's later round.
+- **Links:** [thread](https://ampcode.com/threads/T-01a27827-c2e6-72fb-a32c-517b76a720b0), [backlog](https://ampcode.com/threads/T-01a26d21-186a-718d-b7bf-9d2a13d6869e)
+
+### TREE-30 · Take nearby queued subtrees first · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (research coordination thread)
+- **Cross-examined by:** the backlog thread reproduced the ceiling
+- **Mechanism:** Choose the next queued node close to the last one, so that its first LP starts from a similar basis. Also called: M19, nearby subtree selection.
+- **Evidence:** 14 development models: making every eligible first LP free would save 3.28% of whole-solve CPU on average.
+- **Decision:** Stopped at the ceiling, below the 5% threshold. No ordering trial ran, and it never got a ledger row.
+- **Reopen if:** Queue installs become a larger share. A later count put them at 17.1% of LP work at 8 threads, which warm node installs in the LP kernel theme address directly.
+- **Links:** [thread](https://ampcode.com/threads/T-01a277ea-4b20-7771-abc0-dfbb4e129699), [ledger L151](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L151)
+
+### TREE-31 · Start the second child from the first child's final basis · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.5 (Search worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** In a plunge, warm-start the sibling from the basis the first child ended with, instead of the parent's. Also called: plunge variant, `d32143ef2`.
+- **Evidence:** 11 allowed long files, 3 seeds, 1 thread: time 1.016 (0.912 to 1.131) against a line of 0.95. LP iterations per node rose by 20 to 40% on most models.
+- **Decision:** Rejected. The parent's basis is the better start for the sibling.
+- **Reopen if:** The first child ends very close to the sibling's bounds, which is rare after a dive.
+- **Links:** [ledger L99](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L99), [Search](https://ampcode.com/threads/T-01a2932c-6500-74fd-9bc6-1bb09cff90d6)
+
+### TREE-32 · Propagation-only probing at main-tree nodes · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (literature pick 4)
+- **Cross-examined by:** started on Sol 6.1 and finished on Opus 5.5; a further Opus 5.5 thread was opened for 8-core timing
+- **Mechanism:** Probe fractional binaries by propagation alone, without LPs, and pause a worker's probing once a failed literal costs more than 3 nodes of ordinary propagation. Also called: gap pick 4 in the ledger, node probing.
+- **Evidence:** 42 frozen neighbours, 8 deterministic threads, seeds 0-3 near the line, charged work: enlight_hard 0.778 to 0.802, pg 1.000 with the trigger, noswot 1.021 to 1.072, air05 1.085 to 1.088, awhea 1.31 to 1.34.
+- **Decision:** Stopped before timing because only one family gains. Seed changes alone move a 9-pair family to 0.55 to 0.66.
+- **Reopen if:** A second independent family gains at a full charge. TREE-02 is the related Active screen.
+- **Links:** [ledger L191](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L191), [probe](https://ampcode.com/threads/T-01a29218-8d63-764b-88bc-0c3b91a99b86), [8-core timing](https://ampcode.com/threads/T-01a29274-2e55-7697-9160-e3a36f68d131)
+
+### TREE-33 · Probe overlapping pairs of binaries · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (gap list 4)
+- **Cross-examined by:** started on Sol 6.1 and finished on Opus 5.5
+- **Mechanism:** Try the four value combinations of two related binaries and keep only deductions that seem worth committing. Also called: binary pairs, gap pick 4 repair.
+- **Evidence:** 66 fresh neighbours (22 families, 3 seeds), 1 thread: 1.030 (0.916 to 1.176) against a line of 0.98. Draws that committed deductions read 1.001. Ranking costs about 3x on air03 with no pair run.
+- **Decision:** Both kill thresholds failed, and the result is not limited by noise. Committed deductions lengthened the tree on ns1830653, puriri, mine-90-10 and ic97.
+- **Reopen if:** Someone follows the two leads (ic97 seed 184723901 at 0.086, lectsched at 0.45 and 0.74) with more seeds and a cheap ranking step.
+- **Links:** [ledger L193](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L193), [probe](https://ampcode.com/threads/T-01a291d1-c299-71fe-b0bd-43dda6314de8), [gap list](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
+
+### TREE-34 · Two-row propagation at tree nodes · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** not recorded; an Astra 6.3 coordination thread is likely but was not confirmed
+- **Cross-examined by:** none recorded
+- **Mechanism:** Combine two rows before each ordinary node LP to derive bounds that single-row propagation misses. Also called: M26.
+- **Evidence:** 14 rewritten development models. Exposure passed: baseline CPU remaining at the first verified hit averaged 19.80%, and 13.89% without timtab1, against a threshold of 5%. That measures how often it could act, not a speedup. The figures of the next step were not recovered.
+- **Decision:** The backlog thread records that the Space closed it without trying live deductions. The reason was not found, so this is a stop, not a measured loss.
+- **Reopen if:** A charged count shows node LPs avoided. Two-row bound strengthening at the root later tightened only 5 bounds in total on the 19 long files.
+- **Links:** [thread](https://ampcode.com/threads/T-01a27870-26cf-70ef-b233-2b95e7d43bd7), [backlog](https://ampcode.com/threads/T-01a26d21-186a-718d-b7bf-9d2a13d6869e)
+
+### TREE-35 · Predict cut-off children from reduced-cost rows, and tighten the root to the cutoff · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (literature picks 8 and 10)
+- **Cross-examined by:** Sol 6.1 built and measured it
+- **Mechanism:** Keep reduced-cost rows from earlier LPs and use them to skip child LPs whose bound must pass the cutoff. Also tighten root bounds to the cutoff as extra root tasks.
+- **Evidence:** 48 fresh draws, three affected models. Simplex work at equal progress: exp-1-500-5-5 1.164, rentacar 1.515, ran13x13 1.605. The rows predicted 81 of 3,190 child LPs, and every prediction held.
+- **Decision:** Rejects this scoped build. The predictions are right but rare, and the root tasks cost more than they saved. The 3% rule on whole solves is unsettled, because the proxy leaves out LP setup, propagation and separation.
+- **Reopen if:** A cheaper test reaches many more child LPs than 81 of 3,190.
+- **Links:** [ledger L175](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L175), [probe](https://ampcode.com/threads/T-01a29218-af15-77e0-a088-ed5383be390b), [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+
+### TREE-36 · Prune nodes with recent LP dual multipliers · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (research coordination thread)
+- **Cross-examined by:** the backlog thread reproduced the count
+- **Mechanism:** Before solving a node LP, test whether one of the four latest dual vectors already proves that the node is cut off. Also called: M17, dual-multiplier node pruning.
+- **Evidence:** 14 development models: 9,614 usable calls, 38,431 screens, no LP call newly avoided. Estimated net effect on the whole solve -1.03%.
+- **Decision:** Stopped below the 1% threshold. It never got a ledger row. TREE-37 repeated the idea later with 32 saved duals and cuts, with the same result.
+- **Reopen if:** See TREE-37. Do not repeat the single-vector form.
+- **Links:** [thread](https://ampcode.com/threads/T-01a277cc-2a2c-71f1-9b75-a6a88c7076d1), [backlog](https://ampcode.com/threads/T-01a26d21-186a-718d-b7bf-9d2a13d6869e)
+
+### TREE-37 · Cross-node proof cover · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (big ideas, long shot 1)
+- **Cross-examined by:** Sol 6.1 built it; the coordinator had cut duals added before the verdict
+- **Mechanism:** Split a node virtually on six binaries and let each of the assignments take its best proof from the last 32 saved duals. A covered node needs no LP.
+- **Evidence:** 36 fresh neighbours, 1 thread, 24,438 captured duals, 1,047 sampled nodes. The cover tightened 37 bounds. Its only cutoff was already given by one saved dual. No LP was avoidable, so the free speedup is 1.000x.
+- **Decision:** Rejects the capped serial version. The full 8-thread version, with sub-MIP and Farkas proofs and sharing between workers, is unmeasured.
+- **Reopen if:** Someone shows cheaply that sub-MIP or Farkas proofs close real nodes that one saved dual does not.
+- **Links:** [ledger L188](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L188), [probe](https://ampcode.com/threads/T-01a2923b-2c3e-738b-98ee-d15e7ccc0f8b), [oracle](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
+
+### TREE-38 · Sibling proof replay · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (literature oracle, long shot)
+- **Cross-examined by:** Opus 5.5 built and measured it
+- **Mechanism:** When one child's subtree closes, replay its leaf proofs on the other child's box to close it without LPs.
+- **Evidence:** 29 long neighbours at 1 thread with the optimum given: 0.37% of tree LP iterations could be saved, median 0. A stored proof holds on the sibling for 3.7% of leaves, and 13% with propagation. 89% of leaves close by an LP stopped at the objective limit, whose proof has almost no slack.
+- **Decision:** Both kill rules fired. Late and batched replays looked better but were biased upward, by up to 49% on timtab1.
+- **Reopen if:** Running the dual simplex past the objective limit gives proofs enough slack. Leaf rates would need to rise about sevenfold.
+- **Links:** [ledger L195](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L195), [probe](https://ampcode.com/threads/T-01a2928f-cf32-7494-9465-046c19351635), [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+
+### TREE-39 · Lagrangian bounds at open nodes · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (literature pick 2)
+- **Cross-examined by:** Opus 5.5 measured it, then computed the exact dual ceiling to separate the method from the step rule
+- **Mechanism:** Relax linking rows, solve the blocks and use the block Lagrangian bound to prune nodes. Also called: Lagrangian node prover, pick 2.
+- **Evidence:** The root bound improved on 5 of 23 models, and only after column generation and a KaHyPar partition; as specified it was 1 of 23. Prune ceiling over the 23 at 1 thread: 1.055x if the bound were free and 0.736x when charged (speedups, higher is better), against a target of 1.3 to 1.5x.
+- **Decision:** Rejected. Only mine-90-10 gains much. No bound exceeded an optimum, so the method is sound.
+- **Reopen if:** The target becomes models with clear block structure, where the bound is far above the LP.
+- **Links:** [ledger L89](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L89), [probe](https://ampcode.com/threads/T-01a29328-3fd1-7707-b90a-dee7f1a0dd45), [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+
+### TREE-40 · Paired shrinking LPs · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (big ideas, long shot 2)
+- **Cross-examined by:** started on Sol 6.1 and finished on Opus 5.5
+- **Mechanism:** Run one side that relaxes groups of rows and one that restricts columns, and refine both until their bounds meet.
+- **Evidence:** 36 fresh neighbours, 81 LP snapshots, three refinements: the two sides met in none. Rounds that relaxed rows lost a median 60.97% of the bound.
+- **Decision:** The ceiling is 1.000x (speedup) against a kill line of 1.5x. This rejects the cheap construction. Stronger clustering, several directions and a charged anchor repair are untested.
+- **Reopen if:** A clustering method keeps most of the bound with far fewer rows.
+- **Links:** [ledger L187](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L187), [probe](https://ampcode.com/threads/T-01a2923b-36b8-7673-9549-fb67deb4a373), [oracle](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
+
+### TREE-41 · Reduced-cost layers · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (literature oracle, long shot)
+- **Cross-examined by:** Opus 5.5 measured it
+- **Mechanism:** Fix columns with a large reduced cost, solve the sparse MIP that is left, then raise the threshold layer by layer. Each layer closes its bound with the cutoff.
+- **Evidence:** 10 fresh long neighbours, one seed, LP iterations of all layers over one default 1-thread solve: above one solve on 9 of 10, and eight were at 2x or more. neos-1456979 at 0.61 was the only win. The largest single sparse MIP takes 0.77 to 2.58 of today's 8-thread wall.
+- **Decision:** The registered kill rule fired (it needed 7 of 10).
+- **Reopen if:** Trees and cuts can be kept from layer to layer. That, thresholds per model, and sparse MIPs at 8 threads are untested.
+- **Links:** [ledger L192](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L192), [probe](https://ampcode.com/threads/T-01a2928f-e145-739a-8c79-25d44442af5d), [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+
+### TREE-42 · Leave slack rows out of node LPs · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** not recorded
+- **Cross-examined by:** none recorded
+- **Mechanism:** Drop original inequalities that are slack at the parent, solve a smaller LP, and put violated rows back. Also called: M15, smaller node LPs.
+- **Evidence:** 14 development models in an Astra 6.3 thread, 31,977 sampled node LPs: the 24,842 eligible LPs took 26.65 s as they are and 45.48 s with rows left out and restored. 0 of 14 models had a net saving.
+- **Decision:** Stopped below the 1% threshold. It never got a ledger row. Two later counts failed as well: brief 14 for slack cut rows, and brief 23 for two-nonzero rows.
+- **Reopen if:** Rows can be added and removed without solving the LP again from a repaired basis.
+- **Links:** [thread](https://ampcode.com/threads/T-01a277bd-197a-7088-a10a-ed06471418c9), [ledger L148](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L148), [ledger L123](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L123)
+
+### TREE-43 · Solve both children while the parent's factor is live · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (speedup oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Solve the second child's LP straight after the first, before the parent's factorization is lost, so that a later backtrack finds it done.
+- **Evidence:** The oracle's ceiling is about 4% on average and 11% at most. The thread text read here gives no thread or file count.
+- **Decision:** Too small to build. Brief 10, which solved the sibling on another core, belongs to the Parallel theme and was killed in a timed screen.
+- **Reopen if:** Refactorization after a backtrack takes a much larger share of the time.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
+
+### TREE-44 · Reuse child LPs already solved in strong branching · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (speedup oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** When strong branching has already solved the chosen child, keep that result instead of solving the child's LP again.
+- **Evidence:** The oracle's ceiling is 0.1% on average and 0.2% at most.
+- **Decision:** Too small to build.
+- **Reopen if:** Strong branching solves many more children to optimality.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
+
+### TREE-45 · Use a worker's own cutoff in objective propagation · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (tree gap hunt)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Let a worker propagate the objective against its own newest incumbent at once, instead of waiting for the global cutoff at the next sync. Also called: G3.
+- **Evidence:** At 8 threads, 12 of 13 pairs were count-identical.
+- **Decision:** Closed for lack of effect.
+- **Reopen if:** Rounds become long enough for a new incumbent to matter inside one.
+- **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+
+### TREE-46 · Better starting pseudocost for a direction never branched on · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (tree and LP oracle)
+- **Cross-examined by:** the coordinator (Opus 5.6) read the logs and asked for a test against a simpler rule, the half-global prior
+- **Mechanism:** When a column has no history in one direction, score that direction with the median unit gain of other columns in the same direction, merged in a fixed worker order. Columns with history keep their score. Also called: unseen-direction prior, directional median prior.
+- **Evidence:** Partial solves, 19 long files, seed 0, 8 threads: 1,265 branching choices where the rules disagreed, with both child LPs solved for each (5,144 LPs). Against today's rule the median rule gains 1.19 percentage points and wins on 5 of 9 qualifying models; against the simpler rule it gains 3.75 and wins on 6 of 9. Without neos-885086, mc7 and qiu the gains are 5.21 and 7.09.
+- **Decision:** Killed by its line, fixed before the run: at least 5 points and two thirds of the models against each rule, on both sets of files. The simpler rule lost to today's by 4.77 points. The median rule did predict gains better, which did not carry over to better choices.
+- **Reopen if:** A rule picks better children across most models, and not only predicts their gains better.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)

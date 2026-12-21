@@ -1,0 +1,102 @@
+# Structural
+
+See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
+
+### STR-01 · Own three layers inside HiGHS, no rewrite · Active
+
+- **Theme:** Structural
+- **Proposed by:** Opus 5.6 (clean-sheet feasibility study); Mark approved it and asked for a heuristic layer too
+- **Cross-examined by:** none recorded
+- **Mechanism:** Replace whole subsystems inside HiGHS and stop patching around them. The order is the LP session, the search coordinator and the LP engine, with a heuristic scheduler beside them. Also called: Path A, structural track.
+- **Evidence:** A reading of the code and existing measurements, with no new solver runs. No HiGHS structure was found that blocks an important speedup. On 23 long models a tree that is 89% busy with no duplicated work gives about 2.8 times over upstream, and about 4.0 times with the optimum known. Its judgment for Path A is a realistic ceiling of 2 to 2.5 times.
+- **Decision:** Decided on 2026-12-21. It promises places to put algorithms, not a speedup. Three layer threads are running (STR-02 to STR-04).
+- **Reopen if:** Already open. The triggers for a rewrite are in STR-06 and STR-07.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4)
+
+### STR-02 · Search coordinator as its own class, `HighsTreeSearch` · Active
+
+- **Theme:** Structural
+- **Proposed by:** Opus 5.6 (clean-sheet feasibility study)
+- **Cross-examined by:** none recorded
+- **Mechanism:** `HighsMipSolver::run()` holds the parallel search as about 25 lambdas over shared state. Move choosing nodes, running a round, ending it and syncing into one component, so round designs can be swapped without touching the rest.
+- **Evidence:** No speed evidence, by design. Acceptance needs identical status, bounds, nodes, LP iterations and solutions on the 66-run set at 1 and 8 threads, and instruction counts within 0.1% of master. The worker reports that the early round end fits into the node-preparing and node-processing steps with no other shared state.
+- **Decision:** Active refactor. It claims no speedup. The task says to stop if the interface can't host PAR-01 without exposing most of the shared state.
+- **Reopen if:** Already open. If it stops, the boundary was wrong, and the split between owned and borrowed state needs a new design.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29acf-b70b-74ad-aa34-888f626ac68a), [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4)
+
+### STR-03 · LP session layer for the tree search · Active
+
+- **Theme:** Structural
+- **Proposed by:** Opus 5.6 (clean-sheet feasibility study); the results analyst (Fable 5.2) had earlier proposed a hot node LP session
+- **Cross-examined by:** none recorded
+- **Mechanism:** Replace the general `Highs` call at each node with a session that holds node-owned bases, stable row identities and several saved factors.
+- **Evidence:** LP work is 62% of CPU, and preparing re-solves is 23%: steepest-edge weights 12.4%, set-up 5.5%, factorisation 4.7%. Older parts failed alone. A basis without its cut rows read 1.061 of master's wall (PAR-30), and mapping refused bases had 1.3 to 1.5% of work available. A stack of saved factors saved 5.8% of CPU, but its peak memory passed the 1.25 times limit.
+- **Decision:** Active, measuring. It stops if less than 5% of CPU at 8 threads remains after warm node installs and the weight carry. No result yet.
+- **Reopen if:** Already open. If it stops under 5%, reopen when either of those two changes fails to land.
+- **Links:** [ledger L31](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L31), [ledger L184](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L184), [thread](https://ampcode.com/threads/T-01a29acf-c6f1-7363-89b6-2d822b76ca50), [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4)
+
+### STR-04 · Heuristic and LNS scheduler as a layer · Active
+
+- **Theme:** Structural
+- **Proposed by:** Mark, as an addition to the structural track; designed by Opus 5.6
+- **Cross-examined by:** none recorded
+- **Mechanism:** One component decides which heuristic runs, when, on which worker, with what LP budget, and when it stops paying. Today those calls are spread over the root and the round code.
+- **Evidence:** A free, perfect incumbent at 8 threads would give about 1.65 times, which is a ceiling. Hindsight waste in heuristics is 11.5652% of CPU, but one file supplies about 77% of it; without that file it is 4.1352%.
+- **Decision:** Active, measuring what each heuristic call saved the tree. It stops if a realistic policy is worth under 5% of wall without neos-885086. No result yet.
+- **Reopen if:** Already open. The design must differ from idle LNS, the root effort gates and the Track 1 bandit, which showed no accepted speedup.
+- **Links:** [ledger L17](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L17), [thread](https://ampcode.com/threads/T-01a29acf-a754-747d-af47-c9b876a34ece)
+
+### STR-05 · Speed target from algorithms on eight CPUs · Active
+
+- **Theme:** Structural
+- **Proposed by:** Mark
+- **Cross-examined by:** Fable 5.2 (architecture and roadmap oracles) sized it several times; Opus 5.6 did so again in the clean-sheet study
+- **Mechanism:** Aim for 5 times over upstream 1.16.1 at 8 threads on 8 CPUs, like for like, from new MIP algorithms and not more cores. Milestones are 1.5, 2, 3 and 5 times, then COPT parity. The current sprint aims at 2 times. Also called: north star, six algorithm tracks, 5x roadmap.
+- **Evidence:** Fork `cecf8de` read 0.7616 (0.6641 to 0.8383) of upstream's time on long-bench-t8, and 0.917 on a broad pool of 67 models. The latest standing is 0.793 (0.682 to 0.920) on 18 files at seed 0. Fable 5.2 found no 5 times from parallelism alone on 8 CPUs.
+- **Decision:** In force. The 16-CPU question was dropped, and a low estimate is a reason to look for bigger ideas, not to lower the target.
+- **Reopen if:** Already open. Only Mark changes it.
+- **Links:** [ledger L157](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L157), [ledger L159](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L159), [ledger L160](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L160), [ledger L203](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L203), [roadmap](https://ampcode.com/artifacts/5-mip-algorithm-roadmap-03b62cca-80f7-4b72-a9c1-a53ae63a3806), [thread](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130), [thread](https://ampcode.com/threads/T-01a29a72-1edc-7636-a41c-b7a5c9ea01e9)
+
+### STR-06 · New MIP engine on the HiGHS LP solvers · Parked
+
+- **Theme:** Structural
+- **Proposed by:** the HiGHS Research Space, for Mark; model not recorded
+- **Cross-examined by:** Opus 5.6 (clean-sheet feasibility study)
+- **Mechanism:** Write presolve, propagation, cuts, conflicts, heuristics and the parallel search from scratch and keep HiGHS's simplex and HiPO underneath. Also called: Path B.
+- **Evidence:** Estimates, not measurements. It means about 53k lines, speed parity in 1 to 3 months and the same ceiling as STR-01, reached later. It would keep the LP engine, which the study calls the weakest layer, and rewrite the parts where the seven known upstream MIP bugs sit.
+- **Decision:** Not now. It was never tried, so nothing here disproves it.
+- **Reopen if:** All three hold. A prototype on the same LP engine takes at most 0.67 of today's 8-thread time on the allowed long files at three seeds. The HiGHS build, after one repair, keeps less than half of that gain. Traces blame shared HiGHS state in at least two subsystems.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4)
+
+### STR-07 · Whole new solver, LP and MIP · Parked
+
+- **Theme:** Structural
+- **Proposed by:** Mark, as a question; laid out as Path C by the HiGHS Research Space
+- **Cross-examined by:** Opus 5.6 (clean-sheet feasibility study)
+- **Mechanism:** Build simplex, interior point, presolve and MIP search from scratch, in C++ or Rust. Also called: Path C, clean sheet.
+- **Evidence:** Estimates, not measurements. It means about 115k lines and several months to parity, which the study could not bound. The Rust port is no precedent: it matched 136k lines in about nine days because each step could be checked against C++, and it runs 13 to 15% slower on long models.
+- **Decision:** Not now. It has the highest ceiling in theory and is the least likely to get there. The LP numerics are the main added risk.
+- **Reopen if:** A new LP kernel is at least 3 times faster than HiGHS's with no wrong answers, and the LP session layer (STR-03) can't host it.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4)
+
+### STR-08 · Replaceable LP engine · Unexplored
+
+- **Theme:** Structural
+- **Proposed by:** Opus 5.6 (clean-sheet feasibility study)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Treat simplex and the root LP solver as a kernel behind a narrow interface, so a new one can replace it without changing the MIP search.
+- **Evidence:** The case for it is size. LP work is 62% of CPU, and the study cites HiGHS as 14.8 times behind COPT on Mittelmann's LP benchmark. No interface or replacement kernel has been designed or measured.
+- **Decision:** Third in the study's order, and the place it recommends for clean-sheet work. Kernel speedups and an LP benchmark are Active in their own thread and catalogued with the LP work, but that thread improves today's kernel and doesn't make it replaceable.
+- **Reopen if:** The LP session (STR-03) settles an interface, or the kernel thread builds a prototype that can't fit into the present simplex code.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4), [thread](https://ampcode.com/threads/T-01a29ae6-6590-7230-a0a1-78ce6ef2ba0e)
+
+### STR-09 · Deterministic search by default · Landed
+
+- **Theme:** Structural
+- **Proposed by:** Mark, who tied the choice to whether Gurobi is deterministic by default
+- **Cross-examined by:** none recorded
+- **Mechanism:** The same input, seed and thread count always give the same path, as in Gurobi, COPT and CPLEX. Every speed track ships deterministic by default and is measured deterministic against deterministic at 8 threads.
+- **Evidence:** A decision, not a measurement. Its price is known. The non-deterministic option (PAR-15) reads 0.624 of upstream's time on long-bench-t8, where the deterministic fork reads 0.7616.
+- **Decision:** In force on master. `mip_opportunistic_search` stays opt-in and the approved plan to flip the default was dropped. Upstream 1.16.1 has no non-deterministic parallel MIP option to compare with.
+- **Reopen if:** The owner accepts a path that varies between runs. Otherwise look for deterministic forms of the same gain, such as PAR-01 and PAR-04.
+- **Links:** [ledger L157](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L157), [ledger L158](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L158), [ledger L203](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L203)

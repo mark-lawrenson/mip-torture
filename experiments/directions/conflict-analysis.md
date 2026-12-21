@@ -1,0 +1,223 @@
+# Conflict analysis
+
+See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
+
+### CON-01 · Sync the conflict weight between workers at 8 threads · Active
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Neon (algorithm briefs)
+- **Cross-examined by:** a second Neon thread counted it; Fable 5.2 combined it with T1; Opus 5.6 is landing the pair
+- **Mechanism:** The global `conflict_weight` stays at 1.0 with 8 threads, so old conflict scores never decay in branching. The fix replays the workers' conflict count in `flushPseudoCost`. Also called: A1, Brief A1, conflict_weight sync.
+- **Evidence:** 8 threads, count only. Alone, 57 runs on 19 files, seeds 0-2: LP iterations 0.9602, pooled 0.9021, nodes 0.9570; 1-thread runs are identical. With T1 (CON-04): LP iterations 0.945 (0.908 to 0.984), 17 files, 102 pairs, seeds 0-5. neos-885086 on seeds 0-2 is 0.680 as reported and 0.822 with lost work counted.
+- **Decision:** Active as a pair with T1, commit `998f9a520` on `cc9d0efb8`. Gates are running and it needs a rebase. No timing exists. Fixed rounds refuse effects under 8%, so it will probably have to qualify in a stack.
+- **Reopen if:** Not applicable while the gates run. If timing fails, try it in a stack with other tree gains.
+- **Links:** [brief](https://ampcode.com/threads/T-01a2954f-8f60-74aa-9cd1-afa79354d4bf), [count](https://ampcode.com/threads/T-01a296ee-e0bf-7574-b29e-84079b6ca2cf), [Fable](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [landing](https://ampcode.com/threads/T-01a29a61-db1b-75b2-84b4-372d444dd757)
+
+### CON-02 · Cheap recursive minimization of learned clauses · Active
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Neon (gap hunt against COPT and Gurobi)
+- **Cross-examined by:** Opus 5.6 counted the possible shortening before building it
+- **Mechanism:** Remove literals from a learned conflict when the remaining ones already imply them, as SAT solvers do. Shorter conflicts propagate more often. The cheap version looks only at reason rows of 12 nonzeros or fewer. Also called: N5, recursive 1-UIP minimization, clause minimization.
+- **Evidence:** Shadow count on one seed. The full version shortens conflicts by 21.5% on average, by at least 15% on 13 of 18 files, and by up to 60.5% on mine-90-10. The cheap version gives 19.9%.
+- **Decision:** Active: the cheap version is being built. Its CPU cost and its effect on solves are unmeasured, so shorter conflicts are not yet a gain.
+- **Reopen if:** Not applicable while it is being built. The other half of N5 is dead (CON-18).
+- **Links:** [count and build](https://ampcode.com/threads/T-01a29a54-8a46-7079-9d19-92a6de0b34cc), [brief](https://ampcode.com/threads/T-01a2987f-fd4c-739a-90ea-619fc8dccb09)
+
+### CON-03 · Size the conflict pool by the model · Active
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Neon (gap hunt against COPT and Gurobi)
+- **Cross-examined by:** the coordinator noted that it interacts with A1 and T1; Opus 5.6 screens it
+- **Mechanism:** Replace the fixed conflict pool limit with one that scales with the model, so that large models do not evict useful conflicts early. Also called: N3, model-sized conflict pools.
+- **Evidence:** The brief says 12 of 19 files overflow the fixed pool. No solve result was found. The nearest earlier test went the other way, a smaller pool, and changed almost nothing (CON-11).
+- **Decision:** Active, last in its screen's order and on seed 0 only at first. The line is LP iterations at most 0.96, and at most 1.00 without the best file. T1 also changes how the pool ages, so a result on plain master may not carry over.
+- **Reopen if:** Not applicable while the screen runs. If it fails on plain master, retry only on top of A1 and T1.
+- **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba)
+
+### CON-04 · Apply the workers' buffered conflict age resets · Reopened
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.5 (conflict pool worker) as C1; Fable 5.2 proposed it again as T1
+- **Cross-examined by:** Opus 5.5 retested it on other files; Opus 5.6 is landing it with A1
+- **Mechanism:** While the parallel lock is on, `resetAge` only sets a flag, and `performAging` applies the flag only with `thread_safe` true, which no caller passed. Conflicts that prune in parallel search therefore still age out. Also called: C1, T1, G1, `performAging(true)`.
+- **Evidence:** C1 alone, 8 threads. First screen, 29 long and 3 energy files: nodes 0.998, LP iterations 1.002, time 0.993. Retest, 15 files, seeds 0-2: time 0.990, with 13 files on an identical path. With A1 (CON-01): LP iterations 0.945 (0.908 to 0.984), 17 files. No newer figure for T1 alone was found.
+- **Decision:** Killed as C1 for missing a time line of 0.97. Reopened with A1 by the Opus 5.6 landing thread. The pair's result does not show that this half helps by itself.
+- **Reopen if:** Already reopened. A count with A1 alone against A1 and T1 on the same seeds would settle its share.
+- **Links:** [ledger L85](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L85), [ledger L143](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L143), [C1](https://ampcode.com/threads/T-01a29362-8be3-748d-bbda-170cce0282f8), [T1](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [landing](https://ampcode.com/threads/T-01a29a61-db1b-75b2-84b4-372d444dd757)
+
+### CON-05 · Conflict rows with general integers · Parked
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.5 (conflict pool worker)
+- **Cross-examined by:** Sol 6.1 took it over, and the probe was found to use stale row indices
+- **Mechanism:** Learn conflict rows that keep general integer columns, and count how many later nodes they would prune. Also called: C5.
+- **Evidence:** Log-only count, stopped at 66 of 78 runs over 26 models. Nodes pruned: 1.034% pooled and 0.354% by the same worker. mkc1 (9.92%) and noswot (2.52%) reach 2%. The earlier partial figure of 0.96% is invalid: the probe's rows survived presolve restarts with old column indices (neos-3703351-marne seed 1: 8,100 columns when built, 2,247 current).
+- **Decision:** Parked without a verdict because the run was stopped. As it stood, two files reached 2% where the line needs three.
+- **Reopen if:** The last 12 runs are finished with the repaired probe under the unchanged lines, or CON-16's general-integer coverage is pursued.
+- **Links:** [ledger L28](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L28), [Sol](https://ampcode.com/threads/T-01a294cd-9eab-7725-a639-c415b3f1c13b), [Opus](https://ampcode.com/threads/T-01a29362-8be3-748d-bbda-170cce0282f8)
+
+### CON-06 · Stop aging the global conflict pool more than once per sync · Parked
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Neon (algorithm briefs)
+- **Cross-examined by:** a second Neon thread counted it
+- **Mechanism:** At 8 threads the global conflict pool is aged repeatedly for the same step, so conflicts expire too soon. Skipping the duplicate aging keeps them longer. Also called: A3, Brief A3, duplicate global conflict-pool aging.
+- **Evidence:** Counted only together with A1 (CON-01), 8 threads: LP iterations 0.9358, pooled 0.8611, nodes 0.9242. A1 alone reads 0.9602 and 0.9021 pooled.
+- **Decision:** Parked: the pool is no longer bounded in this form, so it needs a limit before it can land. T1 (CON-04) was taken as the bounded alternative, at about 1% worse. A3 was never counted alone.
+- **Reopen if:** The A1 and T1 pair lands or fails, or model-sized pools (CON-03) supply a safe limit.
+- **Links:** [count](https://ampcode.com/threads/T-01a296ee-e0bf-7574-b29e-84079b6ca2cf), [brief](https://ampcode.com/threads/T-01a2954f-8f60-74aa-9cd1-afa79354d4bf)
+
+### CON-07 · Pseudo-Boolean conflict worker for binary models · Unexplored
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Fable 5.2 (literature pick 9)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Give one thread to a pseudo-Boolean solver that learns conflicts on pure binary models and shares them with the tree search.
+- **Evidence:** None. The proposal expects at most 1.025x (speedup, higher is better).
+- **Decision:** Never tested. The list left it for Fable to scope, and no scoping result was found.
+- **Reopen if:** A count shows that learned pseudo-Boolean constraints would prune nodes on several binary families. The zero savings of CON-16 should be read first.
+- **Links:** [literature list](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+
+### CON-08 · Skip buffered-reset flags when the pool was not locked · Landed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.5 (conflict pool worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Aging walked the buffered-reset flags even when no parallel lock had been held. Now it skips them. The search path is unchanged. Also called: C2, small wins batch 9.
+- **Evidence:** Instructions inside `HighsConflictPool::` fell from 838.4M to 480.7M (0.5734). Whole-solve instructions are 0.99986 on the retired set and 0.99754 on noswot. Identity held on 95 of 95.
+- **Decision:** Landed as an identical-path item on the subsystem rule. The whole-solve effect is under the whole-solve bar.
+- **Reopen if:** Not needed; landed.
+- **Links:** [ledger L109](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L109), [`e2e69331c`](https://github.com/mark-lawrenson/HiGHS/commit/e2e69331c41d64c8a680f6c47a01cef4597c3efa), [thread](https://ampcode.com/threads/T-01a29362-8be3-748d-bbda-170cce0282f8)
+
+### CON-09 · Conflict watches in per-column arrays, with prefetch · Landed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.5 (propagation and conflicts climb)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Each column bound keeps its watched literals in an array instead of a linked list, and propagation fetches the next conflicts ahead of time. The commit also makes activity updates read each nonzero once. Order and search path are unchanged.
+- **Evidence:** The thread reports `long-bench` "faster" at 0.9075 (0.869 to 0.940) in one round, 1 thread, for the whole commit.
+- **Decision:** Landed on master as `5a7662f1a`. It has no ledger row. The thread's own commit, `9be0d7444`, has the same message on another base; the two diffs were not compared. The share of the watch arrays alone was not found.
+- **Reopen if:** Not needed; landed. CON-13 and CON-15 tried to go further.
+- **Links:** [`5a7662f1a`](https://github.com/mark-lawrenson/HiGHS/commit/5a7662f1a22e1d2aec29a9c90a83d6e5857b44ff), [thread](https://ampcode.com/threads/T-01a261bb-df45-73e9-b470-a13ffbaeca72)
+
+### CON-10 · Find the first two inactive conflict literals in order · Landed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Astra 6.3 (conflict propagation scans climb)
+- **Cross-examined by:** none recorded
+- **Mechanism:** When a conflict is propagated, each scan stops at the next inactive literal and uses it directly, with the same watch order. It also prefetches conflicts whose first literals cross a cache line.
+- **Evidence:** The thread calls the improvement by itself modest. Its figures were not recovered.
+- **Decision:** Landed on master as `8c8e62a83`, with no ledger row found.
+- **Reopen if:** Not needed; landed.
+- **Links:** [`8c8e62a83`](https://github.com/mark-lawrenson/HiGHS/commit/8c8e62a83679c369cd338572be384c5352cf2758), [thread](https://ampcode.com/threads/T-01a268fb-295d-717e-9c63-1c2719d20d65)
+
+### CON-11 · Smaller conflict pool, soft limit 2500 · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.5 (conflict pool worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Lower the pool's soft limit from 10000 to 2500, so that propagation visits fewer stored conflicts. Also called: C3.
+- **Evidence:** 29 long files at 8 threads: nodes 1.010, LP iterations 1.012, time 1.001.
+- **Decision:** Failed the line of time under 0.99. This rejects one smaller fixed size. It does not test a larger pool or one sized by the model, which is CON-03.
+- **Reopen if:** Conflict propagation becomes a large share of CPU on a class of models, so that a smaller pool has something to save.
+- **Links:** [ledger L86](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L86), [thread](https://ampcode.com/threads/T-01a29362-8be3-748d-bbda-170cce0282f8)
+
+### CON-12 · Sync only conflicts that fired in their worker · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.5 (conflict pool worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** At a sync, copy into the global pool only the conflicts that propagated something in the worker that learned them, so the shared pool holds fewer useless ones. Also called: C4.
+- **Evidence:** 29 long files at 8 threads, alone and with C1 (CON-04): time 1.000 and 0.999, nodes 1.056 and 1.051.
+- **Decision:** Rejected: no time saved, and more nodes. The extra nodes suggest that conflicts which never fired at home still help other workers.
+- **Reopen if:** A different filter is proposed that a count shows does not drop conflicts other workers use.
+- **Links:** [ledger L101](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L101), [thread](https://ampcode.com/threads/T-01a29362-8be3-748d-bbda-170cce0282f8)
+
+### CON-13 · Compact conflict watch lists sooner · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.5 (propagation worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Remove dead entries from the conflict watch lists earlier, so that propagation walks shorter lists. The search path stays the same.
+- **Evidence:** Four settings were tried. Every one adds watch instructions, from +1.2% to +13% on mas76.
+- **Decision:** Rejected: compacting costs more than the shorter lists save. With C1, C4 and CON-15, the ledger later closed the whole conflict-watch line of work.
+- **Reopen if:** A profile shows dead watch entries dominating propagation on some family.
+- **Links:** [ledger L93](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L93), [thread](https://ampcode.com/threads/T-01a2932c-3d29-74be-be91-2df61a1c5d2f)
+
+### CON-14 · Stop worker global domains watching the global conflict pool · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.5 (propagation worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Each worker's global domain keeps watch lists for the global conflict pool. They looked like duplicate work that could be dropped.
+- **Evidence:** Read from the code: every local domain copies these watch lists when it resets. No timing is recorded.
+- **Decision:** Disproved: the lists are the template for the local domains and not waste.
+- **Reopen if:** Local domains stop being copied from the worker's global domain.
+- **Links:** [ledger L93](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L93), [thread](https://ampcode.com/threads/T-01a2932c-3d29-74be-be91-2df61a1c5d2f)
+
+### CON-15 · Drop conflict watches that never fire locally · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.5 (propagation worker)
+- **Cross-examined by:** none recorded
+- **Mechanism:** In a worker's domain, stop watching conflicts that have never propagated there. Also called: Propagation item 3, the watch rule.
+- **Evidence:** 8 threads. Watch work is 7.9% of CPU on noswot and 6.2% on mine-90-10, and 82 to 99% of local watch work is on conflicts that never fire locally. But local domains are copied again from the worker's template every 23 to 130 node installs, so dropped watches return. The best simulated trade saves about 2.4% of CPU on noswot and 1.6% on mine-90-10, and loses 6 to 9% of local firings.
+- **Decision:** It passed its first kill line, then was not built because the saving is below what a timed comparison resolves.
+- **Reopen if:** Local domains stop being copied from the template so often, or watch work is a much larger share on a new family.
+- **Links:** [ledger L112](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L112), [thread](https://ampcode.com/threads/T-01a2932c-3d29-74be-be91-2df61a1c5d2f)
+
+### CON-16 · Cut-based conflict resolution through a model row · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Astra 6.3 (gap list 8)
+- **Cross-examined by:** Sol 6.1 built the probe
+- **Mechanism:** Resolve a conflict by combining it with one global model row that caused it, as pseudo-Boolean solvers do, instead of only collecting bound changes. The probe covers binary rows with exact fractional replay. Also called: gap list 8, cut-conflict probe.
+- **Evidence:** 36 fresh draws at 3 seeds. A sibling LP was reached on 1 of 36 (cap6000), and 0 of its 328 LP iterations were avoided. Immediate global sharing avoided 0 of 8,193 iterations on 4 of 36.
+- **Decision:** Exposure times saving is 0%, under the 2% line. This rejects the binary form only.
+- **Reopen if:** Someone tests the general-integer form. It would add 80% of main-tree model reason-row visits, which are 13.8% of all reason visits, and the ledger names that as the evidence for reopening.
+- **Links:** [ledger L171](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L171), [report](https://ampcode.com/artifacts/cut-conflict-probe-0f6c1e2f-a94e-4c1e-993a-2aa17a650aa5?version=1), [probe](https://ampcode.com/threads/T-01a291d1-ead3-70fb-89d8-24957dd2aede), [gap list](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
+
+### CON-17 · Selective rapid learning · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Astra 6.3 (gap list 2)
+- **Cross-examined by:** Sol 6.1 built the probe and repaired it to follow the conflicts
+- **Mechanism:** Run short bursts of search without LPs, up to 256 conflicts, on degenerate trees with infeasible leaves, and keep the conflicts they learn. Also called: gap list 2, conflict bursts.
+- **Evidence:** 219 fresh draws at 3 seeds; 5 triggered, in 4 families. LP iterations before any burst cost: +1.0% on drayage-25-23, +11.3% on noswot, -2.0% on neos18, and +0.7% and 0% on app1-1. Validation on 100 tiny models passed.
+- **Decision:** Rejected: no family saves 10%. The ledger says this rejects the implementation and not the idea in general.
+- **Reopen if:** A different trigger or burst reaches many more families, and a count shows the learned conflicts cut LP iterations.
+- **Links:** [ledger L172](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L172), [probe](https://ampcode.com/threads/T-01a291d1-b1b7-71ac-8bd9-d61d4c67d1ff), [gap list](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
+
+### CON-18 · Rescue conflict analyses aborted by infinite global bounds · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Neon (gap hunt against COPT and Gurobi)
+- **Cross-examined by:** Opus 5.6 counted how often the abort happens
+- **Mechanism:** The brief claimed that conflict analysis often gives up because a global bound is infinite, and that repairing this would yield more conflicts. Also called: N5 global-infinity aborts, the first half of N5.
+- **Evidence:** 0 such aborts on all 18 files, over 62,266 dual proofs, 35,591 LP conflict analyses and 1.54M bound explanations.
+- **Decision:** Disproved: the event does not happen on these files, so there is nothing to repair. The minimization half of N5 lives on as CON-02.
+- **Reopen if:** A model family with many unbounded columns shows such aborts in a count.
+- **Links:** [count](https://ampcode.com/threads/T-01a29a54-8a46-7079-9d19-92a6de0b34cc), [brief](https://ampcode.com/threads/T-01a2987f-fd4c-739a-90ea-619fc8dccb09)
+
+### CON-19 · Keep expired conflicts for later reuse · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** not recorded; it ran in an Astra 6.3 thread
+- **Cross-examined by:** none recorded
+- **Mechanism:** Keep conflicts that aged out of the pool and check whether they would still prune nodes before their LPs are solved. Also called: M10.
+- **Evidence:** 14 models, 44,565 sampled node LP calls. Expired conflicts could directly remove an estimated 0.047% of whole-solve CPU on average. Possible bound improvements touched 2.89%, concentrated on two models.
+- **Decision:** Killed: the ceiling is far too small. It never got a ledger row.
+- **Reopen if:** Pool overflow (CON-03) proves to lose conflicts that matter. This count says that, on these models, it does not.
+- **Links:** [thread](https://ampcode.com/threads/T-01a27795-5f43-74fe-8d51-f30e3ec2eb9f)
+
+### CON-20 · Faster allocation of conflicts in the pool · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** not recorded
+- **Cross-examined by:** none recorded
+- **Mechanism:** Speed up `allocateConflict`, the routine that finds room for a new conflict. Also called: P14.
+- **Evidence:** The routine is at most 0.13% of instructions.
+- **Decision:** Closed: too small to matter even if it cost nothing.
+- **Reopen if:** A profile shows a much larger share, for example after much larger pools.
+- **Links:** [ledger L86](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L86)

@@ -4,6 +4,15 @@
 
 `README.md` is the short version. This file has the rules in full.
 
+## Before you start an experiment
+
+- Search [`experiments/DIRECTIONS.md`](experiments/DIRECTIONS.md), the catalog of every direction tried or proposed, and name the entries closest to yours in the brief. Say what you do differently. A killed idea needs an answer to its "Reopen if" line.
+- Never run, name or tune on a Mittelmann or MIPLIB benchmark-v2 file, or on a holdout file. Their published logs may be read in aggregate. Don't run the unfiltered `ctest` of HiGHS: some of its tests load such files. `^(flugpl|gt2|dcmulti)--` is the allowed set.
+- The 19 files of `corpus/long` are development files, and all of them have been seen. Workers leave `corpus/long-wide` alone, so that it stays unseen until a frozen build is tested on it.
+- Run Gurobi and other commercial solvers on toy models only, never on a corpus file.
+- Workers don't push to `main` here or to `master` of the fork. The coordinator does, after reading the raw evidence.
+- When you finish, send the coordinator the ledger row and the catalog entry, new or changed, with a bundle of the commits and the raw logs in your backup folder.
+
 ## Long-running experiments in Amp
 
 - Before a long run, after a useful result and every 20 minutes of active edits, refresh a checkpoint under `.amp/in/orb-backup/<task>/` in the primary workspace. Write long-run output there as it arrives. Keep seeds, partial results and failing bank entries, not credentials or build trees.
