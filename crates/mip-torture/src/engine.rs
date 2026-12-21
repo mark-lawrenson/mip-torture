@@ -297,6 +297,11 @@ pub struct Measured {
     pub skipped: Vec<&'static str>,
 }
 
+/// The reply keys for work a solver did and left out of `nodes` and `lp_iterations`. The
+/// second is a total that includes the heuristic and separation iterations after it.
+pub const DISCARDED: [&str; 4] =
+    ["discarded_nodes", "discarded_lp_iterations", "discarded_heuristic_lp_iterations", "discarded_sepa_lp_iterations"];
+
 #[derive(Clone, Debug, Default)]
 pub struct Timed {
     /// From the request to the reply, as the harness saw it.
@@ -305,6 +310,8 @@ pub struct Timed {
     pub lp_iterations: Option<u64>,
     pub ipm_iterations: Option<u64>,
     pub crossover_iterations: Option<u64>,
+    /// The counts of `DISCARDED`, in its order.
+    pub discarded: [Option<u64>; 4],
     /// With `--track`: the primal-dual integral HiGHS reports, its final relative gap,
     /// and each (seconds by its clock, gap) at which the gap fell.
     pub integral: Option<f64>,
@@ -338,6 +345,7 @@ impl Timed {
             lp_iterations: count("lp_iterations"),
             ipm_iterations: count("ipm_iterations"),
             crossover_iterations: count("crossover_iterations"),
+            discarded: DISCARDED.map(count),
             integral: number("integral"),
             gap: number("gap"),
             gap_trace: trace,
@@ -1567,6 +1575,9 @@ mod tests {
         };
         let base = observe("done 1 status=optimal objective=3 x=1,0 nodes=4294967296 lp_iterations=0");
         assert_eq!((base.nodes, base.lp_iterations), (Some(4294967296), Some(0)));
+        assert_eq!(base.discarded, [None; 4], "a build without the counters is not one that discarded nothing");
+        let counted = observe("done 3 status=optimal objective=3 x=1,0 discarded_sepa_lp_iterations=4 discarded_nodes=0");
+        assert_eq!((counted.discarded, &counted.answer), ([Some(0), None, None, Some(4)], &base.answer));
         let bad = observe("done 2 x=1,0 objective=3 status=optimal nodes=-1 lp_iterations=bogus");
         assert_eq!((bad.nodes, bad.lp_iterations), (None, None));
         assert_eq!(base.answer, bad.answer);

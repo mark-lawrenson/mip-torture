@@ -211,7 +211,10 @@ jq 'select(.event == "comparison") | {rounds, ratio, verdict, diagnostics}' comp
 
 `timing` lines report `nodes`, `lp_iterations`, `ipm_iterations`,
 `crossover_iterations`, and an `answer` hash (status, objective, bound, point)
-with baseline first. First five completed pairs with differing node counts:
+with baseline first. A fork that counts the work it clears when one worker ends
+the search also reports `discarded_nodes`, `discarded_lp_iterations` (a total),
+`discarded_heuristic_lp_iterations` and `discarded_sepa_lp_iterations`; they are
+in none of the other counts, and `null` for a build without them. First five completed pairs with differing node counts:
 
 ```sh
 jq -c 'select(.event == "timing" and .states == ["solved","solved"] and

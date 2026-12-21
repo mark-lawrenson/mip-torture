@@ -10,7 +10,8 @@
 //! `unbounded`, `infeasible_or_unbounded`, `limit`, `error` and `crashed`; reply keys
 //! are `objective`, `dual_bound`, `x` (comma-separated, one value per column in file
 //! order), optional `nodes`, `lp_iterations`, `ipm_iterations` and
-//! `crossover_iterations` for benchmark diagnostics, and
+//! `crossover_iterations` for benchmark diagnostics, the `discarded_*` counts of
+//! `engine::DISCARDED`, and
 //! `reason`, `signal` or `code` for failures. Numbers are decimal text; the
 //! exact reference solver replies with rationals `n/d`.
 //!
