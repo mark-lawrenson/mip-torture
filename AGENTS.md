@@ -522,7 +522,10 @@ rules. What keeps the answer from being fitted to:
 - A new failure class gets a faulty solver and a trial in `selftest.toml` that proves the
   harness catches it. A new kernel rule gets tests that catch its mutants:
   `cargo mutants -p mt-kernel` should leave only equivalent ones.
-- No hosted CI. Everything must run on a small sandbox with `./ci`.
+- Everything must run on a small sandbox with `./ci`. The hosted check
+  (`.github/workflows/check.yml`) runs `./ci quick`, and builds the fork's master and runs
+  its 24 allowed tests, on every push here. It replaces no gate and times nothing. Leave
+  Actions off on the fork: upstream's workflows would run tests on banned files.
 
 ## Known limits
 

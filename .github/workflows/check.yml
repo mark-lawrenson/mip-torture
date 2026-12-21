@@ -1,0 +1,48 @@
+# The hosted check: the harness's own quick check, and a build of the fork with the tests we allow.
+# It lives here because the fork's Actions are off: turned on, they would start every workflow
+# upstream has, and those run tests on MIPLIB benchmark files, which no run here may use.
+# Every landing on the fork is followed by a push here, and that push checks the fork's master.
+name: check
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      highs_ref:
+        description: Branch or commit of mark-lawrenson/HiGHS to check
+        default: master
+
+permissions:
+  contents: read
+
+jobs:
+  harness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/mip-torture
+          key: toolchain-${{ runner.os }}-${{ hashFiles('toolchain/build.sh', 'workers/**') }}
+      # Ubuntu 24.04 forbids the unprivileged user namespaces that the solvers' sandbox needs.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: ./ci quick
+
+  fork:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: mark-lawrenson/HiGHS
+          ref: ${{ inputs.highs_ref || 'master' }}
+      - run: git log -1 --format='HiGHS %H %s' | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: cmake -S . -B build -DBUILD_TESTING=ON -DALL_TESTS=ON
+      - run: cmake --build build --target highs-bin -j "$(nproc)"
+      # Only these three models. Other tests load files that no run here may use.
+      - run: |
+          allowed='^(flugpl|gt2|dcmulti)--'
+          ctest --test-dir build -N -R "$allowed" | tee selected
+          grep -qx 'Total Tests: 24' selected
+          ctest --test-dir build -R "$allowed" -j "$(nproc)" --output-on-failure
