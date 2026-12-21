@@ -307,3 +307,13 @@ refused = "the baseline faulty-dead failed its warm-up solve"
 solvers = ["faulty-known-bug"]
 baseline = "faulty-dead"
 skip = ["wrong.false-infeasible"]
+
+# A corpus that holds a model of a holdout family is refused whole. The file is the one of
+# selftest-corpus under such a name.
+[[trial]]
+name = "corpus-banned"
+refused = "holds 1 banned or holdout models"
+[trial.battery]
+solvers = ["faulty-none"]
+corpus = "batteries/selftest-banned"
+neighbours = ["fix"]

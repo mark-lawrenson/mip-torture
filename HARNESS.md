@@ -262,6 +262,23 @@ target/release/mip-torture bench lp-energy --sample 3 --jobs 1 --diagnostics
 `--sample` draws files without replacement before loading them; reuse the printed
 `--seed` to repeat selection and perturbations. `speedup` refuses `--sample`.
 
+### Sealed models (`--look`)
+
+`batteries/banned.txt` names the MIPLIB 2017 benchmark and infeasible sets, every
+model in Mittelmann's MILP and LP tables, and the holdouts;
+`batteries/holdout-stems.txt` adds whole holdout families by prefix.
+`toolchain/build.sh` refuses to list one and moves any it finds to `retired/`.
+`run`, `bench`, `speedup` and `certify` exit `2` on a corpus that holds one. A
+frozen finalist or the milestone run needs a reason:
+
+```sh
+target/release/mip-torture speedup lp-holdout --look "frozen build 1a2b3c4, final check"
+```
+
+Each look is printed and appended to `experiments/looks.jsonl` before anything
+runs, with the command and a digest of both workers. Commit that line. Only file
+names are checked, so never rename one of these models.
+
 ## Reproducing the CLI solution-export bug
 
 On [this 8-column model](bank/cli/wrong-infeasible-point-233e5862/instance.mps),

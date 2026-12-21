@@ -1,4 +1,4 @@
-# Frozen finalists only. Log each look in experiments/README.md.
+# Frozen finalists only, with `--look "<why>"`. Record each look in experiments/README.md.
 solvers = ["baseline", "candidate"]
 reference = "scip-exact"
 corpus = "{corpus}/mip-holdout"

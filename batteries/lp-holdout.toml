@@ -1,4 +1,4 @@
-# Final simplex evaluation only. Do not tune against these Netlib families.
+# Final simplex evaluation only, with `--look "<why>"`. Do not tune against these Netlib families.
 solvers = ["baseline-simplex", "candidate-simplex"]
 reference = "scip-exact"
 corpus = "{corpus}/lp-holdout"

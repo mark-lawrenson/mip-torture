@@ -10,6 +10,7 @@ use crate::import;
 use crate::neighbour::{neighbour, repriced, spread, Change, NEIGHBOURS, REPRICED};
 use crate::pool::{Raw, Sandbox, Worker};
 use crate::protocol::{self, field, get, Fields};
+use crate::sealed::sealed;
 use crate::transform::{scramble, Mapped, Transform, TRANSFORMS};
 use hegel::{Database, HealthCheck, Hegel, Phase, Settings, TestCase, Verbosity};
 use mt_kernel::audit::{audit, exact_point, Tier};
@@ -65,6 +66,9 @@ pub struct Battery {
     /// The tracking reading of the panel: integral and gap of each run (`--track`).
     #[serde(skip)]
     pub track: bool,
+    /// Whether this run may read models that `sealed` holds back (`--look`).
+    #[serde(skip)]
+    pub look: bool,
     /// Benchmark seed and number of files to load, in queue order.
     #[serde(skip)]
     pub sample: Option<(u64, u64)>,
@@ -493,6 +497,16 @@ impl Engine {
                 .filter(|path| path.extension().is_some_and(|extension| extension == "mps"))
                 .collect();
             files.sort();
+            let names: Vec<String> =
+                files.iter().filter_map(|path| Some(path.file_stem()?.to_string_lossy().into_owned())).collect();
+            let held = sealed(&names);
+            if !held.is_empty() && !battery.look {
+                return Err(format!(
+                    "corpus {dir} holds {} banned or holdout models, which are read only with --look \"<why>\", such as {}",
+                    held.len(),
+                    held[..held.len().min(5)].join(", ")
+                ));
+            }
             if let Some((seed, count)) = battery.sample {
                 if count == 0 || count > files.len() as u64 {
                     return Err(format!("--sample needs 1 to {} files in {dir}", files.len()));

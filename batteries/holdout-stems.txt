@@ -1,0 +1,17 @@
+# A model whose name starts with one of these is of a holdout family, and is banned as those in banned.txt are.
+cycle
+czprob
+d6cube
+dfl
+fastxgemm
+gfrd-pnc
+graphdraw
+grow
+istanbul
+lotsize
+reblock
+satellites
+scfxm
+scsd
+sctap
+sierra

@@ -26,6 +26,7 @@ mod import;
 mod neighbour;
 mod pool;
 mod protocol;
+mod sealed;
 mod transform;
 
 use engine::{Battery, Engine, Failure, SolverSpec};
@@ -33,7 +34,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, OpenOptions, TryLockError};
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -46,7 +47,11 @@ const USAGE: &str =
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
        mip-torture selftest [--allow-unsandboxed]
-       mip-torture replay <bank entry> [--solver NAME] [--sanitize] [--allow-unsandboxed]";
+       mip-torture replay <bank entry> [--solver NAME] [--sanitize] [--allow-unsandboxed]
+run, bench, speedup and certify refuse banned and holdout models without --look \"<why>\", which is logged in experiments/looks.jsonl";
+
+/// Where every use of `--look` is logged.
+const LOOKS: &str = "experiments/looks.jsonl";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -197,6 +202,7 @@ impl Context {
         let mut battery: Battery = parse(&path)?;
         battery.diagnostics = self.flags.contains_key("diagnostics");
         battery.track = self.flags.contains_key("track");
+        battery.look = self.flags.contains_key("look");
         if let Some(dir) = &mut battery.corpus {
             *dir = dir.replace("{corpus}", &self.corpus.to_string_lossy());
         }
@@ -360,6 +366,9 @@ fn command(args: &[String]) -> Result<bool, String> {
     };
     let profiles = [profile(&candidate), profile(&baseline)];
     let context = Context { toolchain, candidate, baseline, profiles, corpus, upstream, solvers, sandbox, flags };
+    if let Some(why) = context.flags.get("look").filter(|_| !context.flags.contains_key("job")) {
+        look(&context, args, why)?;
+    }
     match (args[0].as_str(), positional.as_slice()) {
         ("run", [battery]) => run(&context, battery),
         ("bench", [battery]) => {
@@ -372,6 +381,25 @@ fn command(args: &[String]) -> Result<bool, String> {
         ("replay", [entry]) => replay(&context, Path::new(entry)),
         _ => Err(USAGE.to_string()),
     }
+}
+
+/// Writes a look at sealed models down before it is taken, in the log and in the output:
+/// one that fails half way was still a look.
+fn look(context: &Context, args: &[String], why: &str) -> Result<(), String> {
+    if why.trim().is_empty() || why.starts_with("--") {
+        return Err("--look needs the reason for it".into());
+    }
+    let seconds = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs());
+    let worker = |path: &Path| {
+        let digest = fingerprint(&path.to_string_lossy())?;
+        Ok::<_, String>(json!({"path": path, "digest": format!("{digest:016x}")}))
+    };
+    let line = json!({"event": "look", "unix_seconds": seconds, "why": why, "command": args,
+                      "candidate": worker(&context.candidate)?, "baseline": worker(&context.baseline)?});
+    let mut log = OpenOptions::new().create(true).append(true).open(LOOKS).map_err(|error| format!("{LOOKS}: {error}"))?;
+    writeln!(log, "{line}").map_err(|error| format!("{LOOKS}: {error}"))?;
+    println!("{line}");
+    Ok(())
 }
 
 /// The seed of one Hegel run: a pure function of the master seed, the shard, the job
@@ -580,6 +608,9 @@ fn spawn_jobs(
             if context.flags.contains_key(flag) {
                 command.arg(format!("--{flag}"));
             }
+        }
+        if let Some(why) = context.flags.get("look") {
+            command.args(["--look", why]);
         }
         let mut child = command.stdout(Stdio::piped()).spawn().map_err(|error| format!("cannot start job {job}: {error}"))?;
         let stdout = child.stdout.take().ok_or("a job has no output")?;

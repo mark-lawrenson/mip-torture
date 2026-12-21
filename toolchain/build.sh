@@ -299,12 +299,17 @@ rout 85e9cbff3baf54aec897ba0d57679929482c8ab039164aa22639261ee4fac0a9
 supportcase16 2063fbcfb893abb2c80662ba88e473b13cbc89402aeae2c2f2b7d4c19647b663
 "
 
-# Files earlier lists had that are MIPLIB 2017 benchmark files (Mittelmann's MILP benchmark),
-# or in Mittelmann's infeasibility table: `corpus` moves any of them it finds aside.
-RETIRED="app1-1 beasleyC3 drayage-100-23 drayage-25-23 enlight_hard exp-1-500-5-5 irp mik-250-20-75-4
-neos-2978193-inde neos-3083819-nubu neos-3381206-awhea neos-827175 neos-911970 neos-950242 neos17 nu25-pr12
-p200x1188c sp150x300d swath1 enlight4 enlight9 air05 binkar10_1 cod105 eil33-2 mas76 mc11 n5-3 neos-1445765
-neos-1456979 neos-1582420 neos-3216931-puriri neos5 nexp-150-20-8-5 ns1830653 pg rmatr100-p10 seymour1 timtab1"
+# Whether no run here may use a model: a benchmark file, one of Mittelmann's or a holdout.
+# The harness refuses the same names when it loads a corpus (crates/mip-torture/src/sealed.rs).
+banned() {
+    local lists stem
+    lists=$(cd "$(dirname "${BASH_SOURCE[0]}")/../batteries" && pwd)
+    grep -qixF -- "$1" "$lists/banned.txt" && return
+    while read -r stem; do
+        [[ -n $stem && $stem != \#* && ${1,,} == "${stem,,}"* ]] && return
+    done <"$lists/holdout-stems.txt"
+    return 1
+}
 
 # BEGIN long corpus
 # The long corpus: of the 112 MIPLIB 2017 collection files under 4 MB that HiGHS 1.16.0 does not
@@ -395,19 +400,24 @@ corpus() {
     mkdir -p "$dir"
     while read -r name sha; do
         [ -n "$name" ] || continue
+        if banned "$name"; then
+            echo "$name is in batteries/banned.txt or of a holdout family: no corpus may list it" >&2
+            exit 2
+        fi
         [ -e "$dir/$name.mps" ] && continue
         curl -sSfL --retry 3 -o "$dir/$name.mps.gz" "https://miplib.zib.de/WebData/instances/$name.mps.gz"
         echo "$sha  $dir/$name.mps.gz" | sha256sum --check --quiet
         gunzip "$dir/$name.mps.gz"
     done <<<"$1"
-    # A benchmark file left from an older list would still be loaded by every battery of the
-    # directory: it is moved aside to retired/. Files of your own stay.
-    for name in $RETIRED; do
-        [ -e "$dir/$name.mps" ] || continue
+    # A banned file, such as one left from an older list, would have every battery of the
+    # directory refused: it is moved aside to retired/. Other files of your own stay.
+    for name in "$dir"/*.mps; do
+        name=$(basename "$name" .mps)
+        banned "$name" || continue
         mkdir -p "$dir/retired"
         mv "$dir/$name.mps" "$dir/retired/"
         if [ -e "$dir/$name.cert.json" ]; then mv "$dir/$name.cert.json" "$dir/retired/"; fi
-        log "retired $name from $dir: a MIPLIB 2017 benchmark file, which no run here may use"
+        log "retired $name from $dir: batteries/banned.txt or holdout-stems.txt names it"
     done
     log "corpus of $(find "$dir" -maxdepth 1 -name '*.mps' | wc -l) files in $dir"
 }

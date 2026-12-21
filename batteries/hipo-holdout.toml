@@ -1,4 +1,4 @@
-# Final HiPO evaluation only. Do not tune against these Netlib families.
+# Final HiPO evaluation only, with `--look "<why>"`. Do not tune against these Netlib families.
 solvers = ["baseline-hipo", "candidate-hipo"]
 reference = "scip-exact"
 corpus = "{corpus}/lp-holdout"
