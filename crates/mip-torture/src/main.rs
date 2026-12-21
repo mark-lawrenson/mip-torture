@@ -1043,6 +1043,7 @@ fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
             let planned = fixed.map(|rounds| if *must_show { rounds } else { 1 });
             let read = match planned {
                 None => Some(bench::SURE),
+                Some(_) if !must_show => Some(bench::SURE),
                 Some(planned) => (rounds + 1 == planned).then_some(bench::FIXED_WIDTH),
             };
             let (clean, comparisons) = benchmark(context, name, seed, rounds, read, false, &mut pool)?;
