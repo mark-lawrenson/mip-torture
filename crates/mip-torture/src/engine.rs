@@ -502,7 +502,7 @@ impl Engine {
             let held = sealed(&names);
             if !held.is_empty() && !battery.look {
                 return Err(format!(
-                    "corpus {dir} holds {} banned or holdout models, which are read only with --look \"<why>\", such as {}",
+                    "corpus {dir} holds {} sealed models, which are read only with --look \"<why>\", such as {}",
                     held.len(),
                     held[..held.len().min(5)].join(", ")
                 ));

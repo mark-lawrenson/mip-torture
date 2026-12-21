@@ -48,7 +48,7 @@ const USAGE: &str =
        mip-torture import <file.mps>
        mip-torture selftest [--allow-unsandboxed]
        mip-torture replay <bank entry> [--solver NAME] [--sanitize] [--allow-unsandboxed]
-run, bench, speedup and certify refuse banned and holdout models without --look \"<why>\", which is logged in experiments/looks.jsonl";
+run, bench, speedup and certify refuse banned, holdout and long-wide models without --look \"<why>\", which is logged in experiments/looks.jsonl";
 
 /// Where every use of `--look` is logged.
 const LOOKS: &str = "experiments/looks.jsonl";

@@ -1,14 +1,15 @@
 # A wider set of long models at eight threads, for acceptance verdicts only: the owner
 # set this direction on 2026-12-20 ("pick randomly from bigger corpus of mip to make it
 # more robust, and sample more for higher accuracy but not during climb"). It is timed
-# only when named, never by `speedup` or `speedup t8` on their own:
+# only when named, never by `speedup` or `speedup t8` on their own, and only with a reason,
+# which is logged: every command refuses these files without `--look`.
 #
 #   toolchain/build.sh corpus-long-wide                 # the files, into $MT_CORPUS/long-wide
-#   mip-torture speedup long-bench-t8 long-wide-t8 --effect 0.10
+#   mip-torture speedup long-bench-t8 long-wide-t8 --effect 0.10 --look "<why>"
 #
 # The files are a seeded random draw from the MIPLIB 2017 collection (seed 20261220),
 # screened at one thread: upstream 1.16.1 solves the file in 20 s to 480 s, pinned to one
-# processor (see `CORPUS_LONG_WIDE` in toolchain/build.sh). Those in corpus-long are not
+# processor (see `long-wide.txt`). Those in corpus-long are not
 # here. None is a MIPLIB 2017 benchmark file (Mittelmann's MILP and MIPFEAS benchmarks),
 # none is named in his pathological or infeasibility tables, none is in the holdout or its
 # families, and none is already in corpus, corpus-long or the expanded sets. Siblings of

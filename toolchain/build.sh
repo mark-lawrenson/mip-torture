@@ -27,6 +27,8 @@ set -euo pipefail
 ROOT=${MT_TOOLCHAIN:-$HOME/.cache/mip-torture}
 JOBS=${JOBS:-$(nproc)}
 SRC=$ROOT/src
+# Where the banned names and the long-wide list are.
+LISTS=$(cd "$(dirname "${BASH_SOURCE[0]}")/../batteries" && pwd)
 
 # Pinned upstream releases: tag, then the commit the tag must resolve to.
 HIGHS_TAG=v1.16.1  HIGHS_SHA=ae2dc9ee986af5687dc9c0bf2759f3d5e8b558da
@@ -302,12 +304,11 @@ supportcase16 2063fbcfb893abb2c80662ba88e473b13cbc89402aeae2c2f2b7d4c19647b663
 # Whether no run here may use a model: a benchmark file, one of Mittelmann's or a holdout.
 # The harness refuses the same names when it loads a corpus (crates/mip-torture/src/sealed.rs).
 banned() {
-    local lists stem
-    lists=$(cd "$(dirname "${BASH_SOURCE[0]}")/../batteries" && pwd)
-    grep -qixF -- "$1" "$lists/banned.txt" && return
+    local stem
+    grep -qixF -- "$1" "$LISTS/banned.txt" && return
     while read -r stem; do
         [[ -n $stem && $stem != \#* && ${1,,} == "${stem,,}"* ]] && return
-    done <"$lists/holdout-stems.txt"
+    done <"$LISTS/holdout-stems.txt"
     return 1
 }
 
@@ -342,56 +343,6 @@ rmatr100-p5 f26d3dd6fdecd9794d9574fc7516f010e03a9815b52da5a36303170caff60c32
 uccase8 90109cdf0a8f211e7fc587bdf16d00a88ee3765141e15417bbcfcf993cbd5b00
 "
 # END long corpus
-
-# BEGIN long-wide corpus
-# A wider long set for acceptance verdicts only (batteries/long-wide-t8.toml, named in
-# `speedup`, never by default): the owner's direction of 2026-12-20. Files from the same
-# seeded screen of the collection as the long refills (seed 20261220, 1 thread, upstream
-# 1.16.1 solves it in 20 s to 480 s) that are not in corpus-long. Each line is a name and the
-# sha256 of its archive. It goes into $MT_CORPUS/long-wide.
-CORPUS_LONG_WIDE="
-30_70_45_095_98 9a053f71b86e6d15342c3566c0c1739366a272dbec32a2e0fb1edfa6e4da9bd8
-ab51-40-100 c555a0d7bbe1f1dbaf2ffe434e45730b00b5ee14330342f543b4ace1d13a1634
-ab69-40-100 a4dc08584ef4c4e38ebc71687ea1563a55250300fd1227ed9e30f9340c6a460d
-ab72-40-100 b6fbab3537fd72e3e0351e0f94b761c53cbb756df8b07a882b21e072747eb237
-app2-2 3fe21e485c34546c07f062bfbe6b61fdec9e99b14a2a5a79345f52e941dc0ae4
-australia-abs-cta 043f732a48f6e0564ce17acec484d4cf31e0b3710be7ff7a3b809ebc643caaf7
-brasil e67c0f3d34b5c395a79b1b31c02d5d288d715fdcb89eefb624ffa60e3031b73f
-ci-s4 3bd0bfaf3e716a79d02bf83d1953c07fde52183719a976f7b1e240b37b881e94
-comp08-2idx 40da104f72b41fc3e0b4310eadc47d4c4eaa453488186238024bc8cc160bc8f6
-lrn cf1d891f79b4ebf9dec8866ec0a471ad5c16a2784a4c83453e44248b20c36865
-mc8 3fce01cf3f99cc14c3b18603678a764ce143757c24d88058bc6277d2d4182520
-neos-1324574 2b9054051e632c6c40ce4c3bdedcd94f5957eed95198329b8e74c20690562661
-neos-1337307 f37cace71912746ffb5abdce3b4648c7c15b3555d4b5c8f56834512eb1c8f051
-neos-1367061 7187ba9dfa4d1ce830460c2526f79dbb4727aa009d48fea4805cb26ab24dd2fa
-neos-1396125 2153dfd217e64331906490c60c83a016693417fae4bf2cbdc6ee15942d73eeaa
-neos-1445738 d7ed23fc58455dbccea79da65dc1c0840cf29ae0ec31cce8e1df901784a7e6dc
-neos-1445743 927afe9a581613d5ee7a0679751e609be3118a3b50611fa271bd88c2410e770e
-neos-3530903-gauja 02c50a888153953bb269b48b736ce4b68942d30d34dbf881094d5f05faee01fc
-neos-3530905-gaula 3663989aa4ed84ded03684ce40070d6495f30a227dd4f8d2ae61fc2988a787a8
-neos-3699377-maori 46e93422cd630d6e67e2ed003a4ef772a436ee2669ad078a8164717ef60e80a0
-neos-4333596-skien 55b3949d4666c8e6a7a318d0471f94093021ae85075901b2661b87fba25e4fed
-neos-4805882-barwon 21a77f9f1d83f8ec90589b1c4b86522aa807e33dff84e9c391cbdc4ef978b216
-neos-480878 f1d4290e5b9fa1981ef11b8b883e1b5b68e716fa05b1fd7dd50306f2af5c90cb
-neos-503737 e3c16206032a77b7b417dde4069e9e41cf8ed71738e543f4a1c0243c69f925a0
-neos-686190 aaa1e6c4781e1a683b58190e498cd5d1887b1194d69c8b94d4adf8dc1384f26d
-neos-738098 25792818952cbab6eb7fae8dc8fa7a1ec991facda64ca584b5107f49d6462c66
-neos-820879 f4af2dd30c150c15aade4992415389fcc4c95d34a7a5c77f2555177590a35225
-neos-829552 9684ea84dc7d168614609483b5044c625b29247c9daaed4558eafd21a2f4052d
-neos-831188 343e44353eba115752232f95545e49529ea267e234fc85996208cb7b7ff9d536
-neos6 35f1d401e5d833982f888190998727d2c819f1de016f9be9df5eab83d6768e6c
-nh97_potential 90b1442fcd2bec315177d0f58da8130f4050c4b2078b34224f0f55b4b896a628
-nu4-pr9 3f172a828092439c3e09a867116a9b618baa8edc8a54c1addae985a6f899fd7c
-nursesched-sprint-hidden09 ff8c1ee83580d66427e000325ff25fdf83fbb7372eaa0eeb6757b1c6d39b7061
-opm2-z6-s1 318cb361ceb5333d52f2561e2f494acb1bc0027d46f467a82ac98876c6e5ac4a
-railway_8_1_0 de90505563cd5dc5bf1572655546618713fcfa356e8680c77b7fe8ca7acb1dbd
-s55 2dbc66534480ef30b7deb377875d500788ffd8f4279bd66991d176f878678b0e
-sp98ir 2d25ae3ab7f1ad269741d94f95f90b3a8f457001d234bae340a9ba9db2e36f4a
-supportcase25 66f05ebfe2e7de9565b5f8f5fb956af85e733ee229bc407a73e38b9371d19f39
-supportcase37 96c1ae615778a0fe78c20666d92470b965109bca79b2508ae8f55bcb97a45706
-tanglegram6 e1021c28ddf110878e45b48c04bab39ebffc7c9b87649bad94118a10f50522d2
-"
-# END long-wide corpus
 
 
 # corpus <list> <directory under $MT_CORPUS, or nothing>
@@ -607,7 +558,7 @@ for target in "$@"; do
         baseline) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" ;;
         corpus) corpus "$CORPUS" ;;
         corpus-long) corpus "$CORPUS_LONG" long ;;
-        corpus-long-wide) corpus "$CORPUS_LONG_WIDE" long-wide ;;
+        corpus-long-wide) corpus "$(grep -v '^#' "$LISTS/long-wide.txt")" long-wide ;;
         *) echo "unknown target: $target" >&2; exit 2 ;;
     esac
 done

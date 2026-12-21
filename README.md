@@ -148,7 +148,7 @@ Without `MT_CANDIDATE`, the harness tests upstream HiGHS 1.16.1 itself.
 
 ## Why believe the harness
 
-- `./ci` runs **30 faulty-solver trials** (`batteries/selftest.toml`) covering
+- `./ci` runs **32 faulty-solver trials** (`batteries/selftest.toml`) covering
   wrong bounds, false infeasibility, crashes, hangs, name-memorising cheats, and
   missing baselines; each must trigger the exact expected finding.
 - `run history` replays proven wrong answers from HiGHS 1.7.0–1.16.0 in `bank/`,
@@ -192,7 +192,7 @@ is fixed in [`50f7188`](https://github.com/mark-lawrenson/HiGHS/commit/50f718821
   is not failed (watch `skipped` in run summaries).
 - Exact SCIP 10.1.0 is trusted rather than proven and cannot certify unbounded
   models; the harness itself is AI-written and backed by its kernel, mutation
-  suite, and 30 faulty-solver trials.
+  suite, and 32 faulty-solver trials.
 
 ## More
 

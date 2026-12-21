@@ -312,8 +312,17 @@ skip = ["wrong.false-infeasible"]
 # selftest-corpus under such a name.
 [[trial]]
 name = "corpus-banned"
-refused = "holds 1 banned or holdout models"
+refused = "holds 1 sealed models"
 [trial.battery]
 solvers = ["faulty-none"]
 corpus = "batteries/selftest-banned"
+neighbours = ["fix"]
+
+# So is one that holds a model of the long-wide set, which only an acceptance verdict reads.
+[[trial]]
+name = "corpus-long-wide"
+refused = "holds 1 sealed models"
+[trial.battery]
+solvers = ["faulty-none"]
+corpus = "batteries/selftest-long-wide"
 neighbours = ["fix"]
