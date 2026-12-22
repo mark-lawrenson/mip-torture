@@ -420,16 +420,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Network models with little or no capacity join the pool.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
 
-### CUT-39 · Single-machine cuts with nested release dates · Active
+### CUT-39 · Single-machine cuts with nested release dates · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.6 (tree-size oracle)
 - **Cross-examined by:** none recorded
-- **Mechanism:** For jobs that one machine runs one at a time, bound each start time by its release date plus the work of the jobs that run before it, for every release date in turn. `HighsMachineSchedSeparator` runs once, on one clique, with one release date for the whole machine. Pairs whose order is decided stay in the clique as constants, so restarts don't break it up.
-- **Evidence:** Prototype on `adf216d8f`, worker's figures, 30 fresh generated models: LP iterations 0.29 (0.17 to 0.47) at 1 thread and 0.28 (0.16 to 0.51) with 8 simulated workers. No permitted real file improved: fhnw-schedule-paira100, icir97_potential and shipsched showed nothing in 45 to 120 s.
-- **Decision:** Being built. First the list of real files that hold the structure. Then LP iterations at most 0.50 on a generated family, with the whole 95% interval below that, 8 threads, five fresh seeds, and the rest of the rule for changes that serve one structure (`AGENTS.md`).
-- **Reopen if:** Already open.
-- **Links:** [build](https://ampcode.com/threads/T-01a29d2f-54e7-7048-ac08-f1e9c290fdc1), [oracle](https://ampcode.com/threads/T-01a29c9e-5b7d-75cd-917a-81d01acbeb2e)
+- **Mechanism:** For jobs that one machine runs one at a time, bound each start time by its release date plus the work of the jobs that run before it, for every release date in turn. On master, `HighsMachineSchedSeparator` runs once, on one clique, with one release date for the whole machine. The change covers all ordered pairs with cliques and separates them in every round. Pairs whose order is decided stay in the clique as constants, so restarts don't break it up.
+- **Evidence:** Real files recomputed by the coordinator, the rest are the worker's figures. `316b7d60c` on `1e69b7909`, 8 threads, LP iterations over the base. Generated family, 120 models: 0.283 (0.187 to 0.428 by t over five seeds). Real files, seeds 101-105: neos16 0.448 (0.382 to 0.525); each of the other eight files that can count has an interval that includes 1. The mean over 12 of 13 files is 0.846, a partial figure: icir97_potential was stopped after the line had been missed. On fhnw-schedule-paira200 the base found a point on four of five seeds and the change on one. No wrong cut found: 8,000 enumerated models, all gates, and an audit of every real point. The 66 allowed files without a clique are unchanged, and no battery is slower.
+- **Decision:** Killed as built. The line asked for two files that nobody had run to improve, and one did. The family `one-machine` and the battery `machine` stay in the harness. neos16 has eight cliques of seven jobs that hold all its order binaries, integer starts from 1 to 7, a big-M no larger than that range and one common release date, so nested dates may not be what helps it. No run separated the effect of many cliques, repeated rounds and nested dates.
+- **Reopen if:** At least two permitted files that nobody has run hold a structure like that of neos16 after presolve: several small cliques of jobs that contain most of the order binaries, with a big-M close to the range of the start times. neos16 itself has been seen and can't count again. Start from the same build and register a new line first.
+- **Links:** [build](https://ampcode.com/threads/T-01a29d2f-54e7-7048-ac08-f1e9c290fdc1), [oracle](https://ampcode.com/threads/T-01a29c9e-5b7d-75cd-917a-81d01acbeb2e), real files [A](https://ampcode.com/threads/T-01a29dc4-5ead-72f5-8c0e-195a49ce3090), [B](https://ampcode.com/threads/T-01a29dc4-5f08-746e-ad82-a024bda288f6), [C](https://ampcode.com/threads/T-01a29dc4-5f40-717a-b51e-bdb7da841757), [D](https://ampcode.com/threads/T-01a29dc4-5e6c-7421-aa2c-fb64228d6e54), [E](https://ampcode.com/threads/T-01a29dc4-6098-77d9-985d-ffed712b10c9)
 
 ### CUT-40 · Zero-half cuts that pay for slack, behind a root gate · Killed
 
