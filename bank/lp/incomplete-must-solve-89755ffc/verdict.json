@@ -1,0 +1,67 @@
+{
+  "battery": "hipo",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "ray": [
+      "0",
+      "0",
+      "0",
+      "2",
+      "2",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "relaxed": null
+  },
+  "columns": 13,
+  "detail": "no conclusion in 5 s, but highs-hipo concluded \"unbounded\" in 0.001 s with a limit of 0.5 s",
+  "family": "lp-ray",
+  "harness": "0.1.0",
+  "id": "incomplete-must-solve-89755ffc",
+  "job": 11,
+  "kind": "incomplete.must-solve",
+  "options": {
+    "abs_gap": "0",
+    "hipo_system": "choose",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "run_crossover": "off",
+    "solver": "hipo",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/lp/incomplete-must-solve-89755ffc",
+  "round": 140,
+  "rows": 15,
+  "sandboxed": true,
+  "seed": 2026122345,
+  "shard": 0,
+  "solver": "candidate-hipo",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
