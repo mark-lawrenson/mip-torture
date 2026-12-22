@@ -17,11 +17,11 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** Structural
 - **Proposed by:** Opus 5.6 (clean-sheet feasibility study)
-- **Cross-examined by:** none recorded
+- **Cross-examined by:** the coordinator (Opus 5.6) compared the moved code with master's token by token and rescored the identity runs
 - **Mechanism:** `HighsMipSolver::run()` holds the parallel search as about 25 lambdas over shared state. Move choosing nodes, running a round, ending it and syncing into one component, so round designs can be swapped without touching the rest.
-- **Evidence:** No speed evidence, by design. Acceptance needs identical status, bounds, nodes, LP iterations and solutions on the 66-run set at 1 and 8 threads, and instruction counts within 0.1% of master. The worker reports that the early round end fits into the node-preparing and node-processing steps with no other shared state.
-- **Decision:** Active refactor. It claims no speedup. The task says to stop if the interface can't host PAR-01 without exposing most of the shared state.
-- **Reopen if:** Already open. If it stops, the boundary was wrong, and the split between owned and borrowed state needs a new design.
+- **Evidence:** No speed evidence, by design. `f26c24ea4` on `d372ab9ff`: status, bounds, nodes, LP iterations and solutions are identical on 66 of 66 runs at 1 and 8 threads and on 91 of 91 option cases, and instructions are 1.00002 of master's. The four short gates pass with 0 failures. A port of the early round end gave the same path as its prototype on 11 of 11 models at 8 threads, worker's figures.
+- **Decision:** Accepted, not landed. It lands after the presolve fix and Track 5, once ThreadSanitizer, the 30-minute gate and corpus pass. The stack's parts touch a line or two of the moved code each, so they are ported after it lands.
+- **Reopen if:** Already open. If ThreadSanitizer finds a race that master doesn't have, look first at the atomic and the task group, whose scope changed.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29acf-b70b-74ad-aa34-888f626ac68a), [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4)
 
 ### STR-03 · LP session layer for the tree search · Killed

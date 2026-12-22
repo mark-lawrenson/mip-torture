@@ -90,15 +90,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The scope is fixed in writing first and the count is repeated on a quiet machine.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L34), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L26), [Cuts worker](https://ampcode.com/threads/T-01a294cc-6c72-73a0-ab8e-ea78e6b3f2ab)
 
-### CUT-09 · Path separator off at nodes · Unexplored
+### CUT-09 · Path separator off at nodes · Active
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.5 (Track 3 worker)
 - **Cross-examined by:** none recorded
 - **Mechanism:** Switch off only the path separator at nodes and keep the others, as was done for mod-k cuts. It would help if path cuts cost more than they save on some models. Also called: `nopath`, no-path arm.
 - **Evidence:** None. The arm was queued behind the knock5 runs, and the queue was stopped before it launched because the job in front of it would have run a test on an excluded file.
-- **Decision:** Never ran. Its kill line was written: a CPU score, time with separation on over time without the path separator, under 1.08 on 2 of mod011, qiu and rmatr100-p5, over 3 seeds.
-- **Reopen if:** Someone has an 8-core machine free; the scorer and the line exist.
+- **Decision:** Being screened now, for the first time. The old line comes first: a CPU score, time with separation on over time without the path separator, under 1.08 on 2 of mod011, qiu and rmatr100-p5 over 3 seeds kills it. If it survives, wall time and LP iterations on 19 long files, seeds 0-2, 8 threads.
+- **Reopen if:** Not applicable while the screen runs.
 - **Links:** [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983), [successor](https://ampcode.com/threads/T-01a294ca-f752-7582-807f-a02a4623c119)
 
 ### CUT-10 · Skip mod-k cuts at nodes · Landed
