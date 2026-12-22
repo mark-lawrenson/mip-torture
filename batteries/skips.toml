@@ -304,6 +304,16 @@ coefficients differ by up to 1e-9, though such a column can reach 3.5e9, and fix
 [[skip]]
 kind = "wrong.false-optimal"
 upstream = "1.16.1"
+entry = "wrong-false-optimal-f8be889d"
+fixed = "97501e0fd038afa1ca97ff0797e4cde090d83cc1"
+about = """
+3 columns, 3 rows, cut down by hand from neos-4703857-ahuroa. "Optimal" at 10 where a point of 1
+is proven. Presolve strengthens a coefficient of 1e12 to 316.2465 by adding the difference, where
+doubles are 1.2e-4 apart, and stores 316.24646. The row then asks for 4e-5 of a column that is zero."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
 entry = "wrong-false-optimal-d6731013"
 fixed = "5bd7c75ef1c0207200fcdc1b77df0e7c7007c318"
 about = """
