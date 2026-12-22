@@ -552,16 +552,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Not applicable while active.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29d64-1f7d-7206-b4b5-c1ec2f3bc104)
 
-### PAR-51 · Exchange with a fixed lag in which nobody waits · Active
+### PAR-51 · Exchange with a fixed lag in which nobody waits · Killed
 
 - **Theme:** Parallel search
 - **Proposed by:** Opus 5.6 (research coordination), from PAR-49
-- **Cross-examined by:** none recorded
-- **Mechanism:** What a worker learns in period k reaches the others at the start of period k+2, read from work clocks. The package is pseudocosts, conflicts, incumbents, global bounds and the binding cut rows of the others' LPs (PAR-46). PAR-49 shared after every period and lost its gain to waiting. PAR-28 lost its gain to idle time too.
-- **Evidence:** PAR-49's exchange read 0.921 in LP iterations and 1.058 in estimated wall. The simulator is ported to `staged/stack` with the early round end, and with every switch off it repeats real 8-thread runs in status, bounds, nodes and LP iterations on 12 of 12 runs, eight files. Its modelled wall is 1.037 times the real one. Worker's figures.
-- **Decision:** Line: estimated 8-core wall at most 0.93 with the upper end below 1.00, every wait counted, 17 long files. Seeds 52-54 choose the arm and 55-57 with 61-63, read alone, decide. One arm shares pseudocosts alone. The wall decides, since rounds with all workers are about half of it (PAR-54).
-- **Reopen if:** Not applicable while active.
-- **Links:** [thread](https://ampcode.com/threads/T-01a29d64-00c9-7312-a85f-dc8e7862fd70)
+- **Cross-examined by:** a second Opus 5.6 thread, which wrote the threaded design for pseudocosts and found that heard conflicts aged a worker's own scores twice; that was repaired before the runs below
+- **Mechanism:** What a worker learns in period k reaches the others in period k+2 or later, read from work clocks (LP iterations). The package is pseudocosts, conflicts, incumbents, global bounds and the binding cut rows of the others' LPs (PAR-46), or a part of it. Nobody waits for the latest period, but a worker still waits when another is more than a period behind. PAR-49 shared after every period and lost its gain to waiting. PAR-28 lost its gain to idle time too.
+- **Evidence:** Development runs only, rescored by the coordinator from the raw logs: simulator on `staged/stack` with the early round end, 11 of the 17 long files, seeds 1-3, 17 settings, over the same binary without the exchange. Best estimated wall, waits counted: pseudocosts, conflicts, incumbents and global bounds at period 400, 0.999 (0.945 to 1.056), with LP iterations 0.920 (0.864 to 0.979). Pseudocosts alone: best at period 1600, wall 1.002 (0.966 to 1.039), LP iterations 0.987 (0.961 to 1.014). Adding cut rows inside the round showed no gain and made noswot need 1.25 to 1.28 times the LP iterations.
+- **Decision:** Killed as built, by the stop rule set before these runs were read: no fresh seeds if the best development setting is above 0.97 of the wall. The screen on seeds 52-54 and the confirmation never ran, so the line of 0.93 was not tested. Short periods save LP iterations and lose the time to waits; long ones wait little and save little.
+- **Reopen if:** A clock that follows real time better cuts the waits at period 400, or PAR-50's interleaved runs name a part that can be built and isn't in this package.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29d64-00c9-7312-a85f-dc8e7862fd70), [threaded design](https://ampcode.com/threads/T-01a29ddb-9208-7069-a8cf-8428bd16d3e7), [ablation](https://ampcode.com/threads/T-01a29d64-1f7d-7206-b4b5-c1ec2f3bc104)
 
 ### PAR-52 · Split the tree between workers in a better way · Killed
 
