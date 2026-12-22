@@ -376,6 +376,34 @@ each with its line registered in `experiments/README.md` before the run.
 5. Claim: the entry says which structure gains. The gain is not counted toward the 2x
    milestone, which `speedup wide` alone decides.
 
+A change that passes parts 1, 2 and 4 and has fewer than two unrun files for part 3 is
+Parked, not Killed: the entry keeps its commit, its detector, its family and the
+structure to look for. It is read again when permitted files with that structure turn up.
+One that has the files and fails on them is Killed as built, and its family stays.
+
+A third exception, for gains of 1% to 5% (the owner's direction, 2026-12-22: collect
+small wins that multiply, and don't drop them because each is too small for the average).
+There are two routes, each with its lines registered before the run.
+
+- Same path: the change removes cost and nothing else. Status, bounds, nodes and LP
+  iterations are identical at 1 and 8 threads on every allowed file, compared at the last
+  common point where a run stops at a limit. Pooled instructions over the profile set fall,
+  no model's rise by more than 1%, all gates pass and no battery of `speedup` says
+  "slower". It lands alone or with others of its kind. The claim is the instruction count,
+  not a time.
+- Another path: the change joins a batch, never `master` alone. To join, it passes the
+  gates, its mechanism meets a count line, and on seeds it was not tuned on its LP
+  iterations are below 1.00 with no model flagged by the rule for path changes above. The
+  batch is frozen and timed as one against the build without it, on dedicated hardware,
+  with rounds set beforehand. Time it once the table under "Benchmarking" can show the
+  gain expected of it: about 10% for eight rounds. "Faster" lands all of it; otherwise
+  none of it lands. A part leaves only for a fault. A batch that failed isn't split and
+  timed again on the same seeds. The claim belongs to the batch, and no entry of a part
+  repeats it.
+
+Both rules cover lines registered after they were written. A result that was already
+seen is not read again under them.
+
 - The baseline is the `baseline` entry of `solvers.toml`: the worker `$MT_BASELINE`
   points at, and upstream without it. A change to a fork is timed against the fork
   as it was (`toolchain/build.sh baseline`, built as a candidate is). A fork that is

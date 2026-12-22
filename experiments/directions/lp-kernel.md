@@ -134,14 +134,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The weight carry is rejected again. Its lines are a relative error of at most 1e-9 and a saving of at least 1% of wall against a placebo.
 - **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-54ef-73a4-bdb3-3b616421980e)
 
-### LP-13 · Small identical-path simplex items waiting to land · Parked
+### LP-13 · Small identical-path simplex items waiting to land · Reopened
 
 - **Theme:** LP kernel
 - **Proposed by:** Opus 5.5 (Simplex and LP relaxation workers)
 - **Cross-examined by:** Sol 6.1 successor threads took over the items
 - **Mechanism:** Three changes that keep every pivot the same. dsenz sums a steepest-edge weight over its nonzeros only. P25 and P27 cheapen the dual objective and avoid copying right-hand sides. P26 skips fixed columns in the LP relaxation. Also called: `69303daf2`, `56bb591b6`, P25+P27, P26.
 - **Evidence:** Whole-solve instructions: dsenz saves 0.948% over 6 files, and P25 with P27 saves 0.630% over 8 files. P26 saves 0.335% over 12 files and 19.78% of the LP relaxation's own instructions, almost all of it on air04.
-- **Decision:** They wait for integration. P25+P27 later needed a pointer repair, and its figure predates that. P26 is below the 0.5% whole-solve bar but meets the subsystem bar.
+- **Decision:** Reopened on 2026-12-22 for one batch of same-path savings, under the rule for small gains in `AGENTS.md`, with fresh counts. Before that: They wait for integration. P25+P27 later needed a pointer repair, and its figure predates that. P26 is below the 0.5% whole-solve bar but meets the subsystem bar.
 - **Reopen if:** The integrator takes the next small-wins batch. Recount instructions on current master first.
 - **Links:** [Simplex worker](https://ampcode.com/threads/T-01a2932c-31dc-73c0-a2c2-eaea0eca3057), [Simplex successor](https://ampcode.com/threads/T-01a294cc-3327-7005-87aa-343a5f907116), [LP relaxation worker](https://ampcode.com/threads/T-01a29362-7f9c-72cf-a5ca-2102f6e23259), [LP relaxation successor](https://ampcode.com/threads/T-01a294cc-20dc-77a4-9af4-90604c93e10c)
 
@@ -156,14 +156,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The LP gate passes and a fresh profile shows higher set-up costs.
 - **Links:** [ledger L43](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L43), [diagnostic](https://ampcode.com/threads/T-01a26cd1-dd61-7792-91f5-ee5dc7d7a9f8)
 
-### LP-15 · Fewer whole-LP passes in each node re-solve · Parked
+### LP-15 · Fewer whole-LP passes in each node re-solve · Reopened
 
 - **Theme:** LP kernel
 - **Proposed by:** Fable 5.2 (LP gap hunt)
 - **Cross-examined by:** Opus 5.6 (LP session thread) measured it again on 3 seeds and built it
 - **Mechanism:** A re-solve changes a few bounds, then runs about a dozen passes over the whole LP. The brief would restore the solution after strong branching instead of re-solving, keep the scaled LP between solves, keep the random vectors, and skip the repeated KKT check. Also called: L2, per-solve passes, stages B and C.
 - **Evidence:** Built on `78a55e767` in four parts. All parts together save 2.40% of process CPU (1.36 to 3.40), mean over 19 long files, seeds 0-2, 8 threads; 2.04, 2.13 and 2.98 by seed. Status, bounds, nodes, LP iterations and solution match master on 57 of 57 pairs. The saving by part, from a profile at seed 0: KKT check 1.00, row-wise matrix 0.60, scaling 0.53, random vectors 0.27. Before the build, counts only, seed 0: The ceiling is 18.9% of CPU. The named items add to about 4% pooled and 6% in the mean file. The KKT check is 1.33% and zero-iteration hot solves are 1.6%. A second count, mean over the same files, gives 5.80% of CPU with warm installs and the weight carry in (3 seeds): KKT check 2.28, scaling 1.51, random vectors 1.16, row-wise matrix in hot solves 0.85. On master it is 5.07% (seed 0). These are ceilings.
-- **Decision:** Parked, not landed: the line, written before the code, was 3.0% of CPU on the point estimate. The saving is real and the search path does not change. The branches are kept in a bundle and were not pushed. `light` and `wide` did not run. Its first stage, dropping cost perturbation, was killed earlier.
+- **Decision:** Reopened on 2026-12-22 for one batch of same-path savings, under the rule for small gains in `AGENTS.md`, with fresh counts. Before that: Parked, not landed: the line, written before the code, was 3.0% of CPU on the point estimate. The saving is real and the search path does not change. The branches are kept in a bundle and were not pushed. `light` and `wide` did not run. Its first stage, dropping cost perturbation, was killed earlier.
 - **Reopen if:** A faster kernel or the landed stack raises the share of these four passes enough to save 3% of CPU, or small savings that keep the search path are collected into one batch again.
 - **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-54ef-73a4-bdb3-3b616421980e), [LP session](https://ampcode.com/threads/T-01a29acf-c6f1-7363-89b6-2d822b76ca50)
 
@@ -705,3 +705,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Being rebased and certified. As first written, the patch reports optimal without checking the reduced costs, and its infeasible and bound answers are trusted as they are, so drifted values could cut off the optimum; none has been seen to. No stack takes it until every solve is checked. It then passes at wall 0.85 or less with the upper end below 0.95, 8 real threads, 19 files, seeds 3-5.
 - **Reopen if:** Already open. It touches the same solves as LP-02 and LP-05, so their gains may overlap.
 - **Links:** [build](https://ampcode.com/threads/T-01a29ce6-05ff-76a0-a980-4423434b60d5), [oracle](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)
+
+### LP-65 · Simplex ends Unknown when cleaning up after unscaling · Unexplored
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (presolve correctness thread), from false "Infeasible" answers on generated MIPs
+- **Cross-examined by:** none recorded
+- **Mechanism:** Dual simplex solves the scaled LP to optimality. After unscaling a few rows are violated, so it goes on with the unscaled LP. That second solve stops as "possibly dual unbounded" with one row or bound still violated by 8 to 23 times the feasibility tolerance, and the LP ends Unknown. If it is the LP that repairs a MIP point, the repair counts as failed and a feasible MIP can end as Infeasible. `simplex_scale_strategy` set on the MIP is not passed on to the repair LP. Also called: the dual simplex stop, unscaled cleanup, 6-224.
+- **Evidence:** Four of 331 generated MIPs with a known exact optimum, on `ecfe347fc`. The violation left is 7.9e-6 on one row (6-224), 1.58e-5 on one row (6-226 and 6-227) and 2.32e-5 on one bound (15-10). It happens with and without LP presolve. With scaling off in the repair LP all four are right. Saved to a file and solved from scratch, the repair LPs of the three 6-22x models end Optimal, so the start basis plays a part. How often it happens on MIPLIB files was not counted.
+- **Decision:** Not started. Switching scaling off in the repair LP is a diagnosis and was not gated or timed. LP-58 is close: it looked at LPs that are dual infeasible after unscaling and found none on the 19 long files. This is the primal side.
+- **Reopen if:** Not applicable while unexplored. First step: count LPs that end Unknown after unscaling on the 19 long files and the generated families. Then try one unscaled solve from a fresh factor, or without scaling, before giving up.
+- **Links:** logs `nine/log-6-224.txt`, `log-6-226.txt`, `log-6-227.txt` and `log-15-10.txt` in the backup folder of [this thread](https://ampcode.com/threads/T-01a29a62-5469-7208-8691-1db7c13fddee)

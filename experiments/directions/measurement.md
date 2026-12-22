@@ -133,3 +133,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Failed its line at the resolution of the logs. It assumes that the logs print every new solution. It says nothing about the quality of incumbents.
 - **Reopen if:** Logs with exact solution times are published.
 - **Links:** [ledger L18](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L18), [ledger L157](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L157), [findings](https://ampcode.com/artifacts/published-log-probes-5fb4f68c-bd60-4c33-85cc-0b33b26b3ac0?version=1)
+
+### MEAS-13 · Census of model structures in the permitted MIPLIB files · Active
+
+- **Theme:** Measurement
+- **Proposed by:** Opus 5.6 (coordinator), after the owner asked to collect gains on single structures
+- **Cross-examined by:** none recorded
+- **Mechanism:** Read every permitted file of the MIPLIB 2017 collection, solve nothing, and record which structures it holds before and after presolve. It gives each one-structure change its list of real files, and shows which structures are common enough to be worth a cut or a reduction.
+- **Evidence:** None yet. Earlier counts covered the 19 long files or a pool of 96.
+- **Decision:** Started 2026-12-22.
+- **Reopen if:** Already open.
+- **Links:** none yet

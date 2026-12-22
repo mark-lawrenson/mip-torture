@@ -68,14 +68,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The heuristic scheduler needs its parts, or an arm brings the final incumbent at half of today's work.
 - **Links:** [ledger L159](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L159), [ledger L182](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L182), [ledger L325](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L325), [ledger L72](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L72), [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb), [roadmap](https://ampcode.com/artifacts/5-mip-algorithm-roadmap-03b62cca-80f7-4b72-a9c1-a53ae63a3806)
 
-### HEUR-07 · Faster Feasibility Jump inner loop, same path · Parked
+### HEUR-07 · Faster Feasibility Jump inner loop, same path · Reopened
 
 - **Theme:** Primal/LNS
 - **Proposed by:** Opus 5.5 (Profiler worker)
 - **Cross-examined by:** Sol 6.1 took over the identity check and found that empty prefixes had been counted as matches
 - **Mechanism:** Compute a constraint's score once per move and not once per neighbour, and drop a temporary vector in `updateValue`. Also called: P23, post-swap identity, `2ecf050dc`.
 - **Evidence:** The function is 2.90% of pooled instructions on the profile set. The change reads 0.9933461 of pooled instructions. Light and wide passed 177,127 cases with 0 failures. Identity: 73 of 74 pairs qualify at 1 thread and 59 of 74 at 8 threads, with no difference in any qualified pair.
-- **Decision:** Held, not disproved. The remaining pairs are heavy energy files whose capped runs produced nothing to compare, and the quota stop ended the recovery.
+- **Decision:** Reopened on 2026-12-22 for one batch of same-path savings, under the rule for small gains in `AGENTS.md`, with fresh counts. Before that: Held, not disproved. The remaining pairs are heavy energy files whose capped runs produced nothing to compare, and the quota stop ended the recovery.
 - **Reopen if:** Someone finishes the missing pairs, by stopping after the first top-level incumbent through the callback API, and rebases it.
 - **Links:** [ledger L29](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L29), [Track 1 successor](https://ampcode.com/threads/T-01a294cc-5458-7451-a0ba-9cc63e50bdf7), [Profiler](https://ampcode.com/threads/T-01a2932c-097a-7533-8278-c7ee910697fa)
 

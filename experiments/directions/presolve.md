@@ -30,9 +30,9 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Fable 5.2 (literature pick 4)
 - **Cross-examined by:** Sol 6.1 repaired the in-solver build of Opus 5.5
 - **Mechanism:** Replace x by U·y, with U unimodular from basis reduction, so that branching follows the thin directions of the feasible set. Also called: lattice reformulation, rangespace, basis reduction.
-- **Evidence:** gen-ip054 solves in 12 to 24 s at 1 thread, where every baseline runs to 300 s. gen-ip002 is not solved in 300 s by any form. The in-solver build solves gen-ip016 to optimality 6 of 6 times in 5.37 to 8.66 s. It fits 2 of 96 pool files and none of the long set. A later count saw the restart trigger fire 0 times in 379.
+- **Evidence:** gen-ip054 solves in 12 to 24 s at 1 thread, where every baseline runs to 300 s. gen-ip002 is not solved in 300 s by any form. The in-solver build solves gen-ip016 to optimality 6 of 6 times in 5.37 to 8.66 s. It fits 2 of 96 pool files and none of the long set. A later count saw the restart trigger fire 0 times in 379. gen-ip054 and gen-ip002 are on the banned list, so nothing here may be claimed or tuned on them; gen-ip016 is permitted.
 - **Decision:** Held. The repaired build, `0ed03fdc1`, keeps the original path for callbacks, saved solutions and effort limits, and passes four gates. `speedup` was never launched. The structure gate fires on 34% of `bench` instances and 5 of 50 corpus files.
-- **Reopen if:** Someone runs `speedup fast`, which it must pass without "slower".
+- **Reopen if:** The structure census (MEAS-13) finds at least two permitted files it was never run on. Then it goes through the rule for one-structure changes, whose guard includes `speedup fast`.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L77), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L27), [Sol 6.1](https://ampcode.com/threads/T-01a294cd-d659-7122-ae81-eec34b2e4e27), [Opus 5.5](https://ampcode.com/threads/T-01a29328-4caf-742f-aba3-61b4238a4df0)
 
 ### PRE-04 · Check the time limit inside clique merging · Parked
@@ -46,25 +46,25 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The Presolve owner has time: it needs identity on the allowed files when no limit binds, then the gates and the guard.
 - **Links:** [Presolve successor](https://ampcode.com/threads/T-01a294cd-ca7c-7478-84b4-badaecd568bf)
 
-### PRE-05 · First-write undo log for probing row activities · Parked
+### PRE-05 · First-write undo log for probing row activities · Reopened
 
 - **Theme:** Presolve
 - **Proposed by:** a profile-backed list, "Four routes to 2×" (model not recorded)
 - **Cross-examined by:** later included in the combined patch of Track C
 - **Mechanism:** After each probe the solver restores row activities by revisiting every incident row. Save each activity at its first change and copy it back instead. Also called: probing undo.
 - **Evidence:** 32 paired solves at 600 s follow identical paths. CPU is 0.990 over the panel, and 0.988 to 0.996 when any one model is left out. Only app1-2 gains, at about 0.92. `light` 55,194 and `wide` 10,986 cases, 0 failures.
-- **Decision:** Safe but neutral on its own, so it is kept as a component (Opus 5.5). It sits in the patch with CUT-06, waiting for dedicated timing.
+- **Decision:** Reopened on 2026-12-22 for one batch of same-path savings, under the rule for small gains in `AGENTS.md`, with fresh counts. Before that: Safe but neutral on its own, so it is kept as a component (Opus 5.5). It sits in the patch with CUT-06, waiting for dedicated timing.
 - **Reopen if:** The combined patch is timed, or probing-heavy models enter the target set.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L49), [trial](https://ampcode.com/threads/T-01a27bb7-a6ef-70c9-a08c-b6b1a7c57120)
 
-### PRE-06 · Row scaling for the dependent-equation check · Parked
+### PRE-06 · Row scaling for the dependent-equation check · Reopened
 
 - **Theme:** Presolve
 - **Proposed by:** a profile-backed list, "Four routes to 2×" (model not recorded)
 - **Cross-examined by:** row-space and optimality checks asked for by the coordinator
 - **Mechanism:** Presolve factorises the equations to find dependent ones, and can waste its time pivoting on a dense row. Scaling by the right-hand side avoids that pivot. Also called: presolve RHS scaling, dependent-equation core.
 - **Evidence:** One LP with many dependent equations takes 0.62 of its CPU time and a second 0.90. The other models follow the same paths as before. Both correctness checks are clean.
-- **Decision:** Held as a component (Opus 5.5). A battery chosen to favour such models would be fitted to them, so it never got its own verdict. It is in the combined patch with CUT-06.
+- **Decision:** Reopened on 2026-12-22 for one batch of same-path savings, under the rule for small gains in `AGENTS.md`, with fresh counts. Before that: Held as a component (Opus 5.5). A battery chosen to favour such models would be fitted to them, so it never got its own verdict. It is in the combined patch with CUT-06.
 - **Reopen if:** The combined patch is timed, or users report slow dependent-equation checks.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L49), [trial](https://ampcode.com/threads/T-01a27bc3-22a5-7171-b371-8656e0e5b6c5)
 
