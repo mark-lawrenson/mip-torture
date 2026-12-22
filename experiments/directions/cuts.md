@@ -453,13 +453,13 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Two permitted real files turn up whose presolved model has integer event times in periodic equations. Check first that the event times are not continuous. Then the line stands: LP iterations at most 0.70 with the whole 95% interval below it, on a second generator, 8 threads, five fresh seeds.
 - **Links:** [scan](https://ampcode.com/threads/T-01a29d2f-76f1-73de-82a4-83c9f4fa1f10), [study](https://ampcode.com/threads/T-01a29cd7-a726-7594-b94f-ccd379aa96f1)
 
-### CUT-42 · Keep combining rows through implied integers · Active
+### CUT-42 · Keep combining rows through implied integers · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.6 (scan for CUT-41)
 - **Cross-examined by:** the coordinator (Opus 5.6) rescored the root count from the raw logs
 - **Mechanism:** Presolve marks some continuous columns as implied integers, and `HighsPathSeparator` then stops combining rows through them, since it projects out only continuous columns. Let it keep using columns that were continuous in the original file. Close to CUT-41, whose gate took these columns in by accident.
-- **Evidence:** Root count on `ec781939d`, 1 thread, seeds 0-4, change in root gap closed at the end of the first cut loop, in points: mik-250-1-100-1 +3.95 (1.30 to 6.61) through one column, blend2 +8.30 (-4.98 to 21.58) through 53. Against it: a looser gate that also took blend2's 53 columns needed 1.62 times the LP iterations there in full solves.
-- **Decision:** One short test of full solves, because the root count alone does not say whether the tree gets smaller. Files: the `mik-250` files the scan permitted, and blend2. 8 threads, five fresh seeds, zero gaps. Pass: LP iterations at most 0.90 with the 95% interval below 1.00 and no file above 1.25. Anything else closes it.
-- **Reopen if:** Already open.
+- **Evidence:** Root count on `ec781939d`, 1 thread, seeds 0-4, change in root gap closed at the end of the first cut loop, in points: mik-250-1-100-1 +3.95 (1.30 to 6.61) through one column, blend2 +8.30 (-4.98 to 21.58) through 53. Full solves on `1e69b7909`, six files, 8 threads, seeds 5-9, LP iterations: 1.118 (0.855 to 1.462 over files). The change reaches two of them: blend2 1.883 (1.607 to 2.206 over seeds) with 0.66 times the nodes, and mik-250-1-100-1 1.038 (0.339 to 3.173). The four mik-250-20-75 files have no such column and keep their paths.
+- **Decision:** Killed on the line set before the runs: at most 0.90 with the 95% interval below 1.00 and no file above 1.25. On blend2 the better root bound cuts the nodes by a third, but the solve takes 1.88 times the LP iterations, most of the increase in strong branching. Only two files were reached, so this says little about other models.
+- **Reopen if:** Permitted files other than blend2 are found where presolve turns many linking continuous columns into implied integers, and a rule fixed in advance tells them from blend2.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29d2f-76f1-73de-82a4-83c9f4fa1f10)
