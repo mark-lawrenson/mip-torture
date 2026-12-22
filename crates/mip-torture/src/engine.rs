@@ -1280,6 +1280,30 @@ impl Engine {
         error.map_or(Ok(std::mem::take(&mut self.measured)), Err)
     }
 
+    /// The instances of an experiment on work, which solves each many times: every file of the
+    /// corpus as it is, or `count` cases of the families, drawn as a benchmark draws them.
+    pub fn cases(mut self, seed: u64, count: u64) -> Result<Vec<Case>, String> {
+        if self.families.is_empty() {
+            return Ok(self.corpus);
+        }
+        let mut cases = Vec::new();
+        let settings = Settings::new()
+            .test_cases(count)
+            .seed(Some(seed))
+            .database(Database::Disabled)
+            .verbosity(Verbosity::Quiet)
+            .print_blob(false)
+            .suppress_health_check(HealthCheck::all());
+        let run = std::panic::AssertUnwindSafe(|| {
+            let test = |tc: TestCase| {
+                cases.push(self.draw_case(&Draw::seeded(&tc, self.battery.size, spread(seed, cases.len()))));
+            };
+            Hegel::new(test).settings(settings).run();
+        });
+        std::panic::catch_unwind(run).map_err(|panic| hegel::run_lifecycle::panic_message(&panic))?;
+        cases.into_iter().collect()
+    }
+
     fn time(&mut self, draw: &Draw) -> Result<(), String> {
         if self.until.is_some_and(|until| Instant::now() >= until) || self.dealt() {
             return Ok(());

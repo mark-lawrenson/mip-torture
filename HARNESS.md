@@ -302,6 +302,75 @@ jq -c 'select(.event == "timing" and .states == ["solved","solved"] and
 Equal counts can still hide different trees. Use a fixed seed to inspect, then a
 fresh `speedup` seed to decide.
 
+### Counting LP iterations (`mip-torture work`)
+
+A change that takes another path moves the time of one long model by a third, so a gain of a
+few percent needs many solves, and timing them needs a quiet machine. LP iterations are the
+same on any machine for one build, model, seed and thread count. `work` runs and reads such
+an experiment on any orb, as many solves at once as fit. It measures work and gives no
+verdict on speed: that stays with `speedup`.
+
+```toml
+# tree-cap.toml
+corpus = "{corpus}/long"            # or families = ["blocks"], size, cases and draw
+seeds = [3, 4, 5]                   # every side solves every model with each
+base_seeds = [0, 1, 2]              # more seeds of the baseline alone, often there already
+time_limit = 900
+options = {threads = "8"}           # one thread if this says nothing
+apart = ["neos-885086"]             # reported, and left out of the mean
+base = {solver = "baseline"}        # `candidate` where a side names no solver
+line = {ratio = 0.95, below = 1.0, flag = 1.25}   # as registered before the run
+[arm.cap.options]
+mip_some_new_option = "10"
+```
+
+```sh
+target/release/mip-torture work tree-cap.toml --rows rows.jsonl --reuse master.jsonl
+```
+
+Every solve is a row in `--rows`, and a row that is there is not run again: an experiment goes
+on after an interruption, and `--reuse` takes the rows of a baseline from anyone who has the
+same build. A row names the text, the bytes of the worker, the options and the seed.
+
+Each `arm` line has the geometric mean over models with its 95% interval, the same without
+the model that helps most, every model's own ratio, the models a side did not finish and
+`finish`. A model above `flag` whose own interval is above 1 is run again on ten fresh seeds
+a side, and stops the change if those alone flag it again or a side does not finish one of
+them. Both sides share their random seeds, so where a change does not reach, it adds no
+noise. `moved` names the models on which it took another path at any seed: another status,
+bound, point, or number of nodes or iterations. Every answer is judged, the conclusions and
+optima of one model must agree, and a few solves of each side are repeated: `sound` is false
+when an answer fails or a repeat does other work. Iterations that a build discards count
+only if every side reports them. `work` exits 0 if every arm or factor meets the line, or
+without a line if the rows are sound.
+
+Several changes at once are cheaper as factors than as arms, since every run then counts
+for every change:
+
+```toml
+[factor]
+cap = {mip_some_new_option = "10"}
+reset = {mip_other_option = "true"}
+```
+
+Up to four factors run in all combinations, and five to eight in sixteen that keep every
+factor apart from every pair. The lines say what each `factor` does, which `pair`s do more or
+less together (`sure` at twice the interval), and what the `stack` of all of them reads
+beside the product of the factors.
+
+A model that any run did not finish is in none of these means. Every `factor` line names it
+under `dropped`, with the factors that were on in each run that stopped, and under `lost` if
+the baseline finished it at that seed. While a model is lost no factor meets the line, since
+what each of them costs there is unknown. Take out the factor that stops it and read again:
+with up to four factors the rows are all there.
+
+What it can show, from the seed noise of 47 corpus models that finished in 60 seconds on the
+fork (`ec781939d`, one thread, three or four seeds, 0.24 root mean square in the log),
+simulated for gains that differ between models by 0.05: with 50 models and five seeds a side,
+a gain of 5% is shown in 61% of experiments and one of 8% in 92%; with 20 seeds of the
+baseline, 77% and 98%. The 19 long files are fewer and noisier. With the noise of the harder
+half of these models, five seeds show 8% in 43%. Use both sets.
+
 ### LP and HiPO workflows
 
 `run lp` tests primal/dual simplex and `run hipo` tests interior point and

@@ -3,6 +3,7 @@
 //! ```text
 //! mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--sanitize]
 //! mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N] [--seconds S] [--jobs J] [--shift SECONDS]
+//! mip-torture work <experiment.toml> --rows FILE [--reuse FILES] [--jobs J]   (LP iterations of changes: see work.rs)
 //! mip-torture certify <battery> [--seconds S] [--jobs J]   (stores an exact point next to each corpus file)
 //! mip-torture import <file.mps>                     (restates a file in the strict MPS subset)
 //! mip-torture selftest
@@ -28,6 +29,7 @@ mod pool;
 mod protocol;
 mod sealed;
 mod transform;
+mod work;
 
 use engine::{Battery, Engine, Failure, SolverSpec};
 use serde::Deserialize;
@@ -44,11 +46,12 @@ const USAGE: &str =
        mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N | --sample N] [--seconds S] [--jobs J] [--shift SECONDS] [--diagnostics] [--track]
        mip-torture speedup [fast | long | t8 | wide | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
                            [--effect FRACTION --share FRACTION | --rounds N] [--panel]
+       mip-torture work <experiment.toml> --rows FILE [--reuse FILE,...] [--jobs J]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
        mip-torture selftest [--allow-unsandboxed]
        mip-torture replay <bank entry> [--solver NAME] [--sanitize] [--allow-unsandboxed]
-run, bench, speedup and certify refuse banned, holdout and long-wide models without --look \"<why>\", which is logged in experiments/looks.jsonl";
+run, bench, speedup, work and certify refuse banned, holdout and long-wide models without --look \"<why>\", which is logged in experiments/looks.jsonl";
 
 /// Where every use of `--look` is logged.
 const LOOKS: &str = "experiments/looks.jsonl";
@@ -61,7 +64,7 @@ fn main() -> ExitCode {
         // `saboteur` is the earlier name, kept for older solver files.
         Some("faulty" | "saboteur") if args.len() >= 3 => io(faulty::run(&args[1], &args[2..])),
         Some("import") if args.len() == 2 => restate(&args[1]),
-        Some("run" | "bench" | "speedup" | "certify" | "selftest" | "replay") => command(&args),
+        Some("run" | "bench" | "speedup" | "work" | "certify" | "selftest" | "replay") => command(&args),
         _ => Err(USAGE.to_string()),
     };
     match result {
@@ -392,6 +395,7 @@ fn command(args: &[String]) -> Result<bool, String> {
             Ok(benchmark(&context, battery, seed(&context, None)?, 0, Some(bench::SURE), track, &mut Vec::new())?.0)
         }
         ("speedup", batteries) => speedup(&context, batteries, looked),
+        ("work", [experiment]) => count_work(&context, Path::new(experiment)),
         ("certify", [battery]) => certify(&context, battery),
         ("selftest", []) => selftest(&context),
         ("replay", [entry]) => replay(&context, Path::new(entry)),
@@ -872,6 +876,36 @@ fn take(order: &[usize], wanted: usize, locks: &Path) -> Result<(Vec<usize>, Vec
 fn fingerprint(path: &str) -> Result<u64, String> {
     let bytes = std::fs::read(path).map_err(|error| format!("{path}: {error}"))?;
     Ok(bank::digest(bytes.into_iter()))
+}
+
+/// Runs an experiment on LP iterations: see `work`. Its instances are loaded as a battery's
+/// are, so a sealed model is refused here too.
+fn count_work(context: &Context, path: &Path) -> Result<bool, String> {
+    let experiment: work::Experiment = parse(path)?;
+    experiment.check().map_err(|reason| format!("{}: {reason}", path.display()))?;
+    let rows = context.flags.get("rows").ok_or("work needs --rows FILE, which keeps every solve")?;
+    let source = json!({"solvers": ["candidate"], "corpus": experiment.corpus, "families": experiment.families,
+                        "neighbours": [], "size": experiment.size});
+    let mut battery: Battery = serde_json::from_value(source).map_err(|error| error.to_string())?;
+    battery.look = context.flags.contains_key("look");
+    if let Some(dir) = &mut battery.corpus {
+        *dir = dir.replace("{corpus}", &context.corpus.to_string_lossy());
+    }
+    let engine = Engine::new(battery, &context.solvers, &context.sandbox)?;
+    for (name, reason) in engine.corpus().3 {
+        eprintln!("mip-torture: left out {name}: {reason}");
+    }
+    let lab = work::Lab {
+        sandbox: &pool::Sandbox { memory_mb: experiment.memory_mb, ..context.sandbox.clone() },
+        solvers: &context.solvers,
+        jobs: context.number("jobs")?,
+        rows: Path::new(rows),
+        reuse: context.flags.get("reuse").into_iter().flat_map(|files| files.split(',')).map(Path::new).collect(),
+    };
+    let cases = engine.cases(experiment.draw, experiment.cases)?;
+    let (lines, met) = work::run(&experiment, cases, &lab, &path.to_string_lossy())?;
+    lines.iter().for_each(|line| println!("{line}"));
+    Ok(met)
 }
 
 /// The seed of a benchmark: `--seed`, or one made of the files `--seed-from` names, or

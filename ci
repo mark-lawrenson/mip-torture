@@ -121,6 +121,27 @@ step "distributed correctness"
     expect 0 target/release/mip-torture bench "$d/fitted.toml" --seed 38471 --jobs 1
     jq -e 'select(.event == "comparison") | .verdict == "faster"' "$d/report"
 
+    # Counts are the same wherever they are made, so what is measured is that nothing else is.
+    step "an experiment on LP work repeats itself, is continued from its rows and sees a wrong answer"
+    printf 'families = ["blocks"]\nsize = 20\ncases = 4\ndraw = 7\nseeds = [1, 2, 3]\ntime_limit = 20\n' >"$d/work.toml"
+    work=(target/release/mip-torture work "$d/arms.toml" --rows "$d/rows.jsonl")
+    printf '[arm.same]\n[arm.simplex]\noptions = {presolve = "off"}\n' | cat "$d/work.toml" - >"$d/arms.toml"
+    expect 0 "${work[@]}"
+    jq -e 'select(.arm == "same") | .unmoved == 4 and .ratio == 1' "$d/report"
+    jq -e 'select(.arm == "simplex") | .unmoved < 4' "$d/report"
+    jq -e 'select(.event == "work") | .sound and .repeats.run == 6 and .repeats.same == 6' "$d/report"
+    cp "$d/report" "$d/before"
+    cp "$d/rows.jsonl" "$d/rows"
+    expect 0 "${work[@]}"
+    cmp "$d/rows" "$d/rows.jsonl"
+    cmp "$d/before" "$d/report"
+    printf '[arm.wrong]\nsolver = "faulty-false-infeasible"\n' | cat "$d/work.toml" - >"$d/arms.toml"
+    expect 1 "${work[@]}"
+    jq -e 'select(.event == "work") | (.sound | not) and (.failed | length) > 0' "$d/report"
+    printf 'corpus = "batteries/selftest-banned"\nseeds = [1]\ntime_limit = 1\n[arm.same]\n' >"$d/arms.toml"
+    expect 2 "${work[@]}"
+    grep -q "sealed models" "$d/errors"
+
     step "worker input isolation"
     mkdir "$d/base" "$d/base/bank"
     cat >"$d/candidate" <<'EOF'
