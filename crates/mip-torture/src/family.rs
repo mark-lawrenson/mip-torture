@@ -73,7 +73,7 @@ fn around(drawn: i64, low: i64, high: i64, by: u64) -> i64 {
 
 pub type Family = fn(&Draw) -> Result<Case, String>;
 
-pub const FAMILIES: [(&str, Family); 11] = [
+pub const FAMILIES: [(&str, Family); 12] = [
     ("planted-witness", planted_witness),
     ("planted-optimum", planted_optimum::<false>),
     ("farkas-infeasible", farkas_infeasible::<false>),
@@ -85,6 +85,7 @@ pub const FAMILIES: [(&str, Family); 11] = [
     ("tolerance-trap", tolerance_trap),
     ("odd-cycles", odd_cycles),
     ("cycle-cutoff", cycle_cutoff),
+    ("cumulative", cumulative),
 ];
 
 pub const LP_FAMILIES: [(&str, Family); 4] = [
@@ -830,6 +831,105 @@ fn cycle_cutoff(draw: &Draw) -> Result<Case, String> {
     Ok(case)
 }
 
+/// Scheduling over periods with cumulative columns: `x[i,t]` says how much of item `i` is
+/// done by period `t`, and a period's capacity row is on the differences,
+/// `sum a_i (x[i,t] - x[i,t-1]) <= u_t`. Only the sum of the rows up to a period is a
+/// knapsack on that period. Each site has its own capacities and is solved by enumeration;
+/// the capacities that all sites share are drawn so that the sites' best points meet them,
+/// some with nothing to spare, so the optimum is proven however many sites there are.
+fn cumulative(draw: &Draw) -> Result<Case, String> {
+    // More than 20 sites, or large ones, would cost the gates their cases: a site has 64
+    // points, or 256 or 512 at times, and seldom more than 64 where there are many sites.
+    let sites = draw.int(1, draw.size.min(20)) as usize + draw.int(0, 1) as usize;
+    let rare = if sites > 2 { 7 } else { 2 };
+    let periods = if draw.int(0, rare) == rare { 3 } else { 2 };
+    // One row a period, on the items given by their weight and their column of the first period.
+    let capacity_rows = |first: usize, items: &[(Q, usize)], sides: &[Q]| -> Vec<Row> {
+        let entries = |t: usize| {
+            let done = items.iter().map(move |(weight, col)| (col + t, weight.clone()));
+            let before = items.iter().filter(move |_| t > 0).map(move |(weight, col)| (col + t - 1, -weight));
+            let mut coefs: Vec<(usize, Q)> = done.chain(before).collect();
+            coefs.sort_by_key(|(col, _)| *col);
+            coefs
+        };
+        sides.iter().enumerate().map(|(t, side)| row(first + t, Ext::NegInf, fin(side.clone()), entries(t))).collect()
+    };
+    let (mut cols, mut rows, mut best): (Vec<Col>, Vec<Row>, Vec<Q>) = Default::default();
+    for _ in 0..sites {
+        let first = cols.len();
+        let count = if periods == 2 && draw.int(0, rare) == rare { 4 } else { 3 };
+        // Tenths have no exact double, so neither have the sums of the capacities.
+        let unit = draw.pick(&[q(1), ratio(1, 10)]);
+        let weights: Vec<i64> = (0..count).map(|_| draw.int(1, 20)).collect();
+        let items: Vec<(Q, usize)> = weights.iter().enumerate().map(|(i, weight)| (q(*weight) * &unit, i * periods)).collect();
+        let mut part: Vec<Col> = Vec::new();
+        for index in 0..count * periods {
+            let cost = q(draw.int(-5, 20));
+            part.push(Col { name: format!("x{}", first + index), lower: fin(q(0)), upper: fin(q(1)), integer: true, cost });
+        }
+        let total: i64 = weights.iter().sum();
+        let sides: Vec<Q> = (0..periods).map(|_| q(draw.int(0, total)) * &unit).collect();
+        let mut part_rows = capacity_rows(rows.len(), &items, &sides);
+        // One entry that does not cancel, so that the sum of the rows is no knapsack.
+        if draw.int(0, 3) == 3 {
+            let t = draw.int(1, periods as i64 - 1) as usize;
+            let undone = draw.int(0, count as i64 - 1) as usize * periods + t - 1;
+            let more = q(draw.pick(&[-1, 1, 10])) * &unit;
+            // A weight of 1 less 1 would leave a zero entry.
+            part_rows[t]
+                .coefs
+                .iter_mut()
+                .filter(|(col, coef)| *col == undone && *coef != -&more)
+                .for_each(|(_, coef)| *coef += &more);
+        }
+        // Without these an item can be undone, which gives its weight back.
+        if draw.flag() {
+            for (_, col) in &items {
+                for t in 1..periods {
+                    let coefs = vec![(col + t - 1, q(1)), (col + t, q(-1))];
+                    part_rows.push(row(rows.len() + part_rows.len(), Ext::NegInf, fin(q(0)), coefs));
+                }
+            }
+        }
+        // An item may need the one before it.
+        for index in 1..count {
+            if draw.int(0, 2) == 2 {
+                for t in 0..periods {
+                    let coefs = vec![((index - 1) * periods + t, q(-1)), (index * periods + t, q(1))];
+                    part_rows.push(row(rows.len() + part_rows.len(), Ext::NegInf, fin(q(0)), coefs));
+                }
+            }
+        }
+        let alone = instance(Sense::Max, q(0), part.clone(), part_rows.clone());
+        let Some(Enumerated::Optimal { point, .. }) = enumerate(&alone, BLOCK_LIMIT) else {
+            return Err("a site has no optimum that enumeration finds".into());
+        };
+        best.extend(point);
+        cols.extend(part);
+        for mut row in part_rows {
+            for (col, _) in &mut row.coefs {
+                *col += first;
+            }
+            rows.push(row);
+        }
+    }
+    let mut relaxed = vec![false; rows.len()];
+    for _ in 0..draw.int(0, 2) {
+        let items: Vec<(Q, usize)> = (0..cols.len()).step_by(periods).map(|col| (q(draw.int(1, 20)), col)).collect();
+        let level = |t: usize| items.iter().map(|(weight, col)| weight * &best[col + t]).sum::<Q>();
+        let sides: Vec<Q> =
+            (0..periods).map(|t| level(t) - if t > 0 { level(t - 1) } else { q(0) } + q(draw.pick(&[0, 0, 1, 10]))).collect();
+        rows.extend(capacity_rows(rows.len(), &items, &sides));
+        relaxed.resize(rows.len(), true);
+    }
+    let certificates = Certificates { point: Some(best), relaxed: Some(relaxed), ..Certificates::default() };
+    let case = Case::certify("cumulative", instance(Sense::Max, q(0), cols, rows), certificates)?;
+    if case.facts.lower != case.facts.upper {
+        return Err("the sites do not prove their optimum".into());
+    }
+    Ok(case)
+}
+
 /// Fixed-charge supply with big-M links: `x <= M * open`, with M up to 1e8.
 fn big_m(draw: &Draw) -> Result<Case, String> {
     let count = draw.count(1, 4);
@@ -1180,7 +1280,9 @@ mod tests {
         let case = any_case(&Draw::sized(&tc, 3));
         let (lower, upper) = (&case.facts.lower, &case.facts.upper);
         match case.family.as_str() {
-            "planted-optimum" | "blocks" | "odd-cycles" | "fine-scales" => assert!(lower == upper && lower.finite().is_some()),
+            "planted-optimum" | "blocks" | "odd-cycles" | "cumulative" | "fine-scales" => {
+                assert!(lower == upper && lower.finite().is_some())
+            }
             "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
             "planted-witness" | "knapsack" | "big-m" | "set-cover" | "close-costs" | "repeated-blocks" | "one-machine" => {
