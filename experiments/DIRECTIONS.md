@@ -57,15 +57,15 @@ An entry looks like this:
 | [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 41 | 54 |
 | [Parallel search](#parallel-search) | 2 | 1 | 7 | 3 | 2 | 31 | 46 |
 | [LP kernel](#lp-kernel) | 4 | 1 | 11 | 1 | 6 | 41 | 64 |
-| [Cuts](#cuts) | 2 | 0 | 2 | 0 | 2 | 32 | 38 |
+| [Cuts](#cuts) | 5 | 0 | 2 | 0 | 2 | 32 | 41 |
 | [Presolve](#presolve) | 1 | 0 | 8 | 0 | 3 | 16 | 28 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
-| [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 0 | 5 | 8 |
+| [Symmetry](#symmetry) | 3 | 0 | 1 | 0 | 0 | 5 | 9 |
 | [Primal/LNS](#primallns) | 0 | 1 | 5 | 0 | 1 | 27 | 34 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 15 | 5 | 47 | 11 | 33 | 208 | 319 |
+| All | 19 | 5 | 47 | 11 | 33 | 208 | 323 |
 
 ## Tree size
 
@@ -288,6 +288,9 @@ An entry looks like this:
 | [CUT-36](directions/cuts.md#cut-36--faster-path-separator-with-the-same-cuts--killed) | Faster path separator with the same cuts | Killed | Opus 5.6 (coordinator), from the cost measured for CUT-09 |
 | [CUT-37](directions/cuts.md#cut-37--triangle-cuts-for-linearised-products-of-binaries--active) | Triangle cuts for linearised products of binaries | Active | Fable 5.2 (tree-size oracle) |
 | [CUT-38](directions/cuts.md#cut-38--a-second-family-of-network-cuts--killed) | A second family of network cuts | Killed | Fable 5.2 (tree-size oracle) |
+| [CUT-39](directions/cuts.md#cut-39--single-machine-cuts-with-nested-release-dates--active) | Single-machine cuts with nested release dates | Active | Opus 5.6 (tree-size oracle) |
+| [CUT-40](directions/cuts.md#cut-40--zero-half-cuts-that-pay-for-slack-behind-a-gate--active) | Zero-half cuts that pay for slack, behind a gate | Active | Fable 5.2 and Opus 5.6 (tree-size oracles) |
+| [CUT-41](directions/cuts.md#cut-41--path-separator-through-integer-columns-of-periodic-rows--active) | Path separator through integer columns of periodic rows | Active | Opus 5.6 (toy gap study) |
 
 ## Presolve
 
@@ -359,6 +362,7 @@ An entry looks like this:
 | [SYM-06](directions/symmetry.md#sym-06--turn-off-dual-fix-probing-to-keep-symmetry--killed) | Turn off dual-fix probing to keep symmetry | Killed | Opus 5.6 (speedup oracle) |
 | [SYM-07](directions/symmetry.md#sym-07--symmetry-handling-switched-off-as-a-measure-of-its-worth--killed) | Symmetry handling switched off, as a measure of its worth | Killed | Fable 5.2 (roadmap oracle) |
 | [SYM-08](directions/symmetry.md#sym-08--static-symmetry-breaking-rows--killed) | Static symmetry-breaking rows | Killed | Fable 5.2 (tree-size oracle) |
+| [SYM-09](directions/symmetry.md#sym-09--clique-merging-that-keeps-symmetry--active) | Clique merging that keeps symmetry | Active | Opus 5.6 (toy gap study) |
 
 ## Primal/LNS
 

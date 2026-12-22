@@ -419,3 +419,36 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed. On these files no further cut-set family can beat the root bound of today.
 - **Reopen if:** Network models with little or no capacity join the pool.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
+
+### CUT-39 · Single-machine cuts with nested release dates · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (tree-size oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** For jobs that one machine runs one at a time, bound each start time by its release date plus the work of the jobs that run before it, for every release date in turn. `HighsMachineSchedSeparator` runs once, on one clique, with one release date for the whole machine. Pairs whose order is decided stay in the clique as constants, so restarts don't break it up.
+- **Evidence:** Prototype on `adf216d8f`, worker's figures, 30 fresh generated models: LP iterations 0.29 (0.17 to 0.47) at 1 thread and 0.28 (0.16 to 0.51) with 8 simulated workers. No permitted real file improved: fhnw-schedule-paira100, icir97_potential and shipsched showed nothing in 45 to 120 s.
+- **Decision:** Being built. First the list of real files that hold the structure. Then LP iterations at most 0.50 on a generated family, with the whole 95% interval below that, 8 threads, five fresh seeds, and the rest of the rule for changes that serve one structure (`AGENTS.md`).
+- **Reopen if:** Already open.
+- **Links:** [build](https://ampcode.com/threads/T-01a29d2f-54e7-7048-ac08-f1e9c290fdc1), [oracle](https://ampcode.com/threads/T-01a29c9e-5b7d-75cd-917a-81d01acbeb2e)
+
+### CUT-40 · Zero-half cuts that pay for slack, behind a gate · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Fable 5.2 and Opus 5.6 (tree-size oracles)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Each row mod 2 is an edge between two odd columns that costs the row's slack plus the LP values of its other odd columns. A shortest odd closed walk of cost below 1 is a violated cut. `HighsModkSeparator` takes only tight rows and finds only cuts violated by one half. Close to CUT-10, CUT-32, CUT-34 and CUT-37.
+- **Evidence:** Prototype on `adf216d8f`, worker's figures. LP iterations on unseen generated models: 0.73 on stable set, 0.16 on linearised quadratic, 0.96 to 1.07 on most other classes. On 63 allowed files with the optimum given: 1.061 (0.988 to 1.186), and rout loses on all three seeds.
+- **Decision:** First a count: a signal known at the root has to keep the separator on the stable-set models and shut it off on every allowed file where it loses, also on a half of the files held back. If none does, it is killed.
+- **Reopen if:** Already open.
+- **Links:** [count](https://ampcode.com/threads/T-01a29d2f-6818-7002-b86d-23f241e88a3c), [oracle](https://ampcode.com/threads/T-01a29c9e-5b7d-75cd-917a-81d01acbeb2e)
+
+### CUT-41 · Path separator through integer columns of periodic rows · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (toy gap study)
+- **Cross-examined by:** none recorded
+- **Mechanism:** `HighsPathSeparator` combines rows only through continuous columns, so in periodic timetabling rows it never forms the cycles whose rounding gives strong cuts. Also project out an integer column that sits in two or more equations with a larger integer coefficient, whose column appears in no other row. Close to CUT-19, CUT-09, CUT-16, CUT-36 and PRE-22.
+- **Evidence:** Prototype on `adf216d8f` with a looser gate, worker's figures: LP iterations 0.37 to 0.61 on four generated families of one design at 1 thread, seeds 0-2, and 0.43 to 0.47 at 8 threads, seed 0. That gate fires on blend2 and reads 1.61 there; without a gate n7-3 reads 1.83. The gate named here selects nothing on blend2 and has not been run. No allowed file has the structure.
+- **Decision:** Being built. First a scan of permitted files: with fewer than two real files that hold the structure it is parked. Then LP iterations at most 0.70 on a second, independently written generator, with the whole 95% interval below that, 8 threads, five fresh seeds, and the rest of the rule for changes that serve one structure.
+- **Reopen if:** Already open.
+- **Links:** [build](https://ampcode.com/threads/T-01a29d2f-76f1-73de-82a4-83c9f4fa1f10), [study](https://ampcode.com/threads/T-01a29cd7-a726-7594-b94f-ccd379aa96f1)

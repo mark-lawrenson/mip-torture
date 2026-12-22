@@ -89,3 +89,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed as a general rule. Orbital fixing on the full group is better wherever HiGHS sees the group.
 - **Reopen if:** SYM-02 costs too much on some model whose symmetry presolve destroys.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
+
+### SYM-09 · Clique merging that keeps symmetry · Active
+
+- **Theme:** Symmetry
+- **Proposed by:** Opus 5.6 (toy gap study)
+- **Cross-examined by:** none recorded
+- **Mechanism:** `HighsCliqueTable::runCliqueMerging` extends cliques in a random order, so copies of one conflict row are extended differently and stop being interchangeable. Give each column a key from colour refinement on the model matrix, and sort candidates and cliques by it. SYM-02 also restores symmetry that presolve breaks, but by presolving without the aggregator.
+- **Evidence:** Prototype on `adf216d8f`, worker's figures, 30 shuffled generated models, 1 thread, seeds 0-2. LP iterations 0.25 (0.21 to 0.29) on jobs with identical crews, 0.65 (0.36 to 1.19) on graph colouring and 1.37 (1.00 to 1.89) on bin packing with conflicts. On the 69 allowed files the symmetry found changes on two, neos18 and neos-885086, and the path on 22.
+- **Decision:** Being built. First the cause of the loss on bin packing, and a gate that leaves other models alone. Then, 8 threads, five fresh seeds: LP iterations at most 0.60 on the first two families with the whole 95% interval below 0.70, at most 1.10 on bin packing and at most 1.02 on the 19 long files, and the rest of the rule for changes that serve one structure.
+- **Reopen if:** Already open.
+- **Links:** [build](https://ampcode.com/threads/T-01a29d2f-4252-74cf-8bb1-1dc760250371), [study](https://ampcode.com/threads/T-01a29cd7-a726-7594-b94f-ccd379aa96f1)
