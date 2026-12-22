@@ -375,3 +375,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked before a build. Even with misses free it is worth 3% on files we know and nothing on fresh ones, and one of the 19 long files gains.
 - **Reopen if:** A cheap root signal predicts the hits, or at least 3 of 60 fresh pool files hit within the limit.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29c9e-5b7d-75cd-917a-81d01acbeb2e)
+
+### HEUR-35 · Exchange a few integer columns on each new incumbent · Active
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (early-incumbent oracle)
+- **Cross-examined by:** LP iterations rescored by the coordinator from the raw logs
+- **Mechanism:** Take a feasible point and change at most 3 integer columns, 4 on pure-integer models, to get a better one. Without continuous columns, a depth-first repair of violated rows pruned by the root's reduced costs. With them, fix the integers, solve the LP, rank changes by its reduced costs and repair with the columns the dual ray names. Eight lanes, never in sub-MIPs. HEUR-06 changed one column at a time, HEUR-12 and HEUR-18 searched near the incumbent with sub-MIPs, and this solves none.
+- **Evidence:** Prototype on `adf216d8f`, 8 threads, LP iterations over the base. Seed 0, 18 long files: 0.701 (0.449 to 1.094); without neos-885086 0.848 (0.690 to 1.041); also without neos-3703351-marne 0.911 (0.787 to 1.055). Seed 1, nine files: 0.857 (0.716 to 1.025). All optima agree. Charged with the longest lane's iterations, worker's figures at seed 0: 0.920 and 0.982 without those files, but the search on the three pure-integer files is charged nothing. ran12x21 reads 1.55 at seed 0 and 1.00 at seed 1.
+- **Decision:** Being built clean on `ec781939d`, at the root only for models with continuous columns, against a line registered before seeds 3 to 5.
+- **Reopen if:** Already open.
+- **Links:** [build](https://ampcode.com/threads/T-01a29d49-2ee3-766a-9cc8-8aa3b3dfea8f), [oracle](https://ampcode.com/threads/T-01a29ce1-dd8a-7672-a2ce-3b7c6f2703a7)
