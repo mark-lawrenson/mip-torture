@@ -54,10 +54,10 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 1 | 0 | 4 | 5 | 2 | 39 | 51 |
+| [Tree size](#tree-size) | 0 | 0 | 4 | 5 | 2 | 40 | 51 |
 | [Parallel search](#parallel-search) | 2 | 1 | 6 | 4 | 2 | 30 | 45 |
-| [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 40 | 62 |
-| [Cuts](#cuts) | 4 | 1 | 2 | 1 | 2 | 25 | 35 |
+| [LP kernel](#lp-kernel) | 4 | 1 | 10 | 1 | 6 | 40 | 62 |
+| [Cuts](#cuts) | 3 | 1 | 2 | 1 | 2 | 26 | 35 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 1 | 0 | 0 | 0 | 4 | 7 |
@@ -65,14 +65,14 @@ An entry looks like this:
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 22 | 6 | 41 | 13 | 32 | 190 | 304 |
+| All | 19 | 6 | 42 | 13 | 32 | 192 | 304 |
 
 ## Tree size
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
 | [TREE-01](directions/tree-size.md#tree-01--fresh-oracle-round-on-shrinking-the-tree--killed) | Fresh oracle round on shrinking the tree | Killed | the HiGHS Research Space, for Mark |
-| [TREE-02](directions/tree-size.md#tree-02--local-binary-probing-at-tree-nodes-with-8-threads--active) | Local binary probing at tree nodes with 8 threads | Active | Neon (gap hunt against COPT and Gurobi) |
+| [TREE-02](directions/tree-size.md#tree-02--local-binary-probing-at-tree-nodes-with-8-threads--killed) | Local binary probing at tree nodes with 8 threads | Killed | Neon (gap hunt against COPT and Gurobi) |
 | [TREE-03](directions/tree-size.md#tree-03--keep-bounds-implied-by-both-strong-branching-children--parked) | Keep bounds implied by both strong-branching children | Parked | Neon for the current form; an earlier trial ran in an Astra 6.3 thread |
 | [TREE-04](directions/tree-size.md#tree-04--node-selection-weights-between-lower-bound-and-estimate--parked) | Node-selection weights between lower bound and estimate | Parked | Opus 5.5 (Search worker) |
 | [TREE-05](directions/tree-size.md#tree-05--size-of-the-per-model-settings-prize-four-arms--parked) | Size of the per-model settings prize (four arms) | Parked | Opus 5.5 (Track 3 worker) |
@@ -178,7 +178,7 @@ An entry looks like this:
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
 | [LP-01](directions/lp-kernel.md#lp-01--hand-a-stuck-first-root-lp-from-simplex-to-an-interior-point-solver--active) | Hand a stuck first root LP from simplex to an interior-point solver | Active | Fable 5.2 (roadmap oracle) |
-| [LP-02](directions/lp-kernel.md#lp-02--warm-lp-starts-for-nodes-taken-from-the-queue--active) | Warm LP starts for nodes taken from the queue | Active | Fable 5.2 (combinations and repairs oracle) |
+| [LP-02](directions/lp-kernel.md#lp-02--warm-lp-starts-for-nodes-taken-from-the-queue--parked) | Warm LP starts for nodes taken from the queue | Parked | Fable 5.2 (combinations and repairs oracle) |
 | [LP-03](directions/lp-kernel.md#lp-03--dual-simplex-kernel-speedups-with-a-dedicated-lp-benchmark--active) | Dual simplex kernel speedups with a dedicated LP benchmark | Active | the HiGHS Research Space, for Mark |
 | [LP-04](directions/lp-kernel.md#lp-04--skip-most-of-the-dual-ratio-test-when-the-first-group-suffices--killed) | Skip most of the dual ratio test when the first group suffices | Killed | Astra 6.3 (tree and LP oracle) |
 | [LP-05](directions/lp-kernel.md#lp-05--carry-dual-steepest-edge-weights-across-node-restores-and-cut-rounds--reopened) | Carry dual steepest-edge weights across node restores and cut rounds | Reopened | Fable 5.2 (second wave for node bases, sixth wave for cut rounds); Opus 5.5 (Search worker) for the P1 design |
@@ -247,7 +247,7 @@ An entry looks like this:
 | [CUT-01](directions/cuts.md#cut-01--root-cut-round-stopping-rule--reopened) | Root cut-round stopping rule | Reopened | Opus 5.6, from a lead in the N4 screen |
 | [CUT-02](directions/cuts.md#cut-02--looser-root-parallelism-limit-maxpar-085--active) | Looser root parallelism limit, maxpar 0.85 | Active | Neon (gap hunt against commercial solvers) |
 | [CUT-03](directions/cuts.md#cut-03--hybrid-root-cut-score--active) | Hybrid root cut score | Active | Neon (gap hunt against commercial solvers) |
-| [CUT-04](directions/cuts.md#cut-04--age-lp-cuts-by-how-much-they-bloat-the-lp--active) | Age LP cuts by how much they bloat the LP | Active | Neon (gap hunt against commercial solvers) |
+| [CUT-04](directions/cuts.md#cut-04--age-lp-cuts-by-how-much-they-bloat-the-lp--killed) | Age LP cuts by how much they bloat the LP | Killed | Neon (gap hunt against commercial solvers) |
 | [CUT-05](directions/cuts.md#cut-05--gated-fixed-charge-network-cuts--active) | Gated fixed-charge network cuts | Active | Fable 5.2 (literature pick 1) |
 | [CUT-06](directions/cuts.md#cut-06--tableau-node-budget-for-cut-aggregation--parked) | Tableau node budget for cut aggregation | Parked | Opus 5.5 (Track C) |
 | [CUT-07](directions/cuts.md#cut-07--node-separation-on-or-off-from-paired-shadow-subtrees--killed) | Node separation on or off, from paired shadow subtrees | Killed | Fable 5.2 (combinations and repairs oracle) |

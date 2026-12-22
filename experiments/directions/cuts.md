@@ -20,7 +20,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** Opus 5.5 checked the brief; Opus 5.6 screens it
 - **Mechanism:** At the root, cut selection rejects a cut that is too parallel to one already chosen, at a fixed limit of 0.1. A limit of 0.85 at the root would admit more strong cuts. Also called: N1, maxpar, root orthogonality.
 - **Evidence:** The check found that 88% of efficacious candidates are rejected at 0.1, and that 62% would pass at 0.85. The first solves went the wrong way: LP iterations (count) 1.172 (0.970 to 1.483) on seed 0, at 8 threads, with neos-3703351-marne at 5.76 and still 1.073 without that file.
-- **Decision:** Still listed as an Active screen, but this arm was moved to the end of the queue after seed 0. An older, milder form, maxpar 0.3, failed its line (CUT-24).
+- **Decision:** Still an Active screen, held after seed 0. Seed 1 runs after the hybrid score's seed 2, because the machine is free. Seeds 1-2 must average 0.869 overall and 0.908 without the best file. An older, milder form, maxpar 0.3, failed its line (CUT-24).
 - **Reopen if:** Not applicable while the screen is open. Seed 0 alone does not settle it.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [check of the brief](https://ampcode.com/threads/T-01a2987f-c654-75ae-aad5-312696b170bc)
 
@@ -30,20 +30,20 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Neon (gap hunt against commercial solvers)
 - **Cross-examined by:** Opus 5.5 checked the brief; Opus 5.6 screens it
 - **Mechanism:** Rank root cuts by a mix of efficacy, objective parallelism, distance to the incumbent and integer support, instead of the present score that divides by the number of active nonzeros. Also called: N1 hybrid score, commercial cut selection.
-- **Evidence:** Seed 0, 19 long files, 8 threads: LP iterations (count) 1.023 (0.855 to 1.221), 1.063 without mc7, and nodes 0.999. Single files run from 0.51 (mc7) to 2.21 (neos-885086).
-- **Decision:** Alive but behind. Under the unchanged line, seeds 1-2 must now average 0.930 overall and 0.970 without the best file. Seed 1 is queued.
+- **Evidence:** 19 long files, 8 threads, LP iterations over base (count). Seed 0: 1.023 (0.855 to 1.221), 1.063 without mc7. Seed 1: 0.916 (0.713 to 1.143), but 1.008 without neos-885086, which reads 0.16, or 0.23 with discarded work counted. uccase8 reads 2.69 there. Together: 0.968, and 0.994 without neos-885086; with discarded work counted 0.969 and 0.993.
+- **Decision:** Alive. Seed 2 is running and must read at most 0.945 overall and 1.012 without the best file. Meeting the line on seeds 0-2 is only a lead, because one file carries seed 1. Fresh seeds 3-5 decide.
 - **Reopen if:** Not applicable while the screen runs.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [check of the brief](https://ampcode.com/threads/T-01a2987f-c654-75ae-aad5-312696b170bc)
 
-### CUT-04 · Age LP cuts by how much they bloat the LP · Active
+### CUT-04 · Age LP cuts by how much they bloat the LP · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Neon (gap hunt against commercial solvers)
 - **Cross-examined by:** Opus 5.6 screens it
 - **Mechanism:** Remove idle cut rows from the LP sooner when the cuts have made the LP much larger than the original model, and later when they have not. The aim is cheaper LPs without losing useful cuts. Also called: N1 LP cut aging, bloat-adaptive aging.
-- **Evidence:** Seed 0, 19 long files, 8 threads: LP iterations (count) 1.061 (0.968 to 1.185), 1.086 without its best file, nodes 1.182. Single files run from 0.71 (n7-3) to 2.04 (g200x740).
-- **Decision:** Behind, but not dropped. To reach the line, seeds 1 and 2 must average 0.913 overall and 0.960 without the best file. The nearest earlier trials are fixed cut-pool ages of 15 and 60, which failed (CUT-24), and leaving idle cut rows out of node LPs, which saved too little (CUT-25).
-- **Reopen if:** Not applicable while the screen runs.
+- **Evidence:** 19 long files, 8 threads, LP iterations over base (count): 1.061 on seed 0 and 1.027 (0.934 to 1.154) on seed 1, together 1.044, and 1.058 without n7-3. ran12x21 reads 1.72 and g200x740 1.44 over the two seeds.
+- **Decision:** Killed by its early-drop rule, written before the seeds: seed 2 would have needed 0.812, below 0.85, to reach 0.96. The nearest earlier trials also failed: fixed cut-pool ages of 15 and 60 (CUT-24), and leaving idle cut rows out of node LPs (CUT-25).
+- **Reopen if:** A model class shows LPs bloated by cuts where dropping rows saves time and not only rows.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba)
 
 ### CUT-05 · Gated fixed-charge network cuts · Active

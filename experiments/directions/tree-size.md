@@ -13,15 +13,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A mechanism appears that none of the three reports considered. CUT-01 still has its own test running.
 - **Links:** [Astra 6.3](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1), [Fable 5.2](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [Opus 5.6](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231), [earlier Fable hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
 
-### TREE-02 · Local binary probing at tree nodes with 8 threads · Active
+### TREE-02 · Local binary probing at tree nodes with 8 threads · Killed
 
 - **Theme:** Tree size
 - **Proposed by:** Neon (gap hunt against COPT and Gurobi)
 - **Cross-examined by:** Fable 5.2 measured serial node probing first; Opus 5.6 screens the idea
 - **Mechanism:** HiGHS turns probing off while the parallel lock is held. Probing on each worker's own local domain, without the lock, could fix more binaries at nodes. Also called: N2 probe, local probing, node presolve probing unlock.
-- **Evidence:** The brief says 56% of 8-thread probing calls are gated off, skipping 84k binaries. Fable's count says probing is worth little even where it runs: serial LP iterations (count) are 0.996 without node probing. The screen on seed 0, 19 long files, 8 threads: LP iterations 1.016, or 1.023 with probing's CPU charged; 1.040 and 1.047 without the best file. It found 12,860 infeasible sides in 188,362 probed columns, for at least 0.6% of CPU on average and 3.7% at worst.
-- **Decision:** Behind, but not dropped: seeds 1 and 2 must average 0.930 overall and 0.977 without the best file. Seed 1 is queued last. Its line is LP iterations, scaled for probing CPU, at most 0.96 over the 19 long files and at most 1.00 without the best file, first on seeds 0-2 and then on fresh seeds 3-5. Fable had already closed the related form, probing deferred to the sync, for lack of a lever.
-- **Reopen if:** Not applicable while the screen runs. If it fails, a model class where serial node probing clearly pays.
+- **Evidence:** The brief says 56% of 8-thread probing calls are gated off, skipping 84k binaries. Fable's count says probing is worth little even where it runs: serial LP iterations (count) are 0.996 without node probing. The screen, 19 long files, 8 threads, LP iterations with probing's CPU charged: 1.023 on seed 0 and 1.025 on seed 1, together 1.024, and 1.036 without ran13x13. Without the charge: 1.016, 1.019 and 1.018.
+- **Decision:** Killed by its early-drop rule, written before the seeds: seed 2 would have needed 0.844, below 0.85, to reach 0.96. The margin is thin, since without the CPU charge it would have needed 0.854, but both seeds are above 1.00 either way. Fable had already closed the related form, probing deferred to the sync, for lack of a lever.
+- **Reopen if:** A model class where serial node probing clearly pays.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [Fable's count](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
 
 ### TREE-03 · Keep bounds implied by both strong-branching children · Parked
