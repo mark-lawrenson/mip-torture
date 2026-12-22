@@ -104,6 +104,17 @@ two and eight, and the fork from 184c44c91 on at none: it stopped the primal sim
 from ending an unbounded LP with status unknown."""
 
 [[skip]]
+kind = "wrong.self-inconsistent"
+upstream = "1.16.1"
+entry = "wrong-self-inconsistent-a124239a"
+fixed = "c96ad098ea04282346fbd5fe97ceb0bf48c9fba5"
+about = """
+35 columns, 9 rows, repeated-blocks, shrunk from a model that `run repeated-blocks` found.
+"Optimal" at -610, which is the optimum, with a bound of -640. Seed 0, one thread. After a root
+restart presolve merged two parallel cuts into an equation, and sparsify added it to rows of the
+model. The cut then went back to the pool, and the rows it had changed were too weak."""
+
+[[skip]]
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-d95abb9c"
