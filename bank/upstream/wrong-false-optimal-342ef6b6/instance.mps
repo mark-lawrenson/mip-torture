@@ -1,0 +1,85 @@
+NAME m
+OBJSENSE
+    MIN
+ROWS
+ N obj
+ E r0
+ L r1
+ E r2
+ L r3
+ E r4
+ E r5
+ E r6
+ L r7
+ E r8
+COLUMNS
+ MARKER 'MARKER' 'INTORG'
+ c0 obj 34
+ c0 r1 -7692307692.31
+ c1 obj 44
+ c1 r3 -15384615384.6
+ c2 obj 58
+ c2 r7 -11538461538.5
+ MARKER 'MARKER' 'INTEND'
+ c3 r0 0.0000000013
+ c3 r1 1
+ c4 obj 0.0000000026
+ c4 r2 0.0000000013
+ c4 r3 1
+ c5 r6 0.0000000013
+ c5 r7 1
+ c6 r8 0.0000000013
+ c7 obj 1
+ c7 r0 -1
+ c7 r2 1
+ c8 r2 -1
+ c8 r4 1
+ c9 obj 1
+ c9 r0 -1
+ c9 r2 1
+ c10 r4 -1
+ c10 r5 1
+ c11 obj 1
+ c11 r5 -1
+ c11 r6 1
+ c12 obj 1
+ c12 r6 -1
+ c12 r8 1
+RHS
+ RHS r0 0
+ RHS r1 0
+ RHS r2 1.5
+ RHS r3 0
+ RHS r4 4.25
+ RHS r5 0
+ RHS r6 6.5
+ RHS r7 0
+ RHS r8 6.5
+BOUNDS
+ LO BND c0 0
+ UP BND c0 6
+ LO BND c1 0
+ UP BND c1 6
+ LO BND c2 0
+ UP BND c2 6
+ LO BND c3 0
+ PL BND c3
+ LO BND c4 0
+ PL BND c4
+ LO BND c5 0
+ PL BND c5
+ LO BND c6 0
+ PL BND c6
+ LO BND c7 0
+ UP BND c7 32
+ LO BND c8 0
+ UP BND c8 32
+ LO BND c9 0
+ PL BND c9
+ LO BND c10 0
+ PL BND c10
+ LO BND c11 0
+ PL BND c11
+ LO BND c12 0
+ PL BND c12
+ENDATA

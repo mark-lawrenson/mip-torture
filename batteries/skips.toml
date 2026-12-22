@@ -270,6 +270,17 @@ cc9d0efb8 says so at 10 and 60 s. A root LP that is solved again comes back unbo
 evaluateRootLp sets the status, its callers go on searching, and the time limit does not replace a
 status that is already set."""
 
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-342ef6b6"
+fixed = "e7e1aef8befb2eaa73a75bbb9d7440bdca8822ac"
+about = """
+13 columns, 9 rows, a lot-sizing model with production in units of 1.3e-9, shrunk from a generated
+one. "Optimal" at 86.75 where a point of 75 is proven. The path separator drops a coefficient of
+1e-9 or less from a path mixing cut and leaves the right-hand side, though such a column can
+reach 9.2e10. Found while tracing cuts on neos-3703351-marne that its optimum violates."""
+
 # Bugs of upstream's interior-point solver HiPO, on LPs of `run hipo`. Each replays on
 # 1.16.1 with HiPO on OpenBLAS (`highs-hipo`) and on reference BLAS at 32 bits
 # (`highs-hipo-ref`); those that name `highs-hipo-ref64` replay at 64 bits too. Each was found on
