@@ -179,7 +179,13 @@ counts once in a comparison, however many neighbours of it were timed.
 
 `looser` names what the candidate alone did so often that a fair coin would do it less than
 once in 4000 times. Twelve instances, and none of the baseline, are the fewest that show it.
-It changes no verdict. Do not claim a speedup with something under `looser` before you know why.
+`speedup` does not hold while it names anything, and `looser` in its last line has the battery,
+the count and the figures. It exits 1, as for any speedup that is not shown.
+
+That refuses an honest candidate in fewer than 1% of runs: 36 readings of a coin (three
+batteries, three counts, four rounds) at 1 in 4000 each. In practice it is far less. Upstream
+against itself with another seed left 24 instances of 17,092 on one side alone, 23 of them
+`missed` and split 12 to 11.
 
 Most generated instances have small costs and hardly show an open gap: read it on the corpus.
 

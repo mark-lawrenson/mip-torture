@@ -296,6 +296,21 @@ if [ "${1:-}" != quick ]; then
     jq -c 'select(.event == "speedup")' out/speedup-failed.jsonl
     jq -e 'select(.event == "speedup") | .parts[0].shown and (.parts[1].shown | not) and (.held | not)' out/speedup-failed.jsonl >/dev/null
 
+    # A solver that stops inside the tolerances of the kernel is faster and gives no wrong
+    # answer. The verdict must not hold for it, and must say why.
+    step "a speedup that comes from finishing less is not one"
+    early='families = ["close-costs"]\ntime_limit = 10\nseconds = 60\nsearch = 0\n'
+    printf 'solvers = ["faulty-none", "faulty-stops-early"]\n'"$early" >out/early.toml
+    printf 'solvers = ["faulty-drag", "faulty-none"]\n'"$early" >out/early-control.toml
+    status=0
+    target/release/mip-torture speedup out/early.toml --cases 60 --jobs 1 >out/early.jsonl || status=$?
+    jq -c 'select(.event == "speedup")' out/early.jsonl
+    test "$status" = 1
+    jq -e 'select(.event == "speedup") | .parts[0].ok and (.held | not) and (.looser | map(.count) | contains(["open"]))
+        and all(.looser[]; .candidate_alone >= 12)' out/early.jsonl >/dev/null
+    target/release/mip-torture speedup out/early-control.toml --cases 60 --jobs 1 >out/early-control.jsonl
+    jq -e 'select(.event == "speedup") | .held and .looser == []' out/early-control.jsonl >/dev/null
+
     # The fixed-round mode reads a battery once, after the rounds set before the run, and
     # says so. The panel beside it is the same texts every time and decides nothing.
     step "a fixed-round verdict and the tracking panel"

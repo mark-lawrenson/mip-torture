@@ -561,9 +561,27 @@ impl Part {
         self.every("verdict", |verdict| verdict == "faster")
     }
 
+    /// The counts in which a candidate finished less than the baseline, with their figures.
+    /// The time it saves by that is no speedup, so the verdict does not stand on it.
+    fn looser(&self) -> Vec<Value> {
+        let named = |comparison: &Value| {
+            let finish = comparison["finish"].clone();
+            let counts = finish["looser"].as_array().cloned().unwrap_or_default();
+            let figures = move |count: Value| {
+                let alone = &finish[count.as_str().unwrap_or_default()];
+                json!({"battery": self.battery, "count": count, "candidate_alone": alone["candidate"],
+                       "baseline_alone": alone["baseline"], "pairs": finish["pairs"]})
+            };
+            counts.into_iter().map(figures)
+        };
+        self.comparisons.iter().flat_map(named).collect()
+    }
+
     /// Whether this benchmark leaves the verdict standing.
     pub fn passed(&self) -> bool {
-        if self.must_show {
+        if !self.looser().is_empty() {
+            false
+        } else if self.must_show {
             self.shown()
         } else {
             self.every("verdict", |verdict| verdict != "slower")
@@ -573,7 +591,9 @@ impl Part {
     /// Whether another round could change `passed`: a speedup that must show and only
     /// leans that way, or a slowdown that would fail and only leans that way.
     pub fn open(&self) -> bool {
-        if self.must_show {
+        if !self.looser().is_empty() {
+            false
+        } else if self.must_show {
             !self.shown() && self.every("leaning", |leaning| leaning == "faster")
         } else {
             self.passed() && !self.every("leaning", |leaning| leaning != "slower")
@@ -609,7 +629,8 @@ pub fn speedup(parts: &[Part]) -> Value {
         })
         .collect();
     let held = parts.iter().any(|part| part.must_show) && parts.iter().all(Part::passed);
-    json!({"event": "speedup", "held": held, "parts": listed})
+    let looser: Vec<Value> = parts.iter().flat_map(Part::looser).collect();
+    json!({"event": "speedup", "held": held, "looser": looser, "parts": listed})
 }
 
 #[cfg(test)]
@@ -674,6 +695,28 @@ mod tests {
         let line = speedup(&[part(false, true, &["no difference shown"]), part(true, true, &["faster"])]);
         let guard = &line["parts"][0];
         assert_eq!((&guard["asked"], &guard["shown"], &guard["passed"]), (&json!("not slower"), &json!(false), &json!(true)));
+    }
+
+    #[test]
+    fn a_speedup_does_not_hold_for_a_solver_that_finishes_less_and_says_in_what() {
+        let part = |must_show: bool, verdict: &str, finish: Value| Part {
+            battery: "b".into(),
+            clean: true,
+            comparisons: vec![json!({"verdict": verdict, "leaning": verdict, "finish": finish})],
+            must_show,
+            rounds: 1,
+        };
+        let even = json!({"pairs": 40, "looser": [], "open": {"baseline": 0, "candidate": 11}});
+        let early = json!({"pairs": 40, "looser": ["open"], "open": {"baseline": 0, "candidate": 14}});
+        assert_eq!(speedup(&[part(true, "faster", even.clone())])["held"], true);
+        let refused = speedup(&[part(true, "faster", early.clone())]);
+        assert_eq!((&refused["held"], &refused["parts"][0]["shown"]), (&json!(false), &json!(true)));
+        let why = json!([{"battery": "b", "count": "open", "candidate_alone": 14, "baseline_alone": 0, "pairs": 40}]);
+        assert_eq!(refused["looser"], why);
+        // It does not matter where it shows, and no further round is timed to look again.
+        let guard = part(false, "no difference shown", early.clone());
+        assert_eq!(speedup(&[part(true, "faster", even), guard])["held"], false);
+        assert!(!part(true, "leaning", early).open());
     }
 
     #[test]
