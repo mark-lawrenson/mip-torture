@@ -1,0 +1,21 @@
+NAME m
+OBJSENSE
+    MIN
+ROWS
+ N obj
+ L r0
+COLUMNS
+ c0 obj 0.5
+ c0 r0 -1
+ c1 obj 1
+ c1 r0 1
+RHS
+ RHS r0 0
+RANGES
+ RNG r0 1
+BOUNDS
+ LO BND c0 0
+ UP BND c0 1.125
+ LO BND c1 0
+ UP BND c1 1
+ENDATA

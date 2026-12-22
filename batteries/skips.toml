@@ -311,6 +311,19 @@ crossover off."""
 [[skip]]
 kind = "incomplete.no-answer"
 upstream = "1.16.1"
+entry = "incomplete-no-answer-fa4ee73b"
+bank = "bank/lp"
+solver = ["highs-hipo"]
+fixed = "b8c0c3296241faa90bd5a6f159cc743fa700f152"
+about = """
+2 columns, 1 row, written by hand from incomplete-must-solve-41e2d67f. No conclusion on
+min 0.5x + y, -1 <= y - x <= 0, x in [0, 1.125], y in [0, 1], whose optimum is 0 at (0, 0): presolve
+keeps two bounds on the row dual that cross, takes the row as an equation at the wrong side and
+returns y = -1. IPX gives the same. System choose, presolve choose, crossover off."""
+
+[[skip]]
+kind = "incomplete.no-answer"
+upstream = "1.16.1"
 entry = "incomplete-no-answer-02c0b998"
 bank = "bank/lp"
 solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]

@@ -1,0 +1,39 @@
+{
+  "battery": "hipo",
+  "certificates": {
+    "dual": [
+      "0"
+    ],
+    "farkas": null,
+    "point": [
+      "0",
+      "0"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 2,
+  "detail": "model status Unknown at the point (0, -1), which violates the bound y >= 0 by 1",
+  "family": "lp-optimum",
+  "harness": "0.1.0",
+  "id": "incomplete-no-answer-fa4ee73b",
+  "kind": "incomplete.no-answer",
+  "options": {
+    "abs_gap": "0",
+    "hipo_system": "choose",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "run_crossover": "off",
+    "solver": "hipo",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/lp/upstream/incomplete-no-answer-fa4ee73b",
+  "rows": 1,
+  "solver": "candidate-hipo",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
