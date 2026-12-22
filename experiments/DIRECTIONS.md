@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 1 | 0 | 5 | 5 | 2 | 41 | 54 |
+| [Tree size](#tree-size) | 1 | 1 | 5 | 5 | 2 | 40 | 54 |
 | [Parallel search](#parallel-search) | 2 | 1 | 6 | 3 | 2 | 31 | 45 |
 | [LP kernel](#lp-kernel) | 4 | 1 | 11 | 1 | 6 | 41 | 64 |
 | [Cuts](#cuts) | 2 | 0 | 2 | 0 | 2 | 32 | 38 |
@@ -65,13 +65,13 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 17 | 4 | 45 | 11 | 33 | 207 | 317 |
+| All | 17 | 5 | 45 | 11 | 33 | 206 | 317 |
 
 ## Tree size
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
-| [TREE-01](directions/tree-size.md#tree-01--fresh-oracle-round-on-shrinking-the-tree--killed) | Fresh oracle round on shrinking the tree | Killed | the HiGHS Research Space, for Mark |
+| [TREE-01](directions/tree-size.md#tree-01--fresh-oracle-round-on-shrinking-the-tree--reopened) | Fresh oracle round on shrinking the tree | Reopened | the HiGHS Research Space, for Mark |
 | [TREE-02](directions/tree-size.md#tree-02--local-binary-probing-at-tree-nodes-with-8-threads--killed) | Local binary probing at tree nodes with 8 threads | Killed | Neon (gap hunt against COPT and Gurobi) |
 | [TREE-03](directions/tree-size.md#tree-03--keep-bounds-implied-by-both-strong-branching-children--parked) | Keep bounds implied by both strong-branching children | Parked | Neon for the current form; an earlier trial ran in an Astra 6.3 thread |
 | [TREE-04](directions/tree-size.md#tree-04--node-selection-weights-between-lower-bound-and-estimate--parked) | Node-selection weights between lower bound and estimate | Parked | Opus 5.5 (Search worker) |

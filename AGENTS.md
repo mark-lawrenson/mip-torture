@@ -174,6 +174,9 @@ known bug is a skip in `batteries/skips.toml` until the fork fixes it.
 - In a benchmark whose first solver is upstream, a pair on which the first solver
   earns a skipped kind is not compared and nobody fails for it: it counts as `outside`.
 - `--no-skips` runs a battery without them. `replay` never uses them.
+- Report nothing to the HiGHS project yet: no issue, pull request, mail or comment. Fix the bug
+  in the fork and keep the reproducer, the notes and the patch here. The owner reviews them
+  together at the end of the work and decides then (2026-12-22).
 - To end a skip: fix the bug in the fork, see `replay bank/upstream/<entry>` pass on
   it, and add `fixed = "<commit of the fork>"` to the skip. A fix must also not slow
   HiGHS down: `speedup` must not say "slower".
