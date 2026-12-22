@@ -9,8 +9,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** a second Neon thread counted it; Fable 5.2 combined it with T1; Opus 5.6 is landing the pair
 - **Mechanism:** The global `conflict_weight` stays at 1.0 with 8 threads, so old conflict scores never decay in branching. The fix replays the workers' conflict count in `flushPseudoCost`. Also called: A1, Brief A1, conflict_weight sync.
 - **Evidence:** 8 threads, count only. Alone, 57 runs on 19 files, seeds 0-2: LP iterations 0.9602, pooled 0.9021, nodes 0.9570; 1-thread runs are identical. With T1 (CON-04): LP iterations 0.945 (0.908 to 0.984), 17 files, 102 pairs, seeds 0-5. neos-885086 on seeds 0-2 is 0.680 as reported and 0.822 with lost work counted.
-- **Decision:** Active as a pair with T1, commit `998f9a520` on `cc9d0efb8`. Gates are running and it needs a rebase. No timing exists. Fixed rounds refuse effects under 8%, so it will probably have to qualify in a stack.
-- **Reopen if:** Not applicable while the gates run. If timing fails, try it in a stack with other tree gains.
+- **Decision:** Active as a pair with T1, commit `8432df2c4` on `78a55e767`, unpushed. It is qualified on correctness and goes into the sprint stack. light, wide, light-t8 and wide-t8 pass on it; the 30-minute gate and corpus passed on `998f9a520`, the same change on `cc9d0efb8`. Its paths equal master's at 1 thread (38 pairs) and those of `998f9a520` at 8 threads (57 pairs). It changes the search and has no timing, so it lands only with a "faster" verdict. Fixed rounds refuse effects under 8%, so that verdict has to come from the stack. The count of discarded work is still running.
+- **Reopen if:** Not applicable while it is in the stack.
 - **Links:** [brief](https://ampcode.com/threads/T-01a2954f-8f60-74aa-9cd1-afa79354d4bf), [count](https://ampcode.com/threads/T-01a296ee-e0bf-7574-b29e-84079b6ca2cf), [Fable](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [landing](https://ampcode.com/threads/T-01a29a61-db1b-75b2-84b4-372d444dd757)
 
 ### CON-02 · Cheap recursive minimization of learned clauses · Parked
@@ -32,7 +32,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Mechanism:** Replace the fixed conflict pool limit of 10,000 with one that scales with the model. On most of the 19 long files that means a smaller pool. Also called: N3, model-sized conflict pools.
 - **Evidence:** 19 long files, seed 0, 8 threads: LP iterations (count) 1.007 (0.998 to 1.020), 1.008 without its best file, and 13 of 19 files unchanged. Master ends above the new limit on 12 files. The largest losses are neos-1430701 (1.09, pool 9,658 down to 1,330) and noswot (1.08, 9,716 down to 4,592). A first run was void: presolve replaces the global pool with one fixed at 10,000 (`HPresolve.cpp:1317`), which the brief had missed. The nearest earlier test, a fixed limit of 2,500, also changed almost nothing (CON-11).
 - **Decision:** Killed on seed 0, as its line said: LP iterations at most 0.96, and at most 1.00 without the best file. The count can't show propagation CPU, which was not measured.
-- **Reopen if:** A1 and T1 land, which change how the pool ages, and conflict propagation is then a large share of CPU.
+- **Reopen if:** Conflict propagation becomes a large share of CPU. A1 and T1 don't make it one: about 3% of CPU with and without them, on the six files where their pool peaks highest (seeds 3-5, `cc9d0efb8`). The pool does pass its soft limit of 10,000, up to 51,527 on master, because conflicts newer than 5 syncs always stay.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba)
 
 ### CON-04 · Apply the workers' buffered conflict age resets · Reopened

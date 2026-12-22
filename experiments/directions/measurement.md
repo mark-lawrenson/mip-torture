@@ -13,15 +13,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Already open. Do not search for a cause of one bad seed: the three seeds read 0.794, 0.754 and 0.637.
 - **Links:** [ledger L12](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L12), [ledger L160](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L160), [ledger L203](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L203), [current run](https://ampcode.com/threads/T-01a29a72-1edc-7636-a41c-b7a5c9ea01e9)
 
-### MEAS-02 · Work counts miss the workers that lose the race · Active
+### MEAS-02 · Work counts miss the workers that lose the race · Landed
 
 - **Theme:** Measurement
 - **Proposed by:** not recorded
 - **Cross-examined by:** the coordinator recomputed the RINS counts with the lost heuristic work added
 - **Mechanism:** When one worker ends the search, HiGHS drops the other workers' statistics from the last round. Reported nodes and LP iterations are then too low, most of all on neos-885086. Also called: lost statistics, dropped last-round work.
 - **Evidence:** For the RINS pair on neos-885086, 8 threads, seeds 0, 1 and 2, LP iterations read 0.046, 0.316 and 0.990 as reported, and 0.023, 0.557 and 0.990 with heuristic work counted. For the conflict-weight change the file reads 0.680 reported and 0.822 with the lost work counted.
-- **Decision:** Active: separate counters for the lost work are being built, which the search must not read. Lost tree work differs between identical runs, so it is a size and not an identity check. Until the counters land, give every pooled count with and without neos-885086, and say whether lost work is in it.
-- **Reopen if:** Not applicable while the counters are being built.
+- **Decision:** Landed on 2026-12-22 as [`d372ab9ff`](https://github.com/mark-lawrenson/HiGHS/commit/d372ab9ff184251c6262cc8ae14939935d0cfd0f): four separate counters that the search doesn't read, and `bench --diagnostics` prints them. Lost tree work differs between identical runs, so it is a size and not an identity check. In one seed, neos-885086 reported 567,482 LP iterations and discarded 613,014 more. Counts from older builds still leave it out, so give those with and without neos-885086.
+- **Reopen if:** The search starts to read the counters, or a build with them takes another path.
 - **Links:** [ledger L9](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L9), [ledger L17](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L17), [conflict weight](https://ampcode.com/threads/T-01a29a61-db1b-75b2-84b4-372d444dd757), [heuristic count](https://ampcode.com/threads/T-01a294ca-e8f2-7761-814c-ab50b4498f4c)
 
 ### MEAS-03 · Published solver logs: how much of the gap the root closes · Parked

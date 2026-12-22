@@ -63,9 +63,9 @@ An entry looks like this:
 | [Symmetry](#symmetry) | 2 | 1 | 0 | 0 | 0 | 4 | 7 |
 | [Primal/LNS](#primallns) | 3 | 1 | 4 | 0 | 1 | 23 | 32 |
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
-| [Measurement](#measurement) | 2 | 0 | 1 | 0 | 8 | 1 | 12 |
+| [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 25 | 8 | 41 | 13 | 31 | 185 | 303 |
+| All | 24 | 8 | 41 | 13 | 32 | 185 | 303 |
 
 ## Tree size
 
@@ -402,7 +402,7 @@ An entry looks like this:
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
 | [MEAS-01](directions/measurement.md#meas-01--standing-of-the-fork-against-upstream-1161--active) | Standing of the fork against upstream 1.16.1 | Active | the owner's speed target; the current run is by Opus 5.6 |
-| [MEAS-02](directions/measurement.md#meas-02--work-counts-miss-the-workers-that-lose-the-race--active) | Work counts miss the workers that lose the race | Active | not recorded |
+| [MEAS-02](directions/measurement.md#meas-02--work-counts-miss-the-workers-that-lose-the-race--landed) | Work counts miss the workers that lose the race | Landed | not recorded |
 | [MEAS-03](directions/measurement.md#meas-03--published-solver-logs-how-much-of-the-gap-the-root-closes--parked) | Published solver logs: how much of the gap the root closes | Parked | Fable 5.2 (5x roadmap, probe E1) |
 | [MEAS-04](directions/measurement.md#meas-04--speedup-verdicts-sequential-fixed-rounds-and-seed-noise--landed) | Speedup verdicts: sequential, fixed rounds and seed noise | Landed | the Research Space chose the fixed-round mode; Opus 5.5 (harness worker) built it |
 | [MEAS-05](directions/measurement.md#meas-05--landing-rule-with-a-placebo-for-changes-that-remove-cost-but-move-the-path--landed) | Landing rule with a placebo for changes that remove cost but move the path | Landed | the HiGHS Research Space |
