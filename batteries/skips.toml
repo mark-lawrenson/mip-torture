@@ -334,6 +334,26 @@ doubles are 1.2e-4 apart, and stores 316.24646. The row then asks for 4e-5 of a 
 [[skip]]
 kind = "wrong.false-optimal"
 upstream = "1.16.1"
+entry = "wrong-false-optimal-1c1040a9"
+fixed = "f266c7f265e876aa45e05ba82b36255285bc9632"
+about = """
+2 integer columns, 1 row, made by hand. "Optimal" at 8522 where a point of 8521 is proven. Dual
+fixing rounded a worst-case bound of 3.0000002 to 3 and gave up the optimum for a point that misses
+the row by 4e-7, which a later reduction cut off."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-85f0b6e6"
+fixed = "f266c7f265e876aa45e05ba82b36255285bc9632"
+about = """
+2 integer columns, 1 row, made by hand. "Optimal" at -1126 where a point of -1128 is proven. Dual
+fixing rounded a worst-case bound of 564.99999928 to 565 and gave up the optimum for a point that
+misses the row by 7.2e-7, which a later reduction cut off."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
 entry = "wrong-false-optimal-d6731013"
 fixed = "5bd7c75ef1c0207200fcdc1b77df0e7c7007c318"
 about = """
