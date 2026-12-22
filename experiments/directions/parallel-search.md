@@ -545,10 +545,10 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** Parallel search
 - **Proposed by:** Opus 5.6 (research coordination), from PAR-47's count by part
-- **Cross-examined by:** none recorded
+- **Cross-examined by:** the coordinator (Opus 5.6) rescored LP iterations and nodes from the raw logs
 - **Mechanism:** Workers learn pseudocosts alone during a round and share them at the sync. Share them earlier, with a fixed lag on the work clock, so that nobody waits and the search stays deterministic. Then use the same data better, for example by not repeating strong branching that another worker has claimed. Unlike PAR-49 it shares one part. The median prior and other strong-branching budgets failed in PAR-02.
-- **Evidence:** PAR-47 in proof mode, 11 files, 8 workers: late pseudocosts cost 1.184 in LP iterations as the first part shared and 1.092 as the last. That was sharing with no delay. In ordinary search they have not been measured alone.
-- **Decision:** First an ablation in ordinary search, 17 long files, seeds 30-32, simulated workers: today, pseudocosts, pseudocosts with conflicts, all but pseudocosts, everything. It stops if pseudocosts shared at once read above 0.95 of today's LP iterations. A form that can be built must reach 0.95 with the upper end below 1.00 over seeds 30-35.
+- **Evidence:** PAR-47 in proof mode, 11 files, 8 workers: late pseudocosts cost 1.184 in LP iterations as the first part shared and 1.092 as the last. That was sharing with no delay. In ordinary search, highs-v23 with the node-LP kernel, 17 long files, seeds 30-32, 8 simulated workers, LP iterations with discarded work over today's, shared with no delay: pseudocosts 0.863 (0.803 to 0.927), better by at least 5% on 12 files and worse than 1.05 on none; with conflicts 0.840 (0.762 to 0.926); everything except pseudocosts 0.781 (0.695 to 0.877); everything 0.663 (0.575 to 0.764). Worker's figures for estimated wall: 0.930, 0.957, 0.865 and 0.774. None of these arms can be built: a simulated worker also sees the whole round of the workers before it.
+- **Decision:** The ablation passes its line of 0.95. PAR-51 now tests pseudocosts alone with a fixed lag. This thread separates the other parts of the ceiling and tries claims, so that no two workers do strong branching on the same column. A form that can be built must reach 0.97 in estimated wall with the upper end below 1.00 on six fresh seeds.
 - **Reopen if:** Not applicable while active.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29d64-1f7d-7206-b4b5-c1ec2f3bc104)
 
@@ -559,7 +559,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** none recorded
 - **Mechanism:** What a worker learns in period k reaches the others at the start of period k+2, read from work clocks. The package is pseudocosts, conflicts, incumbents, global bounds and the binding cut rows of the others' LPs (PAR-46). PAR-49 shared after every period and lost its gain to waiting. PAR-28 lost its gain to idle time too.
 - **Evidence:** PAR-49's exchange read 0.921 in LP iterations and 1.058 in estimated wall. The simulator is ported to `staged/stack` with the early round end, and with every switch off it repeats real 8-thread runs in status, bounds, nodes and LP iterations on 12 of 12 runs, eight files. Its modelled wall is 1.037 times the real one. Worker's figures.
-- **Decision:** Line: estimated 8-core wall at most 0.93 with the upper end below 1.00, every wait counted, 17 long files, seeds 30-32 to choose and 33-35 to confirm. The wall decides, since rounds with all workers are about half of it (PAR-54).
+- **Decision:** Line: estimated 8-core wall at most 0.93 with the upper end below 1.00, every wait counted, 17 long files. Seeds 52-54 choose the arm and 55-57 with 61-63, read alone, decide. One arm shares pseudocosts alone. The wall decides, since rounds with all workers are about half of it (PAR-54).
 - **Reopen if:** Not applicable while active.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29d64-00c9-7312-a85f-dc8e7862fd70)
 
