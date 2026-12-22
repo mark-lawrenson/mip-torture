@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 2 | 0 | 4 | 5 | 2 | 38 | 51 |
-| [Parallel search](#parallel-search) | 3 | 1 | 6 | 4 | 2 | 29 | 45 |
+| [Parallel search](#parallel-search) | 2 | 1 | 6 | 4 | 2 | 30 | 45 |
 | [LP kernel](#lp-kernel) | 5 | 1 | 9 | 2 | 6 | 39 | 62 |
 | [Cuts](#cuts) | 4 | 1 | 2 | 1 | 2 | 25 | 35 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 24 | 6 | 41 | 14 | 32 | 187 | 304 |
+| All | 23 | 6 | 41 | 14 | 32 | 188 | 304 |
 
 ## Tree size
 
@@ -128,7 +128,7 @@ An entry looks like this:
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
 | [PAR-01](directions/parallel-search.md#par-01--early-round-end-at-dive-boundaries--active) | Early round end at dive boundaries | Active | Opus 5.5 (parallel worker P), as the repair for the half-finisher round end |
-| [PAR-02](directions/parallel-search.md#par-02--why-8-threads-do-more-work-than-1-worker-start-up-and-shared-pseudocosts--active) | Why 8 threads do more work than 1: worker start-up and shared pseudocosts | Active | Fable 5.2 (work-inflation oracle, then the T4 diagnostic) |
+| [PAR-02](directions/parallel-search.md#par-02--why-8-threads-do-more-work-than-1-worker-start-up-and-shared-pseudocosts--killed) | Why 8 threads do more work than 1: worker start-up and shared pseudocosts | Killed | Fable 5.2 (work-inflation oracle, then the T4 diagnostic) |
 | [PAR-03](directions/parallel-search.md#par-03--stack-of-parked-gains-eight-prepared-nodes-s2-and-track-1--active) | Stack of parked gains: eight prepared nodes, S2 and Track 1 | Active | Opus 5.6 (research coordination) |
 | [PAR-04](directions/parallel-search.md#par-04--eight-prepared-nodes-per-worker-per-round--reopened) | Eight prepared nodes per worker per round | Reopened | Opus 5.5 (parallel MIP scaling worker); the idle-core analysis (Opus 5.5) proposed it again as item I1 |
 | [PAR-05](directions/parallel-search.md#par-05--lp-iteration-budget-per-worker-per-round--parked) | LP-iteration budget per worker per round | Parked | Fable 5.2 (tree and 8-thread gap hunt) |
