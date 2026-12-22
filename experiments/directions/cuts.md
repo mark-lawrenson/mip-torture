@@ -431,15 +431,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Already open.
 - **Links:** [build](https://ampcode.com/threads/T-01a29d2f-54e7-7048-ac08-f1e9c290fdc1), [oracle](https://ampcode.com/threads/T-01a29c9e-5b7d-75cd-917a-81d01acbeb2e)
 
-### CUT-40 · Zero-half cuts that pay for slack, behind a gate · Active
+### CUT-40 · Zero-half cuts that pay for slack, behind a root gate · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Fable 5.2 and Opus 5.6 (tree-size oracles)
-- **Cross-examined by:** none recorded
-- **Mechanism:** Each row mod 2 is an edge between two odd columns that costs the row's slack plus the LP values of its other odd columns. A shortest odd closed walk of cost below 1 is a violated cut. `HighsModkSeparator` takes only tight rows and finds only cuts violated by one half. Close to CUT-10, CUT-32, CUT-34 and CUT-37.
-- **Evidence:** Prototype on `adf216d8f`, worker's figures. LP iterations on unseen generated models: 0.73 on stable set, 0.16 on linearised quadratic, 0.96 to 1.07 on most other classes. On 63 allowed files with the optimum given: 1.061 (0.988 to 1.186), and rout loses on all three seeds.
-- **Decision:** First a count: a signal known at the root has to keep the separator on the stable-set models and shut it off on every allowed file where it loses, also on a half of the files held back. If none does, it is killed.
-- **Reopen if:** Already open.
+- **Cross-examined by:** a second Opus 5.6 thread counted three gates that it wrote down beforehand; the coordinator (Opus 5.6) rescored them from the per-run rows
+- **Mechanism:** Each row mod 2 is an edge between two odd columns that costs the row's slack plus the LP values of its other odd columns. A shortest odd closed walk of cost below 1 is a violated cut. `HighsModkSeparator` takes only tight rows and finds only cuts violated by one half. A signal known at the root should keep the separator on for stable-set models and off where it loses. Close to CUT-10, CUT-32, CUT-34 and CUT-37. Also called: zero-half separation by shortest paths, `ZH=1`.
+- **Evidence:** `ec781939d`, 8 threads, five seeds, LP iterations over the same binary without the cuts: 0.795 (0.742 to 0.851) on 20 generated stable-set models and 1.033 (0.974 to 1.094) on the 69 allowed files, with rout at 1.86, misc07 at 1.64 and f2gap201600 at 1.64. On the half of the models that sets the threshold, a losing file scores above the weakest stable-set model on every signal: share of edge rows 0.99 (mine-90-10) against 0.18, violation of the first round 0.50 (n2seq36f) against 0.10, bound gained by zero-half rounds at the end of the root 0.44 (f2gap201600) against 0.03.
+- **Decision:** Killed at the count; no gate was built. The rule calls any file above 1.00 a loser, 34 files, many of them within seed noise. With only rout and the four files whose own interval is above 1, violation and bound gain still fail, and edge share gets a threshold of 0.09 and fails at one held-back file, cap6000 (1.040, 1.015 to 1.066).
+- **Reopen if:** Someone sets a line that tolerates a loss of a few percent on one file, and tests edge share on fresh seeds and fresh permitted files. Read after the fact, that gate gives 0.986 (0.968 to 1.004) over the 69 files, which shows no gain.
 - **Links:** [count](https://ampcode.com/threads/T-01a29d2f-6818-7002-b86d-23f241e88a3c), [oracle](https://ampcode.com/threads/T-01a29c9e-5b7d-75cd-917a-81d01acbeb2e)
 
 ### CUT-41 · Path separator through integer columns of periodic rows · Parked

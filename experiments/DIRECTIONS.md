@@ -57,7 +57,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 41 | 54 |
 | [Parallel search](#parallel-search) | 3 | 1 | 7 | 3 | 2 | 32 | 48 |
 | [LP kernel](#lp-kernel) | 4 | 3 | 9 | 2 | 6 | 41 | 65 |
-| [Cuts](#cuts) | 4 | 0 | 3 | 0 | 2 | 33 | 42 |
+| [Cuts](#cuts) | 3 | 0 | 3 | 0 | 2 | 34 | 42 |
 | [Presolve](#presolve) | 1 | 2 | 7 | 0 | 3 | 16 | 29 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 4 | 0 | 1 | 0 | 1 | 5 | 11 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 9 | 1 | 13 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 22 | 10 | 44 | 12 | 34 | 210 | 332 |
+| All | 21 | 10 | 44 | 12 | 34 | 211 | 332 |
 
 ## Tree size
 
@@ -292,7 +292,7 @@ An entry looks like this:
 | [CUT-37](directions/cuts.md#cut-37--triangle-cuts-for-linearised-products-of-binaries--active) | Triangle cuts for linearised products of binaries | Active | Fable 5.2 (tree-size oracle) |
 | [CUT-38](directions/cuts.md#cut-38--a-second-family-of-network-cuts--killed) | A second family of network cuts | Killed | Fable 5.2 (tree-size oracle) |
 | [CUT-39](directions/cuts.md#cut-39--single-machine-cuts-with-nested-release-dates--active) | Single-machine cuts with nested release dates | Active | Opus 5.6 (tree-size oracle) |
-| [CUT-40](directions/cuts.md#cut-40--zero-half-cuts-that-pay-for-slack-behind-a-gate--active) | Zero-half cuts that pay for slack, behind a gate | Active | Fable 5.2 and Opus 5.6 (tree-size oracles) |
+| [CUT-40](directions/cuts.md#cut-40--zero-half-cuts-that-pay-for-slack-behind-a-root-gate--killed) | Zero-half cuts that pay for slack, behind a root gate | Killed | Fable 5.2 and Opus 5.6 (tree-size oracles) |
 | [CUT-41](directions/cuts.md#cut-41--path-separator-through-integer-columns-of-periodic-rows--parked) | Path separator through integer columns of periodic rows | Parked | Opus 5.6 (toy gap study) |
 | [CUT-42](directions/cuts.md#cut-42--keep-combining-rows-through-implied-integers--killed) | Keep combining rows through implied integers | Killed | Opus 5.6 (scan for CUT-41) |
 
