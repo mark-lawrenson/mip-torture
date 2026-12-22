@@ -1,0 +1,26 @@
+NAME m
+OBJSENSE
+    MIN
+ROWS
+ N obj
+ E r0
+ G r1
+COLUMNS
+ c0 r0 1
+ c0 r1 1
+ c1 obj 1
+ c1 r0 -1000
+ c1 r1 -999.999999
+ MARKER 'MARKER' 'INTORG'
+ c2 obj -1
+ MARKER 'MARKER' 'INTEND'
+RHS
+ RHS r0 0
+ RHS r1 0.00005
+BOUNDS
+ FR BND c0
+ LO BND c1 0
+ UP BND c1 100
+ LO BND c2 0
+ UP BND c2 1
+ENDATA

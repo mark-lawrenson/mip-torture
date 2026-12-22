@@ -313,6 +313,17 @@ than the feasibility tolerance, and fixed a continuous column at 0. The row stay
 then needed an integer column to be at least 2.7e-6, which became 1. Wrong with presolve on at seeds
 0 to 5, one and eight threads, on upstream 1.16.1 and on the fork at 1e69b7909."""
 
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-276fba9b"
+fixed = "be85363545917132e0def5dd3eac6f66beb9e391"
+about = """
+3 columns, 2 rows: x = 1000 t, x - 999.999999 t >= 5e-5, 0 <= t <= 100, minimise t - z with z
+binary. "Infeasible" where a point of 49 is proven. Substituting t leaves 1 - 0.999999999 = 1e-9 as
+the coefficient of x, and presolve dropped it although x can reach 1e5. The row was then empty and
+could not reach its side. Wrong on the fork at 3333acd9c too."""
+
 # Bugs of upstream's interior-point solver HiPO, on LPs of `run hipo`. Each replays on
 # 1.16.1 with HiPO on OpenBLAS (`highs-hipo`) and on reference BLAS at 32 bits
 # (`highs-hipo-ref`); those that name `highs-hipo-ref64` replay at 64 bits too. Each was found on
@@ -326,6 +337,16 @@ then needed an integer column to be at least 2.7e-6, which became 1. Wrong with 
 # f9144f49d, and concludes on the LPs where HiPO and IPX stall in 5d73df037: `run hipo`
 # on it finds no instance of the infeasible-point and no-answer kinds that upstream
 # shares over seeds 7 to 10, where 5ecca27cf found 2 and 13.
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-f469cd9c"
+fixed = "be85363545917132e0def5dd3eac6f66beb9e391"
+about = """
+30 columns, 21 rows, presolve off. "Optimal" at 100 where a point of 50 is proven. Each block hides
+a flow of up to 0.9 behind 1 - 0.9999999991 on columns that reach 1e9. The fork at 2c8e54013 gives
+100 too, and its first LP bound is 60 where the repaired build has 6."""
 
 [[skip]]
 kind = "crash.error-status"

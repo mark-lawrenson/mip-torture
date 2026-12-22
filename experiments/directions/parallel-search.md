@@ -574,15 +574,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A count that includes rows and siblings' cuts reads 8% or more in time.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ddb-9208-7069-a8cf-8428bd16d3e7)
 
-### PAR-53 · A round-end clock that follows time better than LP iterations · Active
+### PAR-53 · A round-end clock that follows time better than LP iterations · Parked
 
 - **Theme:** Parallel search
 - **Proposed by:** Opus 5.6 (parallel-search oracle)
-- **Cross-examined by:** none recorded
+- **Cross-examined by:** the coordinator (Opus 5.6) ruled which of two definitions of the ceiling counts and recomputed the measured walls and the paths; the replay is the worker's
 - **Mechanism:** The early round end (PAR-01) balances LP iterations between workers. Seconds per iteration differ, and separation, factorisation and strong branching cost time that LP iterations don't count. Weigh counts that a worker already has into one deterministic clock with the same weights for every file.
-- **Evidence:** Round end and eight prepared nodes read 0.901 (0.833 to 0.974) of master's wall on real threads, seeds 3-5, where a projection from logs says 0.805. Unequal seconds per iteration are one possible cause and not checked.
-- **Decision:** Count first, on real threads: the saving if the clock were each worker's true seconds. Below 5% of the wall it stops.
-- **Reopen if:** Not applicable while active.
+- **Evidence:** Real threads, 17 long files, seeds 0-2, no node-LP kernel. A replay of the round end with each worker's true seconds as its clock takes 0.959 (0.948 to 0.970) of the wall with LP iterations. Without the waits for published seconds it takes 0.936 (0.919 to 0.953); that definition came after a trial on four of the files. The replay keeps the logged rounds, so it can't show how another clock would change the tree. The projection of PAR-54 promised more than the wall gave (0.830 against 0.894 on these runs) for two reasons: unequal time per LP iteration, about five eighths of the gap, and waits inside the rule, about a third. No slowdown from shared memory showed, in a test that understates it. In a round, the dearest worker's second per LP iteration is typically 1.4 to 4.1 times the cheapest's, by file.
+- **Decision:** Parked: the line was 5% of the wall and the ceiling is 4.1%. A fitted clock would keep only part of that. None was fitted.
+- **Reopen if:** A round end needs less waiting, so that a replay of these logs with every wait charged saves at least 5% with true seconds. Or the node-LP kernel, which changes what an LP iteration costs, makes the same count on the merged stack reach 5%.
 - **Links:** [count](https://ampcode.com/threads/T-01a29ac1-47ee-72bd-802b-df9c27e391be), [oracle](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)
 
 ### PAR-54 · Where the wall goes at 8 workers · Landed

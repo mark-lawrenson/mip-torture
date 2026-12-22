@@ -55,9 +55,9 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 42 | 55 |
-| [Parallel search](#parallel-search) | 5 | 1 | 7 | 3 | 3 | 36 | 55 |
+| [Parallel search](#parallel-search) | 4 | 1 | 8 | 3 | 3 | 36 | 55 |
 | [LP kernel](#lp-kernel) | 3 | 3 | 9 | 2 | 8 | 41 | 66 |
-| [Cuts](#cuts) | 4 | 0 | 3 | 0 | 3 | 35 | 45 |
+| [Cuts](#cuts) | 3 | 0 | 3 | 0 | 3 | 36 | 45 |
 | [Presolve](#presolve) | 1 | 3 | 7 | 0 | 3 | 15 | 29 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 1 | 7 | 11 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 1 | 14 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 20 | 11 | 44 | 12 | 40 | 219 | 346 |
+| All | 18 | 11 | 45 | 12 | 40 | 220 | 346 |
 
 ## Tree size
 
@@ -183,7 +183,7 @@ An entry looks like this:
 | [PAR-50](directions/parallel-search.md#par-50--pseudocosts-that-all-workers-share--active) | Pseudocosts that all workers share | Active | Opus 5.6 (research coordination), from PAR-47's count by part |
 | [PAR-51](directions/parallel-search.md#par-51--exchange-with-a-fixed-lag-in-which-nobody-waits--killed) | Exchange with a fixed lag in which nobody waits | Killed | Opus 5.6 (research coordination), from PAR-49 |
 | [PAR-52](directions/parallel-search.md#par-52--split-the-tree-between-workers-in-a-better-way--killed) | Split the tree between workers in a better way | Killed | the owner asked for a change of structure; Opus 5.6 (research coordination) wrote the brief |
-| [PAR-53](directions/parallel-search.md#par-53--a-round-end-clock-that-follows-time-better-than-lp-iterations--active) | A round-end clock that follows time better than LP iterations | Active | Opus 5.6 (parallel-search oracle) |
+| [PAR-53](directions/parallel-search.md#par-53--a-round-end-clock-that-follows-time-better-than-lp-iterations--parked) | A round-end clock that follows time better than LP iterations | Parked | Opus 5.6 (parallel-search oracle) |
 | [PAR-54](directions/parallel-search.md#par-54--where-the-wall-goes-at-8-workers--landed) | Where the wall goes at 8 workers | Landed | Opus 5.6 (parallel-search oracle) |
 | [PAR-55](directions/parallel-search.md#par-55--idle-cores-do-a-busy-workers-strong-branching-and-separator-rows--unexplored) | Idle cores do a busy worker's strong branching and separator rows | Unexplored | Opus 5.6 (parallel-search oracle), as the combined design asked for by the coordinator |
 
@@ -304,8 +304,8 @@ An entry looks like this:
 | [CUT-40](directions/cuts.md#cut-40--zero-half-cuts-that-pay-for-slack-behind-a-root-gate--killed) | Zero-half cuts that pay for slack, behind a root gate | Killed | Fable 5.2 and Opus 5.6 (tree-size oracles) |
 | [CUT-41](directions/cuts.md#cut-41--path-separator-through-integer-columns-of-periodic-rows--parked) | Path separator through integer columns of periodic rows | Parked | Opus 5.6 (toy gap study) |
 | [CUT-42](directions/cuts.md#cut-42--keep-combining-rows-through-implied-integers--killed) | Keep combining rows through implied integers | Killed | Opus 5.6 (scan for CUT-41) |
-| [CUT-43](directions/cuts.md#cut-43--star-cuts-over-rows-that-share-their-other-part--active) | Star cuts over rows that share their other part | Active | Opus 5.6 (structure census), after Atamtürk, Nemhauser and Savelsbergh 2000 and Günlük and Pochet 2001 |
-| [CUT-44](directions/cuts.md#cut-44--cut-sets-over-the-summed-demand-of-all-commodities--active) | Cut-sets over the summed demand of all commodities | Active | Opus 5.6 (structure census), after Achterberg and Raack 2010 |
+| [CUT-43](directions/cuts.md#cut-43--star-cuts-over-rows-that-share-their-other-part--killed) | Star cuts over rows that share their other part | Killed | Opus 5.6 (structure census), after Atamtürk, Nemhauser and Savelsbergh 2000 and Günlük and Pochet 2001 |
+| [CUT-44](directions/cuts.md#cut-44--cut-sets-of-one-commodity-on-shared-capacity--active) | Cut-sets of one commodity on shared capacity | Active | Opus 5.6 (structure census), after Achterberg and Raack 2010 |
 | [CUT-45](directions/cuts.md#cut-45--keep-integral-cuts-on-columns-without-a-bound--landed) | Keep integral cuts on columns without a bound | Landed | Opus 5.6 (trace of the stall on `1869ace2`) |
 
 ## Presolve

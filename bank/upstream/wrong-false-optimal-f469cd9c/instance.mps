@@ -1,0 +1,183 @@
+NAME m
+OBJSENSE
+    MIN
+ROWS
+ N obj
+ G r0
+ E r1
+ E r2
+ L r3
+ L r4
+ E r5
+ E r6
+ L r7
+ L r8
+ E r9
+ E r10
+ L r11
+ L r12
+ E r13
+ E r14
+ L r15
+ L r16
+ E r17
+ E r18
+ L r19
+ L r20
+COLUMNS
+ c0 r0 -1
+ c0 r1 1
+ c0 r3 1
+ c1 r0 -1
+ c1 r1 1
+ c1 r4 1
+ c2 r1 1
+ c2 r2 -0.9999999991
+ c3 r1 -1
+ c3 r2 1
+ c4 r0 -1
+ c4 r5 1
+ c4 r7 1
+ c5 r0 -1
+ c5 r5 1
+ c5 r8 1
+ c6 r5 1
+ c6 r6 -0.9999999991
+ c7 r5 -1
+ c7 r6 1
+ c8 r0 -1
+ c8 r9 1
+ c8 r11 1
+ c9 r0 -1
+ c9 r9 1
+ c9 r12 1
+ c10 r9 1
+ c10 r10 -0.9999999991
+ c11 r9 -1
+ c11 r10 1
+ c12 r0 -1
+ c12 r13 1
+ c12 r15 1
+ c13 r0 -1
+ c13 r13 1
+ c13 r16 1
+ c14 r13 1
+ c14 r14 -0.9999999991
+ c15 r13 -1
+ c15 r14 1
+ c16 r0 -1
+ c16 r17 1
+ c16 r19 1
+ c17 r0 -1
+ c17 r17 1
+ c17 r20 1
+ c18 r17 1
+ c18 r18 -0.9999999991
+ c19 r17 -1
+ c19 r18 1
+ MARKER 'MARKER' 'INTORG'
+ c20 obj 10
+ c20 r3 -0.5
+ c21 obj 60
+ c21 r4 -5
+ c22 obj 10
+ c22 r7 -0.5
+ c23 obj 60
+ c23 r8 -5
+ c24 obj 10
+ c24 r11 -0.5
+ c25 obj 60
+ c25 r12 -5
+ c26 obj 10
+ c26 r15 -0.5
+ c27 obj 60
+ c27 r16 -5
+ c28 obj 10
+ c28 r19 -0.5
+ c29 obj 60
+ c29 r20 -5
+ MARKER 'MARKER' 'INTEND'
+RHS
+ RHS r0 -10
+ RHS r1 1
+ RHS r2 0
+ RHS r3 0
+ RHS r4 0
+ RHS r5 1
+ RHS r6 0
+ RHS r7 0
+ RHS r8 0
+ RHS r9 1
+ RHS r10 0
+ RHS r11 0
+ RHS r12 0
+ RHS r13 1
+ RHS r14 0
+ RHS r15 0
+ RHS r16 0
+ RHS r17 1
+ RHS r18 0
+ RHS r19 0
+ RHS r20 0
+BOUNDS
+ LO BND c0 0
+ PL BND c0
+ LO BND c1 0
+ PL BND c1
+ LO BND c2 0
+ UP BND c2 1000000000
+ LO BND c3 0
+ UP BND c3 1000000000
+ LO BND c4 0
+ PL BND c4
+ LO BND c5 0
+ PL BND c5
+ LO BND c6 0
+ UP BND c6 1000000000
+ LO BND c7 0
+ UP BND c7 1000000000
+ LO BND c8 0
+ PL BND c8
+ LO BND c9 0
+ PL BND c9
+ LO BND c10 0
+ UP BND c10 1000000000
+ LO BND c11 0
+ UP BND c11 1000000000
+ LO BND c12 0
+ PL BND c12
+ LO BND c13 0
+ PL BND c13
+ LO BND c14 0
+ UP BND c14 1000000000
+ LO BND c15 0
+ UP BND c15 1000000000
+ LO BND c16 0
+ PL BND c16
+ LO BND c17 0
+ PL BND c17
+ LO BND c18 0
+ UP BND c18 1000000000
+ LO BND c19 0
+ UP BND c19 1000000000
+ LO BND c20 0
+ UP BND c20 1
+ LO BND c21 0
+ UP BND c21 1
+ LO BND c22 0
+ UP BND c22 1
+ LO BND c23 0
+ UP BND c23 1
+ LO BND c24 0
+ UP BND c24 1
+ LO BND c25 0
+ UP BND c25 1
+ LO BND c26 0
+ UP BND c26 1
+ LO BND c27 0
+ UP BND c27 1
+ LO BND c28 0
+ UP BND c28 1
+ LO BND c29 0
+ UP BND c29 1
+ENDATA
