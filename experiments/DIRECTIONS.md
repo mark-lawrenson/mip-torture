@@ -61,11 +61,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 1 | 0 | 8 | 0 | 3 | 16 | 28 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 0 | 5 | 8 |
-| [Primal/LNS](#primallns) | 1 | 1 | 4 | 0 | 1 | 26 | 33 |
+| [Primal/LNS](#primallns) | 0 | 1 | 4 | 0 | 1 | 27 | 33 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 16 | 5 | 45 | 11 | 33 | 207 | 317 |
+| All | 15 | 5 | 45 | 11 | 33 | 208 | 317 |
 
 ## Tree size
 
@@ -395,7 +395,7 @@ An entry looks like this:
 | [HEUR-30](directions/primal-lns.md#heur-30--charge-sub-mips-by-success-rate--killed) | Charge sub-MIPs by success rate | Killed | Fable 5.2 (an oracle) suggested the charge; Opus 5.5 (Track 1 worker) built the arms |
 | [HEUR-31](directions/primal-lns.md#heur-31--one-shared-work-budget-for-nested-sub-mips--killed) | One shared work budget for nested sub-MIPs | Killed | Sol 6.2 (an earlier thread that stalled) |
 | [HEUR-32](directions/primal-lns.md#heur-32--join-pieces-of-failed-sub-mips-whose-violations-cancel--killed) | Join pieces of failed sub-MIPs whose violations cancel | Killed | Astra 6.3 (big-ideas list, number 5) |
-| [HEUR-33](directions/primal-lns.md#heur-33--pause-neighbourhood-searches-that-agree--active) | Pause neighbourhood searches that agree | Active | GPT-6.3 Astra (tree-size oracle) |
+| [HEUR-33](directions/primal-lns.md#heur-33--pause-neighbourhood-searches-that-agree--killed) | Pause neighbourhood searches that agree | Killed | GPT-6.3 Astra (tree-size oracle) |
 
 ## Structural
 
