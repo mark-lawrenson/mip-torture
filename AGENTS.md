@@ -368,6 +368,8 @@ each with its line registered in `experiments/README.md` before the run.
    with the change. Over the whole list LP iterations are below 1.00, and at least two
    files that the author had not run improve, each with its own interval over five seeds
    below 1.
+   A file that either arm fails to solve at the limit, set beforehand, is read by its
+   final gap instead, for better or worse.
 4. Guard: all gates pass, and no battery of `speedup` or `speedup t8` says "slower".
 5. Claim: the entry says which structure gains. The gain is not counted toward the 2x
    milestone, which `speedup wide` alone decides.
