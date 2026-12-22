@@ -518,3 +518,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Being split by cause. No repair is chosen yet.
 - **Reopen if:** Already open.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)
+
+### PAR-48 · Apply the workers' dual proofs at the sync · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (oracle)
+- **Cross-examined by:** a second Opus 5.6 thread ran the count on the oracle's prototype and repeated its 22 seed-0 base runs exactly
+- **Mechanism:** At one thread, the dual proof of a node LP tightens global bounds and adds cliques. While workers run, the parallel lock turns this off. Keep each proof with its worker and apply it at the sync, in worker order. Also called: lock proofs, `CLQ=2`.
+- **Evidence:** Proof mode, 11 long files, seeds 0-2, 8 simulated workers, LP iterations over today: 0.985 (0.956 to 1.016). It kept 88,362 proofs, and 23 of 33 runs did not change at all. The best file is mkc1 at 0.87. At one thread, dropping the proofs reads 0.982 (0.937 to 1.029) and turning node probing off 0.956 (0.919 to 0.995), so losing either costs nothing there. With the whole lock off in the simulation, today reads 1.107 (0.992 to 1.236) over it; taking away proofs reads 1.034 (0.979 to 1.091) and probing 1.018 (0.987 to 1.050).
+- **Decision:** Killed: the line was at most 0.95 with the upper end below 1.00. Ordinary search was not run. No part of the lock is shown to cost LP iterations over three seeds. This agrees with TREE-02 and PAR-24, which found no lever in node probing.
+- **Reopen if:** A model family turns up where dropping the proofs at one thread clearly costs LP iterations.
+- **Links:** [count](https://ampcode.com/threads/T-01a29d64-1235-75d8-b62b-51dbd2ac616f), [prototype](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)
