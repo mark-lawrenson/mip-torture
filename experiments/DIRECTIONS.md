@@ -62,10 +62,10 @@ An entry looks like this:
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 1 | 0 | 0 | 0 | 4 | 7 |
 | [Primal/LNS](#primallns) | 2 | 1 | 4 | 0 | 1 | 24 | 32 |
-| [Structural](#structural) | 3 | 0 | 2 | 1 | 1 | 2 | 9 |
+| [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 16 | 5 | 42 | 12 | 32 | 198 | 305 |
+| All | 15 | 5 | 42 | 12 | 33 | 198 | 305 |
 
 ## Tree size
 
@@ -390,7 +390,7 @@ An entry looks like this:
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
 | [STR-01](directions/structural.md#str-01--own-three-layers-inside-highs-no-rewrite--active) | Own three layers inside HiGHS, no rewrite | Active | Opus 5.6 (clean-sheet feasibility study); Mark approved it and asked for a heuristic layer too |
-| [STR-02](directions/structural.md#str-02--search-coordinator-as-its-own-class-highstreesearch--active) | Search coordinator as its own class, `HighsTreeSearch` | Active | Opus 5.6 (clean-sheet feasibility study) |
+| [STR-02](directions/structural.md#str-02--search-coordinator-as-its-own-class-highstreesearch--landed) | Search coordinator as its own class, `HighsTreeSearch` | Landed | Opus 5.6 (clean-sheet feasibility study) |
 | [STR-03](directions/structural.md#str-03--lp-session-layer-for-the-tree-search--killed) | LP session layer for the tree search | Killed | Opus 5.6 (clean-sheet feasibility study); the results analyst (Fable 5.2) had earlier proposed a hot node LP session |
 | [STR-04](directions/structural.md#str-04--heuristic-and-lns-scheduler-as-a-layer--killed) | Heuristic and LNS scheduler as a layer | Killed | Mark, as an addition to the structural track; designed by Opus 5.6 |
 | [STR-05](directions/structural.md#str-05--speed-target-from-algorithms-on-eight-cpus--active) | Speed target from algorithms on eight CPUs | Active | Mark |
