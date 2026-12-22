@@ -171,7 +171,7 @@ excused and every fork build must pass it.
 | --- | ---: | --- | --- | --- |
 | `wrong-false-optimal-d4b59521` | 8 | optimal at -6.075 | point of -6.5 | Fixed [`4fc76cc`](https://github.com/mark-lawrenson/HiGHS/commit/4fc76ccdc759684757fd58182f26c50a72034c1a) |
 | `wrong-false-optimal-4ad66e2f` (+ `3b630edd`) | 6 | optimal at -50.000003 | unbounded | Fixed [`3bdad90`](https://github.com/mark-lawrenson/HiGHS/commit/3bdad90f964be5a1b216e7467a61e167b19ab4f5) |
-| `wrong-dual-bound-d4418cf3` (+ `wrong-self-inconsistent-12534ffb`), same bug, command line only | 6 | unbounded, with a finite dual bound | unbounded | Fixed `3bdad90` (one thread) and [`184c44c`](https://github.com/mark-lawrenson/HiGHS/commit/184c44c91b59ca86a8054cdd73d7ee2ba8880be6) (more) |
+| `wrong-dual-bound-d4418cf3` (+ `wrong-self-inconsistent-12534ffb`), same bug | 6 | unbounded, with a finite dual bound | unbounded | Fixed `3bdad90` (one thread) and [`184c44c`](https://github.com/mark-lawrenson/HiGHS/commit/184c44c91b59ca86a8054cdd73d7ee2ba8880be6) (more) |
 | `wrong-false-optimal-60f629d2` | 237 | optimal at -2.333 (max) | point of -2 | Fixed [`ba29f93`](https://github.com/mark-lawrenson/HiGHS/commit/ba29f931642c2871973b496d526521c13db6f6ec) |
 | `wrong-false-infeasible-d95abb9c` | 205 | infeasible | point of -725.25 | Fixed [`d6a9d7d`](https://github.com/mark-lawrenson/HiGHS/commit/d6a9d7da670b5f7f10c58e6f791391ea3a9ac560) |
 | `wrong-false-optimal-96ad1462` | 26 | optimal (bound 239.917) | point of 239.25 | Fixed [`b0bb223`](https://github.com/mark-lawrenson/HiGHS/commit/b0bb223a4770d645337d49b463d59482c1d60f4a) |

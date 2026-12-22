@@ -2,10 +2,8 @@
 # the command line, for `./ci`: it shows that the harness itself still works. It
 # gates no candidate.
 solvers = ["highs", "highs-cli"]
-# Upstream, which is asked about a finding of a kind that skips.toml lists. The command line
-# and not the shim: it states a dual bound with every status, so it shares the shim's bugs
-# and has one the shim does not show.
-baseline = "highs-cli"
+# Upstream, which is asked about a finding of a kind that skips.toml lists.
+baseline = "highs"
 reference = "scip-exact"
 seconds = 60
 

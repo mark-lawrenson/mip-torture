@@ -173,7 +173,8 @@ std::string solve(const std::string& path, const std::vector<std::pair<std::stri
         out << (fall ? "," : "") << trace.falls[fall].first << ':' << trace.falls[fall].second;
     }
   }
-  if (status == "optimal" || status == "limit") {
+  // With "unbounded" too: a finite bound there contradicts the status, and is judged.
+  if (status == "optimal" || status == "limit" || status == "unbounded") {
     double bound = 0;
     if (isMip(highs, num_col)) {
       if (Highs_getDoubleInfoValue(highs, "mip_dual_bound", &bound) == kHighsStatusOk)
