@@ -77,6 +77,35 @@ about = """
 seed 0. A second instance of what `wrong-false-optimal-4ad66e2f` shows: `./ci` drew it in the
 20 seconds of its light gate on upstream, and skipped it."""
 
+# The same bug where HiGHS does say "unbounded". The shim passes on a dual bound only with
+# "optimal" or a limit, so only the command line shows it. Every such answer earns both kinds.
+# The fork fixed it in two steps, and each entry shows one.
+[[skip]]
+kind = "wrong.dual-bound"
+upstream = "1.16.1"
+entry = "wrong-dual-bound-d4418cf3"
+solver = "highs-cli"
+fixed = "3bdad90f964be5a1b216e7467a61e167b19ab4f5"
+about = """
+6 columns, 3 rows, planted-ray. "Unbounded", which is right, with a dual bound of -7.125 in the
+same answer. Presolve off, one thread. The library does it too: its mip_dual_bound is -7.125 at
+seeds 0 to 2. The log has the line of `wrong-false-optimal-4ad66e2f`, "Declaring node
+infeasible". With presolve HiGHS says "infeasible or unbounded" and a bound of -inf. The fork at
+3bdad90f9, whose parent is 1.16.1, states no finite bound at one thread and still does at two
+and eight: see `wrong-self-inconsistent-12534ffb`."""
+
+[[skip]]
+kind = "wrong.self-inconsistent"
+upstream = "1.16.1"
+entry = "wrong-self-inconsistent-12534ffb"
+solver = "highs-cli"
+fixed = "184c44c91b59ca86a8054cdd73d7ee2ba8880be6"
+about = """
+5 columns, 4 rows, planted-ray, a maximisation. "Unbounded" with a finite dual bound. Presolve
+off, two threads. Upstream 1.16.1 says so at one, two and eight threads, the fork at 3bdad90f9 at
+two and eight, and the fork from 184c44c91 on at none: it stopped the primal simplex
+from ending an unbounded LP with status unknown."""
+
 [[skip]]
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"

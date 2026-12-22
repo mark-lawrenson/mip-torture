@@ -1,0 +1,44 @@
+{
+  "battery": "smoke",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "0",
+      "0",
+      "0",
+      "21/8",
+      "-1"
+    ],
+    "ray": [
+      "0",
+      "1",
+      "0",
+      "0",
+      "0"
+    ],
+    "relaxed": null
+  },
+  "columns": 5,
+  "detail": "claims z* >= -8.2222232222222 and z* <= -inf in the same answer",
+  "family": "planted-ray",
+  "harness": "0.1.0",
+  "id": "wrong-self-inconsistent-12534ffb",
+  "kind": "wrong.self-inconsistent",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "off",
+    "rel_gap": "0",
+    "threads": "2",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-self-inconsistent-12534ffb",
+  "rows": 4,
+  "sandboxed": true,
+  "solver": "highs-cli",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
