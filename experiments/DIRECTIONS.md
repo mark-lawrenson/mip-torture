@@ -56,16 +56,16 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 0 | 4 | 5 | 2 | 40 | 51 |
 | [Parallel search](#parallel-search) | 2 | 1 | 6 | 3 | 2 | 31 | 45 |
-| [LP kernel](#lp-kernel) | 4 | 1 | 10 | 1 | 6 | 40 | 62 |
+| [LP kernel](#lp-kernel) | 3 | 1 | 11 | 1 | 6 | 41 | 63 |
 | [Cuts](#cuts) | 1 | 0 | 2 | 0 | 2 | 31 | 36 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 1 | 0 | 0 | 0 | 4 | 7 |
-| [Primal/LNS](#primallns) | 1 | 2 | 3 | 0 | 1 | 25 | 32 |
+| [Primal/LNS](#primallns) | 0 | 1 | 4 | 0 | 1 | 26 | 32 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 14 | 6 | 41 | 11 | 33 | 200 | 305 |
+| All | 12 | 5 | 43 | 11 | 33 | 202 | 306 |
 
 ## Tree size
 
@@ -236,9 +236,10 @@ An entry looks like this:
 | [LP-57](directions/lp-kernel.md#lp-57--cache-the-symbolic-reach-in-ipx-crossover-solves--killed) | Cache the symbolic reach in IPX crossover solves | Killed | Astra 6.3 (four routes to 2x) |
 | [LP-58](directions/lp-kernel.md#lp-58--safe-dual-bounds-when-an-lp-is-infeasible-after-unscaling--killed) | Safe dual bounds when an LP is infeasible after unscaling | Killed | Neon (gap hunt against COPT and Gurobi) |
 | [LP-59](directions/lp-kernel.md#lp-59--cheap-random-estimate-of-fresh-steepest-edge-weights--killed) | Cheap random estimate of fresh steepest-edge weights | Killed | Fable 5.2 (tree and LP oracle) |
-| [LP-60](directions/lp-kernel.md#lp-60--choose-steepest-edge-or-devex-per-model-for-node-lps--active) | Choose steepest edge or Devex per model for node LPs | Active | Fable 5.2 (tree and LP oracle) |
+| [LP-60](directions/lp-kernel.md#lp-60--choose-steepest-edge-or-devex-per-model-for-node-lps--parked) | Choose steepest edge or Devex per model for node LPs | Parked | Fable 5.2 (tree and LP oracle) |
 | [LP-61](directions/lp-kernel.md#lp-61--hyper-sparse-solves-for-the-basis-inverse-rows-that-cuts-use--killed) | Hyper-sparse solves for the basis-inverse rows that cuts use | Killed | Fable 5.2 (tree and LP oracle) |
 | [LP-62](directions/lp-kernel.md#lp-62--hipo-stops-without-an-answer-on-a-five-column-lp--unexplored) | HiPO stops without an answer on a five-column LP | Unexplored | the Track 5 thread (Opus 5.6), from a gate failure |
+| [LP-63](directions/lp-kernel.md#lp-63--refactorise-more-or-less-often--killed) | Refactorise more or less often | Killed | the LP kernel thread (Opus 5.6) |
 
 ## Cuts
 
@@ -353,10 +354,10 @@ An entry looks like this:
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
 | [HEUR-01](directions/primal-lns.md#heur-01--rins-fixes-columns-by-the-tree-nodes-lp--killed) | RINS fixes columns by the tree node's LP | Killed | Neon (Programme A gap hunt) |
-| [HEUR-02](directions/primal-lns.md#heur-02--repaired-feasibility-jump-objective-aware-and-seeded-from-the-root-lp--active) | Repaired Feasibility Jump, objective-aware and seeded from the root LP | Active | Neon (Programme A gap hunt) |
+| [HEUR-02](directions/primal-lns.md#heur-02--repaired-feasibility-jump-objective-aware-and-seeded-from-the-root-lp--parked) | Repaired Feasibility Jump, objective-aware and seeded from the root LP | Parked | Neon (Programme A gap hunt) |
 | [HEUR-03](directions/primal-lns.md#heur-03--stop-heuristic-calls-that-do-not-pay--killed) | Stop heuristic calls that do not pay | Killed | not recorded (coordination assigned the count) |
 | [HEUR-04](directions/primal-lns.md#heur-04--at-most-one-nested-rens-or-rins-inside-a-sub-mip--reopened) | At most one nested RENS or RINS inside a sub-MIP | Reopened | Opus 5.5 (Track 1 worker), from a trace of nexp-150-20-8-5 |
-| [HEUR-05](directions/primal-lns.md#heur-05--smaller-node-and-leaf-limits-for-sub-mips-at-depth-1--reopened) | Smaller node and leaf limits for sub-MIPs at depth 1 | Reopened | Opus 5.5 (Track 1 worker) |
+| [HEUR-05](directions/primal-lns.md#heur-05--smaller-node-and-leaf-limits-for-sub-mips-at-depth-1--killed) | Smaller node and leaf limits for sub-MIPs at depth 1 | Killed | Opus 5.5 (Track 1 worker) |
 | [HEUR-06](directions/primal-lns.md#heur-06--track-1-primal-engine-lp-budgets-for-sub-mips-and-a-bandit-over-neighbourhoods--parked) | Track 1 primal engine: LP budgets for sub-MIPs and a bandit over neighbourhoods | Parked | Fable 5.2 (5x roadmap, track 1) |
 | [HEUR-07](directions/primal-lns.md#heur-07--faster-feasibility-jump-inner-loop-same-path--parked) | Faster Feasibility Jump inner loop, same path | Parked | Opus 5.5 (Profiler worker) |
 | [HEUR-08](directions/primal-lns.md#heur-08--use-restarted-roots-for-lns-jobs-and-helpers--parked) | Use restarted roots for LNS jobs and helpers | Parked | Fable 5.2 (combinations and repairs oracle) |

@@ -53,7 +53,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** Fable 5.2 reopened it after a same-LP test; Opus 5.6 now owns it
 - **Mechanism:** HiGHS recomputes pricing weights from scratch after a basis restore or cut round. This keeps them with the basis. Also called: P1, Track A, DSE carry, `a5fdeec`, reopen-p1.
 - **Evidence:** Same LP from the same basis with fresh and carried weights, 19 files, 1 thread, seed 0: pooled iterations (count) 1.0000 over 1.86M, worst file 1.0055. Earlier times: Track A 1.036 (0.893 to 1.198) on long files; cut rounds 1.074 (0.912 to 1.295) on long files, 1.216 (0.958 to 1.753) on energy. Whole-solve iterations at simulated 8 threads read 1.012 (0.914 to 1.120) on 51 pairs, without neos-885086. On that file the carry used at least 10.5, 2.2, 19.1 and 0.81 times the iterations on seeds 0, 1, 2 and 4 (two runs hit the 3,600 s limit), at least 4.35 in geomean; seed 3 had not finished. With the file in, seeds 0 to 2 read at least 1.13 (0.96 to 1.34) on 54 pairs. Real 8-thread runs on that file, seeds 0 to 9, then read 4.84 (1.40 to 16.68), and fresh seeds 10 to 19 read 1.20 (0.34 to 4.28), all optimal. Both sets together, a reading nobody registered, give 2.41 (1.01 to 5.73).
-- **Decision:** P1 was rejected on a weight-error clause for energy files, not on time. Fable 5.2 reopened it because wrong weights did not cost iterations. The ceiling is about 7.3% of CPU. The orb timing against a placebo on the same path passed: 0.906 (0.864 to 0.949) of wall on 19 long files at 8 threads, seed 0, with neos-885086 stopped at 2,000 nodes. That is the saving alone, not a gain over master. The path part then failed its registered line on neos-885086, so the rest of it was not started. Ten fresh seeds a side did not flag the file again, so the carry is not closed, but it has not passed either: the interval still allows a fourfold loss. The Research Space allowed the registered path part on the other 18 files on 2026-12-22, with the failed line left standing and the carry kept out of the stack until that is read. `speedup t8` against the placebo is still owed. With warm installs in the same build, 1.36% of CPU still goes on weights rejected at installs as belonging to another basis (3 seeds); joining the two is a second step, only if the carry passes. If it loses, the carry needs a rule that leaves such models alone, set on other files and tested on unused seeds. Fable 5.2 puts its chance at 0.35, down from 0.4.
+- **Decision:** P1 was rejected on a weight-error clause for energy files, not on time. Fable 5.2 reopened it because wrong weights did not cost iterations. The ceiling is about 7.3% of CPU. The orb timing against a placebo on the same path passed: 0.906 (0.864 to 0.949) of wall on 19 long files at 8 threads, seed 0, with neos-885086 stopped at 2,000 nodes. That is the saving alone, not a gain over master. The path part then failed its registered line on neos-885086, so the rest of it was not started. Ten fresh seeds a side did not flag the file again, so the carry is not closed, but it has not passed either: the interval still allows a fourfold loss. The Research Space allowed the registered path part on the other 18 files on 2026-12-22, with the failed line left standing and the carry kept out of the stack until that is read. It has now been read: LP iterations 0.997 (0.947 to 1.050) of master over those 18 files, seeds 0 to 9, no file flagged. Both conditions for asking for a stack-only waiver are met, and the Space decides. `speedup t8` against the placebo is still owed. With warm installs in the same build, 1.36% of CPU still goes on weights rejected at installs as belonging to another basis (3 seeds); joining the two is a second step, only if the carry passes. If it loses, the carry needs a rule that leaves such models alone, set on other files and tested on unused seeds. Fable 5.2 puts its chance at 0.35, down from 0.4.
 - **Reopen if:** Already reopened. Close it if the saving over the placebo is under 2% of wall, or energy files need more iterations.
 - **Links:** [ledger L48](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L48), [ledger L90](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L90), [ledger L117](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L117), [ledger L234](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L234), [ledger L235](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L235), [ledger L317](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L317), [current thread](https://ampcode.com/threads/T-01a29ac1-5ec6-758c-8db9-243398c3a1fb), [reopening](https://ampcode.com/threads/T-01a29a72-45aa-7724-b853-0763f42f7ec9), [P1 worker](https://ampcode.com/threads/T-01a29362-6d9f-76ae-a772-90b995bac86d), [Track A](https://ampcode.com/threads/T-01a27c21-6f8e-774f-a32a-50405dc767b1), [cut rounds](https://ampcode.com/threads/T-01a2872a-58bf-77ba-9e0c-c454b69246b7)
 
@@ -339,8 +339,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** Opus 5.5 finished the middle-density path that a Sol 6.2 thread had started
 - **Mechanism:** Keep the pivots the same but run ftranU faster, by grouping index loads and batching unit rows, or with a special path for middle-density inputs. Also called: FTRAN-U screen, ftranU v2.
 - **Evidence:** Grouped loads on 12 freshly drawn models, 1 thread: time 1.0085 (0.998 to 1.019), same build against itself 0.998. Middle-density path: 0.989 on LPs (control 0.998) and 0.999 on 14 MIP models.
-- **Decision:** Both rejected. That part of ftranU takes at most 4.7% of MIP time, so no kernel there can win much.
-- **Reopen if:** A profile shows ftranU well above 5% of time on a class that matters.
+- **Decision:** Both rejected. That part of ftranU takes at most 4.7% of MIP time, so no kernel there can win much. A later profile puts all of ftranU, with its sparse path, at 18.3% of LP solve time on 18 long files, about 11% of whole-run CPU by conversion. The two shares are not comparable, and it came with no new mechanism, so this stays closed.
+- **Reopen if:** A new mechanism for the plain loop is proposed. A larger share of time alone is not enough.
 - **Links:** [grouped loads](https://ampcode.com/threads/T-01a290a5-c4fe-711a-b951-d500f83de1e8), [ledger L237](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L237), [middle density](https://ampcode.com/threads/T-01a27b6c-8dfa-74a6-84b9-3870638e784b)
 
 ### LP-32 · Predict solve density to choose sparse or dense kernels · Killed
@@ -361,7 +361,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** independent CPU sampling in the same thread
 - **Mechanism:** One dual pivot does several forward solves on the same factor. Reading the factor once for two right-hand sides saves memory traffic. Also called: M14, paired FTRAN.
 - **Evidence:** 14 models, 1 thread: 95.50% of pivots do several forward solves and 41.71% of U reads repeat, but the estimated saving is 1.06% of CPU, or 0.71% by sampling. Outputs were byte-identical.
-- **Decision:** Stopped as too small. A related attempt, a fused FTRAN in batch 5, cost 0.689% more instructions.
+- **Decision:** Stopped as too small. A related attempt, a fused FTRAN in batch 5, cost 0.689% more instructions. Priced again on 18 long files with the weight carry: 3.18% of LP solve time, or 2.0% of whole-run CPU against a line of 3%. That stop rests on a charge for the joint pass whose size was set after registration; with no charge the figure is 8.21%, or 5.1%.
 - **Reopen if:** Triangular solves take a much larger share, as on large root LPs.
 - **Links:** [ledger L84](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L84), [M14](https://ampcode.com/threads/T-01a277bb-cbed-718b-ae4e-ba795d95f50f)
 
@@ -651,15 +651,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** An estimate is much more accurate than 64 samples at a small part of the exact cost.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [audit](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
 
-### LP-60 · Choose steepest edge or Devex per model for node LPs · Active
+### LP-60 · Choose steepest edge or Devex per model for node LPs · Parked
 
 - **Theme:** LP kernel
 - **Proposed by:** Fable 5.2 (tree and LP oracle)
 - **Cross-examined by:** the LP kernel thread (Opus 5.6) tests it on identical recorded LPs
 - **Mechanism:** Devex iterations are cheaper but there are more of them. Pick one pricing for a model from its first few hundred warm solves, and never switch inside a solve. Also called: U2, per-model Devex.
 - **Evidence:** 18 long files, 1 thread, seed 0, 40 s, Devex on every warm start over master: iterations per solve 1.615, simplex CPU per iteration 0.652, CPU per solve 1.054. Devex was cheaper on 9 of 18, from 0.70 (mc7) to 2.31 (uccase8). The best choice per file in hindsight is 0.956 of whole-run CPU. The arms followed different paths.
-- **Decision:** Active. It stops if a choice made on half of a model's solves saves less than 3% of whole-run CPU on the other half, with the weight carry (LP-05) in place. The carry removes much of what Devex saves.
-- **Reopen if:** Not applicable while it runs. LP-26 rejected Devex on every model.
+- **Decision:** Parked. With the weight carry (LP-05) and warm installs in place, the held-out choice saves 1.05% of LP solve time (0.30 to 1.98), or 0.66% of whole-run CPU against a line of 3%. On master without them it saves 11.88% (6.69 to 17.72), or 7.44%. These come from replaying recorded LPs of 18 long files, one seed, one thread, choosing on half of each stream's solves and scoring on the other half. The effect on the tree is not measured.
+- **Reopen if:** The weight carry (LP-05) is closed. Then test it on master in full solves. LP-26 rejected Devex on every model.
 - **Links:** [proposal](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [LP kernel thread](https://ampcode.com/threads/T-01a29ae6-6590-7230-a0a1-78ce6ef2ba0e)
 
 ### LP-61 · Hyper-sparse solves for the basis-inverse rows that cuts use · Killed
@@ -683,3 +683,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Open, and nobody owns it. It gives no answer, not a wrong one, and needs settings the MIP does not use by default. No skip was added, because only a person adds one.
 - **Reopen if:** Already open. Start by finding the iteration at which the dual residual stops falling, and check that the root hand-off (LP-01) goes back to simplex after such a stop.
 - **Links:** [found by](https://ampcode.com/threads/T-01a29a62-3559-77e7-bdac-980a8e3e7abe)
+
+### LP-63 · Refactorise more or less often · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** the LP kernel thread (Opus 5.6)
+- **Cross-examined by:** the coordinator rescored it from the raw records
+- **Mechanism:** Change how many updates the dual simplex makes before it factorises the basis again, by an update limit of 25, 50 or 100 or by scaling the clock that triggers it by 0.5 to 2.
+- **Evidence:** Replay of recorded node LPs, setting chosen on one stream and scored on others, 17 long files: time 0.997 (0.989 to 1.004) with the weight carry and 0.991 (0.976 to 1.003) on master. Standalone, the setting chosen on 14 smaller LPs takes 1.063 (0.884 to 1.306) of the time on six energy LPs.
+- **Decision:** Killed. The lines were 4.8% of LP solve time on node LPs and 10% on standalone LPs. One energy LP gained, at 0.744, and that is one model.
+- **Reopen if:** The update form or the factor's fill changes enough to move the balance between updates and factorisations.
+- **Links:** [LP kernel thread](https://ampcode.com/threads/T-01a29ae6-6590-7230-a0a1-78ce6ef2ba0e)

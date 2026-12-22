@@ -13,15 +13,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A rule fixed in advance picks the models that gain, and it holds on unseen seeds. More seeds of the same change are not enough.
 - **Links:** [ledger L9](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L9), [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [diagnostic](https://ampcode.com/threads/T-01a299f4-4b6c-743e-a839-99b162c1bbc0), [brief](https://ampcode.com/artifacts/programme-a-briefs-n7-n9-84ec934d-ab19-4009-8fde-b4b5f69212fa?version=1)
 
-### HEUR-02 · Repaired Feasibility Jump, objective-aware and seeded from the root LP · Active
+### HEUR-02 · Repaired Feasibility Jump, objective-aware and seeded from the root LP · Parked
 
 - **Theme:** Primal/LNS
 - **Proposed by:** Neon (Programme A gap hunt)
 - **Cross-examined by:** Opus 5.6 confirmed the code defect, rebuilt the brief's version and removed its parts one at a time
-- **Mechanism:** After Feasibility Jump raises the weight of the objective it forgets to refresh its list of good moves, so it picks columns at random. The repair refreshes the list, makes jumps aware of the objective, and adds a second jump that starts from the rounded root LP. Also called: N8, `updateGoodMoves`, fj31.
-- **Evidence:** 19 long files, 8 threads, LP iterations on the critical path, worker's figures. Seeds 0-2: 0.849 (0.620 to 1.162), but 0.984 (0.940 to 1.030) without neos-885086. Six seeds without that file: 1.006 (0.963 to 1.051). On 29 corpus files: 0.940 (0.881 to 1.003).
-- **Decision:** Still active. The worker reads it as a repair for models like neos-885086, not a general speedup. The brief's fix alone failed its root line, 1 file against 4. The jump costs 0.7% of wall on the long files. The three parts that matter are objective-aware jumps, a good move after an objective bump, and the LP seed: together they end neos-885086 at one node on 10 of 10 seeds. They now need a neutral reading on the other files and a gain on two models outside the development set.
-- **Reopen if:** Already open. It could land as a narrow fix if the jump costs almost nothing where it finds nothing.
+- **Mechanism:** After Feasibility Jump raises the weight of the objective it forgets to refresh its list of good moves, so it picks columns at random. The repair makes jumps aware of the objective, takes a good move after the bump, and adds a second jump from the rounded root LP. Also called: N8, `updateGoodMoves`, fj15 (fj31 adds cost scaling, which did nothing).
+- **Evidence:** LP iterations on the critical path, 8 threads, seeds 0-5: 1.003 (0.980 to 1.027) on 18 long files without neos-885086, 0.990 (0.957 to 1.023) on 13 corpus files. It ends neos-885086 at one node on 10 of 10 seeds.
+- **Decision:** Parked as a fix that one model needs. It is neutral elsewhere on average, though g200x740 read 1.146 (1.030 to 1.275). A gain on a second model could not be tested: none of the 26 energy files has an optimal root bound and a late incumbent on master. Two seen files do: the repair changes nothing on neos-3703351-marne and reads 0.849 (0.692 to 1.043) on lectsched-4-obj.
+- **Reopen if:** An allowed model outside the development set has its root bound at the optimum while master spends most of the solve finding the point.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a62-6367-7525-a303-0d083b472d37), [proposal](https://ampcode.com/threads/T-01a2989f-2295-7433-81f0-4f0e960b1792), [brief](https://ampcode.com/artifacts/programme-a-briefs-n7-n9-84ec934d-ab19-4009-8fde-b4b5f69212fa?version=1)
 
 ### HEUR-03 · Stop heuristic calls that do not pay · Killed
@@ -46,15 +46,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Already reopened. It lands only if the stack shows a gain that needs it.
 - **Links:** [ledger L24](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L24), [ledger L79](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L79), [stack](https://ampcode.com/threads/T-01a29aa5-cefd-7630-9083-dae4a32af85b), [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb)
 
-### HEUR-05 · Smaller node and leaf limits for sub-MIPs at depth 1 · Reopened
+### HEUR-05 · Smaller node and leaf limits for sub-MIPs at depth 1 · Killed
 
 - **Theme:** Primal/LNS
 - **Proposed by:** Opus 5.5 (Track 1 worker)
 - **Cross-examined by:** Fable 5.2 supplied two kill lines; the coordinator replaced one line after seed 0 had been read
 - **Mechanism:** Sub-MIPs nested three deep give more improvements per LP iteration than the levels above them. The rule gives a depth-1 sub-MIP a quarter of master's node and leaf limits, so the chain gets cheaper. Also called: rule N, N1, N2 (depth 2), N1r (repair), nested effort rule. It is not Neon's N1 or N2.
-- **Evidence:** Counts at 1 thread, seeds 0-2, 28 files. N1: total LP iterations 0.840, carried improvements 226 against 219, work to the 0.1% target 0.859, but ran13x13 seed 2 at 4.99. N2: 4.82 improvements per 1e5 LP iterations against 4.84.
-- **Decision:** N1 passed every line and its light and wide gates; its timing never ran because of the quota stop. Reopened on 2026-12-22 for a count only. Heuristics that hold up the search are 17.0% of 8-thread capacity on 19 long files at seed 0, and taking 30% off them would leave 0.948 of wall. The count asks how much of that time comes after a depth-1 sub-MIP passes a quarter of its limits, on master and with HEUR-04, which already cuts nested sub-MIPs and may take the same saving. Under 30% with HEUR-04 in the build closes it. N2 failed its count. N1r was rejected by construction, because its extension never fires.
-- **Reopen if:** Already reopened. If the count passes, `1dc62a1f8` is rebased and timed. If it falls just short, grant one more quarter when an interrupted dive returns an improving solution.
+- **Evidence:** Counts at 1 thread, seeds 0-2, 28 files. N1: total LP iterations 0.840, carried improvements 226 against 219, work to the 0.1% target 0.859, but ran13x13 seed 2 at 4.99. N2: 4.82 improvements per 1e5 LP iterations against 4.84. Count at 8 threads, 19 long files, seeds 0-2: with HEUR-04, 21.2% of the time that holds up the search comes after a depth-1 sub-MIP passes a quarter of its limits (22.4% without neos-3703351-marne), and 22.1% on master. That time is 3.0% of capacity.
+- **Decision:** Killed. The count missed its line of 30% with HEUR-04 in the build, so N1 (`1dc62a1f8`) was not rebased or timed at 8 threads. Its 1-thread counts stand. N2 failed its count, and N1r was rejected by construction, because its extension never fires.
+- **Reopen if:** On another set of files, at least 30% of the time that holds up the search comes after a depth-1 sub-MIP passes a quarter of its limits. More seeds on these files are not enough.
 - **Links:** [ledger L149](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L149), [ledger L150](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L150), [ledger L152](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L152), [ledger L29](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L29), [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb), [Track 1 successor](https://ampcode.com/threads/T-01a294cc-5458-7451-a0ba-9cc63e50bdf7)
 
 ### HEUR-06 · Track 1 primal engine: LP budgets for sub-MIPs and a bandit over neighbourhoods · Parked
