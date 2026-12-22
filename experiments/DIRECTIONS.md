@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 4 | 1 | 8 | 3 | 3 | 36 | 55 |
 | [LP kernel](#lp-kernel) | 3 | 3 | 9 | 2 | 8 | 41 | 66 |
 | [Cuts](#cuts) | 3 | 0 | 3 | 0 | 3 | 36 | 45 |
-| [Presolve](#presolve) | 1 | 3 | 7 | 0 | 3 | 15 | 29 |
+| [Presolve](#presolve) | 0 | 3 | 7 | 0 | 3 | 16 | 29 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 1 | 7 | 11 |
 | [Primal/LNS](#primallns) | 1 | 2 | 4 | 0 | 1 | 28 | 36 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 1 | 14 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 18 | 11 | 45 | 12 | 40 | 220 | 346 |
+| All | 17 | 11 | 45 | 12 | 40 | 221 | 346 |
 
 ## Tree size
 
@@ -337,7 +337,7 @@ An entry looks like this:
 | [PRE-23](directions/presolve.md#pre-23--pass-local-continuous-fixings-to-the-node-lp--killed) | Pass local continuous fixings to the node LP | Killed | Astra 6.3 (performance oracle) |
 | [PRE-24](directions/presolve.md#pre-24--skip-blocks-of-row-entries-in-propagation--killed) | Skip blocks of row entries in propagation | Killed | Astra 6.3 (performance oracle) |
 | [PRE-25](directions/presolve.md#pre-25--tighten-continuous-and-general-integer-bounds-with-lps-obbt--killed) | Tighten continuous and general-integer bounds with LPs (OBBT) | Killed | Fable 5.2 (tree and LP oracle) |
-| [PRE-26](directions/presolve.md#pre-26--telescoped-knapsack-rows-for-cumulative-formulations--active) | Telescoped knapsack rows for cumulative formulations | Active | Fable 5.2 (tree-size oracle) |
+| [PRE-26](directions/presolve.md#pre-26--telescoped-knapsack-rows-for-cumulative-formulations--killed) | Telescoped knapsack rows for cumulative formulations | Killed | Fable 5.2 (tree-size oracle) |
 | [PRE-27](directions/presolve.md#pre-27--tighten-variable-upper-bound-coefficients-with-the-lp--killed) | Tighten variable upper bound coefficients with the LP | Killed | Fable 5.2 (tree-size oracle) |
 | [PRE-28](directions/presolve.md#pre-28--lifting-for-probing--killed) | Lifting for probing | Killed | Fable 5.2 (tree-size oracle) |
 | [PRE-29](directions/presolve.md#pre-29--raise-knapsack-weights-to-what-the-capacity-can-really-use--parked) | Raise knapsack weights to what the capacity can really use | Parked | Opus 5.6 (toy gap study) |
