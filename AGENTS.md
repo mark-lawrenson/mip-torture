@@ -594,6 +594,7 @@ rules. What keeps the answer from being fitted to:
 - A speedup that comes from finishing less is none. `speedup` does not hold while `looser`
   names a count: worse points, open gaps, or points that need the tolerances, on instances where
   the baseline did better. See "Answers that stop inside the tolerances" in HARNESS.md.
+  No line of `work` is met by such a change either.
 - Both times of a pair get `--shift` seconds added (default 0.001), so that noise far
   below it does not count. Most generated instances solve in a millisecond or two, so
   a difference shows there at about four fifths of its size: a solver that answers a

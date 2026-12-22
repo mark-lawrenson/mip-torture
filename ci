@@ -122,7 +122,7 @@ step "distributed correctness"
     jq -e 'select(.event == "comparison") | .verdict == "faster"' "$d/report"
 
     # Counts are the same wherever they are made, so what is measured is that nothing else is.
-    step "an experiment on LP work repeats itself, is continued from its rows and sees a wrong answer"
+    step "an experiment on LP work repeats itself, is continued from its rows and sees a wrong answer or an early stop"
     printf 'families = ["blocks"]\nsize = 20\ncases = 4\ndraw = 7\nseeds = [1, 2, 3]\ntime_limit = 20\n' >"$d/work.toml"
     work=(target/release/mip-torture work "$d/arms.toml" --rows "$d/rows.jsonl")
     printf '[arm.same]\n[arm.simplex]\noptions = {presolve = "off"}\n' | cat "$d/work.toml" - >"$d/arms.toml"
@@ -138,6 +138,17 @@ step "distributed correctness"
     printf '[arm.wrong]\nsolver = "faulty-false-infeasible"\n' | cat "$d/work.toml" - >"$d/arms.toml"
     expect 1 "${work[@]}"
     jq -e 'select(.event == "work") | (.sound | not) and (.failed | length) > 0' "$d/report"
+    # Both save a quarter of the work or more: one by stopping inside the tolerances, the other
+    # by branching sooner. Only the second has saved anything.
+    printf 'families = ["close-costs"]\ncases = 40\ndraw = 7\nseeds = [1, 2]\ntime_limit = 20\nline = {ratio = 0.8}\nbase = {solver = "faulty-none"}\n' >"$d/less.toml"
+    printf '[arm.early]\nsolver = "faulty-stops-early"\n' | cat "$d/less.toml" - >"$d/arms.toml"
+    expect 1 "${work[@]}"
+    jq -e 'select(.event == "arm") | .ratio < 0.8 and .high < 1 and (.met | not)' "$d/report"
+    jq -e 'select(.event == "work") | .sound and (.looser | map(.count) | contains(["open"])) and all(.looser[]; .candidate_alone >= 12)' "$d/report"
+    printf '[arm.sooner]\nsolver = "faulty-none"\noptions = {mip_pscost_minreliable = "0"}\n' | cat "$d/less.toml" - >"$d/arms.toml"
+    expect 0 "${work[@]}"
+    jq -e 'select(.event == "arm") | .ratio < 0.8 and .unmoved < 20 and .met' "$d/report"
+    jq -e 'select(.event == "work") | .met and .looser == []' "$d/report"
     printf 'corpus = "batteries/selftest-banned"\nseeds = [1]\ntime_limit = 1\n[arm.same]\n' >"$d/arms.toml"
     expect 2 "${work[@]}"
     grep -q "sealed models" "$d/errors"

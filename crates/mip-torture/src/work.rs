@@ -14,6 +14,8 @@
 //! - Several changes can be tried together: with `[factor]`s the runs follow a fractional
 //!   factorial design, in which every run counts for every change. See `design`.
 //! - Every answer is judged as in a gate, and the conclusions and optima of one model must agree.
+//! - A solver that stops inside the tolerances of the kernel saves iterations and is no better:
+//!   no line is met by one that finishes less, by the rule of `speedup` (`bench::Finishes`).
 //! - Some runs are repeated. If a repeat does other work, the counts mean nothing and the
 //!   reading says so.
 //!
@@ -169,6 +171,17 @@ fn design(count: usize) -> Vec<Vec<bool>> {
         on
     };
     (0..1 << basic).map(row).collect()
+}
+
+/// The runs of a design without `factor`, each beside one with it, by their numbers. The two
+/// differ in that factor alone, and from five factors on in others too, which are then on as
+/// often in the one as in the other.
+fn partners(runs: &[Vec<bool>], factor: usize) -> Vec<[usize; 2]> {
+    // Turning over what is on in one run makes another run of the design out of every run, and
+    // its number too, since that is made of the first four factors.
+    let on = |run: &usize| runs[*run].iter().filter(|on| **on).count();
+    let turn = (0..runs.len()).filter(|run| runs[*run][factor]).min_by_key(on).unwrap_or(0);
+    (0..runs.len()).filter(|run| !runs[*run][factor]).map(|run| [run, run ^ turn]).collect()
 }
 
 /// One side as it is run: a worker and the options it always gets.
@@ -535,6 +548,24 @@ impl Bench<'_> {
         stopped
     }
 
+    /// How the second setting of each of these pairs finished the models, beside the first at the
+    /// same seed. A model counts once, for the side that finished less on more of its pairs: its
+    /// seeds are no independent witnesses, as the neighbours of a file are none in a benchmark.
+    fn finishes(&self, pairs: &[[usize; 2]]) -> Value {
+        let mut all = Finishes::default();
+        for model in 0..self.models.len() {
+            let mut one = Finishes::default();
+            for (pair, seed) in pairs.iter().flat_map(|pair| self.experiment.seeds.iter().map(move |seed| (pair, *seed))) {
+                let finish = |setting: usize| self.row(model, setting, seed).and_then(|row| Finish::read(&row["finish"]));
+                if let (Some(old), Some(new)) = (finish(pair[0]), finish(pair[1])) {
+                    one.count(old, new);
+                }
+            }
+            all.vote(&one);
+        }
+        all.json()
+    }
+
     /// What is wrong with the rows of the experiment: answers that failed, and models whose
     /// conclusions or optima do not agree between solves.
     fn faults(&self, solves: &[Solve]) -> Value {
@@ -597,7 +628,7 @@ fn identity(command: &[String]) -> Result<String, String> {
 }
 
 /// Runs what is missing of an experiment and reads it. Returns the lines to print and whether
-/// its line was met, or, without a line, whether the rows can be trusted.
+/// its line was met, or, without a line, whether the rows can be trusted and nothing is looser.
 pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Result<(Vec<Value>, bool), String> {
     let mut models = cases
         .into_iter()
@@ -681,6 +712,7 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
 
     let limit = experiment.line.map_or(Line::flagged(), |line| line.flag);
     let (mut lines, mut met) = (Vec::new(), true);
+    let mut looser: Vec<Value> = Vec::new();
     let met_line = |tally: &Tally, losers: &[String]| {
         experiment.line.map(|line| {
             losers.is_empty()
@@ -709,15 +741,11 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
             unread = unsolved;
             again = second.models.iter().map(|(name, reading)| (name.clone(), reading.json())).collect();
         }
-        let mut finishes = Finishes::default();
-        for (model, seed) in every.iter().flat_map(|model| experiment.seeds.iter().map(move |seed| (*model, *seed))) {
-            let finish = |setting: usize| bench.row(model, setting, seed).and_then(|row| Finish::read(&row["finish"]));
-            if let (Some(old), Some(new)) = (finish(0), finish(setting)) {
-                finishes.count(old, new);
-            }
-        }
+        let finish = bench.finishes(&[[0, setting]]);
+        let less = Finishes::looser(&finish);
         let mut line = tally.json(limit);
-        let held = met_line(&tally, &losers).map(|held| held && unsolved["candidate"].as_array().is_some_and(Vec::is_empty));
+        let held = met_line(&tally, &losers)
+            .map(|held| held && less.is_empty() && unsolved["candidate"].as_array().is_some_and(Vec::is_empty));
         met &= held.unwrap_or(true);
         // Equal counts are not yet the same path: nodes, bounds, status and point must agree too.
         let moved = every.iter().filter(|model| !bench.unmoved(**model, [0, setting], &experiment.seeds));
@@ -728,9 +756,13 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
         line["arm"] = json!(name);
         line["unsolved"] = unsolved;
         line["flagged_again"] = json!({"seeds": FRESH, "by_model": again, "unsolved": unread, "failed": losers});
-        line["finish"] = finishes.json();
+        line["finish"] = finish;
         line["met"] = json!(held);
         lines.push(line);
+        looser.extend(less.into_iter().map(|mut count| {
+            count["arm"] = json!(name);
+            count
+        }));
     }
     let signs = |factor: usize| runs.iter().map(|on| on[factor]).collect::<Vec<bool>>();
     let stopped = bench.stopped(runs.len());
@@ -749,14 +781,21 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
         let tally = bench.contrast(&signs(factor));
         together += tally.reading().map_or(0.0, |reading| reading.log);
         let mut line = tally.json(limit);
-        let held = met_line(&tally, &tally.flagged(limit)).map(|held| held && lost.is_empty());
+        let finish = bench.finishes(&partners(&runs, factor));
+        let less = Finishes::looser(&finish);
+        let held = met_line(&tally, &tally.flagged(limit)).map(|held| held && less.is_empty() && lost.is_empty());
         met &= held.unwrap_or(true);
         line["event"] = json!("factor");
         line["factor"] = json!(name);
         line["dropped"] = dropped.clone();
         line["lost"] = json!(lost);
+        line["finish"] = finish;
         line["met"] = json!(held);
         lines.push(line);
+        looser.extend(less.into_iter().map(|mut count| {
+            count["factor"] = json!(name);
+            count
+        }));
     }
     if !factors.is_empty() {
         // Two factors do more or less together than apart when the runs with both or neither
@@ -794,9 +833,9 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
                       "workers": workers.keys().collect::<Vec<_>>(), "rows": lab.rows, "measure": if bench.dropped { "lp_iterations with discarded" } else { "lp_iterations" }, "shift": SHIFT,
                       "repeats": {"run": repeats.len(), "same": repeated}, "failed": faults["failed"],
                       "disagree": faults["disagree"], "sound": sound && steady,
-                      "met": experiment.line.map(|_| met && sound && steady)});
+                      "looser": looser, "met": experiment.line.map(|_| met && sound && steady)});
     lines.push(line);
-    Ok((lines, met && sound && steady))
+    Ok((lines, met && sound && steady && looser.is_empty()))
 }
 
 #[cfg(test)]
@@ -825,6 +864,19 @@ mod tests {
                         assert_eq!(sum(&[one, two, three]), 0, "{one} is mixed with {two} and {three} together");
                     }
                 }
+                // Every run is in one pair, and what else differs in a pair does so both ways alike.
+                let pairs = partners(&runs, one);
+                let mut met: Vec<usize> = pairs.iter().flatten().copied().collect();
+                met.sort();
+                assert_eq!(met, (0..runs.len()).collect::<Vec<_>>());
+                assert!(pairs.iter().all(|[without, with]| !runs[*without][one] && runs[*with][one]));
+                for other in (0..count).filter(|other| *other != one) {
+                    let only = |[on, off]: [usize; 2]| {
+                        pairs.iter().filter(|pair| runs[pair[on]][other] && !runs[pair[off]][other]).count()
+                    };
+                    assert_eq!(only([0, 1]), only([1, 0]), "{other} is on more often on one side of {one}");
+                    assert!(count > 4 || only([0, 1]) == 0, "{other} could have been left as it is");
+                }
             }
         }
     }
@@ -846,7 +898,7 @@ mod tests {
     /// A worker that says how much work it did by a rule: 1000 iterations and ten for each step
     /// of the seed, times what the options ask for; `drift` adds a number that is never the same.
     const WORKER: &str = r#"while read verb id path options; do
-        seed=0 work=1000 drift=0 nodes=5 counts= status=optimal
+        seed=0 work=1000 drift=0 nodes=5 counts= status=optimal bound=1
         for option in $options; do case $option in
             seed=*) seed=${option#*=};;
             half=on) work=$((work / 2));;
@@ -855,15 +907,20 @@ mod tests {
             stops=on) if grep -q hard "$path"; then status=limit; fi;;
             stops=late) if [ $seed -gt 3 ] && grep -q hard "$path"; then status=limit; fi;;
             nodes=on) nodes=6;;
+            early=on) bound=0.999995;;
             status=*) status=${option#*=};;
             counts=on) counts=discarded_lp_iterations=1000;;
             drift=on) drift=$(date +%N | sed 's/^0*//');;
         esac; done
-        echo "done $id status=$status objective=0 dual_bound=0 x=0 nodes=$nodes lp_iterations=$((work + 10 * seed + drift)) $counts"
+        echo "done $id status=$status objective=1 dual_bound=$bound x=1 nodes=$nodes lp_iterations=$((work + 10 * seed + drift)) $counts"
     done"#;
 
     /// Runs an experiment over four models of one column on that worker, with the rows in `file`.
     fn trial(experiment: &str, file: &Path) -> (Vec<Value>, bool) {
+        trial_of(&["easy", "hard", "last", "other"], experiment, file)
+    }
+
+    fn trial_of(models: &[&str], experiment: &str, file: &Path) -> (Vec<Value>, bool) {
         let experiment: Experiment = toml::from_str(experiment).unwrap();
         experiment.check().unwrap();
         let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 1024, sanitized: None };
@@ -875,7 +932,7 @@ mod tests {
             Case::certify(&format!("corpus:{name}"), mps::parse(&text).unwrap(), Default::default()).unwrap()
         };
         let lab = Lab { sandbox: &sandbox, solvers: &solvers, jobs: Some(2), rows: file, reuse: Vec::new() };
-        run(&experiment, ["easy", "hard", "last", "other"].map(case).into(), &lab, "trial").unwrap()
+        run(&experiment, models.iter().map(|name| case(name)).collect(), &lab, "trial").unwrap()
     }
 
     #[test]
@@ -959,6 +1016,38 @@ mod tests {
         // Counts that do not repeat themselves are no measurement.
         let (lines, met) = trial(&format!("{factors}[arm.drift.options]\ndrift = 'on'\n"), &rows("drift"));
         assert_eq!((&lines[1]["repeats"], &lines[1]["sound"], met), (&json!({"run": 4, "same": 2}), &json!(false), false));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn work_that_is_saved_by_finishing_less_is_not_saved() {
+        let dir = std::env::temp_dir().join(format!("mip-torture-less-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let names: Vec<String> = (0..12).map(|index| format!("m{index}")).collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        let head = "families = ['x']\ncases = 1\ntime_limit = 5\n";
+        // It leaves half of what the kernel allows open on all of twelve models, and answers nothing wrong.
+        let arms = format!("{head}seeds = [1, 2, 3]\nline = {{ratio = 0.6}}\n[arm.early.options]\nhalf = 'on'\nearly = 'on'\n");
+        let (lines, met) = trial_of(&names, &arms, &dir.join("arms"));
+        assert!(lines[0]["ratio"].as_f64().unwrap() < 0.6 && lines[0]["high"].as_f64().unwrap() < 1.0, "{lines:?}");
+        let why = json!({"arm": "early", "count": "open", "candidate_alone": 12, "baseline_alone": 0, "pairs": 36});
+        assert_eq!((&lines[1]["looser"], &lines[1]["sound"]), (&json!([why]), &json!(true)));
+        assert_eq!((&lines[0]["met"], &lines[1]["met"], met), (&json!(false), &json!(false), false));
+        // It is refused without a line too. Eleven models are too few to tell, whatever the number of seeds.
+        assert!(!trial_of(&names, &arms.replace("line = {ratio = 0.6}\n", ""), &dir.join("arms")).1);
+        let (lines, met) = trial_of(&names[1..], &arms, &dir.join("arms"));
+        assert_eq!((&lines[0]["finish"]["open"]["candidate"], &lines[1]["looser"], met), (&json!(11), &json!([]), true));
+        // Of two factors the one that does it is named, and the other meets its line. So of five,
+        // where the runs that are compared differ in more than one.
+        for more in ["", "a = {a = '1'}\nb = {b = '1'}\nc = {c = '1'}\n"] {
+            let factors =
+                format!("{head}seeds = [1]\nline = {{ratio = 1}}\n[factor]\nhalf = {{half = 'on'}}\ntenth = {{tenth = 'on', early = 'on'}}\n");
+            let (lines, met) = trial_of(&names, &format!("{factors}{more}"), &dir.join("factors"));
+            let line = |name: &str| lines.iter().find(|line| line["factor"] == name).unwrap();
+            assert_eq!((&line("half")["met"], &line("tenth")["met"], met), (&json!(true), &json!(false), false), "{lines:?}");
+            let looser = lines[lines.len() - 1]["looser"].as_array().unwrap();
+            assert!(looser.len() == 1 && looser[0]["factor"] == "tenth" && looser[0]["count"] == "open", "{looser:?}");
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -172,7 +172,7 @@ impl Finishes {
 
     /// Adds the pairs of one instance, which counts for the side that was looser on more of
     /// them. Neighbours of one corpus file are no independent witnesses: see `per_instance`.
-    fn vote(&mut self, instance: &Finishes) {
+    pub fn vote(&mut self, instance: &Finishes) {
         self.pairs += instance.pairs;
         let each = [(&mut self.worse, instance.worse), (&mut self.open, instance.open), (&mut self.missed, instance.missed)];
         for (counts, [base, new]) in each {
@@ -194,6 +194,16 @@ impl Finishes {
             out[name] = json!({"baseline": baseline, "candidate": candidate});
         }
         out
+    }
+
+    /// The counts `json` calls looser, with their figures, as a verdict gives them for its reason.
+    pub fn looser(finish: &Value) -> Vec<Value> {
+        let figures = |count: &Value| {
+            let alone = &finish[count.as_str().unwrap_or_default()];
+            json!({"count": count, "candidate_alone": alone["candidate"], "baseline_alone": alone["baseline"],
+                   "pairs": finish["pairs"]})
+        };
+        finish["looser"].as_array().into_iter().flatten().map(figures).collect()
     }
 
     /// Adds counts that `json` wrote.
@@ -564,17 +574,10 @@ impl Part {
     /// The counts in which a candidate finished less than the baseline, with their figures.
     /// The time it saves by that is no speedup, so the verdict does not stand on it.
     fn looser(&self) -> Vec<Value> {
-        let named = |comparison: &Value| {
-            let finish = comparison["finish"].clone();
-            let counts = finish["looser"].as_array().cloned().unwrap_or_default();
-            let figures = move |count: Value| {
-                let alone = &finish[count.as_str().unwrap_or_default()];
-                json!({"battery": self.battery, "count": count, "candidate_alone": alone["candidate"],
-                       "baseline_alone": alone["baseline"], "pairs": finish["pairs"]})
-            };
-            counts.into_iter().map(figures)
-        };
-        self.comparisons.iter().flat_map(named).collect()
+        let mut named: Vec<Value> =
+            self.comparisons.iter().flat_map(|comparison| Finishes::looser(&comparison["finish"])).collect();
+        named.iter_mut().for_each(|count| count["battery"] = json!(self.battery));
+        named
     }
 
     /// Whether this benchmark leaves the verdict standing.

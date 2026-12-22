@@ -361,8 +361,18 @@ noise. `moved` names the models on which it took another path at any seed: anoth
 bound, point, or number of nodes or iterations. Every answer is judged, the conclusions and
 optima of one model must agree, and a few solves of each side are repeated: `sound` is false
 when an answer fails or a repeat does other work. Iterations that a build discards count
-only if every side reports them. `work` exits 0 if every arm or factor meets the line, or
-without a line if the rows are sound.
+only if every side reports them.
+
+Iterations saved by stopping sooner inside the tolerances are not saved. No arm or factor
+meets a line while its `finish` calls it `looser`, by the rule of `speedup`
+([above](#answers-that-stop-inside-the-tolerances-finish)), and `looser` in the last line
+names it with the count and the figures. A factor is read from pairs of runs with and without
+it. A model counts once, however many seeds solved it, so with fewer than twelve models
+nothing can be called looser: read the counts yourself there. An honest arm is refused in
+fewer than 0.08% of experiments, and any of eight honest factors in fewer than 0.6%.
+
+`work` exits 0 if every arm or factor meets the line, or without a line if the rows are
+sound and nothing is looser.
 
 Several changes at once are cheaper as factors than as arms, since every run then counts
 for every change:
