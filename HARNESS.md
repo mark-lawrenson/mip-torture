@@ -138,7 +138,7 @@ persistent disk, and discard interrupted runs.
 orb). Parallel-search changes must pass `speedup t8` and not regress `speedup`.
 
 ```sh
-target/release/mip-torture speedup t8     # 8-thread verdict
+target/release/mip-torture speedup t8     # 8-thread verdict for development
 target/release/mip-torture speedup        # 1-thread guard
 ```
 
@@ -151,32 +151,59 @@ before timing and reads each must-win battery once after its last round at
 `2.0×`).
 
 ```sh
-target/release/mip-torture speedup t8 --effect 0.15   # rounds for a 15% speedup
-target/release/mip-torture speedup t8 --rounds 9      # explicit round count
+target/release/mip-torture speedup wide --effect 0.15 --share 0.40  # rounds for a 15% speedup
+target/release/mip-torture speedup t8 --rounds 9                    # explicit round count
 ```
 
-`--effect` maps expected speedup to `bench::FIXED` (sized at 8 threads on
-seed-changed upstream noise; effects under 8% are refused):
+`--effect` and `--share` go together. They pick the rounds from `bench::FIXED`,
+sized for the 40 files of `long-wide-t8` at eight threads on seed-changed upstream
+noise. `--share` is the part of the pairs that reaches the 20 s bracket on the
+timing host. Between two columns or rows the harness takes the smaller one. It exits
+`2` for a share under 26%, for a cell that needs more than 20 rounds, and for a
+battery that must say "faster" on another number of files (give `--rounds` there).
 
-| Expected speedup | Rounds | Power (8t / 1t) | Sequential power (8t / 1t) |
-| ---: | ---: | --- | --- |
-| 20% | 2 | 83% / 77% | 93% / 83% |
-| 15% | 4 | 83% / 70% | 56% / 43% |
-| 10% | 12 | 87% / 77% | 16% / 11% |
-| 8% | 20 | 85% / 79% | 7% / 5% |
+Each cell has the rounds, the power, and the highest rate of false "faster" in three
+simulations of a solver that is different and no faster:
 
-Width choice against a 1% false-"faster" ceiling on seed-changed upstream (2–20
-rounds, 8 threads):
+| Expected speedup | 52% in the bracket | 40% | 26% |
+| ---: | --- | --- | --- |
+| 20% | 2: 93%, 0.28% | 2: 85%, 0.32% | 3: 83%, 0.45% |
+| 15% | 3: 81%, 0.20% | 4: 82%, 0.18% | 7: 85%, 0.24% |
+| 10% | 8: 81%, 0.09% | 11: 82%, 0.10% | 17: 81%, 0.14% |
+| 8% | 14: 82%, 0.12% | 18: 80%, 0.09% | refused (28 rounds): 80%, 0.10% |
 
-| Width | False "faster" | Rounds for 80% power (8% / 10% / 15%) | Decision |
-| --- | --- | --- | --- |
-| Plain 95% | 0.8%–2.3% | 10 / 6 / 3 | Above 1% ceiling |
-| 1.25× | 0.28%–0.88% | 16 / 10 / 3 | Too close to ceiling |
-| 1.5× | 0.08%–0.33% | 20 / 12 / 4 | Chosen |
+The power is for gains that differ between files by sd 0.05. Two things lower it.
+With gains spread by sd 0.10, the 40% column falls to 81%, 75%, 68%, 59%. If
+some files almost always reach the bracket and others almost never do, it falls to
+83%, 76%, 62%, 49%. "No difference shown" is then weak evidence against a small gain.
 
-This table was sized on the earlier 29-file long set; `corpus-long` now holds 19
-non-benchmark MIPLIB collection files, with 40 more in `corpus-long-wide`
-(`long-wide-t8`).
+### The verdict on a stack or a milestone (`speedup wide`)
+
+`long-wide-t8` must say "faster" after the planned rounds. `bench-t8`,
+`corpus-bench-t8` and `long-bench-t8` are timed first, for one round each, and must
+not say "slower". The sealed models are read only if all three pass. The command
+logs its look by itself, and it exits `2` without fixed rounds and with `--panel`,
+since both would read the sealed models again and again.
+
+Measure the share first, with the baseline against itself on the timing host. That
+run is also the A/A control. It exits `1`, because a build is not faster than
+itself; read `verdict` and `share` of `long-wide-t8` in its `speedup` line:
+
+```sh
+eval "$(MT_BUILD_PROFILE=best toolchain/build.sh upstream)"      # or the baseline of a stack
+MT_CANDIDATE="$MT_BASELINE" target/release/mip-torture speedup wide --rounds 4 --look "A/A control and bracket share"
+target/release/mip-torture speedup wide --effect 0.10 --share 0.40
+```
+
+A share from 40 files and 4 rounds is within about 8 points, so use the lower end
+when it is near a column.
+
+A milestone uses a fresh draw and the best build of upstream as the baseline, as
+above. `speedup t8` stays the verdict for development.
+
+The 19-file guard catches only large slowdowns. At 52% in the bracket it calls a
+solver that takes 20% longer "slower" 11% of the time, and one that takes 30% longer
+29%. At 26% it is 15% and 26%, and it also stops 4% of solvers that are no slower.
 
 ### Headline builds (`MT_BUILD_PROFILE=best`)
 
@@ -187,7 +214,7 @@ flags (`-march=x86-64-v3`, LTO, `-ffp-contract=off`) and two-pass PGO trained on
 ```sh
 eval "$(MT_BUILD_PROFILE=best toolchain/build.sh upstream)"                              # MT_BASELINE
 eval "$(MT_BUILD_PROFILE=best CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"
-target/release/mip-torture speedup t8 --effect 0.15
+target/release/mip-torture speedup wide --effect 0.15 --share 0.40
 ```
 
 `speedup` exits `2` if candidate and baseline profiles differ. Inner-loop runs
@@ -199,7 +226,7 @@ use the default `portable` profile.
 seed `speedup` refuses for verdicts) so small 1% gains stay visible without
 affecting verdicts or exit codes (unless an answer is wrong). `"frozen": true`
 confirms the texts match the recorded digest. Milestone claims still require
-fresh-draw `speedup t8` against upstream 1.16.1.
+fresh-draw `speedup wide` against the best build of upstream 1.16.1.
 
 On pairs where neither build finishes in time, `--track` (on automatically for
 the panel, or via `bench --track`) reports the primal-dual integral ratio and
@@ -277,8 +304,8 @@ model in Mittelmann's MILP and LP tables, and the holdouts;
 `toolchain/build.sh` refuses to list one and moves any it finds to `retired/`.
 `batteries/long-wide.txt` lists the 40 `long-wide` models, which may be installed
 but stay unseen until a frozen stack is judged on them. `run`, `bench`, `speedup`
-and `certify` exit `2` on a corpus that holds any of these. A frozen finalist, a
-`long-wide-t8` verdict or the milestone run needs a reason:
+and `certify` exit `2` on a corpus that holds any of these. `speedup wide` gives its
+own reason; a frozen finalist or the run on the benchmark set needs one:
 
 ```sh
 target/release/mip-torture speedup lp-holdout --look "frozen build 1a2b3c4, final check"

@@ -41,8 +41,8 @@ its 95% interval (below `1` is faster):
   ([`cc9d0efb8`](https://github.com/mark-lawrenson/HiGHS/commit/cc9d0efb85c87e27c0a5db005bcdaf3b7f62ebfb):
   presolve, LU/vector kernels, LP-relaxation reuse, scheduler, time-limit, and
   HiPO stall fixes), gated on correctness, path identity, and instruction counts.
-  A fresh-draw `speedup t8` milestone run against 1.16.1 on the latest tip has
-  not yet been recorded.
+  A fresh-draw `speedup wide` milestone run against the best build of 1.16.1 on the
+  latest tip has not yet been recorded.
 - Ideas that failed to hold: a faster clique lookup matched unmodified MIPLIB
   files yet ran 1.4–1.7× slower on rewritten neighbours; branching, heuristic
   budget, and deterministic work-clock tweaks failed to beat random-seed noise.
@@ -141,7 +141,8 @@ target/release/mip-torture run corpus    # 4 min real MIPLIB models
 target/release/mip-torture run gate      # 30 min full reference gate
 
 target/release/mip-torture speedup       # 1-thread verdict (long faster, fast not slower)
-target/release/mip-torture speedup t8    # 8-thread verdict
+target/release/mip-torture speedup t8    # 8-thread verdict for development
+target/release/mip-torture speedup wide --effect 0.10 --share 0.40  # stack or milestone: 40 sealed models
 ```
 
 Without `MT_CANDIDATE`, the harness tests upstream HiGHS 1.16.1 itself.
@@ -185,9 +186,11 @@ is fixed in [`50f7188`](https://github.com/mark-lawrenson/HiGHS/commit/50f718821
 - Passing proves correctness only on the models tested: up to 70 columns (`light`,
   `gate`), 260 (`wide`), 1,200 (`cycles`), and MIPLIB models under 20 seconds.
 - On MIPLIB models, a feasible point is proven while the global optimum is not.
-- Long-model timing perturbs 19 public files (`corpus-long`, plus 40 in
-  `corpus-long-wide`), and path-changing speedups below ~15–20% need many rounds
-  to beat search-path noise.
+- Long-model timing perturbs 19 public files in development (`corpus-long`). A stack
+  or a milestone is judged on 40 others that nobody develops on (`corpus-long-wide`),
+  with the 19 as a "not slower" guard that catches only large slowdowns: one of 30%
+  about 29% of the time. Speedups below 10% need 14 rounds or more to beat
+  search-path noise.
 - While an upstream skip stays open, a change that triggers that bug more often
   is not failed (watch `skipped` in run summaries).
 - Exact SCIP 10.1.0 is trusted rather than proven and cannot certify unbounded

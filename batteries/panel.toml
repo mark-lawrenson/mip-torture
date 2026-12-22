@@ -6,7 +6,7 @@
 # The seed was drawn once, from the system's random source, on 2026-12-20. No build's
 # seed is this one, and `speedup` refuses it: a panel that a verdict was timed on would
 # be a set of instances a build could be fitted to and judged by. The panel is never
-# a verdict; a milestone is claimed only on a fresh-draw `speedup t8` against upstream.
+# a verdict; a milestone is claimed only on a fresh-draw `speedup wide` against upstream.
 #
 # `digest` is what each battery's panel timed, a hash of the sorted texts. Another one
 # means another panel (a changed corpus, neighbour or rewrite), and a tally does not

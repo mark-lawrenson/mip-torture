@@ -190,17 +190,26 @@ pub const FIXED_WIDTH: f64 = 1.5;
 /// The fewest rounds of a fixed-round verdict.
 pub const FIXED_MIN_ROUNDS: u64 = 2;
 
-/// The fixed-round mode of `speedup`: for a speedup expected to take this fraction off
-/// the time, the rounds of the long models at eight threads that show it at least 80%
-/// of the time at `FIXED_WIDTH`, at the noise of a seed change (sd 0.283 of a pair's log
-/// ratio at eight threads; at one thread, 0.316, the same rounds show it 70 to 79% of
-/// the time). Smaller speedups than the last entry are refused.
-pub const FIXED: [(f64, u64); 4] = [(0.20, 2), (0.15, 4), (0.10, 12), (0.08, 20)];
+/// The fixed-round mode of `speedup`: for the share of pairs that reach the bracket, and
+/// for a speedup expected to take this fraction off the time, the fewest rounds of
+/// `long-wide-t8` that show it 80% of the time at `FIXED_WIDTH`. Simulated at the noise of
+/// a seed change (sd 0.283 of a pair's log ratio at eight threads) and with gains that
+/// differ between files by sd 0.05; HARNESS.md has the power and the false "faster" of
+/// each entry. An effect a share has no entry for would need more than 20 rounds.
+pub const FIXED: [(f64, &[(f64, u64)]); 3] = [
+    (0.52, &[(0.20, 2), (0.15, 3), (0.10, 8), (0.08, 14)]),
+    (0.40, &[(0.20, 2), (0.15, 4), (0.10, 11), (0.08, 18)]),
+    (0.26, &[(0.20, 3), (0.15, 7), (0.10, 17)]),
+];
+/// The corpus files `FIXED` was sized on. Power follows from the number of files, so on
+/// any other number the rounds would promise what they do not give.
+pub const FIXED_FILES: usize = 40;
 
-/// The rounds for an expected effect: those of the largest effect of `FIXED` that is
-/// no larger than it.
-pub fn fixed_rounds(effect: f64) -> Option<u64> {
-    FIXED.iter().find(|(planned, _)| effect >= *planned).map(|(_, rounds)| *rounds)
+/// The rounds for an expected effect where `share` of the pairs reach the bracket: those
+/// of the largest share and the largest effect of `FIXED` that are no larger than given.
+pub fn fixed_rounds(effect: f64, share: f64) -> Option<u64> {
+    let (_, effects) = FIXED.iter().find(|(planned, _)| share >= *planned)?;
+    effects.iter().find(|(planned, _)| effect >= *planned).map(|(_, rounds)| *rounds)
 }
 
 impl Comparison {
@@ -417,6 +426,11 @@ impl Part {
 /// benchmark that asks for it, and is not a slowdown on any of the others: what one
 /// kind of instance shows and another takes back is fitted to the first.
 pub fn speedup(parts: &[Part]) -> Value {
+    // The part of the pairs that was in the bracket: what `--share` plans the rounds from.
+    let share = |comparison: &Value| {
+        let (inside, outside) = (comparison["pairs"].as_f64()?, comparison["outside"].as_f64()?);
+        Some(rounded(inside / (inside + outside)))
+    };
     let listed: Vec<Value> = parts
         .iter()
         .map(|part| {
@@ -426,7 +440,7 @@ pub fn speedup(parts: &[Part]) -> Value {
                 .map(|comparison| {
                     let of = |key: &str| comparison[key].clone();
                     json!({"candidate": of("candidate"), "ratio": of("ratio"), "low": of("low"), "high": of("high"),
-                           "verdict": of("verdict"), "leaning": of("leaning")})
+                           "verdict": of("verdict"), "leaning": of("leaning"), "share": share(comparison)})
                 })
                 .collect();
             let asked = if part.must_show { "faster" } else { "not slower" };
@@ -469,7 +483,7 @@ mod tests {
         assert_eq!(
             line["parts"][0],
             json!({"battery": "random", "ok": true, "asked": "faster", "rounds": 1, "shown": true, "passed": true, "comparisons": [
-            {"candidate": null, "ratio": null, "low": null, "high": null, "verdict": "faster", "leaning": null}]})
+            {"candidate": null, "ratio": null, "low": null, "high": null, "verdict": "faster", "leaning": null, "share": null}]})
         );
         assert_eq!(line["parts"][1]["shown"], false);
     }
@@ -559,17 +573,20 @@ mod tests {
     }
 
     #[test]
-    fn a_fixed_round_verdict_plans_more_rounds_for_a_smaller_effect_and_refuses_one_too_small() {
-        // An effect between two entries gets the rounds of the smaller: it is planned for no more than it was given.
-        assert_eq!(fixed_rounds((FIXED[0].0 + FIXED[1].0) / 2.0), Some(FIXED[1].1));
-        let (largest, fewest) = FIXED[0];
-        let (smallest, most) = FIXED[FIXED.len() - 1];
-        assert_eq!(fixed_rounds(0.9), Some(fewest));
-        assert_eq!(fixed_rounds(largest), Some(fewest));
-        assert_eq!(fixed_rounds(smallest), Some(most));
-        assert_eq!(fixed_rounds(smallest - 0.001), None);
-        assert!(FIXED.windows(2).all(|pair| pair[0].0 > pair[1].0 && pair[0].1 < pair[1].1));
-        assert!(FIXED.iter().all(|(_, rounds)| *rounds >= FIXED_MIN_ROUNDS));
+    fn a_fixed_round_verdict_plans_more_rounds_for_a_smaller_effect_or_share_and_refuses_too_small_ones() {
+        // Between two entries, of the effect or of the share, the smaller one counts: more rounds and never fewer.
+        assert_eq!(fixed_rounds(0.12, 0.52), Some(8));
+        assert_eq!(fixed_rounds(0.10, 0.51), Some(11));
+        assert_eq!(fixed_rounds(0.10, 0.39), Some(17));
+        assert_eq!(fixed_rounds(0.9, 1.0), Some(2));
+        assert_eq!(fixed_rounds(0.079, 0.52), None);
+        assert_eq!(fixed_rounds(0.08, 0.26), None);
+        assert_eq!(fixed_rounds(0.20, 0.25), None);
+        assert!(FIXED.windows(2).all(|pair| pair[0].0 > pair[1].0));
+        for (_, effects) in FIXED {
+            assert!(effects.windows(2).all(|pair| pair[0].0 > pair[1].0 && pair[0].1 < pair[1].1));
+            assert!(effects.iter().all(|(_, rounds)| *rounds >= FIXED_MIN_ROUNDS));
+        }
     }
 
     #[test]

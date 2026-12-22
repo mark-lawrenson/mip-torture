@@ -27,7 +27,7 @@ toolchain/build.sh                 # pinned HiGHS 1.16.1, SCIP 10.1.0 exact, the
 toolchain/build.sh highs-old       # eight older HiGHS releases, for the history battery
 toolchain/build.sh corpus          # a starting corpus of 50 MIPLIB files, into $MT_CORPUS
 toolchain/build.sh corpus-long     # 19 MIPLIB files of 20 seconds to minutes, into $MT_CORPUS/long
-toolchain/build.sh corpus-long-wide # 40 more, into $MT_CORPUS/long-wide: long-wide-t8, acceptance verdicts only
+toolchain/build.sh corpus-long-wide # 40 more, into $MT_CORPUS/long-wide: `speedup wide` only
 ./ci                               # the harness's own checks, about six minutes
 ./ci quick                         # format, lint, tests and the faulty-solver self-tests only
 cargo test --workspace             # unit and property tests only
@@ -35,9 +35,9 @@ target/release/mip-torture selftest
 target/release/mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--sanitize]
 target/release/mip-torture bench <battery> [--seed N | --seed-from FILES] [--cases N] [--seconds S] [--jobs J]
                                    # each `timing` line has `instance`, a hash of the text that was timed
-target/release/mip-torture speedup [fast | long | t8 | <battery>...] [--seed N | --seed-from FILES] [--jobs J] [--shift SECONDS]
+target/release/mip-torture speedup [fast | long | t8 | wide | <battery>...] [--seed N | --seed-from FILES] [--jobs J] [--shift SECONDS]
                                    # exit 0 only if the candidate is faster: see "Benchmarking"
-                                   # [--effect FRACTION | --rounds N]: fixed rounds, read once; [--panel]: the tracking panel
+                                   # [--effect FRACTION --share FRACTION | --rounds N]: fixed rounds, read once; [--panel]: the tracking panel
 target/release/mip-torture replay bank/<id> [--solver NAME] [--sanitize]
 target/release/mip-torture certify <battery>      # store an exact point next to each file of its corpus
 target/release/mip-torture import <file.mps>      # a file from the wild, restated in the strict subset
@@ -335,8 +335,9 @@ discarded, so it follows the change's path.
 
 Each part's line and the predicted figure are registered before the run, in
 `experiments/README.md`. A change of search strategy, rather than a removal of cost,
-still needs `speedup` "faster" or the fixed-round verdict. A milestone claim still
-needs a fresh-draw `speedup t8` against upstream.
+still needs `speedup` "faster" or the fixed-round verdict. A stack or a milestone needs
+`speedup wide`. A milestone is claimed on a fresh draw, against the best build of
+upstream (`MT_BUILD_PROFILE=best`).
 
 - The baseline is the `baseline` entry of `solvers.toml`: the worker `$MT_BASELINE`
   points at, and upstream without it. A change to a fork is timed against the fork
@@ -388,7 +389,20 @@ needs a fresh-draw `speedup t8` against upstream.
   batteries keep one each. `light-t8` and `wide-t8` gate the parallel search against
   upstream at eight threads. A change to the parallel search must pass `speedup t8`
   and must not be "slower" in `speedup`; `./ci` holds upstream against itself in
-  `bench-t8` where the machine has eight processors.
+  `bench-t8` where the machine has eight processors. `speedup t8` is for development.
+- `speedup wide` is the verdict on a frozen stack or a milestone (approved by the owner
+  on 2026-12-22). `long-wide-t8`, neighbours of 40 files that nobody develops on, must
+  say "faster"; `bench-t8`, `corpus-bench-t8` and `long-bench-t8` must not say "slower",
+  one round each, and are timed first. It runs only with rounds set before it, by
+  `--effect` with `--share`, or by `--rounds`: a sequential run would look at the sealed
+  files up to four times. Each run is a look, logged in `experiments/looks.jsonl`.
+- `--share` is the part of the pairs that reaches the 20 second bracket on the timing
+  host. Measure it with `speedup wide --rounds N` of the baseline against itself, before
+  any candidate is timed there. That run is the A/A control and is logged as a look.
+- The 19 files of `long-bench-t8` are a guard against large slowdowns only. Simulated for
+  one round at twice the interval: with 52% of the pairs in the bracket, a solver that
+  takes 20% longer is called "slower" 11% of the time and one that takes 30% longer 29%.
+  With 26% it is 15% and 26%, and a solver that is no slower is stopped 4% of the time.
 - What the long verdict can see is limited by the solver, not by the clock. Of the 29
   neighbours of the long set before its MIPLIB benchmark files were dropped, 12 to
   18 were in the bracket; the 19 files of today put about 10 in a round. Upstream against itself differs by 2% on
@@ -425,26 +439,26 @@ needs a fresh-draw `speedup t8` against upstream.
   training and compiler>`); the `bench` line names both, and `speedup` exits 2 when
   they differ.
 - The fixed-round mode (`--effect F` or `--rounds N`) sets, before anything is timed,
-  how many rounds each battery that must show the speedup gets: `bench::FIXED` maps
-  an expected speedup to the rounds that show it 80% of the time on the long models.
-  Each is read once, after its last round, at `FIXED_WIDTH` (1.5) times the
-  interval with the 1% `MARGIN`, and with at least `FIXED_MIN_ROUNDS` (2) rounds; a
-  battery that must only not be slower gets one round, read at `SURE`. No comparison
-  is printed before the last round. The `speedup` line records `mode` (`sequential`
-  or `fixed`), `width`, `planned_rounds` and `effect`. Simulated from seed-changed
-  upstream on the long models (sd 0.316 of a pair's log ratio at one thread, 0.283
-  at eight; 52% of neighbours in the bracket): 80% power at eight threads at
-  20/15/10/8% takes 2/4/12/20 rounds, against 93/56/16/7% for the sequential mode,
-  and seed-changed upstream is called "faster" in 0.08% to 0.33% of fixed verdicts.
-  1.25 times (0.28% to 0.88%) and the plain interval (0.8% to 2.3%) were considered
-  and set aside against a ceiling of 1%. `speedup-noise` at four fixed rounds: 0 of
-  439 at this width. Under 8% is refused; see `experiments/README.md`.
+  how many rounds each battery that must show the speedup gets. `bench::FIXED` maps the
+  share of pairs in the bracket and the expected speedup to the fewest rounds that show
+  it 80% of the time on the 40 files of `long-wide-t8`, and `--effect` exits 2 on a
+  battery with another number of files. Each is read once, after its last round, at
+  `FIXED_WIDTH` (1.5) times the interval with the 1% `MARGIN`, and with at least
+  `FIXED_MIN_ROUNDS` (2) rounds; a battery that must only not be slower gets one round,
+  read at `SURE`. No comparison is printed before the last round. The `speedup` line
+  records `mode` (`sequential` or `fixed`), `width`, `planned_rounds`, `effect` and
+  `share`. Rounds for 20/15/10/8%, simulated at eight threads with the noise of a seed
+  change (sd 0.283 of a pair's log ratio) and gains that differ between files by sd
+  0.05: 2/3/8/14 with 52% in the bracket, 2/4/11/18 with 40%, and 3/7/17 with 26%, where
+  8% is refused because it needs 28. A share under 26% and a speedup under 8% are
+  refused too. A solver that is different and no faster is called "faster" in at most
+  0.45% of verdicts, against a ceiling of 1%. HARNESS.md has every cell.
 - `--panel` times each battery that must show the speedup on the tracking panel too
   (`batteries/panel.toml`): one round drawn from a seed fixed once, never a build's
   and refused by `speedup`, so that every build is timed on the same texts and 1%
   items add up visibly in a tally. Its `panel` line has a ratio and no verdict,
   `frozen` while its texts hash to the recorded `digest`, and `claims`: a milestone
-  needs a fresh-draw `speedup t8` against upstream 1.16.1. A wrong answer on the
+  needs a fresh-draw `speedup wide` against upstream 1.16.1. A wrong answer on the
   panel fails the run; nothing else on it counts toward `held`.
 - The panel also takes a tracking reading for unsolved pairs (Direction row,
   2026-12-20): its jobs run with `--track`, which has the shim report the

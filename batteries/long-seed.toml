@@ -4,7 +4,7 @@
 # not call it "faster" in either mode of `speedup`:
 #
 #   mip-torture speedup long-seed                    must exit 1
-#   mip-torture speedup long-seed --effect 0.10      must exit 1
+#   mip-torture speedup long-seed --rounds 12        must exit 1
 #
 # Its pairs are what the fixed-round mode's table of rounds was checked against: see
 # `bench::FIXED`.

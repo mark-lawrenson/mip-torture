@@ -97,6 +97,9 @@ step "distributed correctness"
     jq -e 'select(.event == "bench") | .corpus.sampled and .corpus.files == 3 and .cases == 3' "$d/report"
     expect 2 "${bench[@]}" --sample 6
     expect 2 target/release/mip-torture speedup "$d/sample.toml" --sample 3
+    # The rounds of --effect are for the 40 files they were sized on, not these five.
+    expect 2 target/release/mip-torture speedup "$d/sample.toml" --effect 0.20 --share 0.52 --jobs 1
+    grep -q "40 corpus files" "$d/errors"
 
     step "worker input isolation"
     mkdir "$d/base" "$d/base/bank"

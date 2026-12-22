@@ -42,8 +42,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const USAGE: &str =
     "usage: mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--no-skips] [--sanitize] [--allow-unsandboxed]
        mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N | --sample N] [--seconds S] [--jobs J] [--shift SECONDS] [--diagnostics] [--track]
-       mip-torture speedup [fast | long | t8 | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
-                           [--effect FRACTION | --rounds N] [--panel]
+       mip-torture speedup [fast | long | t8 | wide | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
+                           [--effect FRACTION --share FRACTION | --rounds N] [--panel]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
        mip-torture selftest [--allow-unsandboxed]
@@ -365,6 +365,10 @@ fn command(args: &[String]) -> Result<bool, String> {
         file.and_then(|file| std::fs::read_to_string(file).ok()).map_or("portable".to_string(), |text| text.trim().to_string())
     };
     let profiles = [profile(&candidate), profile(&baseline)];
+    // The one verdict the long-wide models are kept for is a reason to read them, and is logged.
+    if args[0] == "speedup" && positional == ["wide"] {
+        flags.entry("look".to_string()).or_insert("the verdict of speedup wide".to_string());
+    }
     let context = Context { toolchain, candidate, baseline, profiles, corpus, upstream, solvers, sandbox, flags };
     if let Some(why) = context.flags.get("look").filter(|_| !context.flags.contains_key("job")) {
         look(&context, args, why)?;
@@ -976,12 +980,17 @@ const LONG: &str = "long-bench";
 /// The same three at eight threads, each job held on eight processors: `speedup t8`.
 const FAST_T8: [&str; 2] = ["bench-t8", "corpus-bench-t8"];
 const LONG_T8: &str = "long-bench-t8";
+/// The sealed set that `speedup wide` asks for "faster" on.
+const WIDE_T8: &str = "long-wide-t8";
 
 /// One verdict on a claimed speedup. `fast` asks for "faster" on generated instances
 /// and on neighbours of the corpus both; `long` asks for it on neighbours of the long
 /// corpus; batteries named ask for it on each. Without any, it must show on the long
 /// models and must not be a slowdown on the fast ones, which are timed first: they
 /// take minutes, and a verdict that is lost is not worth the batteries that are left.
+/// `wide` is the verdict on a frozen stack or a milestone: "faster" on the 40 sealed
+/// models at eight threads, and not "slower" on any battery of `t8`. It is never
+/// sequential, since that would look at the sealed models up to four times.
 /// Without a seed the instances follow from the bytes of the candidate, so that no
 /// build is timed on instances that existed before it did.
 ///
@@ -989,8 +998,8 @@ const LONG_T8: &str = "long-bench-t8";
 /// timed for another round, on other instances, and the rounds are read together:
 /// see `bench::Part::open`. In the fixed mode (`--effect` or `--rounds`) the number of
 /// rounds of each battery that must show the speedup is set before anything is timed,
-/// from the effect expected (`bench::FIXED`), and it is read once, after its last
-/// round. A battery that must only not be a slowdown is timed for one round.
+/// from the effect expected and the share of pairs in the bracket (`bench::FIXED`), and
+/// it is read once, after its last round. A battery that must only not be a slowdown is timed for one round.
 ///
 /// `--panel` also times the batteries that must show it on the tracking panel of
 /// `batteries/panel.toml`: the same neighbours every time, for a running tally. It
@@ -1000,27 +1009,52 @@ fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
         [] => FAST.iter().map(|name| (*name, false)).chain([(LONG, true)]).collect(),
         ["fast"] => FAST.iter().map(|name| (*name, true)).collect(),
         ["long"] => vec![(LONG, true)],
+        ["wide"] => FAST_T8.iter().chain([&LONG_T8]).map(|name| (*name, false)).chain([(WIDE_T8, true)]).collect(),
         ["t8"] => FAST_T8.iter().map(|name| (*name, false)).chain([(LONG_T8, true)]).collect(),
         named => named.iter().map(|name| (*name, true)).collect(),
     };
-    let effect =
-        match context.flags.get("effect") {
-            Some(text) => Some(text.parse::<f64>().ok().filter(|effect| *effect > 0.0 && *effect < 1.0).ok_or(
-                "--effect needs the expected speedup as a fraction of the time, such as 0.08 for a candidate 8% faster",
-            )?),
-            None => None,
-        };
-    let fixed = match (effect, context.number("rounds")?) {
+    let fraction = |flag: &str, what: &str| {
+        let read = |text: &String| text.parse::<f64>().ok().filter(|value| *value > 0.0 && *value < 1.0);
+        context.flags.get(flag).map(|text| read(text).ok_or(format!("--{flag} needs {what}"))).transpose()
+    };
+    let effect = fraction("effect", "the expected speedup as a fraction of the time, such as 0.08 for a candidate 8% faster")?;
+    let share = fraction("share", "the fraction of the pairs that reach the bracket, such as 0.4")?;
+    let fixed = match (effect.zip(share), context.number("rounds")?) {
+        (None, _) if effect.is_some() || share.is_some() => {
+            return Err("--effect and --share go together: the rounds that show a speedup depend on the share of the \
+                        pairs that reach the bracket, which a run of the baseline against itself on this host reports"
+                .into())
+        }
         (Some(_), Some(_)) => return Err("give --effect or --rounds, not both".into()),
-        (Some(effect), None) => Some(bench::fixed_rounds(effect).ok_or_else(|| {
-            let (smallest, most) = bench::FIXED[bench::FIXED.len() - 1];
-            format!("a speedup under {smallest} is not shown 80% of the time in {most} rounds of the long models")
+        (Some((effect, share)), None) => Some(bench::fixed_rounds(effect, share).ok_or_else(|| {
+            format!("no number of rounds up to 20 shows a speedup of {effect} 80% of the time with {share} of the pairs in the bracket")
         })?),
         (None, Some(rounds)) if rounds < bench::FIXED_MIN_ROUNDS => {
             return Err(format!("a fixed-round verdict needs at least {} rounds", bench::FIXED_MIN_ROUNDS))
         }
         (None, rounds) => rounds,
     };
+    if plan.iter().any(|(name, _)| *name == WIDE_T8) {
+        if fixed.is_none() {
+            return Err(format!(
+                "{WIDE_T8} is read once, after rounds set before the run: give --effect and --share, or --rounds"
+            ));
+        }
+        if context.flags.contains_key("panel") {
+            return Err(format!("{WIDE_T8} has no tracking panel: the same draw every time would wear the sealed models out"));
+        }
+    }
+    if effect.is_some() {
+        for (name, _) in plan.iter().filter(|(_, must_show)| *must_show) {
+            let files = Engine::new(context.battery(name)?, &context.solvers, &context.sandbox)?.corpus().0;
+            if files != bench::FIXED_FILES {
+                return Err(format!(
+                    "--effect plans its rounds for {} corpus files, and {name} has {files}: give --rounds",
+                    bench::FIXED_FILES
+                ));
+            }
+        }
+    }
     // A build with other flags is faster or slower for its flags, not for its change.
     if context.profiles[0] != context.profiles[1] {
         return Err(format!(
@@ -1066,6 +1100,7 @@ fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
     if let Some(rounds) = fixed {
         line["planned_rounds"] = json!(rounds);
         line["effect"] = json!(effect);
+        line["share"] = json!(share);
     }
     if let Some(panel) = &panel {
         let mut tallies = Vec::new();
@@ -1097,7 +1132,7 @@ struct Panel {
 
 /// What a panel says about milestones, in its output.
 const PANEL_CLAIMS: &str =
-    "tracking only: a milestone is claimed on a fresh-draw `speedup t8` against upstream 1.16.1, never on the panel";
+    "tracking only: a milestone is claimed on a fresh-draw `speedup wide` against upstream 1.16.1, never on the panel";
 
 impl Panel {
     fn load() -> Result<Panel, String> {
