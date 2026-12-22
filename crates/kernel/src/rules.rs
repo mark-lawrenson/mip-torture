@@ -617,6 +617,10 @@ mod tests {
         // Near zero the tolerance is 1e-6, and a difference of exactly that is none.
         assert!(!exceeds(&fin(ratio(1, 1_000_000)), &fin(q(0))));
         assert!(exceeds(&fin(ratio(1, 1_000_000) + ratio(1, 1_000_000_000_000i64)), &fin(q(0))));
+        // The limit itself, 1e-6 and 1e-13 for rounding, is still no contradiction.
+        let limit = ratio(1, 1_000_000) + ratio(1, 10_000_000_000_000i64);
+        assert!(!exceeds(&fin(limit.clone()), &fin(q(0))));
+        assert!(exceeds(&fin(limit + ratio(1, 1_000_000_000_000_000i64)), &fin(q(0))));
         // At 100 it is 1e-5 of the larger value: a - 100 = 1e-5 * a at a = 100 + 100/99999.
         let edge = q(100) + ratio(100, 99_999);
         assert!(!exceeds(&fin(edge.clone()), &fin(q(100))));
