@@ -30,20 +30,20 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** the HiGHS Research Space, for Mark
 - **Cross-examined by:** planned: the Astra 6.3 and Fable 5.2 oracles receive the profile and look for kernel ideas
 - **Mechanism:** Record the LPs that the MIP solves, with basis, bound changes and options, and replay them pivot for pivot. Then profile time inside a solve (factorisation, triangular solves, pricing, ratio test) and prototype the largest item. Also called: LP kernel lane, LP harness.
-- **Evidence:** No speed result yet. Every replayed stream checked so far matches its recording. The earlier Fable gap hunt put LP at 62.6% of CPU in the mean of 19 long files (seed 0, 8 threads): pivoting 28.4%, steepest-edge weights from scratch 11.6%, factorisation 3.0%, other per-solve passes 19.6%. That hunt verified no single LP change worth 10 to 25%.
+- **Evidence:** No speed result yet. On node LPs with warm installs and the weight carry, pivoting and factorisation are about 62% of LP solve time. Triangular solves are 33.3%, per-solve passes 26.6% and fresh weights 2.9%; on master they are 27.5%, 21.8% and 19.4%. On standalone LPs triangular solves are 39.8%, or 56.0% pooled. These are sampled shares, worker's figures, from 16 long files at one seed and 23 standalone LPs. All 129,532 profiled solves repeated their status, iterations and objective; the check of every pivot is not finished. The earlier Fable gap hunt put LP at 62.6% of CPU in the mean of 19 long files (seed 0, 8 threads): pivoting 28.4%, steepest-edge weights from scratch 11.6%, factorisation 3.0%, other per-solve passes 19.6%. That hunt verified no single LP change worth 10 to 25%.
 - **Decision:** Active. This thread owns work inside a solve. The LP session thread owns work between solves, listed under Structural.
 - **Reopen if:** Not applicable while active.
 - **Links:** [kernel thread](https://ampcode.com/threads/T-01a29ae6-6590-7230-a0a1-78ce6ef2ba0e), [LP session](https://ampcode.com/threads/T-01a29acf-c6f1-7363-89b6-2d822b76ca50), [gap hunt](https://ampcode.com/threads/T-01a29866-54ef-73a4-bdb3-3b616421980e)
 
-### LP-04 · Skip most of the dual ratio test when the first group suffices · Active
+### LP-04 · Skip most of the dual ratio test when the first group suffices · Killed
 
 - **Theme:** LP kernel
 - **Proposed by:** Astra 6.3 (tree and LP oracle)
-- **Cross-examined by:** passed to the LP kernel thread (Opus 5.6) to test; no result yet
+- **Cross-examined by:** the LP kernel thread (Opus 5.6) profiled the ratio test and stopped it
 - **Mechanism:** The bound-flipping ratio test gathers all candidates and scans them again to group them. Keep up to 32 tight candidates during the first scan. If the first group already covers the infeasibility, choose from it and flip nothing; otherwise run today's code. Also called: ratio-test shortcut, CHUZC bypass, BFRT shortcut.
-- **Evidence:** Shadow count on 19 long files, seed 0, 8 threads, partial solves: the shortcut applied in 598,252 of 688,210 ratio tests and could avoid 74.1% of candidate revisits, with no mismatch in the chosen column. That counts visits and not CPU.
-- **Decision:** Active. It is dropped on any different pivot, or if it saves less than 10% of the instructions of the ratio test.
-- **Reopen if:** Not applicable while it runs.
+- **Evidence:** Shadow count on 19 long files, seed 0, 8 threads, partial solves: the shortcut applied in 598,252 of 688,210 ratio tests and could avoid 74.1% of candidate revisits, with no mismatch in the chosen column. That counts visits and not CPU. In a profile of node LPs from 16 long files, the two routines take 2.6% of LP solve time on master, 3.1% with warm installs and the weight carry, and at most 8.5% on one file (air04).
+- **Decision:** Killed on size, before a build. Removing both routines entirely would save about 1.6 to 1.9% of CPU, and the revisits sit in `chooseFinal`, which is only 0.8 to 0.9% of LP solve time.
+- **Reopen if:** The ratio test takes well over 10% of solve time on a class of LPs that matters.
 - **Links:** [proposal](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1), [LP kernel thread](https://ampcode.com/threads/T-01a29ae6-6590-7230-a0a1-78ce6ef2ba0e)
 
 ### LP-05 · Carry dual steepest-edge weights across node restores and cut rounds · Reopened
