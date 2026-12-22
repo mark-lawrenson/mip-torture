@@ -13,26 +13,26 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Root cut rounds become much cheaper.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a71-b48b-75ac-8bf6-0b459b96496a), [lead](https://ampcode.com/threads/T-01a29a54-8a46-7079-9d19-92a6de0b34cc)
 
-### CUT-02 · Looser root parallelism limit, maxpar 0.85 · Active
+### CUT-02 · Looser root parallelism limit, maxpar 0.85 · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Neon (gap hunt against commercial solvers)
 - **Cross-examined by:** Opus 5.5 checked the brief; Opus 5.6 screens it
 - **Mechanism:** At the root, cut selection rejects a cut that is too parallel to one already chosen, at a fixed limit of 0.1. A limit of 0.85 at the root would admit more strong cuts. Also called: N1, maxpar, root orthogonality.
-- **Evidence:** The check found that 88% of efficacious candidates are rejected at 0.1, and that 62% would pass at 0.85. The first solves went the wrong way: LP iterations (count) 1.172 (0.970 to 1.483) on seed 0, at 8 threads, with neos-3703351-marne at 5.76 and still 1.073 without that file.
-- **Decision:** Still an Active screen, held after seed 0. Seed 1 runs after the hybrid score's seed 2, because the machine is free. Seeds 1-2 must average 0.869 overall and 0.908 without the best file. An older, milder form, maxpar 0.3, failed its line (CUT-24).
-- **Reopen if:** Not applicable while the screen is open. Seed 0 alone does not settle it.
+- **Evidence:** The check found that 88% of efficacious candidates are rejected at 0.1, and that 62% would pass at 0.85. 19 long files, 8 threads, LP iterations over base (count): 1.172 on seed 0 and 1.156 on seed 1, together 1.164 (1.02 to 1.35), and 1.192 without mine-166-5. neos-3703351-marne reads 2.61 and g200x740 1.96 over the two seeds.
+- **Decision:** Killed by its early-drop rule, written before the seeds: seed 2 would have needed 0.653 to reach 0.96. An older, milder form, maxpar 0.3, also failed its line (CUT-24).
+- **Reopen if:** Extra root cuts become much cheaper to carry in the LP. More admitted cuts alone don't help.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [check of the brief](https://ampcode.com/threads/T-01a2987f-c654-75ae-aad5-312696b170bc)
 
-### CUT-03 · Hybrid root cut score · Active
+### CUT-03 · Hybrid root cut score · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Neon (gap hunt against commercial solvers)
 - **Cross-examined by:** Opus 5.5 checked the brief; Opus 5.6 screens it
 - **Mechanism:** Rank root cuts by a mix of efficacy, objective parallelism, distance to the incumbent and integer support, instead of the present score that divides by the number of active nonzeros. Also called: N1 hybrid score, commercial cut selection.
-- **Evidence:** 19 long files, 8 threads, LP iterations over base (count). Seed 0: 1.023 (0.855 to 1.221), 1.063 without mc7. Seed 1: 0.916 (0.713 to 1.143), but 1.008 without neos-885086, which reads 0.16, or 0.23 with discarded work counted. uccase8 reads 2.69 there. Together: 0.968, and 0.994 without neos-885086; with discarded work counted 0.969 and 0.993.
-- **Decision:** Alive. Seed 2 is running and must read at most 0.945 overall and 1.012 without the best file. Meeting the line on seeds 0-2 is only a lead, because one file carries seed 1. Fresh seeds 3-5 decide.
-- **Reopen if:** Not applicable while the screen runs.
+- **Evidence:** 19 long files, 8 threads, LP iterations over base (count): 1.023, 0.916 and 1.302 on seeds 0, 1 and 2. neos-885086 reads 2.21 and 0.16 on the first two and hits the 1,500 s limit on seed 2, at 18 times base's iterations. Seeds 0-2 together: 1.054 (0.95 to 1.17) on the 56 pairs both finished, 1.119 with the time-out counted at the work it had done.
+- **Decision:** Killed: it misses both parts of its line, 0.96 overall and 1.00 without the best file. The gain on seed 1 was one file and did not repeat.
+- **Reopen if:** A different score, fixed in advance, holds on neos-885086 over several seeds.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [check of the brief](https://ampcode.com/threads/T-01a2987f-c654-75ae-aad5-312696b170bc)
 
 ### CUT-04 · Age LP cuts by how much they bloat the LP · Killed
@@ -263,7 +263,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Mechanism:** Try other constants in cut selection: score by efficacy, or by efficacy over the root of the active nonzeros, parallelism limit 0.3, and pool ages 15 and 60.
 - **Evidence:** 29 long files, 2 seeds, 1 thread: the best setting reads 0.963 and wins on 16 of 29 files, against a line of 0.93 and 18 of 29. mine-90-10 is over 1.5 times slower under efficacy scoring.
 - **Decision:** Killed by its line. It rejects these constants, not every change to selection.
-- **Reopen if:** The related Neon screens (CUT-02, CUT-03, CUT-04) show a gain at 8 threads.
+- **Reopen if:** A new selection or ageing rule shows a gain at 8 threads. The related Neon screens (CUT-02, CUT-03, CUT-04) did not.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L100), [Tuning](https://ampcode.com/threads/T-01a2932d-20b4-7065-a60e-c159c655c670)
 
 ### CUT-25 · Leave idle cut rows out of node LPs · Killed
