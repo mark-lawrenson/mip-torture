@@ -128,14 +128,16 @@ alone (presolve_rule_off bit 16) gives the optimum, so the enumeration presolve 
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-15d12a03"
+fixed = "02f3016ae9e90779c1fccf4c1dcdb9e91500b8d5"
 about = """
 224 columns, 59 rows, planted optimum. "Infeasible" where a point of -244.625 is proven; every
 number is exact in a double. Found by `run wide` on a candidate of the fork built with HiPO. With
 presolve on, upstream 1.16.1 says so at seeds 0, 1 and 3 on one thread and at seeds 0 to 5 on eight;
 at seeds 2, 4 and 5 on one thread it ends in a solve error at -254.625, a point that breaks a bound
 by 1. Right with presolve off. The fork at f26c24ea4 and adf216d8f gives the same answers on one
-thread. The cause is not known: turning off any one of the presolve rules 5, 7, 8, 12, 13, 17, 18
-and 23 gives the optimum."""
+thread. Postsolve splits a merged integer column from the bound of one partner and always rounded
+the other down, which could put the first outside its bound by 1. The broken point made the MIP
+discard right solutions."""
 
 [[skip]]
 kind = "wrong.false-infeasible"
