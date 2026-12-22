@@ -57,6 +57,15 @@ evidence for a change. In `light` about 6 runs in 10 solve no LP and 2 in 10,000
 or a corpus of which the time ran out before every file was taken. `replayed` counts the
 stored failures it ran first, and a bank that holds none is named on stderr.
 
+### Feasibility at the tolerance (`run edge`)
+
+`run edge` draws integer programs whose tempting point misses a row by 8e-6, or two rows by
+4e-6 each. The kernel takes 1e-6, so a solver that works to 1e-6 must refuse the point, and
+its own point convicts one that does not. Run it for a change of presolve, of the LP kernel
+or of how a node LP is installed. With `mip_feasibility_tolerance` at 1e-5, HiGHS fails
+about one run in ten here and none in `wide`. To try another tolerance use that option: the
+MIP solver of HiGHS ignores `primal_feasibility_tolerance`.
+
 ### Larger planted models (`run cycles`)
 
 `run cycles` builds independent-set models from pentagons joined by random edges

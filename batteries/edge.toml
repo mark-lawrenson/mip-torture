@@ -1,0 +1,24 @@
+# Does the solver still work to 1e-6? Points that miss a row by 8e-6, or two rows by 4e-6 each.
+#
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run edge
+#
+# A change of presolve, of the LP kernel or of how a node LP is installed can loosen what the
+# solver calls feasible without a word. The other gates hardly see that: a solver at 1e-5 passes
+# `wide`, and fails about one run in ten here.
+#
+# Rows are not scaled. Divided by 16, a miss of 8e-6 is one of 5e-7, which HiGHS may ignore; and
+# on such texts HiGHS 1.16.1 and the fork at ec781939d also give wrong answers and errors.
+solvers = ["candidate-fast"]
+baseline = "highs-fast"
+compare_answers = true
+families = ["tolerance-edge"]
+transforms = ["permute", "flip-signs", "flip-sense"]
+size = 2
+runs = [1, 2]
+seconds = 60
+cases_per_round = 100
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

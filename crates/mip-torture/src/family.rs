@@ -96,7 +96,7 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
 
 /// Families that a battery gets only by naming them. `fine-scales` finds presolve faults
 /// that upstream and the fork both have, so every gate would fail until they are fixed.
-pub const NAMED_FAMILIES: [(&str, Family); 1] = [("fine-scales", fine_scales)];
+pub const NAMED_FAMILIES: [(&str, Family); 2] = [("fine-scales", fine_scales), ("tolerance-edge", tolerance_edge)];
 
 fn fin(value: Q) -> Ext {
     Ext::Finite(value)
@@ -727,6 +727,46 @@ fn tolerance_trap(draw: &Draw) -> Result<Case, String> {
     Case::certify("tolerance-trap", instance, Certificates::default())
 }
 
+/// Integer programs whose tempting point is 8e-6 from feasible. In each pair of rows one asks
+/// a continuous column for that much more than the other leaves it, unless the integer columns
+/// move away from the point. Whoever shares the miss between the two rows still misses each by
+/// 4e-6, and the kernel takes 1e-6: a solver that works to 1e-6 must see it, and one that works
+/// to 1e-5, in presolve or in the LP of a node, takes the bait. Its point convicts it, so
+/// nothing about the case needs to be proven and it can have any size.
+fn tolerance_edge(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(2, 5);
+    let mut cols = Vec::new();
+    let mut tempting = Vec::new();
+    let column = |name: String, most: i64, integer: bool, cost: i64| Col {
+        name,
+        lower: fin(q(0)),
+        upper: fin(q(most)),
+        integer,
+        cost: q(cost),
+    };
+    for index in 0..count {
+        let most = draw.int(1, 3);
+        cols.push(column(format!("x{index}"), most, true, draw.int(1, 9)));
+        tempting.push(q(draw.int(0, most)));
+    }
+    let mut rows = Vec::new();
+    for pair in 0..draw.count(1, 3) {
+        cols.push(column(format!("y{pair}"), 9, false, draw.int(0, 2)));
+        let shared = q(draw.int(0, 9));
+        let side = |high: i64, miss: Q| {
+            let mut coefs: Vec<(usize, Q)> = (0..count).map(|col| (col, q(draw.int(0, high)))).collect();
+            let at = activity(&coefs, &tempting) + &shared + miss;
+            coefs.push((count + pair, q(1)));
+            coefs.retain(|(_, coef)| !coef.is_zero());
+            (at, coefs)
+        };
+        let ((asked, more), (left, less)) = (side(9, ratio(8, 1_000_000)), side(3, q(0)));
+        rows.push(row(2 * pair, fin(asked), Ext::PosInf, more));
+        rows.push(row(2 * pair + 1, Ext::NegInf, fin(left), less));
+    }
+    Case::certify("tolerance-edge", instance(Sense::Min, q(0), cols, rows), Certificates::default())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -829,6 +869,8 @@ mod tests {
             "planted-witness" | "knapsack" | "big-m" | "set-cover" => assert!(upper.finite().is_some()),
             // A trap may be infeasible, but never unbounded, and it is always settled.
             "tolerance-trap" => assert!(lower == upper && *lower != Ext::NegInf),
+            // No point is offered: the one a solver answers with is what convicts it.
+            "tolerance-edge" => assert!(lower.finite().is_some() && *upper == Ext::PosInf),
             other => panic!("no promise is stated for {other}"),
         }
         assert!(lower <= upper);

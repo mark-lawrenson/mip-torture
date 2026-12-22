@@ -261,6 +261,14 @@ command = ["{self}", "faulty", "loose-tolerance", "{toolchain}/shim/highs-shim"]
 [faulty-loose-tolerance.options]
 mip_heuristic_run_feasibility_jump = ["false"]
 
+# Ten times looser than HiGHS works, which no option of a MIP but this one is: it ignores
+# `primal_feasibility_tolerance` there and gives its node LPs this value.
+[faulty-near-tolerance]
+command = ["{self}", "faulty", "none", "{toolchain}/shim/highs-shim"]
+[faulty-near-tolerance.options]
+mip_feasibility_tolerance = ["1e-5"]
+mip_heuristic_run_feasibility_jump = ["false"]
+
 [faulty-false-infeasible]
 command = ["{self}", "faulty", "false-infeasible", "{toolchain}/shim/highs-shim"]
 [faulty-false-infeasible.options]

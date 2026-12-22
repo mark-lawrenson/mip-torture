@@ -43,6 +43,30 @@ expect = "wrong.infeasible-point"
 solvers = ["faulty-loose-tolerance"]
 families = ["tolerance-trap"]
 
+# A tolerance ten times that of HiGHS is near enough to pass where nothing is drawn for it.
+[[trial]]
+name = "near-tolerance"
+expect = "wrong.infeasible-point"
+[trial.battery]
+solvers = ["faulty-near-tolerance"]
+families = ["tolerance-edge"]
+transforms = ["permute", "flip-signs", "flip-sense"]
+runs = [1, 1]
+search = 0
+
+# HiGHS as it is takes no such bait.
+[[trial]]
+name = "control-edge"
+rounds = 2
+[trial.battery]
+solvers = ["faulty-none"]
+baseline = "highs"
+families = ["tolerance-edge"]
+transforms = ["permute", "flip-signs", "flip-sense"]
+size = 2
+runs = [1, 2]
+search = 0
+
 [[trial]]
 name = "false-infeasible"
 expect = "wrong.false-infeasible"
