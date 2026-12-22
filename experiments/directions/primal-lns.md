@@ -364,3 +364,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed at the count, against lines of 8% and 6%; nothing was built. Most arms run once or twice in a run, so there is almost nothing left to pause once agreement has been seen. The count can't say whether agreement predicts better than silence, because both skip too few calls.
 - **Reopen if:** A change makes the arms run many times per solve, so that calls that improve nothing hold at least 8% of LP iterations, and 6% without the best file.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ce3-beb4-76aa-9273-e9a8d14cff2c), [oracle](https://ampcode.com/threads/T-01a29c9e-f7ba-7724-af71-5aad29cda5eb), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
+
+### HEUR-34 · One search just above the root bound, on an idle core · Parked
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (tree-size oracle)
+- **Cross-examined by:** the coordinator (Opus 5.6) rescored the counts from the per-run rows
+- **Mechanism:** While the root is serial, a free core searches with a cutoff just above the root bound, limited to the LP iterations the root took. It ends the solve when the optimum equals that bound. HEUR-23 and HEUR-24 tried cutoffs inside the gap and not the bound itself. Close to HEUR-14 and HEUR-25.
+- **Evidence:** Probe on `adf216d8f`, simulated from separate runs, with misses free. 65 allowed files, seeds 1 and 2: hits on 3 files, lectsched-4-obj, neos-3761878-oglio (over the limit on one seed) and neos-3703351-marne; LP iterations on the critical path 0.967. 38 files drawn at random from the permitted pool: no hit within the limit, 1.000. Charged to the main search instead, 0.996 and 1.066. No answer was wrong.
+- **Decision:** Parked before a build. Even with misses free it is worth 3% on files we know and nothing on fresh ones, and one of the 19 long files gains.
+- **Reopen if:** A cheap root signal predicts the hits, or at least 3 of 60 fresh pool files hit within the limit.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29c9e-5b7d-75cd-917a-81d01acbeb2e)

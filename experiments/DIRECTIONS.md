@@ -61,11 +61,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 1 | 0 | 8 | 0 | 3 | 16 | 28 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 0 | 5 | 8 |
-| [Primal/LNS](#primallns) | 0 | 1 | 4 | 0 | 1 | 27 | 33 |
+| [Primal/LNS](#primallns) | 0 | 1 | 5 | 0 | 1 | 27 | 34 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 15 | 5 | 46 | 11 | 33 | 208 | 318 |
+| All | 15 | 5 | 47 | 11 | 33 | 208 | 319 |
 
 ## Tree size
 
@@ -397,6 +397,7 @@ An entry looks like this:
 | [HEUR-31](directions/primal-lns.md#heur-31--one-shared-work-budget-for-nested-sub-mips--killed) | One shared work budget for nested sub-MIPs | Killed | Sol 6.2 (an earlier thread that stalled) |
 | [HEUR-32](directions/primal-lns.md#heur-32--join-pieces-of-failed-sub-mips-whose-violations-cancel--killed) | Join pieces of failed sub-MIPs whose violations cancel | Killed | Astra 6.3 (big-ideas list, number 5) |
 | [HEUR-33](directions/primal-lns.md#heur-33--pause-neighbourhood-searches-that-agree--killed) | Pause neighbourhood searches that agree | Killed | GPT-6.3 Astra (tree-size oracle) |
+| [HEUR-34](directions/primal-lns.md#heur-34--one-search-just-above-the-root-bound-on-an-idle-core--parked) | One search just above the root bound, on an idle core | Parked | Opus 5.6 (tree-size oracle) |
 
 ## Structural
 

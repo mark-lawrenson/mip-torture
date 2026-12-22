@@ -354,6 +354,24 @@ still needs `speedup` "faster" or the fixed-round verdict. A stack or a mileston
 `speedup wide`. A milestone is claimed on a fresh draw, against the best build of
 upstream (`MT_BUILD_PROFILE=best`).
 
+A second exception, set by the coordinator on 2026-12-22 under the owner's standing
+approval of better methods: a cut or a reduction for one model structure, which
+`speedup` cannot show because the allowed files hardly hold it. It lands on five parts,
+each with its line registered in `experiments/README.md` before the run.
+
+1. Family: a generated family in the harness, with certificates, drawn from new seeds
+   after the code is frozen. LP iterations over the baseline, 8 threads deterministic,
+   five seeds, with the whole 95% interval below the line. The line is at most 0.70.
+2. No reach, no change: identical status, bounds, nodes and LP iterations at 1 and 8
+   threads on every allowed file where the structure is not detected.
+3. Real files: list every permitted file that holds the structure before any is solved
+   with the change. Over the whole list LP iterations are below 1.00, and at least two
+   files that the author had not run improve, each with its own interval over five seeds
+   below 1.
+4. Guard: all gates pass, and no battery of `speedup` or `speedup t8` says "slower".
+5. Claim: the entry says which structure gains. The gain is not counted toward the 2x
+   milestone, which `speedup wide` alone decides.
+
 - The baseline is the `baseline` entry of `solvers.toml`: the worker `$MT_BASELINE`
   points at, and upstream without it. A change to a fork is timed against the fork
   as it was (`toolchain/build.sh baseline`, built as a candidate is). A fork that is
