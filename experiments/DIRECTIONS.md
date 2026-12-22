@@ -62,10 +62,10 @@ An entry looks like this:
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 1 | 0 | 0 | 0 | 4 | 7 |
 | [Primal/LNS](#primallns) | 2 | 1 | 4 | 0 | 1 | 24 | 32 |
-| [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
+| [Structural](#structural) | 3 | 0 | 2 | 1 | 1 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 19 | 5 | 41 | 12 | 32 | 196 | 305 |
+| All | 18 | 5 | 41 | 12 | 32 | 197 | 305 |
 
 ## Tree size
 
@@ -392,7 +392,7 @@ An entry looks like this:
 | [STR-01](directions/structural.md#str-01--own-three-layers-inside-highs-no-rewrite--active) | Own three layers inside HiGHS, no rewrite | Active | Opus 5.6 (clean-sheet feasibility study); Mark approved it and asked for a heuristic layer too |
 | [STR-02](directions/structural.md#str-02--search-coordinator-as-its-own-class-highstreesearch--active) | Search coordinator as its own class, `HighsTreeSearch` | Active | Opus 5.6 (clean-sheet feasibility study) |
 | [STR-03](directions/structural.md#str-03--lp-session-layer-for-the-tree-search--killed) | LP session layer for the tree search | Killed | Opus 5.6 (clean-sheet feasibility study); the results analyst (Fable 5.2) had earlier proposed a hot node LP session |
-| [STR-04](directions/structural.md#str-04--heuristic-and-lns-scheduler-as-a-layer--active) | Heuristic and LNS scheduler as a layer | Active | Mark, as an addition to the structural track; designed by Opus 5.6 |
+| [STR-04](directions/structural.md#str-04--heuristic-and-lns-scheduler-as-a-layer--killed) | Heuristic and LNS scheduler as a layer | Killed | Mark, as an addition to the structural track; designed by Opus 5.6 |
 | [STR-05](directions/structural.md#str-05--speed-target-from-algorithms-on-eight-cpus--active) | Speed target from algorithms on eight CPUs | Active | Mark |
 | [STR-06](directions/structural.md#str-06--new-mip-engine-on-the-highs-lp-solvers--parked) | New MIP engine on the HiGHS LP solvers | Parked | the HiGHS Research Space, for Mark; model not recorded |
 | [STR-07](directions/structural.md#str-07--whole-new-solver-lp-and-mip--parked) | Whole new solver, LP and MIP | Parked | Mark, as a question; laid out as Path C by the HiGHS Research Space |

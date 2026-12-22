@@ -35,15 +35,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** An LP kernel about twice as fast lands. By arithmetic alone the share would then be about 5.05%, so measure it again first.
 - **Links:** [ledger L31](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L31), [ledger L184](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L184), [thread](https://ampcode.com/threads/T-01a29acf-c6f1-7363-89b6-2d822b76ca50), [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4)
 
-### STR-04 · Heuristic and LNS scheduler as a layer · Active
+### STR-04 · Heuristic and LNS scheduler as a layer · Killed
 
 - **Theme:** Structural
 - **Proposed by:** Mark, as an addition to the structural track; designed by Opus 5.6
 - **Cross-examined by:** none recorded
 - **Mechanism:** One component decides which heuristic runs, when, on which worker, with what LP budget, and when it stops paying. Today those calls are spread over the root and the round code.
 - **Evidence:** A free, perfect incumbent at 8 threads would give about 1.65 times, which is a ceiling. Hindsight waste in heuristics is 11.5652% of CPU, but one file supplies about 77% of it; without that file it is 4.1352%.
-- **Decision:** Active, measuring what each heuristic call saved the tree. It stops if a realistic policy is worth under 5% of wall without neos-885086. No result yet.
-- **Reopen if:** Already open. The design must differ from idle LNS, the root effort gates and the Track 1 bandit, which showed no accepted speedup.
+- **Decision:** Killed at the measurement; nothing was built. On `740516bd0`, 19 long files, 3 seeds, 8 threads, a realistic policy saves an estimated 1.6% of wall without neos-885086 against a 5% line. None of six policies that ran beat master: 1.007 to 1.304. Skipping every failed call with perfect foresight reads 0.925. In 39 of 57 runs the last incumbent came from a tree node's LP, and in 10 from a sub-MIP. This covers when and whether today's RENS, RINS and reduced-cost calls run, not a new heuristic.
+- **Reopen if:** A new neighbourhood or node-local search shows a gain by itself first. The design must differ from idle LNS, the root effort gates and the Track 1 bandit, which showed no accepted speedup.
 - **Links:** [ledger L17](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L17), [thread](https://ampcode.com/threads/T-01a29acf-a754-747d-af47-c9b876a34ece)
 
 ### STR-05 · Speed target from algorithms on eight CPUs · Active
