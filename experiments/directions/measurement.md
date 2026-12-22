@@ -30,7 +30,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Fable 5.2 (5x roadmap, probe E1)
 - **Cross-examined by:** Sol 6.1 ran it and found that the measure does not match the question
 - **Mechanism:** Read published HiGHS and COPT logs in aggregate and compare how much of the gap each closes at the root. It would show whether cuts deserve a larger share of the roadmap. Also called: roadmap E1, root-bound closure. No model is run and no file is named.
-- **Evidence:** 167 pairs, COPT minus HiGHS, median difference -0.345 to +0.244 percentage points; -1.177 to +1.458 over all 180 with undefined pairs kept as unknown. The line was +10 points.
+- **Evidence:** It missed its line of +10 percentage points. The figures are kept private.
 - **Decision:** Unresolved. The first printed bound is not a common LP bound before cuts, so this is only a proxy. Do not move the roadmap share of cuts because of it.
 - **Reopen if:** Logs with a verified LP bound before cuts become available for both solvers.
 - **Links:** [ledger L19](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L19), [ledger L157](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L157), [findings](https://ampcode.com/artifacts/published-log-probes-5fb4f68c-bd60-4c33-85cc-0b33b26b3ac0?version=1)
@@ -129,7 +129,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Fable 5.2 (5x roadmap, probe A1)
 - **Cross-examined by:** Sol 6.1 ran it and widened the interval for log rounding
 - **Mechanism:** Compare how late in its run each solver finds its final incumbent, from published HiGHS and COPT logs in aggregate. A large lead for COPT would put more effort on primal heuristics. Also called: roadmap A1. It is not the conflict-weight change A1.
-- **Evidence:** 113 pairs with incumbents: the HiGHS minus COPT difference in median share lies between -13.40 and +16.85 points. The 89 pairs with a strict 1.16.1 banner reach at most +13.77. The line was +20.
+- **Evidence:** It missed its line of +20 percentage points. The figures are kept private.
 - **Decision:** Failed its line at the resolution of the logs. It assumes that the logs print every new solution. It says nothing about the quality of incumbents.
 - **Reopen if:** Logs with exact solution times are published.
 - **Links:** [ledger L18](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L18), [ledger L157](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L157), [findings](https://ampcode.com/artifacts/published-log-probes-5fb4f68c-bd60-4c33-85cc-0b33b26b3ac0?version=1)

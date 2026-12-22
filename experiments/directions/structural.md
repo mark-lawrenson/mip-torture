@@ -85,7 +85,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (clean-sheet feasibility study)
 - **Cross-examined by:** none recorded
 - **Mechanism:** Treat simplex and the root LP solver as a kernel behind a narrow interface, so a new one can replace it without changing the MIP search.
-- **Evidence:** The case for it is size. LP work is 62% of CPU, and the study cites HiGHS as 14.8 times behind COPT on Mittelmann's LP benchmark. No interface or replacement kernel has been designed or measured.
+- **Evidence:** The case for it is size. LP work is 62% of CPU. No interface or replacement kernel has been designed or measured.
 - **Decision:** Third in the study's order, and the place it recommends for clean-sheet work. Kernel speedups and an LP benchmark are Active in their own thread and catalogued with the LP work, but that thread improves today's kernel and doesn't make it replaceable.
 - **Reopen if:** The LP session (STR-03) settles an interface, or the kernel thread builds a prototype that can't fit into the present simplex code.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4), [thread](https://ampcode.com/threads/T-01a29ae6-6590-7230-a0a1-78ce6ef2ba0e)
