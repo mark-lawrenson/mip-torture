@@ -504,7 +504,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** the coordinator (Opus 5.6) read the logs and asked for a test against a simpler rule, the half-global prior
 - **Mechanism:** When a column has no history in one direction, score that direction with the median unit gain of other columns in the same direction, merged in a fixed worker order. Columns with history keep their score. Also called: unseen-direction prior, directional median prior.
 - **Evidence:** Partial solves, 19 long files, seed 0, 8 threads: 1,265 branching choices where the rules disagreed, with both child LPs solved for each (5,144 LPs). Against today's rule the median rule gains 1.19 percentage points and wins on 5 of 9 qualifying models; against the simpler rule it gains 3.75 and wins on 6 of 9. Without neos-885086, mc7 and qiu the gains are 5.21 and 7.09.
-- **Decision:** Killed by its line, fixed before the run: at least 5 points and two thirds of the models against each rule, on both sets of files. The simpler rule lost to today's by 4.77 points. The median rule had a lower absolute error, but a median does by construction, and many gains are zero. Whether a better estimate of the mean gain would choose better was not tested.
+- **Decision:** Killed by its line, fixed before the run: at least 5 points and two thirds of the models against each rule, on both sets of files. The simpler rule lost to today's by 4.77 points. The median rule had a lower absolute error, but a median minimises that error on the samples it is fitted to, and many gains are zero. That guarantees neither better predictions of later gains nor better choices. Whether a better estimate of the mean gain would choose better was not tested.
 - **Reopen if:** A rule picks better children across most models, and not only predicts their gains better.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
 
@@ -534,12 +534,12 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** Tree size
 - **Proposed by:** Fable 5.2 (tree and LP oracle, round two)
-- **Cross-examined by:** none recorded
+- **Cross-examined by:** Astra 6.3 narrowed what the Opus 5.6 oracle's solves show; the coordinator confirmed it in the probe patch
 - **Mechanism:** These LPs have only the general dive limit, so a few long ones could use up the budget. Cap each at twice the file's median and score it with the objective reached. Also called: R2-2.
-- **Evidence:** Same runs as TREE-48. Iterations above the cap are 24.5% on the median of 16 files, with 8 files above 25%, and 29.5% without neos-885086, mc7 and qiu. The Opus 5.6 oracle, without knowing of this, stopped these LPs after 10, 25 or 50 pivots on three files (1 thread, one seed, optimum given): air04 took 1.31 and 1.63 times the LP iterations at 25 and 50, ran13x13 2.0 times at 10, and mc7 no longer finished in 90 s at 10 and 25.
-- **Decision:** Killed by its line, 25% on the median file on both sets. The full set misses by half a point. The line was written after the totals were seen but before the tail was. Its proposer puts the gain under 1.05x, because full strong branching saves only 11% of nodes (TREE-13). Solves by the Opus 5.6 oracle agree.
-- **Reopen if:** More strong branching is shown to save much more than that.
-- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)
+- **Evidence:** Same runs as TREE-48. Iterations above the cap are 24.5% on the median of 16 files, with 8 files above 25%, and 29.5% without neos-885086, mc7 and qiu. The Opus 5.6 oracle, without knowing of this, stopped these LPs after 10, 25 or 50 pivots on three files (1 thread, one seed, optimum given): air04 took 1.31 and 1.63 times the LP iterations at 25 and 50, ran13x13 2.0 times at 10, and mc7 no longer finished in 90 s at 10 and 25. That probe counted each stopped LP as a reliable pseudocost sample at the gain it had reached, or at zero if that gain was invalid, so it tests only that form.
+- **Decision:** Killed by its line, 25% on the median file on both sets. The full set misses by half a point. The line was written after the totals were seen but before the tail was. Its proposer puts the gain under 1.05x, because full strong branching saves only 11% of nodes (TREE-13). The oracle's solves reject only caps that count a stopped LP as a reliable sample. A cap that keeps such gains out of the pseudocosts was not solved; the count above is what stops it.
+- **Reopen if:** More strong branching is shown to save much more than that. Then keep stopped LPs from counting as reliable samples.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [narrowing](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
 
 ### TREE-50 · Keep the pseudocosts learned in RENS and RINS dives · Unexplored
 
@@ -558,7 +558,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (tree-size oracle)
 - **Cross-examined by:** the coordinator (Opus 5.6) rescored the raw table
 - **Mechanism:** After taking a node from the queue, HiGHS dives for up to 100 nodes before it picks again. Make that shorter or longer, for every model or chosen per model.
-- **Evidence:** 1 thread, optimum given, heuristics off, 10 long files (9 at length 1), seeds 0-1. Lengths 1, 10 and 1,000 give nodes 0.52, 0.69 and 1.61, and LP iterations 1.34, 1.23 and 1.18. With node cuts off, length 10 leaves nodes at 0.99 and LP iterations at 1.41, so the extra cut rounds shrink the tree and the jumps only cost. Chosen per model on one seed and scored on the other: LP iterations 1.09 both ways.
+- **Evidence:** 1 thread, optimum given, heuristics off, 10 long files (9 at length 1), seeds 0-1. Lengths 1, 10 and 1,000 give nodes 0.52, 0.69 and 1.61, and LP iterations 1.34, 1.23 and 1.18. With node cuts off, length 10 leaves nodes at 0.99 and LP iterations at 1.41, so jumping alone saves no nodes and costs LP work. The extra cut rounds are the likely cause of the smaller tree, but the control can't exclude that node order and cuts work together. Chosen per model on one seed and scored on the other: LP iterations 1.09 both ways.
 - **Decision:** Killed. 100 is close to the best single value, and a choice per model does not carry over between seeds.
 - **Reopen if:** Taking a distant node becomes much cheaper, for example once warm node installs land (LP-02).
 - **Links:** [report](https://ampcode.com/artifacts/tree-size-oracle-findings-44b5520e-52e8-4241-b35c-695887ecf80b), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
