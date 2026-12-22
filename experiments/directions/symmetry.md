@@ -2,15 +2,15 @@
 
 See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
 
-### SYM-01 · Full stabilizer for orbital fixing · Active
+### SYM-01 · Full stabilizer for orbital fixing · Killed
 
 - **Theme:** Symmetry
 - **Proposed by:** Opus 5.6 (speedup oracle)
 - **Cross-examined by:** a second Opus 5.6 thread builds and tests it
 - **Mechanism:** After branching, HiGHS keeps only the generators that happen to fix the branched columns. Computing a fuller stabilizer from random products of generators keeps more symmetry, so more columns can be fixed at nodes. Also called: Schreier elements, `SYMSTAB`.
-- **Evidence:** Oracle, 1 thread, seeds 3-9, time: neos-1430701 0.488, qiu 0.557 with the aggregator off in both arms, rout 0.663, others 1.02 to 1.04. New build, 8 threads, seed 0, 19 long files: wall 0.918 and LP iterations (count) 0.886, or 0.978 and 0.949 without neos-1430701.
-- **Decision:** Active; seeds 1-2 are running. The gain is concentrated on a few symmetric files.
-- **Reopen if:** Not applicable while it runs.
+- **Evidence:** Oracle, 1 thread, seeds 3-9, time: neos-1430701 0.488, qiu 0.557 with the aggregator off in both arms, rout 0.663, others 1.02 to 1.04. New build, 8 threads, 19 long files, seeds 0-2, over master: wall 1.011, nodes 0.976, LP iterations (count) 0.987; without neos-1430701 1.040, 1.011 and 1.014. LP by seed 0.886, 0.932 and 1.163. Seed 2 took 2.45 times the LP iterations on neos-3703351-marne, and neos-885086 hit the 300 s limit. Correct in tests: 349,107 stabilizer elements on 5,000 small models were true symmetries, by the worker's count. Its test of queued nodes with general integers was still too weak.
+- **Decision:** Killed. It missed all three parts of the line written before the 8-thread runs: LP iterations at most 0.97 and wall at most 0.98, no loss without the best file, and no file above 1.20 in both. Most of the gain on neos-1430701 was seed 0. This rejects the stabilizer applied to every model.
+- **Reopen if:** A rule fixed in advance picks the models that gain, and it holds on unseen seeds.
 - **Links:** [build](https://ampcode.com/threads/T-01a29aa5-7fa1-7505-a369-54340f657a9e), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
 
 ### SYM-02 · Presolve that keeps symmetry · Active
@@ -19,8 +19,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (speedup oracle)
 - **Cross-examined by:** a second Opus 5.6 thread builds and tests it
 - **Mechanism:** The aggregator can substitute columns in a way that destroys the model's symmetry. A guard compares symmetry before and after, and presolves without the aggregator when it would be lost. Also called: symmetry guard, symmetry lost in presolve.
-- **Evidence:** The guard fires on 2 of 69 files, one of them qiu. 8 threads, seed 0, 19 long files: wall 0.943, but 1.000 without qiu, which reads 0.329. Together with SYM-01: wall 0.840, LP iterations (count) 0.810, and wall 0.895 without qiu.
-- **Decision:** Active; seeds 1-2 are running. Turning the aggregator off everywhere is not free: neos-3703351-marne needs 1.198 of its LP iterations over 3 seeds.
+- **Evidence:** The guard fires on 2 of 69 files, one of them qiu. 8 threads, seeds 0-2, 19 long files: wall 0.960 and LP iterations (count) 0.945, all of it from qiu at 0.395 and 0.339 (LP by seed 0.26, 0.23, 0.64). The other 18 files keep master's path, at wall 1.008. The short file p0201 reads 0.741 and 0.413. Together with SYM-01: wall 0.954, LP iterations 0.925.
+- **Decision:** Active. It passed its line on seeds 0-2. Seeds 3-5 decide, on `78a55e767`, after a fix for about 2 s of symmetry detection on ab67-40-100 (wall 1.147). Turning the aggregator off everywhere is not free: neos-3703351-marne needs 1.198 of its LP iterations over 3 seeds.
 - **Reopen if:** Not applicable while it runs.
 - **Links:** [build](https://ampcode.com/threads/T-01a29aa5-7fa1-7505-a369-54340f657a9e), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
 
@@ -42,7 +42,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** Opus 5.6 found it unsound, and its own first repair too
 - **Mechanism:** HiGHS uses orbitopes only on binary columns. Extend them to blocks that also hold integer and continuous columns, ordering the copies to remove equivalent branches. Also called: mixed-orbitope symmetry, `symthr`, `symord`.
 - **Evidence:** Prototype, 8 threads, wall: neos-1430701 0.41, noswot 0.58. In tests it lost a solution family in 100 of 400 trees, `symthr` in 241 of 400, `symord` in 0 of 460. `symord`, 3 seeds, LP iterations (count): noswot 0.112, neos-1430701 0.334, mkc1 1.000, neos-3703351-marne 1.345; overall 0.4742 (0.157 to 1.437). On top of SYM-01, 3 seeds, critical path: noswot 0.122, neos-1430701 0.610, marne 1.051, mkc1 1.161.
-- **Decision:** Parked by pre-screen, then reopened by Opus 5.6. The first form is unsound and must not be reused. The repair adds [x > t] to the order for a branching on a general-integer row, and each queued node carries its orbitope branchings as they were made. It gave no wrong answer on 4,400 random models. Without noswot it is worth only 1 to 2% over 19 files, so it is a second step for the SYM-01 thread, chosen per component.
+- **Decision:** Parked by pre-screen, then reopened by Opus 5.6. The first form is unsound and must not be reused. The repair adds [x > t] to the order for a branching on a general-integer row, and each queued node carries its orbitope branchings as they were made. It gave no wrong answer on 4,400 random models. Without noswot it is worth only 1 to 2% over 19 files, so it is a second step for the SYM-01 thread, chosen per component. Since SYM-01 failed, it will be scored against master without the stabilizer, once SYM-02's seeds 3-5 are done. Line: LP iterations at most 0.92 over 19 files and below 1.00 without the best file.
 - **Reopen if:** Already reopened. Any new counterexample to `symord` closes it again.
 - **Links:** [repair](https://ampcode.com/threads/T-01a29a72-32f6-717d-ab0a-cd4f61d48e27), [prototype](https://ampcode.com/threads/T-01a2979f-1f36-7708-ac2b-ef19a7f6a47c)
 

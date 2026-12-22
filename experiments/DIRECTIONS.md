@@ -60,12 +60,12 @@ An entry looks like this:
 | [Cuts](#cuts) | 3 | 3 | 2 | 1 | 2 | 24 | 35 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
-| [Symmetry](#symmetry) | 3 | 1 | 0 | 0 | 0 | 3 | 7 |
+| [Symmetry](#symmetry) | 2 | 1 | 0 | 0 | 0 | 4 | 7 |
 | [Primal/LNS](#primallns) | 3 | 1 | 4 | 0 | 1 | 23 | 32 |
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 8 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 26 | 8 | 41 | 13 | 31 | 184 | 303 |
+| All | 25 | 8 | 41 | 13 | 31 | 185 | 303 |
 
 ## Tree size
 
@@ -338,7 +338,7 @@ An entry looks like this:
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
-| [SYM-01](directions/symmetry.md#sym-01--full-stabilizer-for-orbital-fixing--active) | Full stabilizer for orbital fixing | Active | Opus 5.6 (speedup oracle) |
+| [SYM-01](directions/symmetry.md#sym-01--full-stabilizer-for-orbital-fixing--killed) | Full stabilizer for orbital fixing | Killed | Opus 5.6 (speedup oracle) |
 | [SYM-02](directions/symmetry.md#sym-02--presolve-that-keeps-symmetry--active) | Presolve that keeps symmetry | Active | Opus 5.6 (speedup oracle) |
 | [SYM-03](directions/symmetry.md#sym-03--work-limit-on-symmetry-detection--active) | Work limit on symmetry detection | Active | Opus 5.5 (Track 5 worker) |
 | [SYM-04](directions/symmetry.md#sym-04--orbitopes-on-mixed-columns--reopened) | Orbitopes on mixed columns | Reopened | Opus 5.5 (presolve and root probe) built the first prototype |
