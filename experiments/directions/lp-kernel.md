@@ -252,7 +252,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Mechanism:** Start re-solves without exact weights and compute one only when pricing needs it. A second part keeps weights when cut rows change. Also called: Brief D, lazy DSE, standalone cut-row carry, `436a9533e`.
 - **Evidence:** Brief D, 19 long files, seeds 0-2, 8 threads. Lazy weights cut backward solves by 79%, but LP iterations rise to 1.431 and wall to 1.062. Both parts together: 1.356 and 1.028. The cut-row carry alone: iterations 1.050, time 0.970 of its placebo. The earlier lazy form, 23 long models, 3 seeds, 1 thread: time 1.107 (1.040 to 1.178).
 - **Decision:** Lazy weights are rejected twice, since missing weights cost more pivots than they save. The standalone cut-row carry is rejected as too small, and it also failed its line on path change.
-- **Reopen if:** A cheap starting estimate keeps LP iterations per node within 1.30 on every file. A batched recompute at refactorisation is untested.
+- **Reopen if:** A batched recompute at refactorisation is untested. A cheap starting estimate was tried and failed (LP-59).
 - **Links:** [ledger L177](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L177), [screen](https://ampcode.com/threads/T-01a2979f-0aca-768f-9983-b8efd1e9df6d), [Neon brief](https://ampcode.com/threads/T-01a296ee-d251-718f-9d70-547374f0e78c), [briefs D to F](https://ampcode.com/artifacts/dec-23-mip-briefs-d-f-966a722c-de2d-446c-996f-0e914231561a?version=1)
 
 ### LP-24 · Approximate steepest-edge update without the extra forward solve · Killed
@@ -457,7 +457,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** LP kernel
 - **Proposed by:** Fable 5.2 (third wave)
-- **Cross-examined by:** a worker tested each part; the Fable 5.2 oracle has since noted again that fixed columns are still priced
+- **Cross-examined by:** a worker tested each part; the Fable 5.2 oracle later measured that fixed columns are 25.5% of sampled row-pricing work, but pricing is only about 3% of CPU, so the ceiling is under 1%
 - **Mechanism:** F removes fixed nonbasic columns from the priced row. Z skips LP calls that cannot move the vertex. G is a third path-neutral piece. Also called: F+Z+G, `zgl.patch`.
 - **Evidence:** F changes the row density that drives bound checks and the switch to Devex, so the path moves: cod105 went from 1,313 to 1,293 nodes. Z+G keeps the path on 14 models and reads time 0.989 (0.978 to 0.9999, 15 pairs) on one long round. With separation kernels added, the stack is about 0.982.
 - **Decision:** F was dropped for changing the path, not for being slow. Z+G was too small to clear the speed rule and is kept as a component.
@@ -639,3 +639,36 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed at the count. The line was 3 of 19 files with more than 1% of node LPs affected.
 - **Reopen if:** Energy or badly scaled models show the status. They were not counted, and neither were the LPs of the root cut loop.
 - **Links:** [count](https://ampcode.com/threads/T-01a29a62-6367-7525-a303-0d083b472d37), [proposal](https://ampcode.com/threads/T-01a2987f-fd4c-739a-90ea-619fc8dccb09)
+
+### LP-59 · Cheap random estimate of fresh steepest-edge weights · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (tree and LP oracle)
+- **Cross-examined by:** none recorded; Astra 6.3 has been asked to attack it
+- **Mechanism:** Computing exact weights from scratch needs one backward solve per row. Estimate them from a few forward solves of random ±1 vectors, then update them exactly. Also called: sketch weights, random-sketch DSE.
+- **Evidence:** 18 long files, 1 thread, seed 0, 40 s. Exact weights with added noise equal to k samples, LP iterations per solve over master without neos-885086, mc7 and qiu: 1.262 at k=4, 1.191 at k=16, 1.161 at k=64. At k=64 g200x740 reads 1.39 and neos-885086 takes 48 times the iterations. The real estimator on ran13x13 cost 0.20 of the exact weight time at k=16, but simplex CPU rose.
+- **Decision:** Killed. Even the error of 64 samples breaks the 1.30 line that LP-23 set for every file.
+- **Reopen if:** An estimate is much more accurate than 64 samples at a small part of the exact cost.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)
+
+### LP-60 · Choose steepest edge or Devex per model for node LPs · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (tree and LP oracle)
+- **Cross-examined by:** the LP kernel thread (Opus 5.6) tests it on identical recorded LPs
+- **Mechanism:** Devex iterations are cheaper but there are more of them. Pick one pricing for a model from its first few hundred warm solves, and never switch inside a solve. Also called: U2, per-model Devex.
+- **Evidence:** 18 long files, 1 thread, seed 0, 40 s, Devex on every warm start over master: iterations per solve 1.615, simplex CPU per iteration 0.652, CPU per solve 1.054. Devex was cheaper on 9 of 18, from 0.70 (mc7) to 2.31 (uccase8). The best choice per file in hindsight is 0.956 of whole-run CPU. The arms followed different paths.
+- **Decision:** Active. It stops if a choice made on half of a model's solves saves less than 3% of whole-run CPU on the other half, with the weight carry (LP-05) in place. The carry removes much of what Devex saves.
+- **Reopen if:** Not applicable while it runs. LP-26 rejected Devex on every model.
+- **Links:** [proposal](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [LP kernel thread](https://ampcode.com/threads/T-01a29ae6-6590-7230-a0a1-78ce6ef2ba0e)
+
+### LP-61 · Hyper-sparse solves for the basis-inverse rows that cuts use · Unexplored
+
+- **Theme:** LP kernel
+- **Proposed by:** Fable 5.2 (tree and LP oracle)
+- **Cross-examined by:** the coordinator (Opus 5.6) confirmed the constant in the source
+- **Mechanism:** `basisSolveInterface` always passes an expected density of 1, so `btranL` and `btranU` run the plain loop over all rows even for a unit vector. Pass the density seen in recent solves instead. Also called: U1, `getBasisInverseRowSparse`, `expected_density`.
+- **Evidence:** These solves take 2.3% of CPU on 18 long files at 1 thread, which is the ceiling. Nothing has been built.
+- **Decision:** Waits, because items worth under 2% are paused for the 2x sprint.
+- **Reopen if:** Small items resume. First count the density of the results: if the median is above 10% on most files, the plain loop is already right and the idea is dead.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)

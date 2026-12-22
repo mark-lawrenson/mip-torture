@@ -237,10 +237,10 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** Presolve
 - **Proposed by:** Opus 5.6 (speedup oracle)
-- **Cross-examined by:** none recorded
+- **Cross-examined by:** Fable 5.2 measured the ceiling on the unchanged path
 - **Mechanism:** Continuous columns that form a network matrix with integral data must be integral at a vertex, so the objective may be integral too and nodes can be cut off by rounding. Also called: `NETINT`, network implied integrality.
-- **Evidence:** It applies: 252 continuous columns on ran12x21 and 169 on ran13x13. Node ratios swung both ways across seeds, on five network files and three corpus files.
-- **Decision:** Dropped by the oracle as too small or too noisy. The exact ratios were not copied into its report, so none are given here.
+- **Evidence:** It applies: 252 continuous columns on ran12x21 and 169 on ran13x13. Node ratios swung both ways across seeds, on five network files and three corpus files. A shadow count on four files, 1 thread, 3 seeds, found that rounding would remove 2.26% of node evaluations but only 0.37% of LP iterations (at most 0.82%).
+- **Decision:** Dropped by the oracle as too small or too noisy; its exact ratios were not reported. The later shadow count settles it as too small, whatever the noise.
 - **Reopen if:** It is combined with the network cuts of CUT-05, which find the same structure.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
 
@@ -265,3 +265,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed at the shadow screen, with no replay.
 - **Reopen if:** Propagation over long rows becomes a large share of CPU on a new model set.
 - **Links:** [screen](https://ampcode.com/threads/T-01a278cd-713b-774d-bb7f-fd61b865561b)
+
+### PRE-25 · Tighten continuous and general-integer bounds with LPs (OBBT) · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Fable 5.2 (tree and LP oracle)
+- **Cross-examined by:** none recorded; Astra 6.3 has been asked to attack it
+- **Mechanism:** Minimise and maximise each column over the whole LP with a cutoff row, and keep the tighter bounds. Better bounds might give a stronger root. Also called: OBBT, optimality-based bound tightening.
+- **Evidence:** Done offline with the optimum as cutoff, 1 thread, 12 of 19 long files complete. Many columns tighten (591 of 1,364 on aflow40b), but the root bound hardly moves on 11 of 12. On mkc1 it moves from -611.85 to -609.39 (optimum -607.21). There, with the cutoff that the root heuristic finds, nodes fall from 2500, 955 and 1703 to 737, 781 and 804, but time does not improve.
+- **Decision:** Killed by pre-screen. Loose bounds are not what the root lacks on these files. The mkc1 runs also lost master's incumbents and root restart.
+- **Reopen if:** A model class shows a clear root gain, or tightening inside the solver keeps the incumbents and restart and saves time on mkc1.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)

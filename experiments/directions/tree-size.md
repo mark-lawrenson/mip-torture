@@ -8,8 +8,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** the HiGHS Research Space, for Mark
 - **Cross-examined by:** planned: each oracle's report goes to the other two, and round two attacks or combines them
 - **Mechanism:** Three models look independently for broad ways to shrink trees on the 19 allowed long files: bound closure, cut strength, branching and reliability scoring, and conflict-driven search. This entry is a search for ideas, not one mechanism. Each idea that survives should get its own entry.
-- **Evidence:** No result yet. The earlier Fable 5.2 tree gap hunt reported that no new 10% tree-shrinking change showed up at 8 threads, and the earlier Opus 5.6 round found no way to skip or shorten node LPs that reaches 1.15x (a speedup, higher is better).
-- **Decision:** The first independent round was running at 23:25Z on 2026-12-21.
+- **Evidence:** Astra 6.3 and Fable 5.2 finished round one and found no broad lever. Their ideas are TREE-46, LP-04, LP-59 to LP-61, PRE-22 and PRE-25. The earlier Fable 5.2 tree gap hunt reported that no new 10% tree-shrinking change showed up at 8 threads, and the earlier Opus 5.6 round found no way to skip or shorten node LPs that reaches 1.15x (a speedup, higher is better).
+- **Decision:** Round two is running: Astra and Fable attack each other's reports. Opus 5.6 is still in round one.
 - **Reopen if:** Not applicable while the round runs.
 - **Links:** [Astra 6.3](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1), [Fable 5.2](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [Opus 5.6](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231), [earlier Fable hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
 

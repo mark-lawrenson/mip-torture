@@ -56,16 +56,16 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 2 | 0 | 4 | 4 | 2 | 34 | 46 |
 | [Parallel search](#parallel-search) | 3 | 1 | 6 | 4 | 2 | 29 | 45 |
-| [LP kernel](#lp-kernel) | 3 | 1 | 9 | 1 | 6 | 38 | 58 |
+| [LP kernel](#lp-kernel) | 4 | 1 | 9 | 2 | 6 | 39 | 61 |
 | [Cuts](#cuts) | 4 | 2 | 2 | 1 | 2 | 23 | 34 |
-| [Presolve](#presolve) | 1 | 0 | 7 | 0 | 3 | 13 | 24 |
+| [Presolve](#presolve) | 1 | 0 | 7 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 3 | 1 | 2 | 1 | 3 | 10 | 20 |
 | [Symmetry](#symmetry) | 3 | 1 | 0 | 0 | 0 | 3 | 7 |
 | [Primal/LNS](#primallns) | 3 | 1 | 4 | 1 | 1 | 22 | 32 |
 | [Structural](#structural) | 5 | 0 | 2 | 1 | 1 | 0 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 8 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 29 | 7 | 39 | 13 | 31 | 174 | 293 |
+| All | 30 | 7 | 39 | 14 | 31 | 176 | 297 |
 
 ## Tree size
 
@@ -230,6 +230,9 @@ An entry looks like this:
 | [LP-56](directions/lp-kernel.md#lp-56--hand-hipos-point-to-crossover-sooner--killed) | Hand HiPO's point to crossover sooner | Killed | Fable 5.2 (third wave) |
 | [LP-57](directions/lp-kernel.md#lp-57--cache-the-symbolic-reach-in-ipx-crossover-solves--killed) | Cache the symbolic reach in IPX crossover solves | Killed | Astra 6.3 (four routes to 2x) |
 | [LP-58](directions/lp-kernel.md#lp-58--safe-dual-bounds-when-an-lp-is-infeasible-after-unscaling--killed) | Safe dual bounds when an LP is infeasible after unscaling | Killed | Neon (gap hunt against COPT and Gurobi) |
+| [LP-59](directions/lp-kernel.md#lp-59--cheap-random-estimate-of-fresh-steepest-edge-weights--killed) | Cheap random estimate of fresh steepest-edge weights | Killed | Fable 5.2 (tree and LP oracle) |
+| [LP-60](directions/lp-kernel.md#lp-60--choose-steepest-edge-or-devex-per-model-for-node-lps--active) | Choose steepest edge or Devex per model for node LPs | Active | Fable 5.2 (tree and LP oracle) |
+| [LP-61](directions/lp-kernel.md#lp-61--hyper-sparse-solves-for-the-basis-inverse-rows-that-cuts-use--unexplored) | Hyper-sparse solves for the basis-inverse rows that cuts use | Unexplored | Fable 5.2 (tree and LP oracle) |
 
 ## Cuts
 
@@ -298,6 +301,7 @@ An entry looks like this:
 | [PRE-22](directions/presolve.md#pre-22--implied-integrality-from-network-structure--killed) | Implied integrality from network structure | Killed | Opus 5.6 (speedup oracle) |
 | [PRE-23](directions/presolve.md#pre-23--pass-local-continuous-fixings-to-the-node-lp--killed) | Pass local continuous fixings to the node LP | Killed | Astra 6.3 (performance oracle) |
 | [PRE-24](directions/presolve.md#pre-24--skip-blocks-of-row-entries-in-propagation--killed) | Skip blocks of row entries in propagation | Killed | Astra 6.3 (performance oracle) |
+| [PRE-25](directions/presolve.md#pre-25--tighten-continuous-and-general-integer-bounds-with-lps-obbt--killed) | Tighten continuous and general-integer bounds with LPs (OBBT) | Killed | Fable 5.2 (tree and LP oracle) |
 
 ## Conflict analysis
 
