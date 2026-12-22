@@ -615,6 +615,21 @@ bits; crossover off or presolve on concludes. Found by the Rust port's check of 
 9487c0d57, which gives the same answer."""
 
 [[skip]]
+kind = "crash.error-status"
+upstream = "1.16.1"
+entry = "crash-error-status-f59d7b2c"
+bank = "bank/lp"
+solver = "highs-simplex"
+fixed = "184c44c91b59ca86a8054cdd73d7ee2ba8880be6"
+about = """
+6 columns, 20 rows, lp-ray, a maximisation: unbounded, and every number is exact in a double.
+Model status 5 (postsolve error, "Error in basis after postsolve") and run status -1. Dual simplex
+(strategy 1) with presolve on, at seeds 0, 2, 4 and 5 of 0 to 5, one and eight threads alike,
+through the C++ API and the command line. Presolve off, or strategy 0 or 4, says unbounded. IPX
+and HiPO end in the same error with presolve and crossover on. The fork at f9144f49d gives the
+simplex errors and its child 184c44c91 none. Found by `run lp` on upstream."""
+
+[[skip]]
 kind = "incomplete.no-answer"
 upstream = "1.16.1"
 entry = "incomplete-no-answer-af78ca0c"

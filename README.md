@@ -72,7 +72,8 @@ and error skips** in `batteries/skips.toml`, plus two stall cases in Batch 18
 and all 10 fork regressions logged in
 [experiments/README.md](experiments/README.md#regressions-from-accepted-changes).
 Five upstream HiPO and three upstream simplex `incomplete.no-answer` skips remain
-open.
+open. A postsolve error of upstream's simplex is fixed as well
+([`184c44c`](https://github.com/mark-lawrenson/HiGHS/commit/184c44c91b59ca86a8054cdd73d7ee2ba8880be6)).
 
 ### The Rust port on the full MIPLIB 2017 benchmark
 

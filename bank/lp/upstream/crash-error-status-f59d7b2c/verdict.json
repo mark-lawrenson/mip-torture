@@ -1,0 +1,52 @@
+{
+  "battery": "lp",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "-5",
+      "21/8",
+      "27/8",
+      "11/8",
+      "-11/4",
+      "-13/4"
+    ],
+    "ray": [
+      "0",
+      "0",
+      "0",
+      "2",
+      "2",
+      "-1"
+    ],
+    "relaxed": null
+  },
+  "columns": 6,
+  "detail": "the solver reported an error: model-status-5-run--1",
+  "family": "lp-ray",
+  "harness": "0.1.0",
+  "id": "crash-error-status-f59d7b2c",
+  "job": 7,
+  "kind": "crash.error-status",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "simplex_strategy": "1",
+    "solver": "simplex",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/lp/upstream/crash-error-status-f59d7b2c",
+  "round": 181,
+  "rows": 20,
+  "sandboxed": true,
+  "seed": 1797937351303124971,
+  "shard": 0,
+  "solver": "candidate-simplex",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
