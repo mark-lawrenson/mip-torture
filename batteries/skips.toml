@@ -151,6 +151,18 @@ Upstream 1.16.1 and the fork at f26c24ea4 and at adf216d8f give this answer."""
 [[skip]]
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"
+entry = "wrong-false-infeasible-00396c84"
+fixed = "3568e318c93a1535d7a1c3220c97e58c1d96e4a5"
+about = """
+14 columns, 21 rows, planted optimum. "Infeasible" where a point of 438.625 is proven, with presolve
+on. Found by `run gate` on a stack of the fork. Presolve takes a row with 3.3e-7 of slack as forcing
+and fixes two columns up to 4.7e-5 from the proven point, the fault of 66be8f80. The fork at
+adf216d8f gives the same answer. The fix returns 438.624987: a point of Feasibility Jump that misses
+a row by 7.3e-7, within tolerance; without that heuristic the answer is 438.625."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
 entry = "wrong-false-infeasible-66be8f80"
 fixed = "3568e318c93a1535d7a1c3220c97e58c1d96e4a5"
 about = """
