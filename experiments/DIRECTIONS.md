@@ -59,13 +59,13 @@ An entry looks like this:
 | [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 39 | 61 |
 | [Cuts](#cuts) | 3 | 3 | 2 | 1 | 2 | 24 | 35 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
-| [Conflict analysis](#conflict-analysis) | 2 | 1 | 3 | 1 | 3 | 10 | 20 |
+| [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 3 | 1 | 0 | 0 | 0 | 3 | 7 |
-| [Primal/LNS](#primallns) | 3 | 1 | 4 | 1 | 1 | 22 | 32 |
+| [Primal/LNS](#primallns) | 3 | 1 | 4 | 0 | 1 | 23 | 32 |
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 8 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 27 | 8 | 41 | 14 | 31 | 182 | 303 |
+| All | 26 | 8 | 41 | 13 | 31 | 184 | 303 |
 
 ## Tree size
 
@@ -315,7 +315,7 @@ An entry looks like this:
 | --- | --- | --- | --- |
 | [CON-01](directions/conflict-analysis.md#con-01--sync-the-conflict-weight-between-workers-at-8-threads--active) | Sync the conflict weight between workers at 8 threads | Active | Neon (algorithm briefs) |
 | [CON-02](directions/conflict-analysis.md#con-02--cheap-recursive-minimization-of-learned-clauses--parked) | Cheap recursive minimization of learned clauses | Parked | Neon (gap hunt against COPT and Gurobi) |
-| [CON-03](directions/conflict-analysis.md#con-03--size-the-conflict-pool-by-the-model--active) | Size the conflict pool by the model | Active | Neon (gap hunt against COPT and Gurobi) |
+| [CON-03](directions/conflict-analysis.md#con-03--size-the-conflict-pool-by-the-model--killed) | Size the conflict pool by the model | Killed | Neon (gap hunt against COPT and Gurobi) |
 | [CON-04](directions/conflict-analysis.md#con-04--apply-the-workers-buffered-conflict-age-resets--reopened) | Apply the workers' buffered conflict age resets | Reopened | Opus 5.5 (conflict pool worker) as C1; Fable 5.2 proposed it again as T1 |
 | [CON-05](directions/conflict-analysis.md#con-05--conflict-rows-with-general-integers--parked) | Conflict rows with general integers | Parked | Opus 5.5 (conflict pool worker) |
 | [CON-06](directions/conflict-analysis.md#con-06--stop-aging-the-global-conflict-pool-more-than-once-per-sync--parked) | Stop aging the global conflict pool more than once per sync | Parked | Neon (algorithm briefs) |
@@ -358,7 +358,7 @@ An entry looks like this:
 | [HEUR-06](directions/primal-lns.md#heur-06--track-1-primal-engine-lp-budgets-for-sub-mips-and-a-bandit-over-neighbourhoods--parked) | Track 1 primal engine: LP budgets for sub-MIPs and a bandit over neighbourhoods | Parked | Fable 5.2 (5x roadmap, track 1) |
 | [HEUR-07](directions/primal-lns.md#heur-07--faster-feasibility-jump-inner-loop-same-path--parked) | Faster Feasibility Jump inner loop, same path | Parked | Opus 5.5 (Profiler worker) |
 | [HEUR-08](directions/primal-lns.md#heur-08--use-restarted-roots-for-lns-jobs-and-helpers--parked) | Use restarted roots for LNS jobs and helpers | Parked | Fable 5.2 (combinations and repairs oracle) |
-| [HEUR-09](directions/primal-lns.md#heur-09--do-not-lower-the-fixing-rate-after-a-sub-mip-that-only-the-cutoff-emptied--unexplored) | Do not lower the fixing rate after a sub-MIP that only the cutoff emptied | Unexplored | Neon (Programme A gap hunt) |
+| [HEUR-09](directions/primal-lns.md#heur-09--do-not-lower-the-fixing-rate-after-a-sub-mip-that-only-the-cutoff-emptied--killed) | Do not lower the fixing rate after a sub-MIP that only the cutoff emptied | Killed | Neon (Programme A gap hunt) |
 | [HEUR-10](directions/primal-lns.md#heur-10--feasibility-jump-and-the-feasibility-pump-stop-at-the-time-limit--landed) | Feasibility Jump and the feasibility pump stop at the time limit | Landed | Opus 5.5 (time-limit worker) |
 | [HEUR-11](directions/primal-lns.md#heur-11--limit-how-many-workers-run-rins-at-once--killed) | Limit how many workers run RINS at once | Killed | Neon (algorithm briefs) |
 | [HEUR-12](directions/primal-lns.md#heur-12--proximity-search-and-local-branching-at-the-root--killed) | Proximity search and local branching at the root | Killed | Fable 5.2 (combinations and repairs oracle) as brief 15; Neon again as N9 |

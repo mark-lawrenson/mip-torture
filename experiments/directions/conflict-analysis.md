@@ -24,15 +24,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Conflict propagation becomes a much larger share of CPU, or new seeds show a gain without neos-885086. Rebase it and run the gates first. The other half of N5 is dead (CON-18).
 - **Links:** [count and build](https://ampcode.com/threads/T-01a29a54-8a46-7079-9d19-92a6de0b34cc), [brief](https://ampcode.com/threads/T-01a2987f-fd4c-739a-90ea-619fc8dccb09)
 
-### CON-03 · Size the conflict pool by the model · Active
+### CON-03 · Size the conflict pool by the model · Killed
 
 - **Theme:** Conflict analysis
 - **Proposed by:** Neon (gap hunt against COPT and Gurobi)
 - **Cross-examined by:** the coordinator noted that it interacts with A1 and T1; Opus 5.6 screens it
-- **Mechanism:** Replace the fixed conflict pool limit with one that scales with the model, so that large models do not evict useful conflicts early. Also called: N3, model-sized conflict pools.
-- **Evidence:** The brief says 12 of 19 files overflow the fixed pool. No solve result was found. The nearest earlier test went the other way, a smaller pool, and changed almost nothing (CON-11).
-- **Decision:** Active, last in its screen's order and on seed 0 only at first. The line is LP iterations at most 0.96, and at most 1.00 without the best file. T1 also changes how the pool ages, so a result on plain master may not carry over.
-- **Reopen if:** Not applicable while the screen runs. If it fails on plain master, retry only on top of A1 and T1.
+- **Mechanism:** Replace the fixed conflict pool limit of 10,000 with one that scales with the model. On most of the 19 long files that means a smaller pool. Also called: N3, model-sized conflict pools.
+- **Evidence:** 19 long files, seed 0, 8 threads: LP iterations (count) 1.007 (0.998 to 1.020), 1.008 without its best file, and 13 of 19 files unchanged. Master ends above the new limit on 12 files. The largest losses are neos-1430701 (1.09, pool 9,658 down to 1,330) and noswot (1.08, 9,716 down to 4,592). A first run was void: presolve replaces the global pool with one fixed at 10,000 (`HPresolve.cpp:1317`), which the brief had missed. The nearest earlier test, a fixed limit of 2,500, also changed almost nothing (CON-11).
+- **Decision:** Killed on seed 0, as its line said: LP iterations at most 0.96, and at most 1.00 without the best file. The count can't show propagation CPU, which was not measured.
+- **Reopen if:** A1 and T1 land, which change how the pool ages, and conflict propagation is then a large share of CPU.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba)
 
 ### CON-04 · Apply the workers' buffered conflict age resets · Reopened

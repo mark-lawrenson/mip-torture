@@ -8,8 +8,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Neon (Programme A gap hunt)
 - **Cross-examined by:** Opus 5.5 checked the code claim and counted exposure; the coordinator recomputed the figures of the Opus 5.6 screen
 - **Mechanism:** RINS compares the incumbent with its own global LP, not with the LP of the node it was called from. The change uses the node's LP and adds a missing propagation step in the fractional loop. Also called: N7, the N7 pair, Wave 2 N7, `relaxationsol` against `currlpsol`, rinsN, rinsP.
-- **Evidence:** Exposure: 6.3% of the fixings disagree with the node LP. Pair, 19 long files, seeds 0-2, 8 threads: LP iterations 0.945 (0.802 to 1.048), but 1.018 without neos-885086. Node LP alone on seed 0: 0.892, or 1.050 without that file. Propagation alone: 1.001.
-- **Decision:** The pair is rejected. It missed its line of 0.96 overall and 1.00 without the best file. That line was not blind: part of the data had been seen. Only the node LP half is still being tested, on seed 1.
+- **Evidence:** Exposure: 6.3% of the fixings disagree with the node LP. Pair, 19 long files, seeds 0-2, 8 threads: LP iterations 0.945 (0.802 to 1.048), but 1.018 without neos-885086. Node LP alone: 0.892 on seed 0 and 0.940 on seed 1, together 0.916, but 1.024 without that file. Propagation alone: 1.001.
+- **Decision:** The pair is rejected. It missed its line of 0.96 overall and 1.00 without the best file. That line was not blind: part of the data had been seen. Only the node LP half is still being tested, on seed 2, which must read 0.954 or better without the best file. Meeting that makes it a lead only.
 - **Reopen if:** The node LP half passes the same line on seeds 3 to 5.
 - **Links:** [ledger L9](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L9), [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [diagnostic](https://ampcode.com/threads/T-01a299f4-4b6c-743e-a839-99b162c1bbc0), [brief](https://ampcode.com/artifacts/programme-a-briefs-n7-n9-84ec934d-ab19-4009-8fde-b4b5f69212fa?version=1)
 
@@ -90,15 +90,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A heuristic is found that pays at a root with an incumbent, or parallel LP kernels can use the window.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54), [count](https://ampcode.com/threads/T-01a292df-8758-72e2-a8e0-e1b6e073004c), [brief](https://ampcode.com/artifacts/combination-and-repair-ideas-0e79b4ce-527c-484c-a3f0-edba17d5828c)
 
-### HEUR-09 · Do not lower the fixing rate after a sub-MIP that only the cutoff emptied · Unexplored
+### HEUR-09 · Do not lower the fixing rate after a sub-MIP that only the cutoff emptied · Killed
 
 - **Theme:** Primal/LNS
 - **Proposed by:** Neon (Programme A gap hunt)
 - **Cross-examined by:** Opus 5.5 counted the cases; Opus 5.6 found that the cutoff labels in that count are unreliable
 - **Mechanism:** When a sub-MIP ends infeasible, the next one fixes fewer columns. But it often ends infeasible only because nothing beats the incumbent, which says nothing about the fixings. Also called: N7 fixing-rate controller, `determineTargetFixingRate`, cutoff-poisoned rate.
-- **Evidence:** 19 long files, one seed, 15 s, 8 threads: 692 of 1,898 sub-MIPs ended infeasible. Only 37 were proven to come from the cutoff, which gives 3.1% and would kill the idea. Another 604 are unclassified; counting them gives 34.9% and keeps it.
-- **Decision:** Unresolved. Solving those sub-MIPs again without the cutoff is queued last in the N7 thread.
-- **Reopen if:** That classification shows that the cutoff causes a large share. Then a new rule for the rate needs its own screen.
+- **Evidence:** 19 long files, one seed, 15 s, 8 threads: 692 of 1,898 sub-MIPs ended infeasible. Only 37 were proven to come from the cutoff, which gives 3.1% and would kill the idea. Another 604 were unclassified; counting them gave 34.9%. Full solves, same files, seed 0, 8 threads, each infeasible sub-MIP solved again without the cutoff: of 2,865 sub-MIPs 991 ended infeasible, 534 only because of the cutoff, 451 without it too and 6 undecided. That is 18.6% of all sub-MIPs. aflow40b and noswot supply 465 of the 534.
+- **Decision:** Killed by the brief's line: the cutoff cases plus stops with no solution had to reach 25% of sub-MIPs. The stops were not counted in the full solves; at the earlier rate of 21 in 1,898 the sum is about 19.7%.
+- **Reopen if:** A class of models shows a much larger share. Then a new rule for the rate needs its own screen.
 - **Links:** [diagnostic](https://ampcode.com/threads/T-01a299f4-4b6c-743e-a839-99b162c1bbc0), [N7 screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/artifacts/programme-a-briefs-n7-n9-84ec934d-ab19-4009-8fde-b4b5f69212fa?version=1)
 
 ### HEUR-10 · Feasibility Jump and the feasibility pump stop at the time limit · Landed
