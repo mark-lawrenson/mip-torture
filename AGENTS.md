@@ -43,6 +43,9 @@ target/release/mip-torture speedup [fast | long | t8 | wide | <battery>...] [--s
                                    # exit 0 only if the candidate is faster: see "Benchmarking"
                                    # [--effect FRACTION --share FRACTION | --rounds N]: fixed rounds, read once; [--panel]: the tracking panel
 target/release/mip-torture replay bank/<id> [--solver NAME] [--sanitize]
+target/release/mip-torture work <experiment.toml> --rows FILE [--reuse FILE,...] [--jobs J]
+                                   # LP iterations of changes over files and seeds, resumable: see HARNESS.md
+target/release/mip-torture judge <file.mps> [--options KEY=VALUE,...] [--bank DIR]   # one model from anywhere
 target/release/mip-torture certify <battery>      # store an exact point next to each file of its corpus
 target/release/mip-torture import <file.mps>      # a file from the wild, restated in the strict subset
 ```
@@ -68,6 +71,7 @@ eval "$(BASELINE_SRC=~/src/highs-main toolchain/build.sh baseline)"     # for a 
 eval "$(MT_BUILD_PROFILE=best toolchain/build.sh upstream)"            # headline runs: upstream as the best it can be, sets MT_BASELINE
 target/release/mip-torture run light      # every change: 2 minutes, no reference solver
 target/release/mip-torture run wide       # every change: 2 minutes, instances of a few hundred columns
+target/release/mip-torture run edge       # presolve, LP kernel or node LPs changed: does it still work to 1e-6?
 target/release/mip-torture run gate       # before accepting: 30 minutes, reference and must-solve
 target/release/mip-torture run corpus     # real instances, each once: see "The corpus"
 target/release/mip-torture speedup fast   # is it faster on small models? six minutes
