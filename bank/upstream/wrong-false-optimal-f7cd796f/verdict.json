@@ -1,0 +1,52 @@
+{
+  "battery": "light",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "1",
+      "0",
+      "0",
+      "1",
+      "1",
+      "1",
+      "0",
+      "0",
+      "1",
+      "1",
+      "0",
+      "1",
+      "1",
+      "1",
+      "0"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 15,
+  "detail": "claims z* >= -371, but a proven feasible point has objective -381",
+  "family": "interchangeable-binary-blocks",
+  "harness": "0.1.0",
+  "id": "wrong-false-optimal-f7cd796f",
+  "kind": "wrong.false-optimal",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "seed": "0",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-false-optimal-f7cd796f",
+  "round": 0,
+  "rows": 5,
+  "sandboxed": true,
+  "seed": 0,
+  "shard": 0,
+  "solver": "candidate",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

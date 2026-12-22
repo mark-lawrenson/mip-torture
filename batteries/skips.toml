@@ -178,6 +178,26 @@ presolve strengthened the coefficients of a row with a fractional implied bound 
 column (1.00000075 on [1, 2]), cut off the optimum and called the model infeasible."""
 
 [[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-f7cd796f"
+fixed = "1e69b790983df69b360c4f63313acbfd60fc6ea9"
+about = """
+15 binary columns, 5 rows, a maximisation: three interchangeable blocks, and a row that lets
+at most one of them leave its first item out. "Optimal" at 371 where 381 is feasible, with
+every option at its default and at 1 and 8 threads. The orbitope ordered the blocks one way
+while that row was all that was branched on and the other way after, and cut off nodes that
+held the only copy of the optimum left."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-ca2fde9f"
+fixed = "1e69b790983df69b360c4f63313acbfd60fc6ea9"
+about = """
+15 binary columns, 5 rows, the same fault: "optimal" at 520 where 525 is feasible."""
+
+[[skip]]
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-db242d40"
