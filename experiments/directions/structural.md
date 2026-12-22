@@ -9,7 +9,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** none recorded
 - **Mechanism:** Replace whole subsystems inside HiGHS and stop patching around them. The order is the LP session, the search coordinator and the LP engine, with a heuristic scheduler beside them. Also called: Path A, structural track.
 - **Evidence:** A reading of the code and existing measurements, with no new solver runs. No HiGHS structure was found that blocks an important speedup. On 23 long models a tree that is 89% busy with no duplicated work gives about 2.8 times over upstream, and about 4.0 times with the optimum known. Its judgment for Path A is a realistic ceiling of 2 to 2.5 times.
-- **Decision:** Decided on 2026-12-21. It promises places to put algorithms, not a speedup. Three layer threads are running (STR-02 to STR-04).
+- **Decision:** Decided on 2026-12-21. It promises places to put algorithms, not a speedup. The LP session layer was measured and not built (STR-03). The other two layer threads are running (STR-02 and STR-04).
 - **Reopen if:** Already open. The triggers for a rewrite are in STR-06 and STR-07.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4)
 
@@ -24,15 +24,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Already open. If it stops, the boundary was wrong, and the split between owned and borrowed state needs a new design.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29acf-b70b-74ad-aa34-888f626ac68a), [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4)
 
-### STR-03 · LP session layer for the tree search · Active
+### STR-03 · LP session layer for the tree search · Killed
 
 - **Theme:** Structural
 - **Proposed by:** Opus 5.6 (clean-sheet feasibility study); the results analyst (Fable 5.2) had earlier proposed a hot node LP session
 - **Cross-examined by:** none recorded
 - **Mechanism:** Replace the general `Highs` call at each node with a session that holds node-owned bases, stable row identities and several saved factors.
-- **Evidence:** LP work is 62% of CPU, and preparing re-solves is 23%: steepest-edge weights 12.4%, set-up 5.5%, factorisation 4.7%. Older parts failed alone. A basis without its cut rows read 1.061 of master's wall (PAR-30), and mapping refused bases had 1.3 to 1.5% of work available. A stack of saved factors saved 5.8% of CPU, but its peak memory passed the 1.25 times limit.
-- **Decision:** Active, measuring. It stops if less than 5% of CPU at 8 threads remains after warm node installs and the weight carry. No result yet.
-- **Reopen if:** Already open. If it stops under 5%, reopen when either of those two changes fails to land.
+- **Evidence:** LP work is 62% of CPU, and preparing re-solves is 23%: steepest-edge weights 12.4%, set-up 5.5%, factorisation 4.7%. Older parts failed alone. A basis without its cut rows read 1.061 of master's wall (PAR-30), and mapping refused bases had 1.3 to 1.5% of work available. A stack of saved factors saved 5.8% of CPU, but its peak memory passed the 1.25 times limit. With warm installs and the weight carry in, work only a session could remove is 4.13% of CPU (3.27 to 4.91 over files; 4.32 without neos-885086; 3.94 pooled), on 19 long files, 3 seeds, 8 threads. On master alone it is 3.15% (seed 0). This is a ceiling that charges nothing for copying factors.
+- **Decision:** Stopped under its registered 5% line, with no design and no build. Another 4.64% is set-up inside the simplex code, which was classed before the measurement as removable without a session. Repeated work that local patches can remove moved to LP-15.
+- **Reopen if:** An LP kernel about twice as fast lands. By arithmetic alone the share would then be about 5.05%, so measure it again first.
 - **Links:** [ledger L31](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L31), [ledger L184](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L184), [thread](https://ampcode.com/threads/T-01a29acf-c6f1-7363-89b6-2d822b76ca50), [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4)
 
 ### STR-04 · Heuristic and LNS scheduler as a layer · Active

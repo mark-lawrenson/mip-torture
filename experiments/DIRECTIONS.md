@@ -56,16 +56,16 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 4 | 4 | 2 | 34 | 47 |
 | [Parallel search](#parallel-search) | 3 | 1 | 6 | 4 | 2 | 29 | 45 |
-| [LP kernel](#lp-kernel) | 4 | 1 | 9 | 2 | 6 | 39 | 61 |
+| [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 39 | 61 |
 | [Cuts](#cuts) | 4 | 2 | 2 | 1 | 2 | 23 | 34 |
 | [Presolve](#presolve) | 1 | 0 | 7 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 3 | 1 | 2 | 1 | 3 | 10 | 20 |
 | [Symmetry](#symmetry) | 3 | 1 | 0 | 0 | 0 | 3 | 7 |
 | [Primal/LNS](#primallns) | 3 | 1 | 4 | 1 | 1 | 22 | 32 |
-| [Structural](#structural) | 5 | 0 | 2 | 1 | 1 | 0 | 9 |
+| [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 8 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 31 | 7 | 39 | 14 | 31 | 176 | 298 |
+| All | 31 | 7 | 39 | 13 | 31 | 177 | 298 |
 
 ## Tree size
 
@@ -187,7 +187,7 @@ An entry looks like this:
 | [LP-12](directions/lp-kernel.md#lp-12--compute-fresh-steepest-edge-weights-by-columns--parked) | Compute fresh steepest-edge weights by columns | Parked | Fable 5.2 (LP gap hunt) |
 | [LP-13](directions/lp-kernel.md#lp-13--small-identical-path-simplex-items-waiting-to-land--parked) | Small identical-path simplex items waiting to land | Parked | Opus 5.5 (Simplex and LP relaxation workers) |
 | [LP-14](directions/lp-kernel.md#lp-14--reuse-hipo-scratch-buffers--parked) | Reuse HiPO scratch buffers | Parked | the Transition Zero list (item 9) |
-| [LP-15](directions/lp-kernel.md#lp-15--fewer-whole-lp-passes-in-each-node-re-solve--unexplored) | Fewer whole-LP passes in each node re-solve | Unexplored | Fable 5.2 (LP gap hunt) |
+| [LP-15](directions/lp-kernel.md#lp-15--fewer-whole-lp-passes-in-each-node-re-solve--active) | Fewer whole-LP passes in each node re-solve | Active | Fable 5.2 (LP gap hunt) |
 | [LP-16](directions/lp-kernel.md#lp-16--reuse-the-dual-workspace-and-pair-dense-row-pricing--landed) | Reuse the dual workspace and pair dense row pricing | Landed | not recorded |
 | [LP-17](directions/lp-kernel.md#lp-17--hipo-factorisation-stack--landed) | HiPO factorisation stack | Landed | Fable 5.2 for the solve-kernel part (Track J, fourth wave) and the third-wave tracks; other parts not recorded |
 | [LP-18](directions/lp-kernel.md#lp-18--small-wins-batches-lp-items--landed) | Small wins batches, LP items | Landed | Opus 5.5 (HiPO, LU kernels, Simplex, LP relaxation and Propagation workers) |
@@ -384,7 +384,7 @@ An entry looks like this:
 | --- | --- | --- | --- |
 | [STR-01](directions/structural.md#str-01--own-three-layers-inside-highs-no-rewrite--active) | Own three layers inside HiGHS, no rewrite | Active | Opus 5.6 (clean-sheet feasibility study); Mark approved it and asked for a heuristic layer too |
 | [STR-02](directions/structural.md#str-02--search-coordinator-as-its-own-class-highstreesearch--active) | Search coordinator as its own class, `HighsTreeSearch` | Active | Opus 5.6 (clean-sheet feasibility study) |
-| [STR-03](directions/structural.md#str-03--lp-session-layer-for-the-tree-search--active) | LP session layer for the tree search | Active | Opus 5.6 (clean-sheet feasibility study); the results analyst (Fable 5.2) had earlier proposed a hot node LP session |
+| [STR-03](directions/structural.md#str-03--lp-session-layer-for-the-tree-search--killed) | LP session layer for the tree search | Killed | Opus 5.6 (clean-sheet feasibility study); the results analyst (Fable 5.2) had earlier proposed a hot node LP session |
 | [STR-04](directions/structural.md#str-04--heuristic-and-lns-scheduler-as-a-layer--active) | Heuristic and LNS scheduler as a layer | Active | Mark, as an addition to the structural track; designed by Opus 5.6 |
 | [STR-05](directions/structural.md#str-05--speed-target-from-algorithms-on-eight-cpus--active) | Speed target from algorithms on eight CPUs | Active | Mark |
 | [STR-06](directions/structural.md#str-06--new-mip-engine-on-the-highs-lp-solvers--parked) | New MIP engine on the HiGHS LP solvers | Parked | the HiGHS Research Space, for Mark; model not recorded |
