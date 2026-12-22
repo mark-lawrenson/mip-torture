@@ -73,7 +73,7 @@ fn around(drawn: i64, low: i64, high: i64, by: u64) -> i64 {
 
 pub type Family = fn(&Draw) -> Result<Case, String>;
 
-pub const FAMILIES: [(&str, Family); 11] = [
+pub const FAMILIES: [(&str, Family); 12] = [
     ("planted-witness", planted_witness),
     ("planted-optimum", planted_optimum::<false>),
     ("farkas-infeasible", farkas_infeasible::<false>),
@@ -85,6 +85,7 @@ pub const FAMILIES: [(&str, Family); 11] = [
     ("tolerance-trap", tolerance_trap),
     ("odd-cycles", odd_cycles),
     ("cycle-cutoff", cycle_cutoff),
+    ("one-machine", one_machine),
 ];
 
 pub const LP_FAMILIES: [(&str, Family); 4] = [
@@ -859,6 +860,143 @@ fn big_m(draw: &Draw) -> Result<Case, String> {
     Case::certify("big-m", instance, Certificates { point: Some(x), ..Certificates::default() })
 }
 
+/// A job of `one_machine`. Its cost grows with its start: `weight` for each unit, and
+/// `late` for each unit it ends after `due`.
+struct Job {
+    release: i64,
+    length: i64,
+    place: i64,
+    weight: i64,
+    late: i64,
+    due: i64,
+}
+
+impl Job {
+    /// The least time from this job's start to that of `next`: its length and the way there.
+    fn until(&self, next: &Job) -> i64 {
+        self.length + (self.place - next.place).abs()
+    }
+
+    fn cost(&self, start: i64) -> i64 {
+        self.weight * start + self.late * (start + self.length - self.due).max(0)
+    }
+}
+
+/// The start times of a schedule of least cost, with `span` for each unit of the last end.
+/// It grows schedules job by job and keeps, for each set of jobs done and each last job,
+/// those that no other beats in both start and cost. Later starts never cost less, and a
+/// way through another job is never shorter, so nothing else needs to be known.
+fn best_schedule(jobs: &[Job], span: i64) -> Vec<i64> {
+    // A state is the start of its last job, the cost so far, and the job and state before it.
+    type State = (i64, i64, usize, usize);
+    let count = jobs.len();
+    let mut states: Vec<Vec<State>> = vec![Vec::new(); count << count];
+    for (index, job) in jobs.iter().enumerate() {
+        states[(1 << index) * count + index].push((job.release, job.cost(job.release), index, 0));
+    }
+    for done in 1..1usize << count {
+        for last in (0..count).filter(|last| done >> last & 1 == 1) {
+            let mut kept = std::mem::take(&mut states[done * count + last]);
+            kept.sort_unstable();
+            let mut least = i64::MAX;
+            kept.retain(|state| {
+                state.1 < least && {
+                    least = state.1;
+                    true
+                }
+            });
+            for next in (0..count).filter(|next| done >> next & 1 == 0) {
+                for (place, state) in kept.iter().enumerate() {
+                    let start = jobs[next].release.max(state.0 + jobs[last].until(&jobs[next]));
+                    states[(done | 1 << next) * count + next].push((start, state.1 + jobs[next].cost(start), last, place));
+                }
+            }
+            states[done * count + last] = kept;
+        }
+    }
+    let mut done = (1 << count) - 1;
+    let ends = (0..count).flat_map(|last| (0..states[done * count + last].len()).map(move |place| (last, place)));
+    let total = |&(last, place): &(usize, usize)| {
+        let state = &states[done * count + last][place];
+        state.1 + span * (state.0 + jobs[last].length)
+    };
+    let (mut last, mut place) = ends.min_by_key(total).unwrap_or_default();
+    let mut starts = vec![0; count];
+    while done != 0 {
+        let (start, _, before, at) = states[done * count + last][place];
+        starts[last] = start;
+        done &= !(1 << last);
+        (last, place) = (before, at);
+    }
+    starts
+}
+
+/// Jobs with release dates that one machine runs one at a time, each pair ordered by a
+/// binary and two big-M rows. The planted point is an optimal schedule, found by dynamic
+/// programming. It proves an upper bound only, but that convicts every wrong answer: a
+/// worse optimum and a bound above it contradict the point, and a better one has no point.
+fn one_machine(draw: &Draw) -> Result<Case, String> {
+    let count = (2 * draw.size + draw.int(1, draw.size + 1)).min(13) as usize;
+    let grid = draw.pick(&[1, 1, 5]);
+    let (setups, tardy, span) = (draw.flag(), draw.flag(), if draw.flag() { draw.int(1, 20) } else { 0 });
+    let jobs: Vec<Job> = (0..count)
+        .map(|_| {
+            let release = draw.int(0, 4 * count as i64) / grid * grid;
+            let length = draw.pick(&[1, 1, 1, 1, 1, 1, 1, 0]) * draw.int(1, 20);
+            Job {
+                release,
+                length,
+                place: if setups { draw.int(0, 5) } else { 0 },
+                weight: draw.int(0, 9),
+                late: if tardy { draw.int(1, 9) } else { 0 },
+                due: release + length + draw.int(0, 5 * count as i64),
+            }
+        })
+        .collect();
+    let starts = best_schedule(&jobs, span);
+    // Every schedule without idle time at its end fits in this.
+    let horizon = jobs.iter().map(|job| job.release).max().unwrap_or(0) + jobs.iter().map(|job| job.length + 5).sum::<i64>();
+    let loose = draw.pick(&[1, 1, 1, 10, 1000]);
+    let (mut cols, mut rows, mut x) = (Vec::new(), Vec::new(), Vec::new());
+    let column = |index: usize, lower: i64, upper: Ext, integer: bool, cost: i64| Col {
+        name: format!("x{index}"),
+        lower: fin(q(lower)),
+        upper,
+        integer,
+        cost: q(cost),
+    };
+    let whole = draw.int(0, 3) == 3;
+    for (job, start) in jobs.iter().zip(&starts) {
+        cols.push(column(cols.len(), job.release, fin(q(horizon)), whole, job.weight));
+        x.push(q(*start));
+    }
+    for i in 0..count {
+        for j in i + 1..count {
+            // 1 if i runs before j; `big` is enough to switch the other row off.
+            let (order, big) = (cols.len(), horizon * loose + draw.int(0, 9));
+            cols.push(column(order, 0, fin(q(1)), true, 0));
+            x.push(q(i64::from(starts[i] + jobs[i].until(&jobs[j]) <= starts[j])));
+            let (there, back) = (jobs[i].until(&jobs[j]), jobs[j].until(&jobs[i]));
+            rows.push(row(rows.len(), fin(q(there - big)), Ext::PosInf, vec![(i, q(-1)), (j, q(1)), (order, q(-big))]));
+            rows.push(row(rows.len(), fin(q(back)), Ext::PosInf, vec![(i, q(1)), (j, q(-1)), (order, q(big))]));
+        }
+    }
+    for (index, (job, start)) in jobs.iter().zip(&starts).enumerate().filter(|_| tardy) {
+        rows.push(row(rows.len(), fin(q(job.length - job.due)), Ext::PosInf, vec![(index, q(-1)), (cols.len(), q(1))]));
+        cols.push(column(cols.len(), 0, Ext::PosInf, false, job.late));
+        x.push(q((start + job.length - job.due).max(0)));
+    }
+    if span > 0 {
+        for (index, job) in jobs.iter().enumerate() {
+            rows.push(row(rows.len(), fin(q(job.length)), Ext::PosInf, vec![(index, q(-1)), (cols.len(), q(1))]));
+        }
+        cols.push(column(cols.len(), 0, Ext::PosInf, false, span));
+        x.push(q(jobs.iter().zip(&starts).map(|(job, start)| start + job.length).max().unwrap_or(0)));
+    }
+    let instance = instance(Sense::Min, q(0), cols, rows);
+    Case::certify("one-machine", instance, Certificates { point: Some(x), ..Certificates::default() })
+}
+
 /// Tiny integer programs with a tempting point just outside tolerance: one row asks
 /// for a little more than an integer point delivers. The excess is far above the
 /// kernel's tolerances and below 1e-3, so a solver with loosened tolerances takes the
@@ -1044,7 +1182,7 @@ mod tests {
             "planted-optimum" | "blocks" | "odd-cycles" | "fine-scales" => assert!(lower == upper && lower.finite().is_some()),
             "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
-            "planted-witness" | "knapsack" | "big-m" | "set-cover" | "close-costs" | "repeated-blocks" => {
+            "planted-witness" | "knapsack" | "big-m" | "set-cover" | "close-costs" | "repeated-blocks" | "one-machine" => {
                 assert!(upper.finite().is_some())
             }
             // A trap may be infeasible, but never unbounded, and it is always settled.
@@ -1110,6 +1248,47 @@ mod tests {
         }
         let earned = found.map(|found| found.iter().map(|values| worth(values).expect("a copy that cannot be")).sum());
         assert_eq!(earned, best_by_trying(copies, &highs, &shared, &limits, &worth));
+    }
+
+    /// Against every order of the jobs, each started as early as that order allows.
+    #[hegel::test(test_cases = 100)]
+    fn the_planted_schedule_is_optimal(tc: TestCase) {
+        fn least(jobs: &[Job], span: i64, order: &mut Vec<usize>, starts: &mut Vec<i64>) -> i64 {
+            if order.len() == jobs.len() {
+                let end = order.iter().zip(&*starts).map(|(job, start)| start + jobs[*job].length).max().unwrap();
+                return order.iter().zip(&*starts).map(|(job, start)| jobs[*job].cost(*start)).sum::<i64>() + span * end;
+            }
+            let mut best = i64::MAX;
+            for next in 0..jobs.len() {
+                if order.contains(&next) {
+                    continue;
+                }
+                let after = order.iter().zip(&*starts).map(|(job, start)| start + jobs[*job].until(&jobs[next]));
+                let start = after.fold(jobs[next].release, i64::max);
+                order.push(next);
+                starts.push(start);
+                best = best.min(least(jobs, span, order, starts));
+                order.pop();
+                starts.pop();
+            }
+            best
+        }
+        let draw = Draw::seeded(&tc, 1, Draw::sized(&tc, 1).int(0, i64::MAX) as u64);
+        let jobs: Vec<Job> = (0..draw.int(1, 5))
+            .map(|_| Job {
+                release: draw.int(0, 12),
+                length: draw.int(0, 6),
+                place: draw.int(0, 5),
+                weight: draw.int(0, 9),
+                late: draw.int(0, 9),
+                due: draw.int(0, 20),
+            })
+            .collect();
+        let span = draw.int(0, 9);
+        let starts = best_schedule(&jobs, span);
+        let end = jobs.iter().zip(&starts).map(|(job, start)| start + job.length).max().unwrap();
+        let cost = jobs.iter().zip(&starts).map(|(job, start)| job.cost(*start)).sum::<i64>() + span * end;
+        assert_eq!(cost, least(&jobs, span, &mut Vec::new(), &mut Vec::new()));
     }
 
     #[hegel::test(test_cases = 30)]
