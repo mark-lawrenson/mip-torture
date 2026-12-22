@@ -325,7 +325,11 @@ discarded, so it follows the change's path.
    the placebo must follow the change's path exactly, with identical deterministic
    counts (nodes, LP iterations).
 2. Path: total LP iterations per model against the real baseline, 8 threads
-   deterministic, several seeds a side, with no named model above a set ratio.
+   deterministic, at least five seeds a side, against a ratio set before the run. A
+   model is flagged when it is above that ratio and its own 95% interval over seeds
+   also lies above 1. Run each flagged model again on ten fresh seeds a side. It fails
+   the change if the fresh seeds alone flag it again. List every model above the
+   ratio, flagged or not.
 3. Guard: `speedup t8` against the real baseline, with no battery "slower" and no
    failed answer.
 
