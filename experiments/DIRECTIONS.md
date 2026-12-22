@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 42 | 55 |
-| [Parallel search](#parallel-search) | 5 | 1 | 7 | 3 | 3 | 36 | 55 |
+| [Parallel search](#parallel-search) | 4 | 1 | 8 | 3 | 3 | 36 | 55 |
 | [LP kernel](#lp-kernel) | 3 | 3 | 9 | 2 | 8 | 41 | 66 |
 | [Cuts](#cuts) | 3 | 0 | 3 | 0 | 3 | 36 | 45 |
 | [Presolve](#presolve) | 1 | 3 | 7 | 0 | 3 | 15 | 29 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 1 | 14 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 19 | 11 | 44 | 12 | 40 | 220 | 346 |
+| All | 18 | 11 | 45 | 12 | 40 | 220 | 346 |
 
 ## Tree size
 
@@ -183,7 +183,7 @@ An entry looks like this:
 | [PAR-50](directions/parallel-search.md#par-50--pseudocosts-that-all-workers-share--active) | Pseudocosts that all workers share | Active | Opus 5.6 (research coordination), from PAR-47's count by part |
 | [PAR-51](directions/parallel-search.md#par-51--exchange-with-a-fixed-lag-in-which-nobody-waits--killed) | Exchange with a fixed lag in which nobody waits | Killed | Opus 5.6 (research coordination), from PAR-49 |
 | [PAR-52](directions/parallel-search.md#par-52--split-the-tree-between-workers-in-a-better-way--killed) | Split the tree between workers in a better way | Killed | the owner asked for a change of structure; Opus 5.6 (research coordination) wrote the brief |
-| [PAR-53](directions/parallel-search.md#par-53--a-round-end-clock-that-follows-time-better-than-lp-iterations--active) | A round-end clock that follows time better than LP iterations | Active | Opus 5.6 (parallel-search oracle) |
+| [PAR-53](directions/parallel-search.md#par-53--a-round-end-clock-that-follows-time-better-than-lp-iterations--parked) | A round-end clock that follows time better than LP iterations | Parked | Opus 5.6 (parallel-search oracle) |
 | [PAR-54](directions/parallel-search.md#par-54--where-the-wall-goes-at-8-workers--landed) | Where the wall goes at 8 workers | Landed | Opus 5.6 (parallel-search oracle) |
 | [PAR-55](directions/parallel-search.md#par-55--idle-cores-do-a-busy-workers-strong-branching-and-separator-rows--unexplored) | Idle cores do a busy worker's strong branching and separator rows | Unexplored | Opus 5.6 (parallel-search oracle), as the combined design asked for by the coordinator |
 
