@@ -274,7 +274,7 @@ status that is already set."""
 kind = "wrong.false-optimal"
 upstream = "1.16.1"
 entry = "wrong-false-optimal-342ef6b6"
-fixed = "e7e1aef8befb2eaa73a75bbb9d7440bdca8822ac"
+fixed = "8d8370bf5bbbc08230f2f4991bf00b15cede6ccd"
 about = """
 13 columns, 9 rows, a lot-sizing model with production in units of 1.3e-9, shrunk from a generated
 one. "Optimal" at 86.75 where a point of 75 is proven. The path separator drops a coefficient of
