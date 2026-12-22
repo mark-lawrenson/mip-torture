@@ -1249,8 +1249,11 @@ impl Panel {
         let mut texts: Vec<&str> = pool.iter().filter_map(|timing| timing["instance"].as_str()).collect();
         texts.sort_unstable();
         let digest = format!("{:016x}", bank::digest(texts.join("\n").bytes()));
-        let frozen = self.digest.get(name) == Some(&digest);
-        if !frozen {
+        let recorded = self.digest.get(name);
+        let frozen = recorded == Some(&digest);
+        if recorded.is_none() {
+            eprintln!("mip-torture: batteries/panel.toml records no panel of {name}, whose texts hash to {digest}");
+        } else if !frozen {
             eprintln!("mip-torture: the panel of {name} timed other texts than batteries/panel.toml records ({digest}); it starts a new tally");
         }
         let seen: Vec<Value> = comparisons
