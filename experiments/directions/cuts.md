@@ -387,13 +387,13 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Bases saved higher in the plunge can be mapped across a cut round, as warm node installs do for queued nodes (LP-02), and that saves over 5% of LP iterations.
 - **Links:** [report](https://ampcode.com/artifacts/tree-size-oracle-findings-44b5520e-52e8-4241-b35c-695887ecf80b), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
 
-### CUT-36 · Faster path separator with the same cuts · Active
+### CUT-36 · Faster path separator with the same cuts · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.6 (coordinator), from the cost measured for CUT-09
-- **Cross-examined by:** none yet
+- **Cross-examined by:** Opus 5.6 profiled it and timed the replacements beside the original code
 - **Mechanism:** Make the path separator's calls at nodes cheaper without changing a cut, a random draw or the search path. Unlike CUT-16 it skips no row.
-- **Evidence:** Node calls take 6.1% of solve CPU, pooled over 19 long files at seed 0 and 8 threads, and up to 21% on n7-3. If they cost nothing, CPU would read 0.929 over the files; at half the cost, 0.965. Nobody has profiled where the time goes inside the separator.
-- **Decision:** Active, profile only. It stops unless work that can be removed with identical cuts is at least 40% of the separator's node time, about 2.8% of CPU.
-- **Reopen if:** Not applicable while it runs.
-- **Links:** [CUT-09 screen](https://ampcode.com/threads/T-01a29a62-261a-72cf-9ac9-113c657b7895)
+- **Evidence:** 8 threads, seed 0, on `d372ab9ff`. Seven files were profiled; they hold 84% of the separator's node time over the 19 long files. Bound substitution takes 29.6% of that time, the cMIR search 21.0%, cover cuts 15.5%, the path mixing cut 7.3%, row aggregation 7.0%, and set-up per call 0.2%. Removable with the same cuts: 20.5% pooled (18.3 to 23.2, depending on the 12 files not profiled). The largest parts are a one-pass bound substitution, 9.1%, and a packed cMIR loop with a quick bound, 6.7%. A slack test for covers costs more than it saves. Best file qiu, 30.7%. The coordinator reproduced the pooled figure and its range from the per-file shares; the shares themselves are the worker's.
+- **Decision:** Killed on the line set before the profile: under 40%. It would save about 1.3% of CPU over the 19 files. No speedup was built.
+- **Reopen if:** An exact test, with the same random draws, can rule out failing rows before bound substitution. Cut generation calls that give no cut take about 69% of the separator's node time.
+- **Links:** [profile](https://ampcode.com/threads/T-01a29a62-261a-72cf-9ac9-113c657b7895)
