@@ -239,8 +239,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (speedup oracle)
 - **Cross-examined by:** Fable 5.2 measured the ceiling on the unchanged path
 - **Mechanism:** Continuous columns that form a network matrix with integral data must be integral at a vertex, so the objective may be integral too and nodes can be cut off by rounding. Also called: `NETINT`, network implied integrality.
-- **Evidence:** It applies: 252 continuous columns on ran12x21 and 169 on ran13x13. Node ratios swung both ways across seeds, on five network files and three corpus files. A shadow count on four files, 1 thread, 3 seeds, found that rounding would remove 2.26% of node evaluations but only 0.37% of LP iterations (at most 0.82%).
-- **Decision:** Dropped by the oracle as too small or too noisy; its exact ratios were not reported. The later shadow count settles it as too small, whatever the noise.
+- **Evidence:** It applies: 252 continuous columns on ran12x21 and 169 on ran13x13. Node ratios swung both ways across seeds, on five network files and three corpus files. LP iterations on seeds 0 and 1: ran13x13 0.84 and 1.25, ran12x21 1.10 and 0.79, g200x740 0.54 and 1.19, mc7 1.00 on both. A shadow count on four files, 1 thread, 3 seeds, found that rounding would remove 2.26% of node evaluations but only 0.37% of LP iterations (at most 0.82%).
+- **Decision:** Dropped by the oracle as too small or too noisy. The later shadow count settles it as too small, whatever the noise.
 - **Reopen if:** It is combined with the network cuts of CUT-05, which find the same structure.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
 

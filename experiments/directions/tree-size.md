@@ -9,7 +9,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** planned: each oracle's report goes to the other two, and round two attacks or combines them
 - **Mechanism:** Three models look independently for broad ways to shrink trees on the 19 allowed long files: bound closure, cut strength, branching and reliability scoring, and conflict-driven search. This entry is a search for ideas, not one mechanism. Each idea that survives should get its own entry.
 - **Evidence:** Astra 6.3 and Fable 5.2 finished round one and found no broad lever. Their ideas are TREE-46, LP-04, LP-59 to LP-61, PRE-22 and PRE-25. The earlier Fable 5.2 tree gap hunt reported that no new 10% tree-shrinking change showed up at 8 threads, and the earlier Opus 5.6 round found no way to skip or shorten node LPs that reaches 1.15x (a speedup, higher is better).
-- **Decision:** Round two is finished for both, and neither found an idea worth 1.15x. Astra's last screen, TREE-47, missed its line. Fable's two, TREE-48 and TREE-49, died on theirs. Opus 5.6 is still in round one.
+- **Decision:** Round two is finished for both, and neither found an idea worth 1.15x. Astra's last screen, TREE-47, missed its line. Fable's two, TREE-48 and TREE-49, died on theirs. Opus 5.6 finished round one with no broad change either ([report](https://ampcode.com/artifacts/tree-size-oracle-findings-44b5520e-52e8-4241-b35c-695887ecf80b)): it adds TREE-51 and CUT-35, and a milder root setting to CUT-01. It now attacks the other two reports, and they attack its own.
 - **Reopen if:** Not applicable while the round runs.
 - **Links:** [Astra 6.3](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1), [Fable 5.2](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [Opus 5.6](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231), [earlier Fable hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
 
@@ -140,7 +140,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.5 (Search worker) for the half budget; Fable 5.2 for the full, zero, larger and shared budgets
 - **Cross-examined by:** Sol 6.1 ran the half-budget screen
 - **Mechanism:** Spend more or fewer LP iterations on testing branching candidates, or let the 8 workers share one budget. Also called: S1, full SB, no SB, SB budget probe.
-- **Evidence:** Half budget: wall time 1.08760, with qiu 1.8803 and g200x740 1.3171. With the optimum given, 3 seeds: full strong branching 0.970 time and 0.891 nodes; none 1.03 time and 2.26x nodes; the best choice per model in hindsight 0.879. At 8 threads: shared budget 1.044 LP iterations (8 pairs); larger budget 0.851 nodes but 1.128 LP iterations (11 pairs).
+- **Evidence:** Half budget: wall time 1.08760, with qiu 1.8803 and g200x740 1.3171. With the optimum given, 3 seeds: full strong branching 0.970 time and 0.891 nodes; none 1.03 time and 2.26x nodes; the best choice per model in hindsight 0.879. At 8 threads: shared budget 1.044 LP iterations (8 pairs); larger budget 0.851 nodes but 1.128 LP iterations (11 pairs). At 1 thread with the optimum given, four times the budget reads 0.91 nodes and 1.21 LP iterations (9 files, seed 0).
 - **Decision:** S1 broke its registered 1.30 guard on two models. The shared and larger budgets were dropped as doing nothing or harm. This rejects each global setting. A budget chosen per model was never built.
 - **Reopen if:** A signal known early in the solve predicts which models want more strong branching.
 - **Links:** [S1 screen](https://ampcode.com/threads/T-01a294cd-83b6-707e-af79-097a69f713a8), [optimum-given round](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130), [8-thread arms](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
@@ -239,9 +239,9 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (speedup oracle)
 - **Cross-examined by:** none recorded
 - **Mechanism:** Columns in the same symmetry orbit behave alike, so a branching observation on one could count for all of them.
-- **Evidence:** 1.14x slower on seeds not used while building it. The thread text read here gives no file count.
+- **Evidence:** 1.14 in time and in LP iterations, on 7 files and 20 pairs, seeds 3-9, 1 thread, without the full stabilizer. With it, 1.10 in time and 1.08 in LP iterations.
 - **Decision:** Stopped early by the oracle.
-- **Reopen if:** The full stabilizer work in the Symmetry theme lands and changes which columns are really interchangeable at a node.
+- **Reopen if:** A new rule says which columns stay interchangeable at a node. The full stabilizer (SYM-01) landing is not enough, since it was already tried with it.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
 
 ### TREE-23 · Branch on small integer sums of linked variables · Killed
@@ -470,7 +470,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (speedup oracle)
 - **Cross-examined by:** none recorded
 - **Mechanism:** Solve the second child's LP straight after the first, before the parent's factorization is lost, so that a later backtrack finds it done.
-- **Evidence:** The oracle's ceiling is about 4% on average and 11% at most. The thread text read here gives no thread or file count.
+- **Evidence:** The oracle's ceiling is about 4% on average and 11% at most, on 15 long files, seed 0, 1 thread.
 - **Decision:** Too small to build. Brief 10, which solved the sibling on another core, belongs to the Parallel theme and was killed in a timed screen.
 - **Reopen if:** Refactorization after a backtrack takes a much larger share of the time.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
@@ -481,7 +481,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (speedup oracle)
 - **Cross-examined by:** none recorded
 - **Mechanism:** When strong branching has already solved the chosen child, keep that result instead of solving the child's LP again.
-- **Evidence:** The oracle's ceiling is 0.1% on average and 0.2% at most.
+- **Evidence:** The oracle's ceiling is 0.1% on average and 0.2% at most, on 15 long files, seed 0, 1 thread.
 - **Decision:** Too small to build.
 - **Reopen if:** Strong branching solves many more children to optimality.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
@@ -536,8 +536,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Fable 5.2 (tree and LP oracle, round two)
 - **Cross-examined by:** none recorded
 - **Mechanism:** These LPs have only the general dive limit, so a few long ones could use up the budget. Cap each at twice the file's median and score it with the objective reached. Also called: R2-2.
-- **Evidence:** Same runs as TREE-48. Iterations above the cap are 24.5% on the median of 16 files, with 8 files above 25%, and 29.5% without neos-885086, mc7 and qiu.
-- **Decision:** Killed by its line, 25% on the median file on both sets. The full set misses by half a point. The line was written after the totals were seen but before the tail was. Its proposer puts the gain under 1.05x, because full strong branching saves only 11% of nodes (TREE-13).
+- **Evidence:** Same runs as TREE-48. Iterations above the cap are 24.5% on the median of 16 files, with 8 files above 25%, and 29.5% without neos-885086, mc7 and qiu. The Opus 5.6 oracle, without knowing of this, stopped these LPs after 10, 25 or 50 pivots on three files (1 thread, one seed, optimum given): air04 took 1.31 and 1.63 times the LP iterations at 25 and 50, ran13x13 2.0 times at 10, and mc7 no longer finished in 90 s at 10 and 25.
+- **Decision:** Killed by its line, 25% on the median file on both sets. The full set misses by half a point. The line was written after the totals were seen but before the tail was. Its proposer puts the gain under 1.05x, because full strong branching saves only 11% of nodes (TREE-13). Solves by the Opus 5.6 oracle agree.
 - **Reopen if:** More strong branching is shown to save much more than that.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)
 
@@ -551,3 +551,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Waits. Its proposer puts it below the 1.15x bar and caps it at the 11% of nodes that full strong branching saves (TREE-13).
 - **Reopen if:** Already open. Count first how many unseen directions the dives would fill.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)
+
+### TREE-51 · Plunge length · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (tree-size oracle)
+- **Cross-examined by:** the coordinator (Opus 5.6) rescored the raw table
+- **Mechanism:** After taking a node from the queue, HiGHS dives for up to 100 nodes before it picks again. Make that shorter or longer, for every model or chosen per model.
+- **Evidence:** 1 thread, optimum given, heuristics off, 10 long files (9 at length 1), seeds 0-1. Lengths 1, 10 and 1,000 give nodes 0.52, 0.69 and 1.61, and LP iterations 1.34, 1.23 and 1.18. With node cuts off, length 10 leaves nodes at 0.99 and LP iterations at 1.41, so the extra cut rounds shrink the tree and the jumps only cost. Chosen per model on one seed and scored on the other: LP iterations 1.09 both ways.
+- **Decision:** Killed. 100 is close to the best single value, and a choice per model does not carry over between seeds.
+- **Reopen if:** Taking a distant node becomes much cheaper, for example once warm node installs land (LP-02).
+- **Links:** [report](https://ampcode.com/artifacts/tree-size-oracle-findings-44b5520e-52e8-4241-b35c-695887ecf80b), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)

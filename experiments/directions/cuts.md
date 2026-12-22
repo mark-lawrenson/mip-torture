@@ -2,15 +2,15 @@
 
 See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
 
-### CUT-01 · Root cut-round stopping rule · Killed
+### CUT-01 · Root cut-round stopping rule · Reopened
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.6, from a lead in the N4 screen
-- **Cross-examined by:** none recorded
+- **Cross-examined by:** the Opus 5.6 oracle found a small gain for a milder setting at 1 thread
 - **Mechanism:** HiGHS stops the root cut loop after a few stalled rounds and after a round budget. Letting the loop run longer may close more of the root gap and shrink the tree. Also called: stall rounds, rounds factor, root rounds.
-- **Evidence:** In the lead, stalled rounds allowed went from 3 to 20 and the rounds factor from 2 to 1000. Root gap closed rose by 6.13 points on average over 16 files. One file, mkc1, gave 61.7 of its own; without it the mean is about 2.4. Whole solves, 19 long files, seeds 0-2, 8 threads, wall over master: stall 20 reads 1.087 (0.964 to 1.227), factor 1000 reads 1.030 (0.960 to 1.105), both 1.287 (1.104 to 1.502). Nodes fall about 10% with stall and with both, but LP iterations per node rise 8% and 15%, and root time rises 1.30 and 2.32 times. Root gap misled: mkc1 and mod011 gained the most and read 1.62 and 2.56 with both.
-- **Decision:** Killed as fixed settings. No arm met the line written before any run: wall at most 0.97, at most 0.99 without the best file, LP iterations (count) at most 1.00 and no extra time-outs. No stopping rule was built. With root time left out, stall reads 0.956 (0.814 to 1.123), read after the fact, which is too weak to fund a test limited to the main root.
-- **Reopen if:** Root cut rounds become much cheaper, or a rule fixed in advance can tell from the early rounds which models gain in whole solves.
+- **Evidence:** In the lead, stalled rounds allowed went from 3 to 20 and the rounds factor from 2 to 1000. Root gap closed rose by 6.13 points on average over 16 files. One file, mkc1, gave 61.7 of its own; without it the mean is about 2.4. Whole solves, 19 long files, seeds 0-2, 8 threads, wall over master: stall 20 reads 1.087 (0.964 to 1.227), factor 1000 reads 1.030 (0.960 to 1.105), both 1.287 (1.104 to 1.502). Nodes fall about 10% with stall and with both, but LP iterations per node rise 8% and 15%, and root time rises 1.30 and 2.32 times. Root gap misled: mkc1 and mod011 gained the most and read 1.62 and 2.56 with both. A milder setting, stall 6 and factor 4, was tried only at 1 thread with the optimum given and heuristics off: nodes 0.87, LP iterations 0.92 (one standard error 0.87 to 0.98), time 0.94 on 12 files and 45 pairs, seeds 1-4. LP by seed 0.85, 0.84, 0.91, 1.09; rmatr100-p5 loses at 1.25.
+- **Decision:** Reopened on 2026-12-22 for that one milder setting, on 19 long files, unseen seeds 3-5, 8 threads, with the same line. The three large settings stay rejected: no arm met the line written before any run: wall at most 0.97, at most 0.99 without the best file, LP iterations (count) at most 1.00 and no extra time-outs. No stopping rule was built. With root time left out, stall reads 0.956 (0.814 to 1.123), read after the fact, which is too weak to fund a test limited to the main root.
+- **Reopen if:** Already reopened for one test. If it fails, reopen when root cut rounds become much cheaper, or a rule fixed in advance can tell from the early rounds which models gain in whole solves.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a71-b48b-75ac-8bf6-0b459b96496a), [lead](https://ampcode.com/threads/T-01a29a54-8a46-7079-9d19-92a6de0b34cc)
 
 ### CUT-02 · Looser root parallelism limit, maxpar 0.85 · Active
@@ -375,3 +375,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed at the count; nothing was built. Mod-k separation at nodes has been off by default since CUT-10, so the possible saving is smaller still.
 - **Reopen if:** Mod-k separation takes a visible share of CPU again.
 - **Links:** [trial](https://ampcode.com/threads/T-01a27bbe-fe86-7775-9b97-43c8aa20bd6d)
+
+### CUT-35 · Cut rounds inside a plunge · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (tree-size oracle)
+- **Cross-examined by:** the coordinator (Opus 5.6) rescored the raw table
+- **Mechanism:** HiGHS separates once when a worker takes a node from the queue, then plunges for up to 100 nodes. Separate again every 10 nodes without leaving the plunge. Close to CUT-07 and PAR-23.
+- **Evidence:** 1 thread, optimum given, heuristics off, 10 long files, seeds 0-1. Full round every 10 nodes: nodes 0.79, LP iterations 1.05, time 1.06. Every 30 nodes: 0.94, 1.10, 1.08. Cuts from the pool only: 0.91, 1.11, 1.02.
+- **Decision:** Killed. The tree shrinks, but the extra LP work costs more. The probe replaced saved bases that a cut round made stale, which costs some of this.
+- **Reopen if:** Bases saved higher in the plunge can be mapped across a cut round, as warm node installs do for queued nodes (LP-02), and that saves over 5% of LP iterations.
+- **Links:** [report](https://ampcode.com/artifacts/tree-size-oracle-findings-44b5520e-52e8-4241-b35c-695887ecf80b), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)

@@ -54,10 +54,10 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 2 | 0 | 4 | 5 | 2 | 37 | 50 |
+| [Tree size](#tree-size) | 2 | 0 | 4 | 5 | 2 | 38 | 51 |
 | [Parallel search](#parallel-search) | 3 | 1 | 6 | 4 | 2 | 29 | 45 |
 | [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 39 | 61 |
-| [Cuts](#cuts) | 3 | 2 | 2 | 1 | 2 | 24 | 34 |
+| [Cuts](#cuts) | 3 | 3 | 2 | 1 | 2 | 24 | 35 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 3 | 1 | 3 | 10 | 20 |
 | [Symmetry](#symmetry) | 3 | 1 | 0 | 0 | 0 | 3 | 7 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 8 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 27 | 7 | 41 | 14 | 31 | 181 | 301 |
+| All | 27 | 8 | 41 | 14 | 31 | 182 | 303 |
 
 ## Tree size
 
@@ -121,6 +121,7 @@ An entry looks like this:
 | [TREE-48](directions/tree-size.md#tree-48--stop-workers-testing-the-same-branching-column-twice-in-a-round--killed) | Stop workers testing the same branching column twice in a round | Killed | Fable 5.2 (tree and LP oracle, round two) |
 | [TREE-49](directions/tree-size.md#tree-49--cap-the-iterations-of-each-strong-branching-lp--killed) | Cap the iterations of each strong-branching LP | Killed | Fable 5.2 (tree and LP oracle, round two) |
 | [TREE-50](directions/tree-size.md#tree-50--keep-the-pseudocosts-learned-in-rens-and-rins-dives--unexplored) | Keep the pseudocosts learned in RENS and RINS dives | Unexplored | Fable 5.2 (tree and LP oracle, round two) |
+| [TREE-51](directions/tree-size.md#tree-51--plunge-length--killed) | Plunge length | Killed | Opus 5.6 (tree-size oracle) |
 
 ## Parallel search
 
@@ -242,7 +243,7 @@ An entry looks like this:
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
-| [CUT-01](directions/cuts.md#cut-01--root-cut-round-stopping-rule--killed) | Root cut-round stopping rule | Killed | Opus 5.6, from a lead in the N4 screen |
+| [CUT-01](directions/cuts.md#cut-01--root-cut-round-stopping-rule--reopened) | Root cut-round stopping rule | Reopened | Opus 5.6, from a lead in the N4 screen |
 | [CUT-02](directions/cuts.md#cut-02--looser-root-parallelism-limit-maxpar-085--active) | Looser root parallelism limit, maxpar 0.85 | Active | Neon (gap hunt against commercial solvers) |
 | [CUT-03](directions/cuts.md#cut-03--hybrid-root-cut-score--active) | Hybrid root cut score | Active | Neon (gap hunt against commercial solvers) |
 | [CUT-04](directions/cuts.md#cut-04--age-lp-cuts-by-how-much-they-bloat-the-lp--active) | Age LP cuts by how much they bloat the LP | Active | Neon (gap hunt against commercial solvers) |
@@ -276,6 +277,7 @@ An entry looks like this:
 | [CUT-32](directions/cuts.md#cut-32--n4-separator-repairs-gmi-strong-cg-flow-cover-mod-k-cover-order--killed) | N4 separator repairs: GMI, Strong-CG, flow cover, mod-k, cover order | Killed | Neon |
 | [CUT-33](directions/cuts.md#cut-33--swap-cuts-within-a-root-batch--killed) | Swap cuts within a root batch | Killed | Astra 6.3 (performance oracle) |
 | [CUT-34](directions/cuts.md#cut-34--reuse-shared-row-prefixes-in-the-mod-k-separator--killed) | Reuse shared row prefixes in the mod-k separator | Killed | Opus 5.5 (experiment backlog) |
+| [CUT-35](directions/cuts.md#cut-35--cut-rounds-inside-a-plunge--killed) | Cut rounds inside a plunge | Killed | Opus 5.6 (tree-size oracle) |
 
 ## Presolve
 
