@@ -5,7 +5,7 @@
 
 use crate::case::{Case, Certificates};
 use crate::exact::{self, Lp};
-use crate::family::{Draw, Family, FAMILIES, LP_FAMILIES};
+use crate::family::{Draw, Family, FAMILIES, LP_FAMILIES, NAMED_FAMILIES};
 use crate::import;
 use crate::neighbour::{neighbour, repriced, spread, Change, NEIGHBOURS, REPRICED};
 use crate::pool::{Raw, Sandbox, Worker};
@@ -104,7 +104,7 @@ pub struct Battery {
     /// The address space, in megabytes, a worker and its solver may use.
     #[serde(default = "Battery::default_memory_mb")]
     pub memory_mb: u64,
-    /// Empty means every family, or none if the battery has a corpus.
+    /// Empty means every one of `FAMILIES`, or none if the battery has a corpus.
     #[serde(default)]
     pub families: Vec<String>,
     /// A directory of `.mps` files to take instances from as well; `{corpus}` is
@@ -578,7 +578,7 @@ impl Engine {
         let families = match (battery.families.is_empty(), corpus.is_empty()) {
             (true, true) => FAMILIES.to_vec(),
             (true, false) => Vec::new(),
-            (false, _) => named(&battery.families, &[&FAMILIES[..], &LP_FAMILIES[..]].concat(), "family")?,
+            (false, _) => named(&battery.families, &[&FAMILIES[..], &LP_FAMILIES[..], &NAMED_FAMILIES[..]].concat(), "family")?,
         };
         let transforms =
             named(&battery.transforms, &TRANSFORMS, "transform")?.into_iter().map(|(_, transform)| transform).collect();

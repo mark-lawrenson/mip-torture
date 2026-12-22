@@ -1,0 +1,23 @@
+# Numbers far apart, for the tolerances of presolve: see `fine_scales` in family.rs.
+#
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run fine-scales
+#
+# No gate: the fork at f26c24ea4 fails about one case in 29, most on a weakly dominated
+# column (rule 23) or a forcing row (6), the rest on rules 7, 9, 12, 13, 17 and 19.
+# It names no baseline, so nothing is skipped. Every case is proven by construction.
+#
+# Every number is a multiple of a power of two that a double holds, so no error comes from
+# reading decimals. That is left out on purpose: with decimals this far apart, a quarter
+# of the failures were instances whose rounded text has no feasible point, where a
+# solver that says "infeasible" is right about what it read.
+solvers = ["candidate-fast"]
+families = ["fine-scales"]
+size = 2
+runs = [2, 3]
+seconds = 120
+cases_per_round = 300
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

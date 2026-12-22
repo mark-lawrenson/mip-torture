@@ -10,7 +10,7 @@ use hegel::generators as gs;
 use hegel::TestCase;
 use mt_kernel::cert::{enumerate, Enumerated};
 use mt_kernel::model::{Col, Instance, Row, Sense};
-use mt_kernel::num::{q, ratio, Ext, Q};
+use mt_kernel::num::{approx, from_f64, q, ratio, Ext, Q};
 use num_traits::Zero;
 use std::cell::Cell;
 
@@ -93,6 +93,10 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
     ("lp-ray", planted_ray::<true>),
     ("lp-flow", lp_flow),
 ];
+
+/// Families that a battery gets only by naming them. `fine-scales` finds presolve faults
+/// that upstream and the fork both have, so every gate would fail until they are fixed.
+pub const NAMED_FAMILIES: [(&str, Family); 1] = [("fine-scales", fine_scales)];
 
 fn fin(value: Q) -> Ext {
     Ext::Finite(value)
@@ -203,13 +207,19 @@ fn planted_witness(draw: &Draw) -> Result<Case, String> {
 /// reduced costs that are complementary to the planted point, so weak duality proves
 /// that no point is better.
 fn planted_optimum<const LP: bool>(draw: &Draw) -> Result<Case, String> {
-    let mut planted = columns(draw, draw.count(1, 8), false, LP);
+    let planted = columns(draw, draw.count(1, 8), false, LP);
     let rows = satisfied_rows(draw, draw.count(0, 6), &planted.x);
+    priced(draw, if LP { "lp-optimum" } else { "planted-optimum" }, planted, rows, || q(1))
+}
+
+/// Costs under which the planted point is optimal, and the proof. Each multiplier and
+/// reduced cost is a small whole number of `unit()`.
+fn priced(draw: &Draw, family: &str, mut planted: Planted, rows: Vec<Row>, unit: impl Fn() -> Q) -> Result<Case, String> {
     // A multiplier may be non-zero only on a tight side, with that side's sign.
     let signed = |at_low: bool, at_high: bool| match (at_low, at_high) {
-        (true, true) => q(draw.int(-5, 5)),
-        (true, false) => q(draw.int(0, 5)),
-        (false, true) => q(-draw.int(0, 5)),
+        (true, true) => q(draw.int(-5, 5)) * unit(),
+        (true, false) => q(draw.int(0, 5)) * unit(),
+        (false, true) => q(-draw.int(0, 5)) * unit(),
         (false, false) => q(0),
     };
     let mut dual = Vec::new();
@@ -230,15 +240,117 @@ fn planted_optimum<const LP: bool>(draw: &Draw) -> Result<Case, String> {
         col.cost = if sense == Sense::Min { cost } else { -cost };
     }
     let instance = instance(sense, q(draw.int(-5, 5)), planted.cols, rows);
-    let case = Case::certify(
-        if LP { "lp-optimum" } else { "planted-optimum" },
-        instance,
-        Certificates { point: Some(planted.x), dual: Some(dual), ..Certificates::default() },
-    )?;
+    let case =
+        Case::certify(family, instance, Certificates { point: Some(planted.x), dual: Some(dual), ..Certificates::default() })?;
     if case.facts.lower != case.facts.upper {
         return Err("a planted optimum is not proven optimal".into());
     }
     Ok(case)
+}
+
+/// `digit * 2^-power`, or `digit * 2^power` from a negative power.
+fn dyadic(digit: i64, power: i64) -> Q {
+    let size = 1i64 << power.unsigned_abs();
+    if power < 0 {
+        q(digit * size)
+    } else {
+        ratio(digit, size)
+    }
+}
+
+/// Whether a double holds every number of the instance exactly.
+fn exact_in_doubles(instance: &Instance) -> bool {
+    let exact = |value: &Q| from_f64(approx(value)).as_ref() == Some(value);
+    let side = |bound: &Ext| bound.finite().is_none_or(exact);
+    exact(&instance.offset)
+        && instance.cols.iter().all(|col| exact(&col.cost) && side(&col.lower) && side(&col.upper))
+        && instance.rows.iter().all(|row| side(&row.lower) && side(&row.upper) && row.coefs.iter().all(|(_, coef)| exact(coef)))
+}
+
+/// A planted optimum whose numbers are far apart, for what presolve calls equal to zero
+/// or tight: columns with ranges from 2^-17 to 9 * 2^17 (8e-6 to 1.2e6), points 2^-30 to
+/// 9 * 2^-20 (1e-9 to 9e-6) inside a bound or from the most a row can reach, coefficients
+/// of 1 to 9 * 2^17 in one row, and multipliers from 2^-37 (7e-12) to 5. An error below a
+/// tolerance in one place is then far above it in another.
+///
+/// A double holds every number, so a solver gets the instance that is proven. A decimal
+/// such as 5000000.0005 is off by 1e-10 in a double, and a coefficient of 1e7 elsewhere
+/// makes that an instance with no feasible point. A case with a number that no double
+/// holds is drawn again.
+fn fine_scales(draw: &Draw) -> Result<Case, String> {
+    loop {
+        let case = far_apart(draw)?;
+        if exact_in_doubles(&case.instance) {
+            return Ok(case);
+        }
+    }
+}
+
+fn far_apart(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(2, 8);
+    let hair = || dyadic(draw.int(1, 9), draw.int(20, 30));
+    let mut planted = Planted { cols: Vec::new(), x: Vec::new(), limits: Vec::new() };
+    let mut wide = Vec::new();
+    for index in 0..count {
+        // 0 binary, 1 integer, 2 an ordinary range, 3 a wide one, 4 a narrow one.
+        let kind = draw.int(0, 4);
+        let high = match kind {
+            0 => q(1),
+            1 | 2 => q(draw.int(1, 5)),
+            3 => dyadic(draw.int(1, 9), -draw.int(7, 17)),
+            _ => dyadic(draw.int(1, 9), draw.int(7, 17)),
+        };
+        let integer = kind < 2;
+        // 0 at the lower bound, 1 at the upper, 2 and 3 a hair inside them, 4 half way.
+        let value = match draw.int(0, if integer { 1 } else { 4 }) {
+            0 => q(0),
+            1 => high.clone(),
+            2 => hair().min(high.clone()),
+            3 => (&high - hair()).max(q(0)),
+            _ => &high / q(2),
+        };
+        let upper = if kind == 3 && draw.int(0, 3) == 3 { Ext::PosInf } else { fin(high) };
+        planted.cols.push(Col { name: format!("x{index}"), lower: fin(q(0)), upper: upper.clone(), integer, cost: q(0) });
+        planted.limits.push((fin(q(0)), upper));
+        planted.x.push(value);
+        wide.push(kind == 3);
+    }
+    let rarity = (count as i64 / 3).max(2);
+    let mut rows = Vec::new();
+    for index in 0..draw.count(1, 6) {
+        // An outward row grows toward the bound each column is near, so that the point
+        // is a hair from the most the row can reach. The rest take any sign.
+        let outward = draw.flag();
+        let mut coefs = Vec::new();
+        for col in 0..count {
+            if draw.int(1, rarity) < rarity {
+                continue;
+            }
+            let power = if wide[col] { 0 } else { draw.pick(&[0, 0, 0, 3, 7, 10, 13, 17]) };
+            let coef = dyadic(draw.int(1, 9), -power);
+            let down = if outward {
+                planted.limits[col].1.finite().is_none_or(|high| &planted.x[col] * q(2) < *high)
+            } else {
+                draw.flag()
+            };
+            coefs.push((col, if down { -coef } else { coef }));
+        }
+        let value = activity(&coefs, &planted.x);
+        let slack = match draw.int(0, 3) {
+            0 | 1 => q(0),
+            2 => hair(),
+            _ => ratio(draw.int(1, 6), 2),
+        };
+        let (lower, upper) = match draw.int(0, if outward { 1 } else { 3 }) {
+            0 | 1 => (fin(value - slack), Ext::PosInf),
+            2 => (Ext::NegInf, fin(value + slack)),
+            _ => (fin(value.clone()), fin(value)),
+        };
+        rows.push(row(index, lower, upper, coefs));
+    }
+    // One scale for the prices of a case: a tiny cost shows only where no large one hides it.
+    let finest = draw.int(0, 27);
+    priced(draw, "fine-scales", planted, rows, || dyadic(1, finest + draw.int(0, 10)))
 }
 
 /// Infeasible by construction: a combination of rows demands more than the bounds allow.
@@ -622,9 +734,10 @@ mod tests {
     use hegel::{Database, Hegel, Settings};
     use mt_kernel::audit::{audit, Tier};
     use mt_kernel::mps;
+    use mt_kernel::num::parse_decimal;
 
     fn any_case(draw: &Draw) -> Case {
-        let (name, family) = draw.pick(&FAMILIES);
+        let (name, family) = draw.pick(&[&FAMILIES[..], &NAMED_FAMILIES[..]].concat());
         family(draw).unwrap_or_else(|error| panic!("{name}: {error}"))
     }
 
@@ -693,11 +806,24 @@ mod tests {
     }
 
     #[hegel::test(test_cases = 300)]
+    fn a_solver_reads_every_number_of_fine_scales_exactly(tc: TestCase) {
+        let draw = Draw::seeded(&tc, 2, Draw::sized(&tc, 1).int(0, i64::MAX) as u64);
+        let mut mapped = Mapped::identity(fine_scales(&draw).unwrap().instance);
+        for (_, transform) in TRANSFORMS {
+            mapped = transform(mapped, &draw);
+        }
+        let text = mps::write(&scramble(mapped, &draw).instance).unwrap();
+        for number in text.split_whitespace().filter_map(|word| Some((word, parse_decimal(word)?))) {
+            assert_eq!(from_f64(number.0.parse().unwrap()), Some(number.1), "{}", number.0);
+        }
+    }
+
+    #[hegel::test(test_cases = 300)]
     fn every_family_proves_what_it_promises(tc: TestCase) {
         let case = any_case(&Draw::sized(&tc, 3));
         let (lower, upper) = (&case.facts.lower, &case.facts.upper);
         match case.family.as_str() {
-            "planted-optimum" | "blocks" | "odd-cycles" => assert!(lower == upper && lower.finite().is_some()),
+            "planted-optimum" | "blocks" | "odd-cycles" | "fine-scales" => assert!(lower == upper && lower.finite().is_some()),
             "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
             "planted-witness" | "knapsack" | "big-m" | "set-cover" => assert!(upper.finite().is_some()),

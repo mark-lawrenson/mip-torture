@@ -109,6 +109,7 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   both are for many seeds and not in `./ci`. `corpus` and `corpus-bench` gate and time it on neighbours of the files of
   `$MT_CORPUS`, `long-bench` times it on neighbours of the files of `$MT_CORPUS/long`,
   `bench-fitted` checks that fitting a solver to those files wins nothing;
+  `fine-scales` draws numbers far apart, which upstream fails on, so it is no gate;
   `selftest-corpus/` is the one-file corpus of two trials.
 - `bank/<id>/`: one stored failure: `instance.mps`, `verdict.json`, `repro.sh`.
   `replay` gives the reference, the search and the baseline the limits of the battery
