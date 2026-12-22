@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 41 | 54 |
-| [Parallel search](#parallel-search) | 2 | 1 | 6 | 3 | 2 | 31 | 45 |
+| [Parallel search](#parallel-search) | 2 | 1 | 7 | 3 | 2 | 31 | 46 |
 | [LP kernel](#lp-kernel) | 4 | 1 | 11 | 1 | 6 | 41 | 64 |
 | [Cuts](#cuts) | 2 | 0 | 2 | 0 | 2 | 32 | 38 |
 | [Presolve](#presolve) | 1 | 0 | 8 | 0 | 3 | 16 | 28 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 15 | 5 | 45 | 11 | 33 | 208 | 317 |
+| All | 15 | 5 | 46 | 11 | 33 | 208 | 318 |
 
 ## Tree size
 
@@ -175,6 +175,7 @@ An entry looks like this:
 | [PAR-43](directions/parallel-search.md#par-43--run-nested-sub-mip-pairs-side-by-side--killed) | Run nested sub-MIP pairs side by side | Killed | the HiGHS Research Space, as brief 27 variants B and C (model not recorded); Fable 5.2 designed the count |
 | [PAR-44](directions/parallel-search.md#par-44--start-nested-sub-mips-beside-the-parent-sub-mips-cut-loop--killed) | Start nested sub-MIPs beside the parent sub-MIP's cut loop | Killed | Fable 5.2 (5x roadmap, revision 42), as rank 2 |
 | [PAR-45](directions/parallel-search.md#par-45--remove-allocation-and-false-sharing-at-8-threads--killed) | Remove allocation and false sharing at 8 threads | Killed | Neon (gap hunt against COPT and Gurobi) |
+| [PAR-46](directions/parallel-search.md#par-46--give-each-workers-lp-the-binding-cut-rows-of-the-others--parked) | Give each worker's LP the binding cut rows of the others | Parked | Opus 5.6 (COPT-gap oracle) |
 
 ## LP kernel
 
