@@ -55,8 +55,8 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 42 | 55 |
-| [Parallel search](#parallel-search) | 5 | 1 | 7 | 2 | 3 | 36 | 54 |
-| [LP kernel](#lp-kernel) | 3 | 3 | 9 | 2 | 7 | 41 | 65 |
+| [Parallel search](#parallel-search) | 5 | 1 | 7 | 3 | 3 | 36 | 55 |
+| [LP kernel](#lp-kernel) | 3 | 3 | 9 | 2 | 8 | 41 | 66 |
 | [Cuts](#cuts) | 4 | 0 | 3 | 0 | 3 | 35 | 45 |
 | [Presolve](#presolve) | 1 | 3 | 7 | 0 | 3 | 15 | 29 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 1 | 14 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 20 | 11 | 44 | 11 | 39 | 219 | 344 |
+| All | 20 | 11 | 44 | 12 | 40 | 219 | 346 |
 
 ## Tree size
 
@@ -185,6 +185,7 @@ An entry looks like this:
 | [PAR-52](directions/parallel-search.md#par-52--split-the-tree-between-workers-in-a-better-way--killed) | Split the tree between workers in a better way | Killed | the owner asked for a change of structure; Opus 5.6 (research coordination) wrote the brief |
 | [PAR-53](directions/parallel-search.md#par-53--a-round-end-clock-that-follows-time-better-than-lp-iterations--active) | A round-end clock that follows time better than LP iterations | Active | Opus 5.6 (parallel-search oracle) |
 | [PAR-54](directions/parallel-search.md#par-54--where-the-wall-goes-at-8-workers--landed) | Where the wall goes at 8 workers | Landed | Opus 5.6 (parallel-search oracle) |
+| [PAR-55](directions/parallel-search.md#par-55--idle-cores-do-a-busy-workers-strong-branching-and-separator-rows--unexplored) | Idle cores do a busy worker's strong branching and separator rows | Unexplored | Opus 5.6 (parallel-search oracle), as the combined design asked for by the coordinator |
 
 ## LP kernel
 
@@ -255,6 +256,7 @@ An entry looks like this:
 | [LP-63](directions/lp-kernel.md#lp-63--refactorise-more-or-less-often--killed) | Refactorise more or less often | Killed | the LP kernel thread (Opus 5.6) |
 | [LP-64](directions/lp-kernel.md#lp-64--a-dual-simplex-kernel-written-for-node-lps--active) | A dual simplex kernel written for node LPs | Active | Opus 5.6 (COPT-gap oracle) |
 | [LP-65](directions/lp-kernel.md#lp-65--simplex-ends-unknown-when-cleaning-up-after-unscaling--unexplored) | Simplex ends Unknown when cleaning up after unscaling | Unexplored | Opus 5.6 (presolve correctness thread), from false "Infeasible" answers on generated MIPs |
+| [LP-66](directions/lp-kernel.md#lp-66--refuse-an-lp-infeasibility-proof-that-data-errors-could-undo--landed) | Refuse an LP infeasibility proof that data errors could undo | Landed | the coordinator, from a wrong optimum on neos-3761878-oglio with a feasible start, traced by this thread |
 
 ## Cuts
 
