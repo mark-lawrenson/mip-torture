@@ -115,7 +115,8 @@ proofs, or the regression bank.
   are excluded from all tuning and verdict corpora.
 - A speed change counts only above 1% and outside twice the 95% interval (`1.5×`
   in fixed-round mode, read once), adding up to four rounds on close calls so
-  seed-noise luck fails >99.9% of the time. Any wrong answer fails the run.
+  seed-noise luck fails about 99.6% of the time at eight threads. Any wrong answer
+  fails the run.
 
 ## Quick start
 
@@ -143,7 +144,7 @@ target/release/mip-torture run gate      # 30 min full reference gate
 
 target/release/mip-torture speedup       # 1-thread verdict (long faster, fast not slower)
 target/release/mip-torture speedup t8    # 8-thread verdict for development
-target/release/mip-torture speedup wide --effect 0.10 --share 0.40  # stack or milestone: 40 sealed models
+target/release/mip-torture speedup wide --rounds 11  # stack or milestone: 40 sealed models
 ```
 
 Without `MT_CANDIDATE`, the harness tests upstream HiGHS 1.16.1 itself.
@@ -191,8 +192,8 @@ is fixed in [`50f7188`](https://github.com/mark-lawrenson/HiGHS/commit/50f718821
 - Long-model timing perturbs 19 public files in development (`corpus-long`). A stack
   or a milestone is judged on 40 others that nobody develops on (`corpus-long-wide`),
   with the 19 as a "not slower" guard that catches only large slowdowns: one of 30%
-  about 29% of the time. Speedups below 10% need 14 rounds or more to beat
-  search-path noise.
+  29% to 80% of the time, depending on the noise. A speedup of 8% needs 10 rounds or
+  more to beat search-path noise.
 - While an upstream skip stays open, a change that triggers that bug more often
   is not failed (watch `skipped` in run summaries).
 - Exact SCIP 10.1.0 is trusted rather than proven and cannot certify unbounded

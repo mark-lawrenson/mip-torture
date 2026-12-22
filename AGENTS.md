@@ -477,7 +477,9 @@ seen is not read again under them.
   say "faster"; `bench-t8`, `corpus-bench-t8` and `long-bench-t8` must not say "slower",
   one round each, and are timed first. It runs only with rounds set before it, by
   `--effect` with `--share`, or by `--rounds`: a sequential run would look at the sealed
-  files up to four times. Each run is a look, logged in `experiments/looks.jsonl`.
+  files up to four times. Each run is a look, logged in `experiments/looks.jsonl`. Set the
+  older, higher counts that HARNESS.md lists with `--rounds`: the noise of these files is
+  not measured.
   The 2x milestone is met inside the programme when it says "faster" with a ratio of at most 0.50
   over four rounds (the owner, 2026-12-22). A claim made outside needs a run by Mittelmann's method.
 - `--share` is the part of the pairs that reaches the 20 second bracket on the timing
@@ -487,6 +489,7 @@ seen is not read again under them.
   one round at twice the interval: with 52% of the pairs in the bracket, a solver that
   takes 20% longer is called "slower" 11% of the time and one that takes 30% longer 29%.
   With 26% it is 15% and 26%, and a solver that is no slower is stopped 4% of the time.
+  That is at the older noise, sd 0.283; at the noise measured since, more is seen.
 - What the long verdict can see is limited by the solver, not by the clock. Of the 29
   neighbours of the long set before its MIPLIB benchmark files were dropped, 12 to
   18 were in the bracket; the 19 files of today put about 10 in a round. Upstream against itself differs by 2% on
@@ -501,8 +504,11 @@ seen is not read again under them.
   (`bench::ROUNDS`). A corpus file counts once, however many rounds drew a neighbour
   of it. Where a speedup must show, another round is timed only while it leans to
   "faster"; where it must only not be a slowdown, only while it leans to "slower".
-- What that buys, from resampling the 95 pairs measured with seven other solver
-  seeds: a seed change alone is called "faster" in under one attempt in a thousand.
+- What that buys at one thread, from resampling the 95 pairs measured with seven other
+  solver seeds: a seed change alone is called "faster" in under one attempt in a thousand.
+  Those pairs are from before the long files were replaced and like columns priced alike.
+  At eight threads, from 32 pairs on today's files and texts, it is about 4 in 1,000. The
+  rest is from the one-thread pairs.
   A speedup that changes the path is accepted 15% of the time if it is 10%, half the
   time at 15%, 84% at 20% and 96% at 25%. One that keeps the path shows at a few
   percent in one round. A change that does nothing costs 1.3 rounds on average.
@@ -532,11 +538,11 @@ seen is not read again under them.
   read at `SURE`. No comparison is printed before the last round. The `speedup` line
   records `mode` (`sequential` or `fixed`), `width`, `planned_rounds`, `effect` and
   `share`. Rounds for 20/15/10/8%, simulated at eight threads with the noise of a seed
-  change (sd 0.283 of a pair's log ratio) and gains that differ between files by sd
-  0.05: 2/3/8/14 with 52% in the bracket, 2/4/11/18 with 40%, and 3/7/17 with 26%, where
-  8% is refused because it needs 28. A share under 26% and a speedup under 8% are
-  refused too. A solver that is different and no faster is called "faster" in at most
-  0.45% of verdicts, against a ceiling of 1%. HARNESS.md has every cell.
+  change (sd 0.168 of a pair's log ratio, 0.083 to 0.229) and gains that differ between
+  files by sd 0.05: 2/2/6/10 with 52% in the bracket, 2/3/8/13 with 40%, and 2/4/12/20
+  with 26%. They have 80% power at sd 0.229 too. A share under 26% and a speedup under 8%
+  are refused. A solver that is different and no faster is called "faster" in at most
+  0.43% of verdicts, against a ceiling of 1%. HARNESS.md has every cell and its limits.
 - `--panel` times each battery that must show the speedup on the tracking panel too
   (`batteries/panel.toml`): one round drawn from a seed fixed once, never a build's
   and refused by `speedup`, so that every build is timed on the same texts and 1%

@@ -1124,7 +1124,7 @@ fn speedup(context: &Context, names: &[&str], looked: impl Fn() -> Result<(), St
         }
         (Some(_), Some(_)) => return Err("give --effect or --rounds, not both".into()),
         (Some((effect, share)), None) => Some(bench::fixed_rounds(effect, share).ok_or_else(|| {
-            format!("no number of rounds up to 20 shows a speedup of {effect} 80% of the time with {share} of the pairs in the bracket")
+            format!("no rounds are planned for a speedup of {effect} with {share} of the pairs in the bracket: see bench::FIXED, or give --rounds")
         })?),
         (None, Some(rounds)) if rounds < bench::FIXED_MIN_ROUNDS => {
             return Err(format!("a fixed-round verdict needs at least {} rounds", bench::FIXED_MIN_ROUNDS))

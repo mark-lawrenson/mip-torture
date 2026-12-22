@@ -210,35 +210,50 @@ before timing and reads each must-win battery once after its last round at
 `2.0×`).
 
 ```sh
-target/release/mip-torture speedup wide --effect 0.15 --share 0.40  # rounds for a 15% speedup
-target/release/mip-torture speedup t8 --rounds 9                    # explicit round count
+target/release/mip-torture speedup <battery> --effect 0.15 --share 0.40  # rounds for 15%, on 40 files
+target/release/mip-torture speedup wide --rounds 4                         # explicit round count
 ```
 
 `--effect` and `--share` go together. They pick the rounds from `bench::FIXED`,
 sized for the 40 files of `long-wide-t8` at eight threads on seed-changed upstream
 noise. `--share` is the part of the pairs that reaches the 20 s bracket on the
 timing host. Between two columns or rows the harness takes the smaller one. It exits
-`2` for a share under 26%, for a cell that needs more than 20 rounds, and for a
+`2` for a share under 26%, for a speedup under 8%, and for a
 battery that must say "faster" on another number of files (give `--rounds` there).
 
-**Run no fixed-round verdict for now, `speedup wide` included.** The noise behind this
-table was measured on the texts timed before like columns were priced alike. It is being
-measured again, and the commit that updates the table removes this note.
+**On the sealed files, set the older and higher counts yourself with `--rounds`, before the
+run.** Every look at them counts, and a run with too little power wastes one. For 20, 15, 10
+and 8% these are 2, 3, 8 and 14 rounds with 52% of the pairs in the bracket, 2, 4, 11 and 18
+with 40%, and 3, 7 and 17 with 26%, where 8% needed 28. They keep 80% power at the older noise.
 
-Each cell has the rounds, the power, and the highest rate of false "faster" in three
-simulations of a solver that is different and no faster:
+The table rests on the noise of a seed change, measured on 2026-12-22 on the 19 files of
+`long-bench-t8`, on an orb: the log ratio of a pair has sd 0.168 (95% interval 0.083 to
+0.229). The table before it assumed 0.283. A cell went down only where the fewer rounds keep
+80% power at 0.229. Each cell has the rounds, the power at sd 0.168, 0.229 and 0.283, and the
+highest rate of false "faster" in simulations of a solver that is different and no faster,
+at 0.168 and 0.229:
 
 | Expected speedup | 52% in the bracket | 40% | 26% |
 | ---: | --- | --- | --- |
-| 20% | 2: 93%, 0.28% | 2: 85%, 0.32% | 3: 83%, 0.45% |
-| 15% | 3: 81%, 0.20% | 4: 82%, 0.18% | 7: 85%, 0.24% |
-| 10% | 8: 81%, 0.09% | 11: 82%, 0.10% | 17: 81%, 0.14% |
-| 8% | 14: 82%, 0.12% | 18: 80%, 0.09% | refused (28 rounds): 80%, 0.10% |
+| 20% | 2: 100 / 99 / 93%, 0.17% | 2: 100 / 97 / 84%, 0.30% | 2: 98 / 85 / 65%, 0.43% |
+| 15% | 2: 98 / 84 / 64%, 0.17% | 3: 99 / 88 / 67%, 0.23% | 4: 98 / 82 / 60%, 0.27% |
+| 10% | 6: 98 / 84 / 66%, 0.11% | 8: 98 / 85 / 66%, 0.14% | 12: 98 / 83 / 62%, 0.12% |
+| 8% | 10: 97 / 84 / 66%, 0.08% | 13: 97 / 83 / 64%, 0.13% | 20: 97 / 82 / 62%, 0.11% |
 
-The power is for gains that differ between files by sd 0.05. Two things lower it.
-With gains spread by sd 0.10, the 40% column falls to 81%, 75%, 68%, 59%. If
-some files almost always reach the bracket and others almost never do, it falls to
-83%, 76%, 62%, 49%. "No difference shown" is then weak evidence against a small gain.
+Fewer rounds cost power, not false "faster" verdicts. Three things make the power uncertain:
+
+- The noise comes from 32 pairs on 12 files, and three of them (`mc7`, `g200x740`,
+  `mine-90-10`) hold 82% of its squares.
+- The noise of the 40 sealed files is not measured. If it is still 0.283, the ten cells that
+  changed have about 60 to 67% power.
+- The power is for gains that differ between files by sd 0.05. With sd 0.10 the 8% row falls
+  to about 75% at the measured noise.
+
+"No difference shown" is then weak evidence against a small gain. Before a fixed-round
+verdict is read on another host, compare the share of its A/A control, and its noise, with
+the figures here. An A/A control takes one path twice, so its noise is that of the timing
+alone and not the 0.168 of a seed change: on the orb, one round had 8 of 19 pairs in the
+bracket and read 1.0108 (0.9811 to 1.037).
 
 ### The verdict on a stack or a milestone (`speedup wide`)
 
@@ -255,7 +270,7 @@ itself; read `verdict` and `share` of `long-wide-t8` in its `speedup` line:
 ```sh
 eval "$(MT_BUILD_PROFILE=best toolchain/build.sh upstream)"      # or the baseline of a stack
 MT_CANDIDATE="$MT_BASELINE" target/release/mip-torture speedup wide --rounds 4 --look "A/A control and bracket share"
-target/release/mip-torture speedup wide --effect 0.10 --share 0.40
+target/release/mip-torture speedup wide --rounds 11     # 10% at a share of 40%, the older count
 ```
 
 A share from 40 files and 4 rounds is within about 8 points, so use the lower end
@@ -267,6 +282,7 @@ above. `speedup t8` stays the verdict for development.
 The 19-file guard catches only large slowdowns. At 52% in the bracket it calls a
 solver that takes 20% longer "slower" 11% of the time, and one that takes 30% longer
 29%. At 26% it is 15% and 26%, and it also stops 4% of solvers that are no slower.
+That is at the older noise of sd 0.283. At 0.168 it is 42% and 80%, and 31% and 58%.
 
 ### Headline builds (`MT_BUILD_PROFILE=best`)
 
@@ -277,7 +293,7 @@ flags (`-march=x86-64-v3`, LTO, `-ffp-contract=off`) and two-pass PGO trained on
 ```sh
 eval "$(MT_BUILD_PROFILE=best toolchain/build.sh upstream)"                              # MT_BASELINE
 eval "$(MT_BUILD_PROFILE=best CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"
-target/release/mip-torture speedup wide --effect 0.15 --share 0.40
+target/release/mip-torture speedup wide --rounds 4      # 15% at a share of 40%, the older count
 ```
 
 `speedup` exits `2` if candidate and baseline profiles differ. Inner-loop runs

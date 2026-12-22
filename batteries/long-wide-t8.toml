@@ -5,11 +5,12 @@
 # other command refuses these files without `--look "<why>"`.
 #
 #   toolchain/build.sh corpus-long-wide                 # the files, into $MT_CORPUS/long-wide
-#   mip-torture speedup wide --effect 0.10 --share 0.40
+#   mip-torture speedup wide --rounds 11
 #
 # There it must say "faster", and `bench-t8`, `corpus-bench-t8` and `long-bench-t8` must not
-# say "slower". A stack or a milestone needs that verdict. `--share` is the part of the
-# pairs in the bracket below, from a run of the baseline against itself on the same host.
+# say "slower". A stack or a milestone needs that verdict. HARNESS.md has the rounds for each
+# speedup and share. The share is the part of the pairs in the bracket below, from a run of
+# the baseline against itself on the same host.
 #
 # The files are a seeded random draw from the MIPLIB 2017 collection (seed 20261220),
 # screened at one thread: upstream 1.16.1 solves the file in 20 s to 480 s, pinned to one

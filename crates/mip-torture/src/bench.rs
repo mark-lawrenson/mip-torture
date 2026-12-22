@@ -342,14 +342,14 @@ pub const FIXED_MIN_ROUNDS: u64 = 2;
 
 /// The fixed-round mode of `speedup`: for the share of pairs that reach the bracket, and
 /// for a speedup expected to take this fraction off the time, the fewest rounds of
-/// `long-wide-t8` that show it 80% of the time at `FIXED_WIDTH`. Simulated at the noise of
-/// a seed change (sd 0.283 of a pair's log ratio at eight threads) and with gains that
-/// differ between files by sd 0.05; HARNESS.md has the power and the false "faster" of
-/// each entry. An effect a share has no entry for would need more than 20 rounds.
+/// `long-wide-t8` that show it 80% of the time at `FIXED_WIDTH`. Simulated at the upper end
+/// of the noise of a seed change (sd 0.168 of a pair's log ratio at eight threads, 95%
+/// interval 0.083 to 0.229) and with gains that differ between files by sd 0.05; HARNESS.md
+/// has the power and the false "faster" of each entry, and when to plan more rounds.
 pub const FIXED: [(f64, &[(f64, u64)]); 3] = [
-    (0.52, &[(0.20, 2), (0.15, 3), (0.10, 8), (0.08, 14)]),
-    (0.40, &[(0.20, 2), (0.15, 4), (0.10, 11), (0.08, 18)]),
-    (0.26, &[(0.20, 3), (0.15, 7), (0.10, 17)]),
+    (0.52, &[(0.20, 2), (0.15, 2), (0.10, 6), (0.08, 10)]),
+    (0.40, &[(0.20, 2), (0.15, 3), (0.10, 8), (0.08, 13)]),
+    (0.26, &[(0.20, 2), (0.15, 4), (0.10, 12), (0.08, 20)]),
 ];
 /// The corpus files `FIXED` was sized on. Power follows from the number of files, so on
 /// any other number the rounds would promise what they do not give.
@@ -782,16 +782,16 @@ mod tests {
     #[test]
     fn a_fixed_round_verdict_plans_more_rounds_for_a_smaller_effect_or_share_and_refuses_too_small_ones() {
         // Between two entries, of the effect or of the share, the smaller one counts: more rounds and never fewer.
-        assert_eq!(fixed_rounds(0.12, 0.52), Some(8));
-        assert_eq!(fixed_rounds(0.10, 0.51), Some(11));
-        assert_eq!(fixed_rounds(0.10, 0.39), Some(17));
+        assert_eq!(fixed_rounds(0.12, 0.52), Some(6));
+        assert_eq!(fixed_rounds(0.10, 0.51), Some(8));
+        assert_eq!(fixed_rounds(0.10, 0.39), Some(12));
         assert_eq!(fixed_rounds(0.9, 1.0), Some(2));
         assert_eq!(fixed_rounds(0.079, 0.52), None);
-        assert_eq!(fixed_rounds(0.08, 0.26), None);
+        assert_eq!(fixed_rounds(0.08, 0.26), Some(20));
         assert_eq!(fixed_rounds(0.20, 0.25), None);
         assert!(FIXED.windows(2).all(|pair| pair[0].0 > pair[1].0));
         for (_, effects) in FIXED {
-            assert!(effects.windows(2).all(|pair| pair[0].0 > pair[1].0 && pair[0].1 < pair[1].1));
+            assert!(effects.windows(2).all(|pair| pair[0].0 > pair[1].0 && pair[0].1 <= pair[1].1));
             assert!(effects.iter().all(|(_, rounds)| *rounds >= FIXED_MIN_ROUNDS));
         }
     }
