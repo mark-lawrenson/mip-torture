@@ -281,6 +281,18 @@ one. "Optimal" at 86.75 where a point of 75 is proven. The path separator drops 
 1e-9 or less from a path mixing cut and leaves the right-hand side, though such a column can
 reach 9.2e10. Found while tracing cuts on neos-3703351-marne that its optimum violates."""
 
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-d6731013"
+fixed = "5bd7c75ef1c0207200fcdc1b77df0e7c7007c318"
+about = """
+4 columns, 4 rows, a maximisation of the `tolerance-edge` family. "Optimal" at -26 where a point of
+-24.000008 is proven. Dual-fix probing took a row as redundant though it was missed by 5e-7, less
+than the feasibility tolerance, and fixed a continuous column at 0. The row stayed in the model and
+then needed an integer column to be at least 2.7e-6, which became 1. Wrong with presolve on at seeds
+0 to 5, one and eight threads, on upstream 1.16.1 and on the fork at 1e69b7909."""
+
 # Bugs of upstream's interior-point solver HiPO, on LPs of `run hipo`. Each replays on
 # 1.16.1 with HiPO on OpenBLAS (`highs-hipo`) and on reference BLAS at 32 bits
 # (`highs-hipo-ref`); those that name `highs-hipo-ref64` replay at 64 bits too. Each was found on
