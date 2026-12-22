@@ -9,7 +9,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** planned: each oracle's report goes to the other two, and round two attacks or combines them
 - **Mechanism:** Three models look independently for broad ways to shrink trees on the 19 allowed long files: bound closure, cut strength, branching and reliability scoring, and conflict-driven search. This entry is a search for ideas, not one mechanism. Each idea that survives should get its own entry.
 - **Evidence:** Astra 6.3 and Fable 5.2 finished round one and found no broad lever. Their ideas are TREE-46, LP-04, LP-59 to LP-61, PRE-22 and PRE-25. The earlier Fable 5.2 tree gap hunt reported that no new 10% tree-shrinking change showed up at 8 threads, and the earlier Opus 5.6 round found no way to skip or shorten node LPs that reaches 1.15x (a speedup, higher is better).
-- **Decision:** Round two is running: Astra and Fable attack each other's reports. Opus 5.6 is still in round one.
+- **Decision:** Round two: Astra audited Fable's report, narrowed two of its kills and found no idea worth 1.15x. It is screening TREE-47. Fable's reply is pending, and Opus 5.6 is still in round one.
 - **Reopen if:** Not applicable while the round runs.
 - **Links:** [Astra 6.3](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1), [Fable 5.2](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [Opus 5.6](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231), [earlier Fable hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
 
@@ -506,4 +506,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Evidence:** Partial solves, 19 long files, seed 0, 8 threads: 1,265 branching choices where the rules disagreed, with both child LPs solved for each (5,144 LPs). Against today's rule the median rule gains 1.19 percentage points and wins on 5 of 9 qualifying models; against the simpler rule it gains 3.75 and wins on 6 of 9. Without neos-885086, mc7 and qiu the gains are 5.21 and 7.09.
 - **Decision:** Killed by its line, fixed before the run: at least 5 points and two thirds of the models against each rule, on both sets of files. The simpler rule lost to today's by 4.77 points. The median rule did predict gains better, which did not carry over to better choices.
 - **Reopen if:** A rule picks better children across most models, and not only predicts their gains better.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
+
+### TREE-47 · Rank branching candidates by the cost of repairing one tableau row · Active
+
+- **Theme:** Tree size
+- **Proposed by:** Astra 6.3 (tree and LP oracle, round two)
+- **Cross-examined by:** the coordinator (Opus 5.6) set the conditions of the screen
+- **Mechanism:** For each candidate, use its row of the simplex tableau to estimate what the first dual step costs on both sides of the branching, and prefer the largest balanced cost. This needs no history for the column. Also called: one-row tableau repair, first-pivot penalty.
+- **Evidence:** Headroom only, on the 1,257 choices kept from TREE-46, 8 threads: a perfect choice would give 1.526 times the balanced child gain of today's rule at the median, or 1.560 without neos-885086, mc7 and qiu. A better choice exists in 631 of the 1,257.
+- **Decision:** Active, on existing records first. It needs half of the available gain on two thirds of the models, no model losing over 5%, and under 2% extra simplex CPU. A pass earns a tree count, since better child gain need not shrink the tree.
+- **Reopen if:** Not applicable while it runs.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)

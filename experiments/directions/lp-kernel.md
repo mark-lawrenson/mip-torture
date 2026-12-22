@@ -644,12 +644,12 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** LP kernel
 - **Proposed by:** Fable 5.2 (tree and LP oracle)
-- **Cross-examined by:** none recorded; Astra 6.3 has been asked to attack it
+- **Cross-examined by:** Astra 6.3 audited the logs; it agrees with stopping, on narrower evidence
 - **Mechanism:** Computing exact weights from scratch needs one backward solve per row. Estimate them from a few forward solves of random ±1 vectors, then update them exactly. Also called: sketch weights, random-sketch DSE.
-- **Evidence:** 18 long files, 1 thread, seed 0, 40 s. Exact weights with added noise equal to k samples, LP iterations per solve over master without neos-885086, mc7 and qiu: 1.262 at k=4, 1.191 at k=16, 1.161 at k=64. At k=64 g200x740 reads 1.39 and neos-885086 takes 48 times the iterations. The real estimator on ran13x13 cost 0.20 of the exact weight time at k=16, but simplex CPU rose.
-- **Decision:** Killed. Even the error of 64 samples breaks the 1.30 line that LP-23 set for every file.
+- **Evidence:** 18 long files, 1 thread, seed 0, 40 s. Exact weights with added noise equal to k samples, LP iterations per solve over master without neos-885086, mc7 and qiu: 1.262 at k=4, 1.191 at k=16, 1.161 at k=64. At k=64 g200x740 reads 1.39. The 48 times read on neos-885086 compares 20 solves with 1,278, so it says little. The noise was independent for each weight, unlike a real sketch's error. The real estimator on ran13x13 cost 0.20 of the exact weight time at k=16, but simplex CPU rose.
+- **Decision:** Killed as built. With the error of 64 samples g200x740 breaks the 1.30 line that LP-23 set for every file, and the real estimator still paid for much of the exact work.
 - **Reopen if:** An estimate is much more accurate than 64 samples at a small part of the exact cost.
-- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [audit](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
 
 ### LP-60 · Choose steepest edge or Devex per model for node LPs · Active
 
