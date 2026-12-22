@@ -144,6 +144,7 @@ and 23 gives the optimum."""
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-66be8f80"
+fixed = "3568e318c93a1535d7a1c3220c97e58c1d96e4a5"
 about = """
 161 columns, 161 rows, planted optimum, a maximisation. "Infeasible" where a point of 689.25 is
 proven; every number is exact in a double. Found by `run wide` on a candidate of the fork. Wrong
@@ -151,6 +152,17 @@ with presolve on at seeds 0 to 5, one and eight threads, on upstream 1.16.1, and
 d372ab9ff and adf216d8f; right with presolve off. The forcing row rule (6) divides its tolerance by
 the dynamism of the row, so it takes a slack of 3.8e-7 on a coefficient of 1/512 for none and moves
 a column by 1.9e-4."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-f3eba214"
+fixed = "3568e318c93a1535d7a1c3220c97e58c1d96e4a5"
+about = """
+163 columns, 180 rows, planted optimum. "Infeasible" where a point of 1191.375 is proven. The same
+fault as `wrong-false-infeasible-66be8f80`, on an ordinary `wide` model. Wrong with presolve on at
+seeds 0 to 5, one and eight threads, on upstream 1.16.1 and on the fork at adf216d8f; right with
+presolve off."""
 
 [[skip]]
 kind = "wrong.false-optimal"
