@@ -90,16 +90,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The scope is fixed in writing first and the count is repeated on a quiet machine.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L34), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L26), [Cuts worker](https://ampcode.com/threads/T-01a294cc-6c72-73a0-ab8e-ea78e6b3f2ab)
 
-### CUT-09 · Path separator off at nodes · Active
+### CUT-09 · Path separator off at nodes · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.5 (Track 3 worker)
-- **Cross-examined by:** none recorded
-- **Mechanism:** Switch off only the path separator at nodes and keep the others, as was done for mod-k cuts. It would help if path cuts cost more than they save on some models. Also called: `nopath`, no-path arm.
-- **Evidence:** None. The arm was queued behind the knock5 runs, and the queue was stopped before it launched because the job in front of it would have run a test on an excluded file.
-- **Decision:** Being screened now, for the first time. The old line comes first: a CPU score, time with separation on over time without the path separator, under 1.08 on 2 of mod011, qiu and rmatr100-p5 over 3 seeds kills it. If it survives, wall time and LP iterations on 19 long files, seeds 0-2, 8 threads.
-- **Reopen if:** Not applicable while the screen runs.
-- **Links:** [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983), [successor](https://ampcode.com/threads/T-01a294ca-f752-7582-807f-a02a4623c119)
+- **Cross-examined by:** Opus 5.6 screened it on the old line and timed the separator
+- **Mechanism:** Switch off only the path separator at nodes and keep the others, as was done for mod-k cuts. It would help if path cuts cost more than they save on some models. Also called: `nopath`, no-path arm, `mip_path_separation_at_nodes`.
+- **Evidence:** 8 threads, seeds 0-2, on `d372ab9ff`. CPU time with the separator over CPU time without it: mod011 1.011 (1.148, 0.906, 0.994), qiu 1.186 (1.218, 1.269, 1.079), rmatr100-p5 1.023 (1.044, 1.009, 1.017). All answers agree. On rmatr100-p5 nodes and LP iterations are the same with and without it. On mod011 LP iterations rise 13% without it. The separator takes 7.1% of node time and 6.1% of solve CPU, pooled over the 19 long files at seed 0. It is over 10% of solve CPU on aflow40b, n7-3, qiu, ran12x21 and ran13x13.
+- **Decision:** Killed on its old line: under 1.08 on 2 of the 3 files. The 19-file step did not run. If node calls cost nothing and the path stayed the same, CPU over the 19 files would read 0.929. The line was close to the ceiling on two files: the direct saving alone could give at most about 1.08 on mod011 and 1.04 on rmatr100-p5.
+- **Reopen if:** A rule fixed in advance can tell where node path cuts do nothing, or removing them is shown to shrink LP work as well. A cheaper separator with the same cuts is a different idea: CUT-36.
+- **Links:** [screen](https://ampcode.com/threads/T-01a29a62-261a-72cf-9ac9-113c657b7895), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983), [successor](https://ampcode.com/threads/T-01a294ca-f752-7582-807f-a02a4623c119)
 
 ### CUT-10 · Skip mod-k cuts at nodes · Landed
 
@@ -386,3 +386,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed. The tree shrinks, but the extra LP work costs more. The probe replaced saved bases that a cut round made stale, which costs some of this.
 - **Reopen if:** Bases saved higher in the plunge can be mapped across a cut round, as warm node installs do for queued nodes (LP-02), and that saves over 5% of LP iterations.
 - **Links:** [report](https://ampcode.com/artifacts/tree-size-oracle-findings-44b5520e-52e8-4241-b35c-695887ecf80b), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
+
+### CUT-36 · Faster path separator with the same cuts · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (coordinator), from the cost measured for CUT-09
+- **Cross-examined by:** none yet
+- **Mechanism:** Make the path separator's calls at nodes cheaper without changing a cut, a random draw or the search path. Unlike CUT-16 it skips no row.
+- **Evidence:** Node calls take 6.1% of solve CPU, pooled over 19 long files at seed 0 and 8 threads, and up to 21% on n7-3. If they cost nothing, CPU would read 0.929 over the files; at half the cost, 0.965. Nobody has profiled where the time goes inside the separator.
+- **Decision:** Active, profile only. It stops unless work that can be removed with identical cuts is at least 40% of the separator's node time, about 2.8% of CPU.
+- **Reopen if:** Not applicable while it runs.
+- **Links:** [CUT-09 screen](https://ampcode.com/threads/T-01a29a62-261a-72cf-9ac9-113c657b7895)

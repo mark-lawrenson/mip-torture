@@ -57,7 +57,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 0 | 0 | 4 | 5 | 2 | 40 | 51 |
 | [Parallel search](#parallel-search) | 2 | 1 | 6 | 4 | 2 | 30 | 45 |
 | [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 40 | 62 |
-| [Cuts](#cuts) | 2 | 0 | 2 | 0 | 2 | 29 | 35 |
+| [Cuts](#cuts) | 2 | 0 | 2 | 0 | 2 | 30 | 36 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 1 | 0 | 0 | 0 | 4 | 7 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 19 | 5 | 41 | 12 | 32 | 195 | 304 |
+| All | 19 | 5 | 41 | 12 | 32 | 196 | 305 |
 
 ## Tree size
 
@@ -252,7 +252,7 @@ An entry looks like this:
 | [CUT-06](directions/cuts.md#cut-06--tableau-node-budget-for-cut-aggregation--parked) | Tableau node budget for cut aggregation | Parked | Opus 5.5 (Track C) |
 | [CUT-07](directions/cuts.md#cut-07--node-separation-on-or-off-from-paired-shadow-subtrees--killed) | Node separation on or off, from paired shadow subtrees | Killed | Fable 5.2 (combinations and repairs oracle) |
 | [CUT-08](directions/cuts.md#cut-08--price-of-node-cuts-as-a-share-of-tree-cpu--parked) | Price of node cuts as a share of tree CPU | Parked | not recorded |
-| [CUT-09](directions/cuts.md#cut-09--path-separator-off-at-nodes--active) | Path separator off at nodes | Active | Opus 5.5 (Track 3 worker) |
+| [CUT-09](directions/cuts.md#cut-09--path-separator-off-at-nodes--killed) | Path separator off at nodes | Killed | Opus 5.5 (Track 3 worker) |
 | [CUT-10](directions/cuts.md#cut-10--skip-mod-k-cuts-at-nodes--landed) | Skip mod-k cuts at nodes | Landed | Opus 5.5 (Track 3 worker) |
 | [CUT-11](directions/cuts.md#cut-11--small-wins-cut-items--landed) | Small wins, cut items | Landed | Opus 5.5 (Cut kernels worker) |
 | [CUT-12](directions/cuts.md#cut-12--sync-cuts-that-have-already-left-a-workers-lp--killed) | Sync cuts that have already left a worker's LP | Killed | Fable 5.2 (tree gap hunt) |
@@ -279,6 +279,7 @@ An entry looks like this:
 | [CUT-33](directions/cuts.md#cut-33--swap-cuts-within-a-root-batch--killed) | Swap cuts within a root batch | Killed | Astra 6.3 (performance oracle) |
 | [CUT-34](directions/cuts.md#cut-34--reuse-shared-row-prefixes-in-the-mod-k-separator--killed) | Reuse shared row prefixes in the mod-k separator | Killed | Opus 5.5 (experiment backlog) |
 | [CUT-35](directions/cuts.md#cut-35--cut-rounds-inside-a-plunge--killed) | Cut rounds inside a plunge | Killed | Opus 5.6 (tree-size oracle) |
+| [CUT-36](directions/cuts.md#cut-36--faster-path-separator-with-the-same-cuts--active) | Faster path separator with the same cuts | Active | Opus 5.6 (coordinator), from the cost measured for CUT-09 |
 
 ## Presolve
 
