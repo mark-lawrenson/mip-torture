@@ -7,7 +7,8 @@
 
 use crate::case::Certificates;
 use crate::family::Draw;
-use mt_kernel::model::{valid_name, Instance, Sense};
+use crate::neighbour::Classes;
+use mt_kernel::model::{valid_name, Instance, Row, Sense};
 use mt_kernel::num::{q, ratio, Q};
 use num_traits::Signed;
 use std::collections::HashSet;
@@ -24,6 +25,7 @@ pub struct Mapped {
     pub instance: Instance,
     cols: Vec<Link>,
     rows: Vec<Link>,
+    whole: bool,
 }
 
 pub type Transform = fn(Mapped, &Draw) -> Mapped;
@@ -35,7 +37,13 @@ pub const TRANSFORMS: [(&str, Transform); 4] =
 impl Mapped {
     pub fn identity(instance: Instance) -> Mapped {
         let links = |count| (0..count).map(|source| Link { source, scale: q(1) }).collect();
-        Mapped { cols: links(instance.cols.len()), rows: links(instance.rows.len()), instance }
+        Mapped { cols: links(instance.cols.len()), rows: links(instance.rows.len()), instance, whole: false }
+    }
+
+    /// With `whole`, columns or rows of one class (`Classes`) are rewritten alike, so that what
+    /// is interchangeable stays so: a rewrite is then as symmetric as the instance.
+    pub fn whole(self, whole: bool) -> Mapped {
+        Mapped { whole, ..self }
     }
 
     /// The certificates of the original instance, restated for the rewritten one.
@@ -86,8 +94,10 @@ fn permute(mut mapped: Mapped, draw: &Draw) -> Mapped {
 /// Replaces some columns by their negatives.
 fn flip_signs(mut mapped: Mapped, draw: &Draw) -> Mapped {
     let minus = q(-1);
-    for index in 0..mapped.instance.cols.len() {
-        if !draw.flag() {
+    let flags: Vec<bool> = mapped.instance.cols.iter().map(|_| draw.flag()).collect();
+    let classes = if mapped.whole { Classes::of(&mapped.instance).cols } else { (0..flags.len()).collect() };
+    for (index, class) in classes.into_iter().enumerate() {
+        if !flags[class] {
             continue;
         }
         let col = &mut mapped.instance.cols[index];
@@ -107,16 +117,25 @@ fn flip_signs(mut mapped: Mapped, draw: &Draw) -> Mapped {
 
 /// Multiplies rows by powers of two of either sign, which is exact in binary and in decimal.
 fn scale_rows(mut mapped: Mapped, draw: &Draw) -> Mapped {
-    for (row, link) in mapped.instance.rows.iter_mut().zip(&mut mapped.rows) {
+    let drawn = |_: &Row| {
         let power = draw.int(-6, 6);
         let size = if power >= 0 { q(1 << power) } else { ratio(1, 1 << -power) };
-        let factor = if draw.flag() { -size } else { size };
-        let (lower, upper) = (row.lower.affine(&factor, &q(0)), row.upper.affine(&factor, &q(0)));
+        if draw.flag() {
+            -size
+        } else {
+            size
+        }
+    };
+    let factors: Vec<Q> = mapped.instance.rows.iter().map(drawn).collect();
+    let classes = if mapped.whole { Classes::of(&mapped.instance).rows } else { (0..factors.len()).collect() };
+    for ((row, link), class) in mapped.instance.rows.iter_mut().zip(&mut mapped.rows).zip(classes) {
+        let factor = &factors[class];
+        let (lower, upper) = (row.lower.affine(factor, &q(0)), row.upper.affine(factor, &q(0)));
         (row.lower, row.upper) = if factor.is_negative() { (upper, lower) } else { (lower, upper) };
         for (_, coef) in &mut row.coefs {
-            *coef = &*coef * &factor;
+            *coef = &*coef * factor;
         }
-        link.scale = &link.scale * &factor;
+        link.scale = &link.scale * factor;
     }
     mapped
 }
@@ -165,4 +184,31 @@ pub fn scramble(mut mapped: Mapped, draw: &Draw) -> Mapped {
         row.name = fresh();
     }
     mapped
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::family::FAMILIES;
+    use crate::neighbour::tests::{exchangeable, twice};
+    use hegel::TestCase;
+
+    #[hegel::test(test_cases = 300)]
+    fn a_whole_rewrite_keeps_copies_interchangeable_and_every_proven_fact(tc: TestCase) {
+        let draw = Draw::sized(&tc, 3);
+        let case = draw.pick(&FAMILIES).1(&draw).unwrap();
+        let mut one = Mapped::identity(case.instance.clone()).whole(true);
+        let mut two = Mapped::identity(twice(&case.instance)).whole(true);
+        assert!(exchangeable(&two.instance));
+        for (name, transform) in TRANSFORMS {
+            one = transform(one, &draw);
+            // A permutation moves the copies apart, so what it keeps cannot be read off here.
+            if name != "permute" {
+                two = transform(two, &draw);
+                assert!(exchangeable(&two.instance), "{name}");
+            }
+        }
+        let proven = case.certificates.facts(&case.instance).unwrap();
+        assert_eq!(one.push(&case.certificates).facts(&one.instance).unwrap(), proven);
+    }
 }

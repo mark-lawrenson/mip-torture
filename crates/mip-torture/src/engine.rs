@@ -1047,6 +1047,17 @@ impl Engine {
         std::mem::take(&mut self.incidental_crashes)
     }
 
+    /// Whether what is interchangeable in `case` is priced and rewritten alike, so that the
+    /// timed text is as symmetric as the file (`neighbour::Classes`). Only for a timed,
+    /// repriced corpus file with integer columns: a gate is there to try odd texts, and
+    /// generated cases and LPs are timed on the texts they always were.
+    fn whole(&self, case: &Case) -> bool {
+        self.measuring
+            && case.family.starts_with("corpus:")
+            && self.battery.neighbours.iter().any(|name| name == "reprice")
+            && case.instance.cols.iter().any(|col| col.integer)
+    }
+
     /// A generated case, or a drawn neighbour of a corpus file. A battery of corpus
     /// files alone takes them in turn, so that none is left out, and stays on the file
     /// a failure was found on while that failure is shrunk: only its neighbour,
@@ -1058,12 +1069,16 @@ impl Engine {
                 self.pinned = self.turn;
                 self.turn += 1;
             }
-            return neighbour(&self.corpus[self.order[self.pinned % self.order.len()]], &self.neighbours, draw);
+            let file = &self.corpus[self.order[self.pinned % self.order.len()]];
+            return neighbour(file, &self.neighbours, draw, self.whole(file));
         }
         let pick = draw.int(0, (self.families.len() + self.corpus.len()) as i64 - 1) as usize;
         match self.families.get(pick) {
             Some((_, family)) => family(draw),
-            None => neighbour(&self.corpus[pick - self.families.len()], &self.neighbours, draw),
+            None => {
+                let file = &self.corpus[pick - self.families.len()];
+                neighbour(file, &self.neighbours, draw, self.whole(file))
+            }
         }
     }
 
@@ -1085,7 +1100,7 @@ impl Engine {
 
     /// One run on a drawn rewrite of the case.
     fn rewrite(&self, case: &Case, proven: &Facts, draw: &Draw, solver: usize, options: Fields) -> Result<Run, String> {
-        let mut mapped = Mapped::identity(case.instance.clone());
+        let mut mapped = Mapped::identity(case.instance.clone()).whole(self.whole(case));
         for transform in &self.transforms {
             if draw.flag() {
                 mapped = transform(mapped, draw);
@@ -1585,6 +1600,28 @@ fn learn(instance: &Instance, facts: &mut Facts, offer: Offer) -> Result<(), Fin
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn like_columns_are_kept_alike_only_in_a_timed_repriced_mip_of_the_corpus() {
+        let specs = toml::from_str(include_str!("../../../batteries/solvers.toml")).unwrap();
+        let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256, sanitized: None };
+        let text = include_str!("../../../batteries/selftest-corpus/fixed-charge.mps");
+        for (family, integer, neighbours, measuring, whole) in [
+            ("corpus:a", true, "'reprice', 'drop-rows'", true, true),
+            ("corpus:a", true, "'reprice', 'drop-rows'", false, false),
+            ("corpus:a", true, "'fix'", true, false),
+            ("corpus:a", false, "'reprice'", true, false),
+            ("knapsack", true, "'reprice'", true, false),
+        ] {
+            let battery = toml::from_str(&format!("solvers = ['candidate-simplex']\nneighbours = [{neighbours}]")).unwrap();
+            let mut engine = Engine::new(battery, &specs, &sandbox).unwrap();
+            engine.measuring = measuring;
+            let mut instance = import::read(text).unwrap();
+            instance.cols.iter_mut().for_each(|col| col.integer &= integer);
+            let case = Case::certify(family, instance, Certificates::default()).unwrap();
+            assert_eq!(engine.whole(&case), whole, "{family} integer {integer} [{neighbours}] measuring {measuring}");
+        }
+    }
 
     #[test]
     fn switching_lp_methods_keeps_presolve_off() {

@@ -162,6 +162,10 @@ timing host. Between two columns or rows the harness takes the smaller one. It e
 `2` for a share under 26%, for a cell that needs more than 20 rounds, and for a
 battery that must say "faster" on another number of files (give `--rounds` there).
 
+**Run no fixed-round verdict for now, `speedup wide` included.** The noise behind this
+table was measured on the texts timed before like columns were priced alike. It is being
+measured again, and the commit that updates the table removes this note.
+
 Each cell has the rounds, the power, and the highest rate of false "faster" in three
 simulations of a solver that is different and no faster:
 

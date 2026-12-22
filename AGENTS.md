@@ -240,6 +240,16 @@ draws come from the seed. Read any failure, replay it and fix it.
   point) and `drop-rows` (2% to 10% of the rows left out). `fix` and `drop-rows`
   each do nothing half the time; `reprice` always changes costs, so a battery that
   lists it never gives a solver a file as it is.
+- When a repriced corpus file with integer columns is timed, costs are drawn by class, and
+  `flip-signs` and `scale-rows` treat the columns or rows of a class alike
+  (`Engine::whole`). Gates, generated cases and LPs draw for each column and row.
+- A class (`neighbour::Classes`) is a set of columns that colour refinement cannot tell
+  apart: the same bounds, type and cost, and the same coefficients in rows that are alike
+  in turn. Interchangeable columns are always in one class, so repricing and the rewrites
+  do not separate them. `drop-rows` and `fix` choose one by one and may.
+- A timed file whose costs fall into fewer than 20 classes has drawn columns set apart until
+  there are 20. That is how many classes can be priced, not how many are: at a share of
+  25% about one draw in fifty changes a single one of twenty.
 - A battery that lists `reprice` refuses a file with a cost on fewer than 20 columns
   (`neighbour::REPRICED`) and lists it under `corpus.refused`: with one such column
   repricing only scales the objective, and with a few a draw often touches none.

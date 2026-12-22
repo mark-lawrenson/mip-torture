@@ -14,9 +14,11 @@ use crate::family::Draw;
 use mt_kernel::model::Instance;
 use mt_kernel::num::{ratio, Ext, Q};
 use num_traits::Zero;
+use std::collections::{BTreeSet, HashMap};
 
-/// Changes an instance; the point, if there is one, is feasible before and after.
-pub type Change = fn(&mut Instance, Option<&[Q]>, &Draw);
+/// Changes an instance; the point, if there is one, is feasible before and after. With
+/// `whole`, columns of one class (`Classes`) are priced alike.
+pub type Change = fn(&mut Instance, Option<&[Q]>, &Draw, bool);
 
 /// The changes a battery may switch on. Each is applied to every corpus case, to a
 /// drawn share of its columns or rows. For `fix` and `drop-rows` the share is none
@@ -25,9 +27,10 @@ pub type Change = fn(&mut Instance, Option<&[Q]>, &Draw);
 pub const NEIGHBOURS: [(&str, Change); 3] = [("reprice", reprice), ("fix", fix), ("drop-rows", drop_rows)];
 
 /// The fewest columns with a cost that `reprice` needs to make another instance of a
-/// file. With one such column it only scales the objective, and with a few a draw
-/// often touches none: the neighbour would be the file itself, which a solver could
-/// know by heart. At twenty, three draws in a thousand at the least share touch none.
+/// file, and the fewest classes of them it chooses from: see `priced`. With one such column
+/// it only scales the objective, and with a few a draw often touches none: the neighbour
+/// would be the file itself, which a solver could know by heart. At twenty, three draws in
+/// a thousand at the least share touch none.
 pub const REPRICED: usize = 20;
 
 /// Whether `reprice` makes another instance of this one: see `REPRICED`.
@@ -36,10 +39,10 @@ pub fn repriced(instance: &Instance) -> bool {
 }
 
 /// A neighbour of `case` under the drawn changes, with what its point still proves.
-pub fn neighbour(case: &Case, changes: &[Change], draw: &Draw) -> Result<Case, String> {
+pub fn neighbour(case: &Case, changes: &[Change], draw: &Draw, whole: bool) -> Result<Case, String> {
     let mut instance = case.instance.clone();
     for change in changes {
-        change(&mut instance, case.certificates.point.as_deref(), draw);
+        change(&mut instance, case.certificates.point.as_deref(), draw, whole);
     }
     if instance == case.instance {
         return Ok(case.clone());
@@ -70,7 +73,7 @@ fn seed(draw: &Draw) -> u64 {
 /// Fixes a drawn share of the integer columns at their values in the point: the
 /// neighbourhood of it that a diving heuristic would search. The point stays
 /// feasible, and stays optimal if it was. Half the time the share is none.
-fn fix(instance: &mut Instance, point: Option<&[Q]>, draw: &Draw) {
+fn fix(instance: &mut Instance, point: Option<&[Q]>, draw: &Draw, _whole: bool) {
     let (percent, seed) = (draw.pick(&[0, 0, 0, 10, 25, 50]), seed(draw));
     if let Some(point) = point {
         fix_share(instance, point, percent, seed);
@@ -88,17 +91,113 @@ fn fix_share(instance: &mut Instance, point: &[Q], percent: u64, seed: u64) {
 /// What a cost may be multiplied by. Positive, so no column changes the side it pulls to.
 const FACTORS: [(i64, i64); 5] = [(1, 2), (3, 4), (5, 4), (3, 2), (2, 1)];
 
-/// Multiplies the costs of a drawn share of the columns by a drawn factor each. The
-/// feasible set is untouched; which of its points is best is not, and the value of
-/// every point that uses a chosen column is another.
-fn reprice(instance: &mut Instance, _point: Option<&[Q]>, draw: &Draw) {
-    reprice_share(instance, draw.pick(&[25, 50, 100]), seed(draw));
+/// The class of each column and row, named by its first member. Columns of one class have
+/// the same bounds, type and cost, and the same coefficients in rows of the same classes,
+/// and likewise for rows: colour refinement, run until it is stable. Interchangeable columns
+/// are always in one class. The converse need not hold, and nothing here relies on it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Classes {
+    pub cols: Vec<usize>,
+    pub rows: Vec<usize>,
+}
+
+impl Classes {
+    pub fn of(instance: &Instance) -> Classes {
+        Classes::apart(instance, &BTreeSet::new())
+    }
+
+    /// The classes when each of the columns `alone` is held to be like no other. What then
+    /// stays interchangeable is what was so without moving any of them.
+    fn apart(instance: &Instance, alone: &BTreeSet<usize>) -> Classes {
+        let mut numbers: HashMap<&Q, u64> = HashMap::new();
+        let mut number = |value| {
+            let next = numbers.len() as u64;
+            *numbers.entry(value).or_insert(next)
+        };
+        let entries: Vec<Vec<(usize, u64)>> =
+            instance.rows.iter().map(|row| row.coefs.iter().map(|(col, coef)| (*col, number(coef))).collect()).collect();
+        let mut cols = firsts(instance.cols.iter().enumerate().map(|(index, col)| {
+            (alone.contains(&index).then_some(index), col.lower.finite(), col.upper.finite(), col.integer, &col.cost)
+        }));
+        let mut rows = firsts(instance.rows.iter().map(|row| (row.lower.finite(), row.upper.finite())));
+        let mut count = 0;
+        loop {
+            // What a class sees is a sum of hashes. Two sums that meet by chance leave a class
+            // too large, which splits no interchangeable columns.
+            let mut seen = vec![0u64; cols.len()];
+            let sums: Vec<u64> = entries
+                .iter()
+                .map(|row| row.iter().fold(0u64, |sum, (col, coef)| sum.wrapping_add(spread(spread(*coef, 1), cols[*col]))))
+                .collect();
+            rows = firsts(rows.iter().zip(sums));
+            for (row, class) in entries.iter().zip(&rows) {
+                for (col, coef) in row {
+                    seen[*col] = seen[*col].wrapping_add(spread(spread(*coef, 2), *class));
+                }
+            }
+            cols = firsts(cols.iter().zip(seen));
+            let found = [&cols, &rows].map(|names| names.iter().enumerate().filter(|(index, first)| index == *first).count());
+            if found.iter().sum::<usize>() == count {
+                return Classes { cols, rows };
+            }
+            count = found.iter().sum();
+        }
+    }
+}
+
+/// For each item, the index of the first one equal to it.
+fn firsts<T: Eq + std::hash::Hash>(items: impl Iterator<Item = T>) -> Vec<usize> {
+    let mut first = HashMap::new();
+    items.enumerate().map(|(index, item)| *first.entry(item).or_insert(index)).collect()
+}
+
+/// The classes that `reprice` chooses from. A file with fewer than `REPRICED` classes that have a
+/// cost is close to one that repricing only scales, so drawn columns are set apart until it
+/// has that many. The interchangeable columns that survive are those the drawn ones leave.
+fn priced(instance: &Instance, seed: u64) -> Classes {
+    let mut alone = BTreeSet::new();
+    loop {
+        let classes = Classes::apart(instance, &alone);
+        let mut sizes: HashMap<usize, usize> = HashMap::new();
+        for (class, col) in classes.cols.iter().zip(&instance.cols) {
+            if !col.cost.is_zero() {
+                *sizes.entry(*class).or_default() += 1;
+            }
+        }
+        let shared: Vec<usize> =
+            (0..classes.cols.len()).filter(|index| sizes.get(&classes.cols[*index]).is_some_and(|size| *size > 1)).collect();
+        if sizes.len() >= REPRICED || shared.is_empty() {
+            return classes;
+        }
+        alone.insert(shared[spread(!seed, alone.len()) as usize % shared.len()]);
+    }
+}
+
+/// Multiplies the costs of a drawn share of the columns by a drawn factor each, or with
+/// `whole` of the classes of columns, so that what is interchangeable in a file stays so: see
+/// `priced`. The feasible set is untouched; which of its points is best is not, and the value
+/// of every point that uses a chosen column is another.
+fn reprice(instance: &mut Instance, _point: Option<&[Q]>, draw: &Draw, whole: bool) {
+    let (percent, seed) = (draw.pick(&[25, 50, 100]), seed(draw));
+    if !whole {
+        return reprice_share(instance, percent, seed);
+    }
+    let classes = priced(instance, seed).cols;
+    // A draw that chooses no class with a cost would leave the file as it is, so it prices all.
+    let touched = classes.iter().zip(&instance.cols).any(|(class, col)| chosen(seed, *class, percent) && !col.cost.is_zero());
+    reprice_named(instance, &classes, if touched { percent } else { 100 }, seed);
 }
 
 fn reprice_share(instance: &mut Instance, percent: u64, seed: u64) {
-    for (index, col) in instance.cols.iter_mut().enumerate() {
-        if chosen(seed, index, percent) {
-            let (above, below) = FACTORS[(spread(seed, index) / 100) as usize % FACTORS.len()];
+    let each: Vec<usize> = (0..instance.cols.len()).collect();
+    reprice_named(instance, &each, percent, seed);
+}
+
+/// Columns of one name are chosen together and get one factor.
+fn reprice_named(instance: &mut Instance, names: &[usize], percent: u64, seed: u64) {
+    for (name, col) in names.iter().zip(&mut instance.cols) {
+        if chosen(seed, *name, percent) {
+            let (above, below) = FACTORS[(spread(seed, *name) / 100) as usize % FACTORS.len()];
             col.cost = &col.cost * ratio(above, below);
         }
     }
@@ -106,7 +205,7 @@ fn reprice_share(instance: &mut Instance, percent: u64, seed: u64) {
 
 /// Leaves out a drawn share of the rows: a relaxation, in which every feasible point
 /// stays feasible. Half the time the share is none.
-fn drop_rows(instance: &mut Instance, _point: Option<&[Q]>, draw: &Draw) {
+fn drop_rows(instance: &mut Instance, _point: Option<&[Q]>, draw: &Draw, _whole: bool) {
     drop_share(instance, draw.pick(&[0, 0, 0, 2, 5, 10]), seed(draw));
 }
 
@@ -119,7 +218,7 @@ fn drop_share(instance: &mut Instance, percent: u64, seed: u64) {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
     use crate::family::FAMILIES;
     use hegel::TestCase;
@@ -150,7 +249,7 @@ mod tests {
         };
         let (_, change) = draw.pick(&NEIGHBOURS);
         let mut instance = case.instance.clone();
-        change(&mut instance, Some(&point), &draw);
+        change(&mut instance, Some(&point), &draw, draw.flag());
         instance.validate().unwrap();
         assert_eq!(audit(&instance, &point).tier, Tier::Exact);
         assert_eq!(mps::parse(&mps::write(&instance).unwrap()).unwrap(), instance);
@@ -161,19 +260,17 @@ mod tests {
         let draw = Draw::sized(&tc, 3);
         let case = any_case(&draw);
         let changes: Vec<Change> = NEIGHBOURS.iter().map(|(_, change)| *change).collect();
-        let near = neighbour(&case, &changes, &draw).unwrap();
+        let near = neighbour(&case, &changes, &draw, true).unwrap();
         assert_eq!(near.family, case.family);
         if let Some(point) = &case.certificates.point {
             assert_eq!(near.certificates.point.as_ref(), Some(point));
             let value = Ext::Finite(near.instance.min_form(&audit(&near.instance, point).objective));
             assert!(near.facts.upper <= value);
         }
-        // Every column with a cost is repriced at the least share one time in four on average,
-        // so only the certainty is asserted: no costs, no change of costs.
+        // A case with a cost is never given as it is, whatever is drawn.
         let costs = |instance: &Instance| instance.cols.iter().map(|col| col.cost.clone()).collect::<Vec<Q>>();
-        if costs(&case.instance).iter().all(|cost| cost == &Q::from_integer(0.into())) {
-            assert_eq!(costs(&near.instance), costs(&case.instance));
-        }
+        let free = costs(&case.instance).iter().all(Zero::is_zero);
+        assert_eq!(costs(&near.instance) == costs(&case.instance), free);
     }
 
     /// min sum (k + 1) x_k over `costed` columns between 0 and 1, and five more columns without a cost.
@@ -201,6 +298,85 @@ mod tests {
         let (twenty, four) = (unchanged(&costed(20)), unchanged(&costed(4)));
         assert!(twenty <= 10, "{twenty} of 1000 draws left twenty costs as they were");
         assert!((250..=380).contains(&four), "{four} of 1000 draws left four costs as they were");
+    }
+
+    /// Two copies of an instance side by side: exchanging them changes nothing.
+    pub fn twice(one: &Instance) -> Instance {
+        let (mut two, count) = (one.clone(), one.cols.len());
+        for col in &one.cols {
+            two.cols.push(mt_kernel::model::Col { name: format!("{}_b", col.name), ..col.clone() });
+        }
+        for row in &one.rows {
+            let coefs = row.coefs.iter().map(|(col, coef)| (col + count, coef.clone())).collect();
+            two.rows.push(mt_kernel::model::Row { name: format!("{}_b", row.name), coefs, ..row.clone() });
+        }
+        two
+    }
+
+    /// Whether the two halves of an instance made by `twice` can still be exchanged.
+    pub fn exchangeable(two: &Instance) -> bool {
+        let ((a, b), (above, below)) = (two.cols.split_at(two.cols.len() / 2), two.rows.split_at(two.rows.len() / 2));
+        let cols =
+            a.iter().zip(b).all(|(a, b)| (&a.lower, &a.upper, a.integer, &a.cost) == (&b.lower, &b.upper, b.integer, &b.cost));
+        let moved =
+            |row: &mt_kernel::model::Row| row.coefs.iter().map(|(col, coef)| (col + a.len(), coef.clone())).collect::<Vec<_>>();
+        cols && above.iter().zip(below).all(|(a, b)| (&a.lower, &a.upper) == (&b.lower, &b.upper) && moved(a) == b.coefs)
+    }
+
+    #[hegel::test(test_cases = 300)]
+    fn interchangeable_columns_are_in_one_class_and_classes_see_every_difference(tc: TestCase) {
+        let draw = Draw::sized(&tc, 3);
+        let mut two = twice(&any_case(&draw).instance);
+        let classes = Classes::of(&two);
+        let half = two.cols.len() / 2;
+        assert!((0..half).all(|col| classes.cols[col] == classes.cols[col + half]));
+        assert!((0..two.rows.len() / 2).all(|row| classes.rows[row] == classes.rows[row + two.rows.len() / 2]));
+        // One cost that no other column has sets its column apart, and with it every row it is in.
+        let at = draw.int(0, half as i64 - 1) as usize;
+        two.cols[at].cost = ratio(1_000_003, 1);
+        let classes = Classes::of(&two);
+        assert_eq!(classes.cols.iter().filter(|class| **class == classes.cols[at]).count(), 1);
+        for (index, row) in two.rows.iter().enumerate() {
+            if row.coefs.iter().any(|(col, _)| *col == at) {
+                let alike = (0..two.rows.len()).filter(|other| classes.rows[*other] == classes.rows[index]);
+                assert!(alike.into_iter().all(|other| two.rows[other].coefs.iter().any(|(col, _)| *col == at)));
+            }
+        }
+    }
+
+    #[test]
+    fn repricing_keeps_copies_interchangeable_and_prices_unlike_columns_as_it_did() {
+        // Thirty costs, each twice: thirty classes, so none is split.
+        let two = twice(&costed(30));
+        for seed in 0..200 {
+            let mut near = two.clone();
+            let seed = spread(seed, 0);
+            reprice_named(&mut near, &priced(&two, seed).cols, 50, seed);
+            assert!(near != two && exchangeable(&near), "seed {seed}");
+        }
+        // Where no two columns are alike, each is a class of its own name, and the draws are what they were.
+        assert_eq!(Classes::of(&dozen().0).cols, (0..12).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_file_of_few_classes_gets_twenty_prices_and_keeps_the_rest_of_its_symmetry() {
+        // Forty columns with one cost and one row: a single class, which repricing would only scale.
+        let mut alike = costed(40);
+        alike.cols.iter_mut().filter(|col| !col.cost.is_zero()).for_each(|col| col.cost = ratio(1, 1));
+        assert_eq!(Classes::of(&alike).cols[..40], [0; 40]);
+        for seed in 0..200 {
+            let classes = priced(&alike, spread(seed, 0));
+            let names: BTreeSet<usize> = classes.cols[..40].iter().copied().collect();
+            assert_eq!(names.len(), REPRICED);
+            // Nineteen are set apart and twenty-one are left alike.
+            let largest = names.iter().map(|name| classes.cols.iter().filter(|class| *class == name).count()).max();
+            assert_eq!(largest, Some(21));
+        }
+        // Other seeds set other columns apart.
+        assert_ne!(priced(&alike, 1).cols, priced(&alike, 2).cols);
+        // A file with fewer columns than that to price has each priced alone; `repriced` refuses it.
+        let few = priced(&twice(&costed(3)), 5).cols;
+        assert!([0, 1, 2, 8, 9, 10].iter().all(|col| few.iter().filter(|class| *class == col).count() == 1));
     }
 
     /// min sum (k + 1) x_k  s.t.  sum x_k >= 5,  twelve binaries: 15 at x_0..x_4 = 1.

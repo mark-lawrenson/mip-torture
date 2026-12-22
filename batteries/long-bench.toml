@@ -12,7 +12,7 @@
 # four cores, and `speedup` times up to four where the answer is close.
 #
 # As in `corpus-bench.toml`, neither solver is given a file as it is: the costs of
-# a quarter or more of its columns are changed, and half the time some of its rows
+# a quarter or more of its columns are changed (like columns alike), and half the time some of its rows
 # are left out, all by draws from the seed. No column is fixed: that takes a stored
 # point, and it makes of a long model a short one. A file with a cost on fewer than
 # 20 columns is refused, since repricing would leave it as it is.
