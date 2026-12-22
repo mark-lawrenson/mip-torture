@@ -791,7 +791,7 @@ fn cores_first(allowed: &[usize], siblings: impl Fn(usize) -> Vec<usize>) -> Vec
 /// processor runs both solvers of every pair there. Empty where this cannot be done:
 /// the jobs then run where the scheduler puts them, and the output says so.
 /// The files are the locks of `take`: the processors are this benchmark's while they live.
-fn processors(jobs: u64, each: u64) -> Result<(Vec<usize>, Vec<File>), String> {
+fn processors(jobs: u64, each: u64) -> Result<(Vec<usize>, Vec<Held>), String> {
     let read = |path: String| std::fs::read_to_string(path).unwrap_or_default();
     let status = read("/proc/self/status".into());
     let allowed = status.lines().find_map(|line| line.strip_prefix("Cpus_allowed_list:")).map(listed).unwrap_or_default();
@@ -814,13 +814,24 @@ fn processors(jobs: u64, each: u64) -> Result<(Vec<usize>, Vec<File>), String> {
     }
 }
 
+/// The lock on a processor. It is given back by name and not by closing the file: a child
+/// that another thread has just forked holds a copy of the file until it runs its program,
+/// and the lock would last as long as that copy.
+struct Held(File);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
 /// The first `wanted` processors of `order` that no other benchmark on this machine
 /// holds. Two benchmarks on one processor take turns on it, and each times the
 /// other's work as its own: three sweeps of one job each all sat on processor 0, and
 /// the same instances gave ratios 0.06 apart. A lock on a file in `locks` says a
 /// processor is taken, and it ends with the process that has it. With too few left
 /// the benchmark is refused: it is not timed on a processor it shares.
-fn take(order: &[usize], wanted: usize, locks: &Path) -> Result<(Vec<usize>, Vec<File>), String> {
+fn take(order: &[usize], wanted: usize, locks: &Path) -> Result<(Vec<usize>, Vec<Held>), String> {
     let (mut taken, mut held) = (Vec::new(), Vec::new());
     for processor in order {
         if taken.len() == wanted {
@@ -832,7 +843,7 @@ fn take(order: &[usize], wanted: usize, locks: &Path) -> Result<(Vec<usize>, Vec
             OpenOptions::new().read(true).write(true).create(true).truncate(false).open(&path).or_else(|_| File::open(&path));
         match file.as_ref().map(File::try_lock) {
             Ok(Err(TryLockError::WouldBlock)) => continue,
-            Ok(Ok(())) => held.extend(file),
+            Ok(Ok(())) => held.extend(file.map(Held)),
             // Where nothing can be locked, nothing says the processor is taken.
             _ => {}
         }
