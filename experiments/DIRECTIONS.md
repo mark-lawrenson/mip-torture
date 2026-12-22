@@ -56,16 +56,16 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 42 | 55 |
 | [Parallel search](#parallel-search) | 6 | 1 | 7 | 2 | 3 | 35 | 54 |
-| [LP kernel](#lp-kernel) | 4 | 3 | 9 | 2 | 6 | 41 | 65 |
+| [LP kernel](#lp-kernel) | 3 | 3 | 9 | 2 | 7 | 41 | 65 |
 | [Cuts](#cuts) | 5 | 0 | 3 | 0 | 2 | 34 | 44 |
-| [Presolve](#presolve) | 1 | 4 | 6 | 0 | 3 | 15 | 29 |
+| [Presolve](#presolve) | 1 | 3 | 7 | 0 | 3 | 15 | 29 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 4 | 0 | 1 | 0 | 1 | 5 | 11 |
 | [Primal/LNS](#primallns) | 1 | 2 | 4 | 0 | 1 | 28 | 36 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 1 | 14 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 25 | 12 | 43 | 11 | 37 | 215 | 343 |
+| All | 24 | 11 | 44 | 11 | 38 | 215 | 343 |
 
 ## Tree size
 
@@ -190,7 +190,7 @@ An entry looks like this:
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
-| [LP-01](directions/lp-kernel.md#lp-01--hand-a-stuck-first-root-lp-from-simplex-to-an-interior-point-solver--active) | Hand a stuck first root LP from simplex to an interior-point solver | Active | Fable 5.2 (roadmap oracle) |
+| [LP-01](directions/lp-kernel.md#lp-01--hand-a-stuck-first-root-lp-from-simplex-to-an-interior-point-solver--landed) | Hand a stuck first root LP from simplex to an interior-point solver | Landed | Fable 5.2 (roadmap oracle) |
 | [LP-02](directions/lp-kernel.md#lp-02--warm-lp-starts-for-nodes-taken-from-the-queue--active) | Warm LP starts for nodes taken from the queue | Active | Fable 5.2 (combinations and repairs oracle) |
 | [LP-03](directions/lp-kernel.md#lp-03--dual-simplex-kernel-speedups-with-a-dedicated-lp-benchmark--active) | Dual simplex kernel speedups with a dedicated LP benchmark | Active | the HiGHS Research Space, for Mark |
 | [LP-04](directions/lp-kernel.md#lp-04--skip-most-of-the-dual-ratio-test-when-the-first-group-suffices--killed) | Skip most of the dual ratio test when the first group suffices | Killed | Astra 6.3 (tree and LP oracle) |
@@ -311,7 +311,7 @@ An entry looks like this:
 | --- | --- | --- | --- |
 | [PRE-01](directions/presolve.md#pre-01--skip-rescaling-a-row-that-rounding-leaves-unchanged--parked) | Skip rescaling a row that rounding leaves unchanged | Parked | Opus 5.5 (Presolve worker) |
 | [PRE-02](directions/presolve.md#pre-02--work-budget-for-probing-in-presolve--parked) | Work budget for probing in presolve | Parked | Opus 5.5 (Presolve worker) |
-| [PRE-03](directions/presolve.md#pre-03--lattice-reformulation-for-small-general-integer-models--reopened) | Lattice reformulation for small general-integer models | Reopened | Fable 5.2 (literature pick 4) |
+| [PRE-03](directions/presolve.md#pre-03--lattice-reformulation-for-small-general-integer-models--parked) | Lattice reformulation for small general-integer models | Parked | Fable 5.2 (literature pick 4) |
 | [PRE-04](directions/presolve.md#pre-04--check-the-time-limit-inside-clique-merging--parked) | Check the time limit inside clique merging | Parked | not recorded |
 | [PRE-05](directions/presolve.md#pre-05--first-write-undo-log-for-probing-row-activities--reopened) | First-write undo log for probing row activities | Reopened | a profile-backed list, "Four routes to 2×" (model not recorded) |
 | [PRE-06](directions/presolve.md#pre-06--row-scaling-for-the-dependent-equation-check--reopened) | Row scaling for the dependent-equation check | Reopened | a profile-backed list, "Four routes to 2×" (model not recorded) |
