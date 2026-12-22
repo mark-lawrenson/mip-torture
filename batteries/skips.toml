@@ -151,6 +151,18 @@ Upstream 1.16.1 and the fork at f26c24ea4 and at adf216d8f give this answer."""
 [[skip]]
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"
+entry = "wrong-false-infeasible-f03e1329"
+fixed = "534ba56db5af6eee451a39c498624275a46e60ab"
+about = """
+3 columns, 2 rows, no costs, cut down from a generated MIP. "Infeasible" where a point is proven
+feasible, with presolve off; right with presolve on. Domain propagation gives c2 an upper bound of
+1e-8, which is 1e-11 after scaling, and moved it to the lower bound of 0, since that is within 1e-9.
+With its coefficient of 100, r0 then misses its side by just over 1e-6. Upstream 1.16.1
+and the fork at f26c24ea4 and at ec781939d give this answer."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
 entry = "wrong-false-infeasible-00396c84"
 fixed = "3568e318c93a1535d7a1c3220c97e58c1d96e4a5"
 about = """

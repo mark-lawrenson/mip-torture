@@ -1,0 +1,36 @@
+{
+  "battery": "light",
+  "certificates": {
+    "farkas": null,
+    "point": [
+      "1",
+      "9/360287970189639680000",
+      "3602879711/360287970189639680"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 3,
+  "detail": "claims z* >= +inf, but a proven feasible point has objective 0",
+  "family": "fine-scales",
+  "harness": "0.1.0",
+  "id": "wrong-false-infeasible-f03e1329",
+  "kind": "wrong.false-infeasible",
+  "options": {
+    "time_limit": "5",
+    "threads": "1",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "off",
+    "seed": "0",
+    "rel_gap": "0",
+    "abs_gap": "0"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-false-infeasible-f03e1329",
+  "rows": 2,
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
