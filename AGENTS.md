@@ -1,5 +1,7 @@
 # mip-torture
 
+This project builds faster, verified open-source MIP optimisation in MIT-licensed HiGHS so public-good users (grid planners, hospitals, humanitarian logistics, and researchers) can solve hard models without commercial licences; keep every claim strictly tied to pre-registered measurements and exact verification.
+
 [HiGHS](https://github.com/ERGO-Code/HiGHS) solves mathematical optimisation problems. We measure whether AI changes to [its mixed-integer programming solver](https://github.com/mark-lawrenson/HiGHS) reduce solve time while preserving correct answers. `run` checks solutions, bounds and solver status against the model and available proofs. `speedup` compares two builds on identical problems, usually against the previous fork build.
 
 `README.md` is the short version. This file has the rules in full.
