@@ -284,6 +284,26 @@ reach 9.2e10. Found while tracing cuts on neos-3703351-marne that its optimum vi
 [[skip]]
 kind = "wrong.false-optimal"
 upstream = "1.16.1"
+entry = "wrong-false-optimal-4aac6ee5"
+fixed = "091a9484707e3481341be9d52a716eab80b79eb1"
+about = """
+4 columns, 2 rows, shrunk from a generated lot-sizing model. "Optimal" at 8.25 where a point of 1
+is proven. The scaling at the end of MIP presolve divides a row by its largest continuous
+coefficient, which brings 1e-6 below 1e-9, and the term is dropped, though its column reaches 2e7."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-4f8a50ff"
+fixed = "2c8e54013a4517fded47c14206699a515fcee659"
+about = """
+6 columns, 4 rows, shrunk from a generated lot-sizing model with production in units of 2e-9.
+"Optimal" at 2.7625 where a point of 1 is proven. Presolve takes a column as dominated when
+coefficients differ by up to 1e-9, though such a column can reach 3.5e9, and fixes one at the wrong bound."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
 entry = "wrong-false-optimal-d6731013"
 fixed = "5bd7c75ef1c0207200fcdc1b77df0e7c7007c318"
 about = """
