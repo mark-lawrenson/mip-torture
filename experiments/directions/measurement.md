@@ -144,3 +144,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Worth a brief, in this order: star cuts over rows that share their other part; solving independent blocks apart, which answers the "Reopen if" of PRE-20; cut-sets over all commodities. A count is not a gain: whether HiGHS's own cuts already reach these bounds was not tested. PRE-29's "Reopen if" is not met, because of 18 files that need a tree only mkc has uneven weights in bin-packing rows.
 - **Reopen if:** A detector is found to miss or miscount a structure, presolve changes what it leaves, or more files become permitted.
 - **Links:** [census](https://ampcode.com/threads/T-01a29d44-abb3-7239-ad28-9fd8553765e3)
+
+### MEAS-14 · Solvers that finish less, and what a gate reaches · Landed
+
+- **Theme:** Measurement
+- **Proposed by:** Opus 5.6 (harness audit), asked for by the owner
+- **Cross-examined by:** the coordinator (Opus 5.6) read the 13 commits, sent one back for a missed factor line that passed, and set four checks for the refusal
+- **Mechanism:** The kernel's tolerances are wider than what HiGHS works to, so a solver can save time inside them. Count how each side finished the pairs both called optimal, and refuse a speedup whose candidate alone finishes less. Also: `reach` counts how far gate cases get into the solver, and `run edge` draws rows missed by 8e-6. Also called: `looser`, `finish`, stops-early, close-costs, tolerance-edge.
+- **Evidence:** See the ledger. In samples, about 62% of the runs of `light` solve no LP and none of 3,051 in `wide` branched.
+- **Decision:** Landed. A tolerance of 1e-5 is seen by `edge` and hardly by the other gates. The MIP solver of HiGHS ignores `primal_feasibility_tolerance`; use `mip_feasibility_tolerance`.
+- **Reopen if:** `looser` names an honest build. Bring the pairs before changing the limit.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29d4f-9360-73b2-8cfc-896b509b7fbb)

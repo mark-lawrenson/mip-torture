@@ -463,3 +463,25 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed on the line set before the runs: at most 0.90 with the 95% interval below 1.00 and no file above 1.25. On blend2 the better root bound cuts the nodes by a third, but the solve takes 1.88 times the LP iterations, most of the increase in strong branching. Only two files were reached, so this says little about other models.
 - **Reopen if:** Permitted files other than blend2 are found where presolve turns many linking continuous columns into implied integers, and a rule fixed in advance tells them from blend2.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29d2f-76f1-73de-82a4-83c9f4fa1f10)
+
+### CUT-43 · Star cuts over rows that share their other part · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (structure census), after Atamtürk, Nemhauser and Savelsbergh 2000 and Günlük and Pochet 2001
+- **Cross-examined by:** none recorded
+- **Mechanism:** Several rows have the same other part and a binary each. Combine them into one inequality that no single row gives. HiGHS mixes rows only along paths. Close to CUT-32 and CUT-41. Also called: star inequalities, mixing over a common part.
+- **Evidence:** Census counts at the first LP, before HiGHS's own cuts: 28 permitted files have a violated star cut that no single row gives, 16 of them by at least a tenth of the cut's scale. Tableau and path cuts may already reach the same bound; that is what the count tests.
+- **Decision:** Count first, with no separator in HiGHS: separate them outside after HiGHS's root cut loop on `1e69b7909`, 8 threads, seeds 0-2. Line: at least 5% of the remaining root gap closed on three files from two sources.
+- **Reopen if:** Not applicable while active.
+- **Links:** [count](https://ampcode.com/threads/T-01a29dd6-ea50-7463-af08-fa5f9030c89b), [census](https://ampcode.com/threads/T-01a29d44-abb3-7239-ad28-9fd8553765e3)
+
+### CUT-44 · Cut-sets over the summed demand of all commodities · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (structure census), after Achterberg and Raack 2010
+- **Cross-examined by:** none recorded
+- **Mechanism:** Coupled flow networks share arc capacities. Sum the flow rows of every commodity over a set of nodes and round the capacity that the cut needs. CUT-05 does this for one network, and CUT-38 is another idea that was killed. Also called: multi-commodity cut-set, MCF cuts.
+- **Evidence:** Census counts at the first LP: 10 permitted files have a violated one that no single commodity gives, five of them variants of one model. The paper reports gains on network design and almost none on mixed collections.
+- **Decision:** The same count as CUT-43, after it and with CUT-05's cuts on. Line: at least 5% of the remaining root gap closed on three files from three sources.
+- **Reopen if:** Not applicable while active.
+- **Links:** [count](https://ampcode.com/threads/T-01a29dd6-ea50-7463-af08-fa5f9030c89b), [census](https://ampcode.com/threads/T-01a29d44-abb3-7239-ad28-9fd8553765e3)

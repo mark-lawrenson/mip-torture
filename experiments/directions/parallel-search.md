@@ -30,8 +30,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (research coordination)
 - **Cross-examined by:** none recorded
 - **Mechanism:** Build one candidate from changes that were each too small or too noisy to accept alone, and check whether their gains multiply. The parts are I1 (`9e08c98b3`, PAR-04), S2 node selection (`e0427fef2`), the Track 1 primal engine (`9c3c06e25`), A1 with T1 (`8432df2c4`) and network cuts (`f2780a1dd`). Warm node installs (LP-02) follow once their rebase is gated.
-- **Evidence:** Stage A, `cc9d0efb8`, 19 long files, seeds 0-2, 8 threads, wall over master: I1 0.952 (0.881 to 1.028), S2 0.978 (0.922 to 1.037), Track 1 0.945 (0.875 to 1.021), the three together 0.912 (0.832 to 1.0004). LP iterations of the stack 1.040, without discarded work. By seed the stack reads 0.821, 0.880 and 1.051. On neos-885086 at seed 2 it took 911 s against 74 s. Stage B, the stack over the stack without one part, same files and seeds: I1 0.981 (0.874 to 1.100), S2 0.962 (0.905 to 1.023), Track 1 0.994 (0.946 to 1.044). The loss on neos-885086 needs I1 and Track 1 together. Earlier single readings, each against the fork. I1: long-bench-t8 0.9629 (0.8808 to 1.0218). S2: 0.95337 (0.89040 to 1.02078) against a line of 0.95. Track 1 at 8 threads: corpus 0.9799 (0.9575 to 0.9993), long 0.9946 (0.9543 to 1.0318). The rebased I1 matches its old counts on 33 of 33 runs.
-- **Decision:** Stage A shows no speedup yet: the interval just reaches 1. Stage B found no part to suspect (none above 1.00), so all three stay, but none is shown to help: every interval includes 1. The stack now moves to `adf216d8f` and takes in the accepted parts, and seeds 3 to 5 decide (stage C). The early round end (PAR-01) has passed its timing as a prototype and joins once its clean build is gated. I1 stays for that reason: alone it read 0.990 on seeds 16-21. The parked shift change is left out because it measured 0.9992.
+- **Evidence:** Stage A, `cc9d0efb8`, 19 long files, seeds 0-2, 8 threads, wall over master: I1 0.952 (0.881 to 1.028), S2 0.978 (0.922 to 1.037), Track 1 0.945 (0.875 to 1.021), the three together 0.912 (0.832 to 1.0004). LP iterations of the stack 1.040, without discarded work. By seed the stack reads 0.821, 0.880 and 1.051. On neos-885086 at seed 2 it took 911 s against 74 s. Stage B, the stack over the stack without one part, same files and seeds: I1 0.981 (0.874 to 1.100), S2 0.962 (0.905 to 1.023), Track 1 0.994 (0.946 to 1.044). The loss on neos-885086 needs I1 and Track 1 together. Earlier single readings, each against the fork. I1: long-bench-t8 0.9629 (0.8808 to 1.0218). S2: 0.95337 (0.89040 to 1.02078) against a line of 0.95. Track 1 at 8 threads: corpus 0.9799 (0.9575 to 0.9993), long 0.9946 (0.9543 to 1.0318). The rebased I1 matches its old counts on 33 of 33 runs. Stage C, `e1f08c451` (seven parts, no round end) over `adf216d8f`, 19 long files, fresh seeds 3-5, 8 threads: wall 0.751 (0.623 to 0.906), LP iterations 0.799 (0.663 to 0.964). By seed 0.734, 0.761 and 0.758. The base against itself reads 1.007 (1.0001 to 1.014). The gain sits in a few files: without mc7, qiu and neos-885086 it is 0.860 (0.753 to 0.981). Without warm installs the stack reads 0.810 (0.680 to 0.966).
+- **Decision:** Stage C is the first reading whose interval stays below 1. It is a development reading on files everyone has seen, not a claim: at twice its width the interval still reaches 1.09. Stage A had read 0.912 with three parts, and stage B showed no part to suspect. The stack now takes in the early round end (PAR-01), head `46e99e559`. Stage D then decides on the weight carry (LP-05, called P1) at seeds 20 to 25: it stays only if its wall interval lies wholly below 1.00. Before the stack is frozen it moves to the current `master`. The parked shift change is left out because it measured 0.9992.
 - **Reopen if:** Already open. Fixed-round `speedup t8` refuses effects under 8%, so the stack must read better than that before dedicated timing.
 - **Links:** [ledger L24](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L24), [ledger L252](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L252), [thread](https://ampcode.com/threads/T-01a29aa5-cefd-7630-9083-dae4a32af85b)
 
@@ -123,16 +123,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A1 lands and the penalty remains, or a cause is found that also exists with one worker. The ramp-up study (PAR-02) closed without naming one.
 - **Links:** [ledger L230](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L230), [thread](https://ampcode.com/threads/T-01a28c97-3fd3-7341-bbe4-494ba43c6c42), [thread](https://ampcode.com/threads/T-01a29a72-32f6-717d-ab0a-cd4f61d48e27), [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
 
-### PAR-12 · Start all eight workers sooner in ramp-up · Unexplored
+### PAR-12 · Start all eight workers sooner in ramp-up · Active
 
 - **Theme:** Parallel search
 - **Proposed by:** Opus 5.5 (idle-core analysis), as item I3
 - **Cross-examined by:** none recorded
 - **Mechanism:** Spawn all 8 workers earlier, or give the missing workers other work, while the queue holds fewer nodes than workers.
-- **Evidence:** Ramp-up without the first tree node is 5.4% of 8-thread capacity on 29 long files and seeds 0 to 2, an upper bound of 0.945 in time. On today's 19 files at seed 0 it is 4.7%, an upper bound of 0.953. Two related tests exist. Starting all eight in the first round of the simulated rebuild cut ramp-up idle time, but the idle time moved to empty queues and window waits. Shorter first rounds on master gave LP iterations of 1.144 on 12 pairs with the optimum as cutoff.
-- **Decision:** Never built or tested on its own. The two related results are a warning, not a verdict.
+- **Evidence:** Ramp-up without the first tree node is 5.4% of 8-thread capacity on 29 long files and seeds 0 to 2, an upper bound of 0.945 in time. On today's 19 files at seed 0 it is 4.7%, an upper bound of 0.953. Two related tests exist. Starting all eight in the first round of the simulated rebuild cut ramp-up idle time, but the idle time moved to empty queues and window waits. Shorter first rounds on master gave LP iterations of 1.144 on 12 pairs with the optimum as cutoff. On master at seed 0, 17 long files, rounds with fewer than 8 workers are 0.165 (0.106 to 0.224) of the estimated wall (PAR-54). This includes the first round, one node on one worker, which the 5.4% leaves out and which is 0.072.
+- **Decision:** Being counted on the stack with the early round end: why the missing workers have no node, and what eight useful nodes from the second round on would save with their extra LP work charged. A design follows only if that is 0.93 of the wall or lower.
 - **Reopen if:** A cheap way is found to give new workers a useful start, because an early start without one may only repeat work. PAR-02 found no single part of the warm-up that does it.
-- **Links:** [ledger L162](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L162), [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [idle cores report](https://ampcode.com/artifacts/idle-cores-at-8-threads-0b4c0852-8f56-4a6f-bf40-27fe1ead3c14), [thread](https://ampcode.com/threads/T-01a29362-6075-767b-84fb-21f8d59699b8)
+- **Links:** [ledger L162](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L162), [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [idle cores report](https://ampcode.com/artifacts/idle-cores-at-8-threads-0b4c0852-8f56-4a6f-bf40-27fe1ead3c14), [thread](https://ampcode.com/threads/T-01a29362-6075-767b-84fb-21f8d59699b8), [count](https://ampcode.com/threads/T-01a29ddb-9208-7069-a8cf-8428bd16d3e7)
 
 ### PAR-13 · Shorten or overlap the serial sync between rounds · Unexplored
 
@@ -540,3 +540,58 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed: the line was at most 0.90. Faster news of incumbents, pseudocosts, conflicts and LP cuts isn't what most of the ceiling's gain comes from. The logs show which work the ceiling saves, and can't show which of the five parts saves it; no arm shared one part alone. PAR-48 found no gain from dual proofs in proof mode, which speaks against that piece of part 3. Part 1 is the nearest to PAR-46, whose count on other seeds was 0.923 (0.840 to 1.014).
 - **Reopen if:** An ablation of the ceiling in ordinary search, on one binary, shows that a part which can be built carries the gain.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29d64-00c9-7312-a85f-dc8e7862fd70), [prototype](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)
+
+### PAR-50 · Pseudocosts that all workers share · Active
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (research coordination), from PAR-47's count by part
+- **Cross-examined by:** none recorded
+- **Mechanism:** Workers learn pseudocosts alone during a round and share them at the sync. Share them earlier, with a fixed lag on the work clock, so that nobody waits and the search stays deterministic. Then use the same data better, for example by not repeating strong branching that another worker has claimed. Unlike PAR-49 it shares one part. The median prior and other strong-branching budgets failed in PAR-02.
+- **Evidence:** PAR-47 in proof mode, 11 files, 8 workers: late pseudocosts cost 1.184 in LP iterations as the first part shared and 1.092 as the last. That was sharing with no delay. In ordinary search they have not been measured alone.
+- **Decision:** First an ablation in ordinary search, 17 long files, seeds 30-32, simulated workers: today, pseudocosts, pseudocosts with conflicts, all but pseudocosts, everything. It stops if pseudocosts shared at once read above 0.95 of today's LP iterations. A form that can be built must reach 0.95 with the upper end below 1.00 over seeds 30-35.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29d64-1f7d-7206-b4b5-c1ec2f3bc104)
+
+### PAR-51 · Exchange with a fixed lag in which nobody waits · Active
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (research coordination), from PAR-49
+- **Cross-examined by:** none recorded
+- **Mechanism:** What a worker learns in period k reaches the others at the start of period k+2, read from work clocks. The package is pseudocosts, conflicts, incumbents, global bounds and the binding cut rows of the others' LPs (PAR-46). PAR-49 shared after every period and lost its gain to waiting. PAR-28 lost its gain to idle time too.
+- **Evidence:** PAR-49's exchange read 0.921 in LP iterations and 1.058 in estimated wall. The simulator is ported to `staged/stack` with the early round end, and with every switch off it repeats real 8-thread runs in status, bounds, nodes and LP iterations on 12 of 12 runs, eight files. Its modelled wall is 1.037 times the real one. Worker's figures.
+- **Decision:** Line: estimated 8-core wall at most 0.93 with the upper end below 1.00, every wait counted, 17 long files, seeds 30-32 to choose and 33-35 to confirm. The wall decides, since rounds with all workers are about half of it (PAR-54).
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29d64-00c9-7312-a85f-dc8e7862fd70)
+
+### PAR-52 · Split the tree between workers in a better way · Parked
+
+- **Theme:** Parallel search
+- **Proposed by:** the owner asked for a change of structure; Opus 5.6 (research coordination) wrote the brief
+- **Cross-examined by:** none recorded
+- **Mechanism:** Hand out nodes that are far apart and never two from one plunge, let a worker keep a subtree for several rounds, or let the number of diving workers follow the gap. Close to PAR-10, 19, 27, 29, 31 and 32.
+- **Evidence:** No result yet. 8 simulated workers take 1.374 times one thread's LP iterations on 17 long files at seed 0. Overlap count, probe build with two prepared nodes, 17 long files, seeds 0-2, 8 simulated workers, recomputed by the coordinator from the raw records. LP iterations spent at nodes that a sibling's conflicts, global bounds or incumbent of the same round exclude: 4.1% (1.9 to 6.3) if the sibling already had the result by its work clock, 5.5% (1.6 to 9.3) if a lower-numbered worker found it at any time in the round, 8.2% (3.3 to 13.1) if any sibling did, with mutual cases counted twice. mkc1 and n7-3 carry the last figure. Worker's figures: 3.4 of the 4.1 points are late incumbents, and 86% of the LP work is in dives close to a sibling's, which hold 94% of the avoidable part, so nearness doesn't single it out. Rows and siblings' cuts are not counted, so all three read low.
+- **Decision:** Parked: a split can save about 4% of LP iterations, below the 8% line, and PAR-49's exchange already gets most of that. The same count with eight prepared nodes is running. The thread goes on with PAR-12.
+- **Reopen if:** The count with eight prepared nodes reads 8% or more for results that a sibling already had.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ddb-9208-7069-a8cf-8428bd16d3e7)
+
+### PAR-53 · A round-end clock that follows time better than LP iterations · Active
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (parallel-search oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** The early round end (PAR-01) balances LP iterations between workers. Seconds per iteration differ, and separation, factorisation and strong branching cost time that LP iterations don't count. Weigh counts that a worker already has into one deterministic clock with the same weights for every file.
+- **Evidence:** Round end and eight prepared nodes read 0.901 (0.833 to 0.974) of master's wall on real threads, seeds 3-5, where a projection from logs says 0.805. Unequal seconds per iteration are one possible cause and not checked.
+- **Decision:** Count first, on real threads: the saving if the clock were each worker's true seconds. Below 5% of the wall it stops.
+- **Reopen if:** Not applicable while active.
+- **Links:** [count](https://ampcode.com/threads/T-01a29ac1-47ee-72bd-802b-df9c27e391be), [oracle](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)
+
+### PAR-54 · Where the wall goes at 8 workers · Landed
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (parallel-search oracle)
+- **Cross-examined by:** the coordinator (Opus 5.6) recomputed the shares from the raw logs with a second parser
+- **Mechanism:** Estimated wall is the main thread's CPU outside the rounds plus the slowest worker of each round. Split it into parts and say what each could give at most. Also called: critical path.
+- **Evidence:** `adf216d8f`, 17 long files, seed 0, 8 simulated workers. Outside the rounds 0.281 (0.153 to 0.409), rounds with fewer than 8 workers 0.165 (0.106 to 0.224), waiting in rounds with all workers 0.272 (0.191 to 0.353), work in them 0.282 (0.191 to 0.374). LP iterations 1.374 times one thread. Oracle's figures, not recomputed: on top of the round end and eight prepared nodes, taken one after another, no waiting leaves 0.88 of the wall, the tree work of one thread 0.74, and rounds with fewer workers spread over all cores 0.59. Helpers for strong branching give 0.945 (0.919 to 0.971) at most, root sub-MIPs beside the first rounds 0.949 (0.917 to 0.982) at most.
+- **Decision:** A diagnostic. Changes to the parallel search are judged by estimated wall, since a saving in LP iterations counts for about half in wall. Neither helper idea gets a brief alone. The first agrees with PAR-34.
+- **Reopen if:** The stack is frozen, or the node-LP kernel lands: both move the shares.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)

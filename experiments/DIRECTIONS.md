@@ -55,17 +55,17 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 42 | 55 |
-| [Parallel search](#parallel-search) | 3 | 1 | 7 | 3 | 2 | 33 | 49 |
+| [Parallel search](#parallel-search) | 7 | 1 | 8 | 2 | 3 | 33 | 54 |
 | [LP kernel](#lp-kernel) | 4 | 3 | 9 | 2 | 6 | 41 | 65 |
-| [Cuts](#cuts) | 3 | 0 | 3 | 0 | 2 | 34 | 42 |
-| [Presolve](#presolve) | 1 | 2 | 7 | 0 | 3 | 16 | 29 |
+| [Cuts](#cuts) | 5 | 0 | 3 | 0 | 2 | 34 | 44 |
+| [Presolve](#presolve) | 1 | 4 | 6 | 0 | 3 | 15 | 29 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 4 | 0 | 1 | 0 | 1 | 5 | 11 |
 | [Primal/LNS](#primallns) | 1 | 2 | 4 | 0 | 1 | 28 | 36 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
-| [Measurement](#measurement) | 1 | 0 | 1 | 0 | 10 | 1 | 13 |
+| [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 1 | 14 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 20 | 10 | 44 | 12 | 35 | 214 | 335 |
+| All | 26 | 12 | 44 | 11 | 37 | 213 | 343 |
 
 ## Tree size
 
@@ -142,7 +142,7 @@ An entry looks like this:
 | [PAR-09](directions/parallel-search.md#par-09--root-sub-mips-as-deterministic-tasks-while-the-tree-starts--parked) | Root sub-MIPs as deterministic tasks while the tree starts | Parked | Fable 5.2 (5x roadmap, revision 13) |
 | [PAR-10](directions/parallel-search.md#par-10--four-search-threads-plus-helpers-against-eight--parked) | Four search threads plus helpers against eight | Parked | Fable 5.2 (results analyst), as brief 28 |
 | [PAR-11](directions/parallel-search.md#par-11--remove-the-single-worker-penalty-of-the-multi-worker-path--unexplored) | Remove the single-worker penalty of the multi-worker path | Unexplored | Fable 5.2 (work-inflation oracle), as swing 3 |
-| [PAR-12](directions/parallel-search.md#par-12--start-all-eight-workers-sooner-in-ramp-up--unexplored) | Start all eight workers sooner in ramp-up | Unexplored | Opus 5.5 (idle-core analysis), as item I3 |
+| [PAR-12](directions/parallel-search.md#par-12--start-all-eight-workers-sooner-in-ramp-up--active) | Start all eight workers sooner in ramp-up | Active | Opus 5.5 (idle-core analysis), as item I3 |
 | [PAR-13](directions/parallel-search.md#par-13--shorten-or-overlap-the-serial-sync-between-rounds--unexplored) | Shorten or overlap the serial sync between rounds | Unexplored | Opus 5.5 (idle-core analysis), as item I4 |
 | [PAR-14](directions/parallel-search.md#par-14--hand-open-nodes-out-of-plunges-when-the-queue-is-starved--killed) | Hand open nodes out of plunges when the queue is starved | Killed | Opus 5.5 (idle-core analysis), as item I5 |
 | [PAR-15](directions/parallel-search.md#par-15--opportunistic-parallel-search-mip_opportunistic_search--landed) | Opportunistic parallel search, `mip_opportunistic_search` | Landed | Opus 5.5 (parallel MIP scaling worker) |
@@ -180,6 +180,11 @@ An entry looks like this:
 | [PAR-47](directions/parallel-search.md#par-47--where-the-extra-lp-work-at-many-threads-goes--active) | Where the extra LP work at many threads goes | Active | Opus 5.6 (oracle), after PAR-02 left the cause open |
 | [PAR-48](directions/parallel-search.md#par-48--apply-the-workers-dual-proofs-at-the-sync--killed) | Apply the workers' dual proofs at the sync | Killed | Opus 5.6 (oracle) |
 | [PAR-49](directions/parallel-search.md#par-49--exchange-what-workers-learn-inside-a-round--killed) | Exchange what workers learn inside a round | Killed | Opus 5.6 (oracle) |
+| [PAR-50](directions/parallel-search.md#par-50--pseudocosts-that-all-workers-share--active) | Pseudocosts that all workers share | Active | Opus 5.6 (research coordination), from PAR-47's count by part |
+| [PAR-51](directions/parallel-search.md#par-51--exchange-with-a-fixed-lag-in-which-nobody-waits--active) | Exchange with a fixed lag in which nobody waits | Active | Opus 5.6 (research coordination), from PAR-49 |
+| [PAR-52](directions/parallel-search.md#par-52--split-the-tree-between-workers-in-a-better-way--parked) | Split the tree between workers in a better way | Parked | the owner asked for a change of structure; Opus 5.6 (research coordination) wrote the brief |
+| [PAR-53](directions/parallel-search.md#par-53--a-round-end-clock-that-follows-time-better-than-lp-iterations--active) | A round-end clock that follows time better than LP iterations | Active | Opus 5.6 (parallel-search oracle) |
+| [PAR-54](directions/parallel-search.md#par-54--where-the-wall-goes-at-8-workers--landed) | Where the wall goes at 8 workers | Landed | Opus 5.6 (parallel-search oracle) |
 
 ## LP kernel
 
@@ -297,6 +302,8 @@ An entry looks like this:
 | [CUT-40](directions/cuts.md#cut-40--zero-half-cuts-that-pay-for-slack-behind-a-root-gate--killed) | Zero-half cuts that pay for slack, behind a root gate | Killed | Fable 5.2 and Opus 5.6 (tree-size oracles) |
 | [CUT-41](directions/cuts.md#cut-41--path-separator-through-integer-columns-of-periodic-rows--parked) | Path separator through integer columns of periodic rows | Parked | Opus 5.6 (toy gap study) |
 | [CUT-42](directions/cuts.md#cut-42--keep-combining-rows-through-implied-integers--killed) | Keep combining rows through implied integers | Killed | Opus 5.6 (scan for CUT-41) |
+| [CUT-43](directions/cuts.md#cut-43--star-cuts-over-rows-that-share-their-other-part--active) | Star cuts over rows that share their other part | Active | Opus 5.6 (structure census), after Atamtürk, Nemhauser and Savelsbergh 2000 and Günlük and Pochet 2001 |
+| [CUT-44](directions/cuts.md#cut-44--cut-sets-over-the-summed-demand-of-all-commodities--active) | Cut-sets over the summed demand of all commodities | Active | Opus 5.6 (structure census), after Achterberg and Raack 2010 |
 
 ## Presolve
 
@@ -304,7 +311,7 @@ An entry looks like this:
 | --- | --- | --- | --- |
 | [PRE-01](directions/presolve.md#pre-01--skip-rescaling-a-row-that-rounding-leaves-unchanged--parked) | Skip rescaling a row that rounding leaves unchanged | Parked | Opus 5.5 (Presolve worker) |
 | [PRE-02](directions/presolve.md#pre-02--work-budget-for-probing-in-presolve--parked) | Work budget for probing in presolve | Parked | Opus 5.5 (Presolve worker) |
-| [PRE-03](directions/presolve.md#pre-03--lattice-reformulation-for-small-general-integer-models--parked) | Lattice reformulation for small general-integer models | Parked | Fable 5.2 (literature pick 4) |
+| [PRE-03](directions/presolve.md#pre-03--lattice-reformulation-for-small-general-integer-models--reopened) | Lattice reformulation for small general-integer models | Reopened | Fable 5.2 (literature pick 4) |
 | [PRE-04](directions/presolve.md#pre-04--check-the-time-limit-inside-clique-merging--parked) | Check the time limit inside clique merging | Parked | not recorded |
 | [PRE-05](directions/presolve.md#pre-05--first-write-undo-log-for-probing-row-activities--reopened) | First-write undo log for probing row activities | Reopened | a profile-backed list, "Four routes to 2×" (model not recorded) |
 | [PRE-06](directions/presolve.md#pre-06--row-scaling-for-the-dependent-equation-check--reopened) | Row scaling for the dependent-equation check | Reopened | a profile-backed list, "Four routes to 2×" (model not recorded) |
@@ -321,7 +328,7 @@ An entry looks like this:
 | [PRE-17](directions/presolve.md#pre-17--presolve-again-at-subtree-entry--killed) | Presolve again at subtree entry | Killed | not recorded |
 | [PRE-18](directions/presolve.md#pre-18--two-row-bound-strengthening-in-presolve--killed) | Two-row bound strengthening in presolve | Killed | not recorded |
 | [PRE-19](directions/presolve.md#pre-19--copy-scips-presolve--killed) | Copy SCIP's presolve | Killed | not recorded |
-| [PRE-20](directions/presolve.md#pre-20--split-the-model-into-connected-components--killed) | Split the model into connected components | Killed | Neon |
+| [PRE-20](directions/presolve.md#pre-20--split-the-model-into-connected-components--reopened) | Split the model into connected components | Reopened | Neon |
 | [PRE-21](directions/presolve.md#pre-21--clique-aware-row-activities--killed) | Clique-aware row activities | Killed | Neon |
 | [PRE-22](directions/presolve.md#pre-22--implied-integrality-from-network-structure--killed) | Implied integrality from network structure | Killed | Opus 5.6 (speedup oracle) |
 | [PRE-23](directions/presolve.md#pre-23--pass-local-continuous-fixings-to-the-node-lp--killed) | Pass local continuous fixings to the node LP | Killed | Astra 6.3 (performance oracle) |
@@ -445,6 +452,7 @@ An entry looks like this:
 | [MEAS-11](directions/measurement.md#meas-11--final-timing-on-rented-dedicated-hardware--landed) | Final timing on rented dedicated hardware | Landed | not recorded |
 | [MEAS-12](directions/measurement.md#meas-12--published-solver-logs-when-the-final-incumbent-is-found--killed) | Published solver logs: when the final incumbent is found | Killed | Fable 5.2 (5x roadmap, probe A1) |
 | [MEAS-13](directions/measurement.md#meas-13--census-of-model-structures-in-the-permitted-miplib-files--landed) | Census of model structures in the permitted MIPLIB files | Landed | Opus 5.6 (coordinator), after the owner asked to collect gains on single structures |
+| [MEAS-14](directions/measurement.md#meas-14--solvers-that-finish-less-and-what-a-gate-reaches--landed) | Solvers that finish less, and what a gate reaches | Landed | Opus 5.6 (harness audit), asked for by the owner |
 
 ## Rust port
 
