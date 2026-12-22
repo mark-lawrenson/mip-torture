@@ -54,18 +54,18 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 2 | 0 | 4 | 4 | 2 | 35 | 47 |
+| [Tree size](#tree-size) | 2 | 0 | 4 | 5 | 2 | 37 | 50 |
 | [Parallel search](#parallel-search) | 3 | 1 | 6 | 4 | 2 | 29 | 45 |
 | [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 39 | 61 |
 | [Cuts](#cuts) | 3 | 2 | 2 | 1 | 2 | 24 | 34 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
-| [Conflict analysis](#conflict-analysis) | 3 | 1 | 2 | 1 | 3 | 10 | 20 |
+| [Conflict analysis](#conflict-analysis) | 2 | 1 | 3 | 1 | 3 | 10 | 20 |
 | [Symmetry](#symmetry) | 3 | 1 | 0 | 0 | 0 | 3 | 7 |
 | [Primal/LNS](#primallns) | 3 | 1 | 4 | 1 | 1 | 22 | 32 |
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 8 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 28 | 7 | 40 | 13 | 31 | 179 | 298 |
+| All | 27 | 7 | 41 | 14 | 31 | 181 | 301 |
 
 ## Tree size
 
@@ -118,6 +118,9 @@ An entry looks like this:
 | [TREE-45](directions/tree-size.md#tree-45--use-a-workers-own-cutoff-in-objective-propagation--killed) | Use a worker's own cutoff in objective propagation | Killed | Fable 5.2 (tree gap hunt) |
 | [TREE-46](directions/tree-size.md#tree-46--better-starting-pseudocost-for-a-direction-never-branched-on--killed) | Better starting pseudocost for a direction never branched on | Killed | Astra 6.3 (tree and LP oracle) |
 | [TREE-47](directions/tree-size.md#tree-47--rank-branching-candidates-by-the-cost-of-repairing-one-tableau-row--killed) | Rank branching candidates by the cost of repairing one tableau row | Killed | Astra 6.3 (tree and LP oracle, round two) |
+| [TREE-48](directions/tree-size.md#tree-48--stop-workers-testing-the-same-branching-column-twice-in-a-round--killed) | Stop workers testing the same branching column twice in a round | Killed | Fable 5.2 (tree and LP oracle, round two) |
+| [TREE-49](directions/tree-size.md#tree-49--cap-the-iterations-of-each-strong-branching-lp--killed) | Cap the iterations of each strong-branching LP | Killed | Fable 5.2 (tree and LP oracle, round two) |
+| [TREE-50](directions/tree-size.md#tree-50--keep-the-pseudocosts-learned-in-rens-and-rins-dives--unexplored) | Keep the pseudocosts learned in RENS and RINS dives | Unexplored | Fable 5.2 (tree and LP oracle, round two) |
 
 ## Parallel search
 
@@ -309,7 +312,7 @@ An entry looks like this:
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
 | [CON-01](directions/conflict-analysis.md#con-01--sync-the-conflict-weight-between-workers-at-8-threads--active) | Sync the conflict weight between workers at 8 threads | Active | Neon (algorithm briefs) |
-| [CON-02](directions/conflict-analysis.md#con-02--cheap-recursive-minimization-of-learned-clauses--active) | Cheap recursive minimization of learned clauses | Active | Neon (gap hunt against COPT and Gurobi) |
+| [CON-02](directions/conflict-analysis.md#con-02--cheap-recursive-minimization-of-learned-clauses--parked) | Cheap recursive minimization of learned clauses | Parked | Neon (gap hunt against COPT and Gurobi) |
 | [CON-03](directions/conflict-analysis.md#con-03--size-the-conflict-pool-by-the-model--active) | Size the conflict pool by the model | Active | Neon (gap hunt against COPT and Gurobi) |
 | [CON-04](directions/conflict-analysis.md#con-04--apply-the-workers-buffered-conflict-age-resets--reopened) | Apply the workers' buffered conflict age resets | Reopened | Opus 5.5 (conflict pool worker) as C1; Fable 5.2 proposed it again as T1 |
 | [CON-05](directions/conflict-analysis.md#con-05--conflict-rows-with-general-integers--parked) | Conflict rows with general integers | Parked | Opus 5.5 (conflict pool worker) |

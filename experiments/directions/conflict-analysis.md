@@ -13,15 +13,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Not applicable while the gates run. If timing fails, try it in a stack with other tree gains.
 - **Links:** [brief](https://ampcode.com/threads/T-01a2954f-8f60-74aa-9cd1-afa79354d4bf), [count](https://ampcode.com/threads/T-01a296ee-e0bf-7574-b29e-84079b6ca2cf), [Fable](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [landing](https://ampcode.com/threads/T-01a29a61-db1b-75b2-84b4-372d444dd757)
 
-### CON-02 · Cheap recursive minimization of learned clauses · Active
+### CON-02 · Cheap recursive minimization of learned clauses · Parked
 
 - **Theme:** Conflict analysis
 - **Proposed by:** Neon (gap hunt against COPT and Gurobi)
 - **Cross-examined by:** Opus 5.6 counted the possible shortening before building it
 - **Mechanism:** Remove literals from a learned conflict when the remaining ones already imply them, as SAT solvers do. Shorter conflicts propagate more often. The cheap version looks only at reason rows of 12 nonzeros or fewer. Also called: N5, recursive 1-UIP minimization, clause minimization.
-- **Evidence:** Shadow count on one seed. The full version shortens conflicts by 21.5% on average, by at least 15% on 13 of 18 files, and by up to 60.5% on mine-90-10. The cheap version gives 19.9%.
-- **Decision:** Active: the cheap version is being built. Its CPU cost and its effect on solves are unmeasured, so shorter conflicts are not yet a gain.
-- **Reopen if:** Not applicable while it is being built. The other half of N5 is dead (CON-18).
+- **Evidence:** Shadow count on one seed. The full version shortens conflicts by 21.5% on average, by at least 15% on 13 of 18 files, and by up to 60.5% on mine-90-10. The cheap version gives 19.9%. Built (`948dc1fdd` on `cc9d0efb8`) and solved on 18 long files, seeds 0-5, 8 threads: wall 0.989 (0.884 to 1.071), LP iterations 0.955 (0.826 to 1.053). Without neos-885086 they read 1.034 and 1.016. It costs about 0.21% of CPU, 1.03% at worst.
+- **Decision:** Parked by its line, written before the runs: wall at most 0.97 and one interval below 1.00. The small gain comes from one file, so it gets no dedicated timing. The gates were not run.
+- **Reopen if:** Conflict propagation becomes a much larger share of CPU, or new seeds show a gain without neos-885086. Rebase it and run the gates first. The other half of N5 is dead (CON-18).
 - **Links:** [count and build](https://ampcode.com/threads/T-01a29a54-8a46-7079-9d19-92a6de0b34cc), [brief](https://ampcode.com/threads/T-01a2987f-fd4c-739a-90ea-619fc8dccb09)
 
 ### CON-03 · Size the conflict pool by the model · Active

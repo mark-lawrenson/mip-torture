@@ -9,7 +9,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** planned: each oracle's report goes to the other two, and round two attacks or combines them
 - **Mechanism:** Three models look independently for broad ways to shrink trees on the 19 allowed long files: bound closure, cut strength, branching and reliability scoring, and conflict-driven search. This entry is a search for ideas, not one mechanism. Each idea that survives should get its own entry.
 - **Evidence:** Astra 6.3 and Fable 5.2 finished round one and found no broad lever. Their ideas are TREE-46, LP-04, LP-59 to LP-61, PRE-22 and PRE-25. The earlier Fable 5.2 tree gap hunt reported that no new 10% tree-shrinking change showed up at 8 threads, and the earlier Opus 5.6 round found no way to skip or shorten node LPs that reaches 1.15x (a speedup, higher is better).
-- **Decision:** Round two: Astra audited Fable's report, narrowed two of its kills and found no idea worth 1.15x. Its last screen, TREE-47, missed its line. Fable's reply is pending, and Opus 5.6 is still in round one.
+- **Decision:** Round two is finished for both, and neither found an idea worth 1.15x. Astra's last screen, TREE-47, missed its line. Fable's two, TREE-48 and TREE-49, died on theirs. Opus 5.6 is still in round one.
 - **Reopen if:** Not applicable while the round runs.
 - **Links:** [Astra 6.3](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1), [Fable 5.2](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [Opus 5.6](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231), [earlier Fable hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
 
@@ -504,7 +504,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** the coordinator (Opus 5.6) read the logs and asked for a test against a simpler rule, the half-global prior
 - **Mechanism:** When a column has no history in one direction, score that direction with the median unit gain of other columns in the same direction, merged in a fixed worker order. Columns with history keep their score. Also called: unseen-direction prior, directional median prior.
 - **Evidence:** Partial solves, 19 long files, seed 0, 8 threads: 1,265 branching choices where the rules disagreed, with both child LPs solved for each (5,144 LPs). Against today's rule the median rule gains 1.19 percentage points and wins on 5 of 9 qualifying models; against the simpler rule it gains 3.75 and wins on 6 of 9. Without neos-885086, mc7 and qiu the gains are 5.21 and 7.09.
-- **Decision:** Killed by its line, fixed before the run: at least 5 points and two thirds of the models against each rule, on both sets of files. The simpler rule lost to today's by 4.77 points. The median rule did predict gains better, which did not carry over to better choices.
+- **Decision:** Killed by its line, fixed before the run: at least 5 points and two thirds of the models against each rule, on both sets of files. The simpler rule lost to today's by 4.77 points. The median rule had a lower absolute error, but a median does by construction, and many gains are zero. Whether a better estimate of the mean gain would choose better was not tested.
 - **Reopen if:** A rule picks better children across most models, and not only predicts their gains better.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
 
@@ -518,3 +518,36 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed by its frozen line: half of the available gain on two thirds of the models, and no model losing over 5%. It is a miss on two clauses, not a fault in the estimate, and it was not tuned afterwards. CPU cost, a second seed and trees were not measured.
 - **Reopen if:** A new rule, fixed before scoring and tested on fresh seeds, keeps the gain and avoids the rare large losses.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
+
+### TREE-48 · Stop workers testing the same branching column twice in a round · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (tree and LP oracle, round two)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Within a round each worker has its own pseudocosts, so several could strong-branch the same column and direction past the 8 samples needed and drain the shared budget. Remove the repeats and keep the budget. Also called: R2-1, strong-branching overshoot.
+- **Evidence:** Count, 18 long files, seed 0, first 1,024 nodes or 90 s, 8 threads: repeats are 16.0% of 659,768 strong-branching iterations, and 18.0% without neos-885086, mc7 and qiu. Three files are above 25%; ran12x21, ran13x13, qiu, mc7, mine-90-10 and g200x740 have none.
+- **Decision:** Killed by its line, written before the count: 25% pooled, and 6 files above 25%. Workers overspend the budget on different columns.
+- **Reopen if:** A change makes workers test the same columns far more often.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)
+
+### TREE-49 · Cap the iterations of each strong-branching LP · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (tree and LP oracle, round two)
+- **Cross-examined by:** none recorded
+- **Mechanism:** These LPs have only the general dive limit, so a few long ones could use up the budget. Cap each at twice the file's median and score it with the objective reached. Also called: R2-2.
+- **Evidence:** Same runs as TREE-48. Iterations above the cap are 24.5% on the median of 16 files, with 8 files above 25%, and 29.5% without neos-885086, mc7 and qiu.
+- **Decision:** Killed by its line, 25% on the median file on both sets. The full set misses by half a point. The line was written after the totals were seen but before the tail was. Its proposer puts the gain under 1.05x, because full strong branching saves only 11% of nodes (TREE-13).
+- **Reopen if:** More strong branching is shown to save much more than that.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)
+
+### TREE-50 · Keep the pseudocosts learned in RENS and RINS dives · Unexplored
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (tree and LP oracle, round two)
+- **Cross-examined by:** the coordinator (Opus 5.6) confirmed that both copy-back lines are commented out in `HighsPrimalHeuristics.cpp`
+- **Mechanism:** These dives branch with a private copy of the pseudocosts and then drop it. Adopt their observations for directions the tree has never branched on.
+- **Evidence:** No count yet.
+- **Decision:** Waits. Its proposer puts it below the 1.15x bar and caps it at the 11% of nodes that full strong branching saves (TREE-13).
+- **Reopen if:** Already open. Count first how many unseen directions the dives would fill.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)
