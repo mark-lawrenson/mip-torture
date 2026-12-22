@@ -408,6 +408,8 @@ upstream (`MT_BUILD_PROFILE=best`).
   one round each, and are timed first. It runs only with rounds set before it, by
   `--effect` with `--share`, or by `--rounds`: a sequential run would look at the sealed
   files up to four times. Each run is a look, logged in `experiments/looks.jsonl`.
+  The 2x milestone is met inside the programme when it says "faster" with a ratio of at most 0.50
+  over four rounds (the owner, 2026-12-22). A claim made outside needs a run by Mittelmann's method.
 - `--share` is the part of the pairs that reaches the 20 second bracket on the timing
   host. Measure it with `speedup wide --rounds N` of the baseline against itself, before
   any candidate is timed there. That run is the A/A control and is logged as a look.
