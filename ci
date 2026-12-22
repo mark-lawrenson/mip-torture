@@ -142,6 +142,15 @@ step "distributed correctness"
     expect 2 "${work[@]}"
     grep -q "sealed models" "$d/errors"
 
+    step "a model from outside is judged, stored and replayed, unless it is sealed"
+    judge=(target/release/mip-torture judge batteries/selftest-corpus/fixed-charge.mps)
+    expect 0 "${judge[@]}"
+    jq -e 'select(.event == "judge") | .ok and .proven and .stored == null' "$d/report"
+    expect 1 "${judge[@]}" --solver faulty-false-infeasible --bank "$d/judged"
+    expect 1 target/release/mip-torture replay "$d"/judged/wrong-false-infeasible-*
+    jq -e 'select(.event == "replay") | .reproduced' "$d/report"
+    expect 2 target/release/mip-torture judge batteries/selftest-banned/satellites-fixed-charge.mps
+
     step "worker input isolation"
     mkdir "$d/base" "$d/base/bank"
     cat >"$d/candidate" <<'EOF'

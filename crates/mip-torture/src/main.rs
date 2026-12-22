@@ -7,6 +7,7 @@
 //! mip-torture certify <battery> [--seconds S] [--jobs J]   (stores an exact point next to each corpus file)
 //! mip-torture import <file.mps>                     (restates a file in the strict MPS subset)
 //! mip-torture selftest
+//! mip-torture judge <file.mps> [--solver NAME] [--options KEY=VALUE,...] [--bank DIR]
 //! mip-torture replay <bank entry> [--solver NAME] [--sanitize]
 //! mip-torture worker <kind> <solver binary>          (runs inside the sandbox)
 //! mip-torture faulty <mode> <worker command...>      (runs inside the sandbox)
@@ -50,8 +51,9 @@ const USAGE: &str =
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
        mip-torture selftest [--allow-unsandboxed]
+       mip-torture judge <file.mps> [--solver NAME] [--options KEY=VALUE,...] [--bank DIR] [--allow-unsandboxed]
        mip-torture replay <bank entry> [--solver NAME] [--sanitize] [--allow-unsandboxed]
-run, bench, speedup, work and certify refuse banned, holdout and long-wide models without --look \"<why>\", which is logged in experiments/looks.jsonl";
+run, bench, speedup, work, certify and judge refuse banned, holdout and long-wide models without --look \"<why>\", which is logged in experiments/looks.jsonl";
 
 /// Where every use of `--look` is logged.
 const LOOKS: &str = "experiments/looks.jsonl";
@@ -64,7 +66,7 @@ fn main() -> ExitCode {
         // `saboteur` is the earlier name, kept for older solver files.
         Some("faulty" | "saboteur") if args.len() >= 3 => io(faulty::run(&args[1], &args[2..])),
         Some("import") if args.len() == 2 => restate(&args[1]),
-        Some("run" | "bench" | "speedup" | "work" | "certify" | "selftest" | "replay") => command(&args),
+        Some("run" | "bench" | "speedup" | "work" | "certify" | "selftest" | "judge" | "replay") => command(&args),
         _ => Err(USAGE.to_string()),
     };
     match result {
@@ -398,6 +400,7 @@ fn command(args: &[String]) -> Result<bool, String> {
         ("work", [experiment]) => count_work(&context, Path::new(experiment)),
         ("certify", [battery]) => certify(&context, battery),
         ("selftest", []) => selftest(&context),
+        ("judge", [file]) => judge(&context, Path::new(file)),
         ("replay", [entry]) => replay(&context, Path::new(entry)),
         _ => Err(USAGE.to_string()),
     }
@@ -1415,6 +1418,75 @@ fn selftest(context: &Context) -> Result<bool, String> {
     }
     println!("{}", json!({"event": "selftest", "ok": passed, "sandboxed": context.sandbox.enabled}));
     Ok(passed)
+}
+
+/// Judges one solver's answer to a model from anywhere, such as one that a worker found by hand,
+/// with everything a gate has: the certificates beside it, the baseline, the search and the
+/// reference. The first finding that would fail a gate is stored in `--bank`, if one is given.
+fn judge(context: &Context, path: &Path) -> Result<bool, String> {
+    let name = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    if !sealed::sealed(std::slice::from_ref(&name)).is_empty() && !context.flags.contains_key("look") {
+        return Err(format!("{name} is a sealed model, which is read only with --look \"<why>\""));
+    }
+    let text = read(path)?;
+    let instance = mt_kernel::mps::parse(&text).or_else(|_| import::read(&text))?;
+    let certificates = match std::fs::read_to_string(path.with_extension("cert.json")) {
+        Ok(stored) => case::Certificates::from_json(&serde_json::from_str(&stored).map_err(|error| error.to_string())?)?,
+        Err(_) => case::Certificates::default(),
+    };
+    let solver = context.flags.get("solver").map_or("candidate", String::as_str);
+    let mut options = protocol::Fields::new();
+    for option in context.flags.get("options").into_iter().flat_map(|options| options.split(',')) {
+        let (key, value) = option.split_once('=').ok_or("--options needs KEY=VALUE,...")?;
+        options.push(protocol::field(key, value));
+    }
+    let battery = json!({"solvers": [solver], "reference": "scip-exact", "baseline": "highs", "time_limit": 60, "reference_time_limit": 60,
+                         "memory_mb": 16384, "policy": {"numerical.*": "record", "incomplete.*": "record",
+                                                        "reference.unavailable": "record"}});
+    let battery: Battery = serde_json::from_value(battery).map_err(|error| error.to_string())?;
+    let mut engine = Engine::new(battery.clone(), &context.solvers, &context.sandbox)?;
+    // A replay drops the options of a solver that `solvers.toml` does not list for it.
+    let kept = engine.replay_options(solver, &options);
+    if context.flags.contains_key("bank") && options.iter().any(|option| !kept.contains(option)) {
+        eprintln!("mip-torture: list these options under {solver} in solvers.toml, or a replay will not use them");
+    }
+    for (key, value) in kept {
+        if protocol::get(&options, &key).is_none() {
+            options.push((key, value));
+        }
+    }
+    let text = mt_kernel::mps::write(&instance)?;
+    let found = engine.check(&text, solver, &options, &certificates)?;
+    let mut failure = None;
+    for finding in &found {
+        let fails = battery.fails(finding.kind);
+        println!("{}", json!({"event": "finding", "kind": finding.kind, "detail": finding.detail, "fails": fails}));
+        if fails && failure.is_none() {
+            failure = Some(finding);
+        }
+    }
+    let stored = match (failure, context.flags.get("bank")) {
+        (Some(finding), Some(bank)) => {
+            let failure = Failure {
+                kind: finding.kind.into(),
+                detail: finding.detail.clone(),
+                family: format!("judge:{name}"),
+                solver: solver.into(),
+                options: options.clone(),
+                text,
+                certificates,
+            };
+            Some(bank::store(Path::new(bank), &failure, &[])?)
+        }
+        _ => None,
+    };
+    println!(
+        "{}",
+        json!({"event": "judge", "model": name, "solver": solver, "options": options.iter().cloned().collect::<BTreeMap<_, _>>(),
+               "ok": failure.is_none(), "stored": stored,
+               "proven": engine.stats.settled > 0, "sandboxed": context.sandbox.enabled})
+    );
+    Ok(failure.is_none())
 }
 
 /// Runs one stored failure again. Succeeds when the failure is gone.

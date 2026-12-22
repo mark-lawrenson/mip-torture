@@ -57,6 +57,20 @@ evidence for a change. In `light` about 6 runs in 10 solve no LP and 2 in 10,000
 or a corpus of which the time ran out before every file was taken. `replayed` counts the
 stored failures it ran first, and a bank that holds none is named on stderr.
 
+### One model from anywhere (`judge`)
+
+`judge` gives a model to one solver and its answer to everything a gate has: the exact audit,
+the baseline, the search and the reference. Use it on a model a worker made by hand, so that
+the verdict is the kernel's and the failure is an entry like any other:
+
+```sh
+target/release/mip-torture judge model.mps --options presolve=off,threads=8 --bank bank
+```
+
+It exits 1 if a gate would fail for the answer, and `proven` says whether the optimum was settled.
+Without `--bank` it stores nothing. An entry replays with the options that
+`batteries/solvers.toml` lists for the solver, so list a new one there first.
+
 ### Feasibility at the tolerance (`run edge`)
 
 `run edge` draws integer programs whose tempting point misses a row by 8e-6, or two rows by
