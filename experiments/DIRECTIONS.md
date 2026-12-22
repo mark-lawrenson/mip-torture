@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 1 | 1 | 5 | 5 | 2 | 40 | 54 |
+| [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 41 | 54 |
 | [Parallel search](#parallel-search) | 2 | 1 | 6 | 3 | 2 | 31 | 45 |
 | [LP kernel](#lp-kernel) | 4 | 1 | 11 | 1 | 6 | 41 | 64 |
 | [Cuts](#cuts) | 2 | 0 | 2 | 0 | 2 | 32 | 38 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 17 | 5 | 45 | 11 | 33 | 206 | 317 |
+| All | 16 | 5 | 45 | 11 | 33 | 207 | 317 |
 
 ## Tree size
 
@@ -122,7 +122,7 @@ An entry looks like this:
 | [TREE-49](directions/tree-size.md#tree-49--cap-the-iterations-of-each-strong-branching-lp--killed) | Cap the iterations of each strong-branching LP | Killed | Fable 5.2 (tree and LP oracle, round two) |
 | [TREE-50](directions/tree-size.md#tree-50--keep-the-pseudocosts-learned-in-rens-and-rins-dives--unexplored) | Keep the pseudocosts learned in RENS and RINS dives | Unexplored | Fable 5.2 (tree and LP oracle, round two) |
 | [TREE-51](directions/tree-size.md#tree-51--plunge-length--killed) | Plunge length | Killed | Opus 5.6 (tree-size oracle) |
-| [TREE-52](directions/tree-size.md#tree-52--stop-strong-branching-trials-that-do-not-prune--active) | Stop strong-branching trials that do not prune | Active | GPT-6.3 Astra (tree-size oracle) |
+| [TREE-52](directions/tree-size.md#tree-52--stop-strong-branching-trials-that-do-not-prune--killed) | Stop strong-branching trials that do not prune | Killed | GPT-6.3 Astra (tree-size oracle) |
 | [TREE-53](directions/tree-size.md#tree-53--prefer-variables-that-stay-fractional-along-the-path--parked) | Prefer variables that stay fractional along the path | Parked | GPT-6.3 Astra (tree-size oracle) |
 | [TREE-54](directions/tree-size.md#tree-54--always-restart-at-the-end-of-the-first-root--killed) | Always restart at the end of the first root | Killed | Fable 5.2 (tree-size oracle) |
 
