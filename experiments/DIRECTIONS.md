@@ -55,17 +55,17 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 0 | 4 | 5 | 2 | 40 | 51 |
-| [Parallel search](#parallel-search) | 2 | 1 | 6 | 4 | 2 | 30 | 45 |
+| [Parallel search](#parallel-search) | 2 | 1 | 6 | 3 | 2 | 31 | 45 |
 | [LP kernel](#lp-kernel) | 4 | 1 | 10 | 1 | 6 | 40 | 62 |
 | [Cuts](#cuts) | 1 | 0 | 2 | 0 | 2 | 31 | 36 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 1 | 0 | 0 | 0 | 4 | 7 |
-| [Primal/LNS](#primallns) | 2 | 1 | 4 | 0 | 1 | 24 | 32 |
+| [Primal/LNS](#primallns) | 1 | 2 | 3 | 0 | 1 | 25 | 32 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 15 | 5 | 42 | 12 | 33 | 198 | 305 |
+| All | 14 | 6 | 41 | 11 | 33 | 200 | 305 |
 
 ## Tree size
 
@@ -140,7 +140,7 @@ An entry looks like this:
 | [PAR-11](directions/parallel-search.md#par-11--remove-the-single-worker-penalty-of-the-multi-worker-path--unexplored) | Remove the single-worker penalty of the multi-worker path | Unexplored | Fable 5.2 (work-inflation oracle), as swing 3 |
 | [PAR-12](directions/parallel-search.md#par-12--start-all-eight-workers-sooner-in-ramp-up--unexplored) | Start all eight workers sooner in ramp-up | Unexplored | Opus 5.5 (idle-core analysis), as item I3 |
 | [PAR-13](directions/parallel-search.md#par-13--shorten-or-overlap-the-serial-sync-between-rounds--unexplored) | Shorten or overlap the serial sync between rounds | Unexplored | Opus 5.5 (idle-core analysis), as item I4 |
-| [PAR-14](directions/parallel-search.md#par-14--hand-open-nodes-out-of-plunges-when-the-queue-is-starved--unexplored) | Hand open nodes out of plunges when the queue is starved | Unexplored | Opus 5.5 (idle-core analysis), as item I5 |
+| [PAR-14](directions/parallel-search.md#par-14--hand-open-nodes-out-of-plunges-when-the-queue-is-starved--killed) | Hand open nodes out of plunges when the queue is starved | Killed | Opus 5.5 (idle-core analysis), as item I5 |
 | [PAR-15](directions/parallel-search.md#par-15--opportunistic-parallel-search-mip_opportunistic_search--landed) | Opportunistic parallel search, `mip_opportunistic_search` | Landed | Opus 5.5 (parallel MIP scaling worker) |
 | [PAR-16](directions/parallel-search.md#par-16--scheduler-no-longer-strands-a-task--landed) | Scheduler no longer strands a task | Landed | Opus 5.5 (parallel worker P, which hit the hang) |
 | [PAR-17](directions/parallel-search.md#par-17--end-every-round-on-a-deterministic-work-clock--killed) | End every round on a deterministic work clock | Killed | Opus 5.5 (parallel MIP scaling worker) |
@@ -354,9 +354,9 @@ An entry looks like this:
 | --- | --- | --- | --- |
 | [HEUR-01](directions/primal-lns.md#heur-01--rins-fixes-columns-by-the-tree-nodes-lp--killed) | RINS fixes columns by the tree node's LP | Killed | Neon (Programme A gap hunt) |
 | [HEUR-02](directions/primal-lns.md#heur-02--repaired-feasibility-jump-objective-aware-and-seeded-from-the-root-lp--active) | Repaired Feasibility Jump, objective-aware and seeded from the root LP | Active | Neon (Programme A gap hunt) |
-| [HEUR-03](directions/primal-lns.md#heur-03--stop-heuristic-calls-that-do-not-pay--active) | Stop heuristic calls that do not pay | Active | not recorded (coordination assigned the count) |
+| [HEUR-03](directions/primal-lns.md#heur-03--stop-heuristic-calls-that-do-not-pay--killed) | Stop heuristic calls that do not pay | Killed | not recorded (coordination assigned the count) |
 | [HEUR-04](directions/primal-lns.md#heur-04--at-most-one-nested-rens-or-rins-inside-a-sub-mip--reopened) | At most one nested RENS or RINS inside a sub-MIP | Reopened | Opus 5.5 (Track 1 worker), from a trace of nexp-150-20-8-5 |
-| [HEUR-05](directions/primal-lns.md#heur-05--smaller-node-and-leaf-limits-for-sub-mips-at-depth-1--parked) | Smaller node and leaf limits for sub-MIPs at depth 1 | Parked | Opus 5.5 (Track 1 worker) |
+| [HEUR-05](directions/primal-lns.md#heur-05--smaller-node-and-leaf-limits-for-sub-mips-at-depth-1--reopened) | Smaller node and leaf limits for sub-MIPs at depth 1 | Reopened | Opus 5.5 (Track 1 worker) |
 | [HEUR-06](directions/primal-lns.md#heur-06--track-1-primal-engine-lp-budgets-for-sub-mips-and-a-bandit-over-neighbourhoods--parked) | Track 1 primal engine: LP budgets for sub-MIPs and a bandit over neighbourhoods | Parked | Fable 5.2 (5x roadmap, track 1) |
 | [HEUR-07](directions/primal-lns.md#heur-07--faster-feasibility-jump-inner-loop-same-path--parked) | Faster Feasibility Jump inner loop, same path | Parked | Opus 5.5 (Profiler worker) |
 | [HEUR-08](directions/primal-lns.md#heur-08--use-restarted-roots-for-lns-jobs-and-helpers--parked) | Use restarted roots for LNS jobs and helpers | Parked | Fable 5.2 (combinations and repairs oracle) |

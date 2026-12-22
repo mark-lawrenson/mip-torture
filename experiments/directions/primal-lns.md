@@ -24,15 +24,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Already open. It could land as a narrow fix if the jump costs almost nothing where it finds nothing.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a62-6367-7525-a303-0d083b472d37), [proposal](https://ampcode.com/threads/T-01a2989f-2295-7433-81f0-4f0e960b1792), [brief](https://ampcode.com/artifacts/programme-a-briefs-n7-n9-84ec934d-ab19-4009-8fde-b4b5f69212fa?version=1)
 
-### HEUR-03 · Stop heuristic calls that do not pay · Active
+### HEUR-03 · Stop heuristic calls that do not pay · Killed
 
 - **Theme:** Primal/LNS
 - **Proposed by:** not recorded (coordination assigned the count)
 - **Cross-examined by:** Opus 5.5 started the count, Sol 6.1 finished it and corrected the logging; Opus 5.6 now measures what each call saves
 - **Mechanism:** Find how much heuristic time was useless in hindsight, then stop such calls early. Also called: heuristic waste, whole-solve yield count, roadmap A3 (stop sub-MIPs once the final incumbent is held).
 - **Evidence:** 57 runs, seeds 0-2, 8 threads: hindsight waste is 757.033 s of 6,545.8 process CPU s, or 11.5652%. RINS supplies 10.4648 points and RENS 0.7008. One file, neos-885086, supplies about 77%; without it the figure is 4.1352%. Six other files exceed 5% of their own CPU on every seed.
-- **Decision:** The count passed its 5% screen with a warning about concentration. It is a lead, not removable time, because hindsight knows which calls failed. The heuristic scheduler thread is measuring a realistic policy and stops if that is worth under 5% of wall time without neos-885086.
-- **Reopen if:** Already open. A rule must use only what is known when the call starts.
+- **Decision:** The count passed its 5% screen with a warning about concentration. That was hindsight, which knows which calls failed. Killed: a policy that uses only what is known when a call starts was worth 1.6% in STR-04, against its 5% line.
+- **Reopen if:** A new signal, known when the call starts, separates useful calls from useless ones on files other than neos-885086.
 - **Links:** [ledger L17](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L17), [count](https://ampcode.com/threads/T-01a294ca-e8f2-7761-814c-ab50b4498f4c), [scheduler](https://ampcode.com/threads/T-01a29acf-a754-747d-af47-c9b876a34ece)
 
 ### HEUR-04 · At most one nested RENS or RINS inside a sub-MIP · Reopened
@@ -46,15 +46,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Already reopened. It lands only if the stack shows a gain that needs it.
 - **Links:** [ledger L24](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L24), [ledger L79](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L79), [stack](https://ampcode.com/threads/T-01a29aa5-cefd-7630-9083-dae4a32af85b), [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb)
 
-### HEUR-05 · Smaller node and leaf limits for sub-MIPs at depth 1 · Parked
+### HEUR-05 · Smaller node and leaf limits for sub-MIPs at depth 1 · Reopened
 
 - **Theme:** Primal/LNS
 - **Proposed by:** Opus 5.5 (Track 1 worker)
 - **Cross-examined by:** Fable 5.2 supplied two kill lines; the coordinator replaced one line after seed 0 had been read
 - **Mechanism:** Sub-MIPs nested three deep give more improvements per LP iteration than the levels above them. The rule gives a depth-1 sub-MIP a quarter of master's node and leaf limits, so the chain gets cheaper. Also called: rule N, N1, N2 (depth 2), N1r (repair), nested effort rule. It is not Neon's N1 or N2.
 - **Evidence:** Counts at 1 thread, seeds 0-2, 28 files. N1: total LP iterations 0.840, carried improvements 226 against 219, work to the 0.1% target 0.859, but ran13x13 seed 2 at 4.99. N2: 4.82 improvements per 1e5 LP iterations against 4.84.
-- **Decision:** N1 passed every line and its light and wide gates; its timing never ran because of the quota stop. N2 failed its count. N1r was rejected by construction, because its extension never fires.
-- **Reopen if:** Someone runs `speedup` and `speedup t8` for `1dc62a1f8` after a rebase. If it falls just short, grant one more quarter when an interrupted dive returns an improving solution.
+- **Decision:** N1 passed every line and its light and wide gates; its timing never ran because of the quota stop. Reopened on 2026-12-22 for a count only. Heuristics that hold up the search are 17.0% of 8-thread capacity on 19 long files at seed 0, and taking 30% off them would leave 0.948 of wall. The count asks how much of that time comes after a depth-1 sub-MIP passes a quarter of its limits, on master and with HEUR-04, which already cuts nested sub-MIPs and may take the same saving. Under 30% with HEUR-04 in the build closes it. N2 failed its count. N1r was rejected by construction, because its extension never fires.
+- **Reopen if:** Already reopened. If the count passes, `1dc62a1f8` is rebased and timed. If it falls just short, grant one more quarter when an interrupted dive returns an improving solution.
 - **Links:** [ledger L149](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L149), [ledger L150](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L150), [ledger L152](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L152), [ledger L29](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L29), [Track 1](https://ampcode.com/threads/T-01a29036-c4b2-7218-bff3-630e622cafeb), [Track 1 successor](https://ampcode.com/threads/T-01a294cc-5458-7451-a0ba-9cc63e50bdf7)
 
 ### HEUR-06 · Track 1 primal engine: LP budgets for sub-MIPs and a bandit over neighbourhoods · Parked

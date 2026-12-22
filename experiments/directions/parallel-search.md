@@ -129,7 +129,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.5 (idle-core analysis), as item I3
 - **Cross-examined by:** none recorded
 - **Mechanism:** Spawn all 8 workers earlier, or give the missing workers other work, while the queue holds fewer nodes than workers.
-- **Evidence:** Ramp-up without the first tree node is 5.4% of 8-thread capacity on 29 long files and seeds 0 to 2, an upper bound of 0.945 in time. Two related tests exist. Starting all eight in the first round of the simulated rebuild cut ramp-up idle time, but the idle time moved to empty queues and window waits. Shorter first rounds on master gave LP iterations of 1.144 on 12 pairs with the optimum as cutoff.
+- **Evidence:** Ramp-up without the first tree node is 5.4% of 8-thread capacity on 29 long files and seeds 0 to 2, an upper bound of 0.945 in time. On today's 19 files at seed 0 it is 4.7%, an upper bound of 0.953. Two related tests exist. Starting all eight in the first round of the simulated rebuild cut ramp-up idle time, but the idle time moved to empty queues and window waits. Shorter first rounds on master gave LP iterations of 1.144 on 12 pairs with the optimum as cutoff.
 - **Decision:** Never built or tested on its own. The two related results are a warning, not a verdict.
 - **Reopen if:** A cheap way is found to give new workers a useful start, because an early start without one may only repeat work. PAR-02 found no single part of the warm-up that does it.
 - **Links:** [ledger L162](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L162), [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [idle cores report](https://ampcode.com/artifacts/idle-cores-at-8-threads-0b4c0852-8f56-4a6f-bf40-27fe1ead3c14), [thread](https://ampcode.com/threads/T-01a29362-6075-767b-84fb-21f8d59699b8)
@@ -145,15 +145,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The early round end (PAR-01) lands. It makes rounds more frequent, so sync would cost more than it did in this count.
 - **Links:** [idle cores report](https://ampcode.com/artifacts/idle-cores-at-8-threads-0b4c0852-8f56-4a6f-bf40-27fe1ead3c14), [thread](https://ampcode.com/threads/T-01a29362-6075-767b-84fb-21f8d59699b8)
 
-### PAR-14 · Hand open nodes out of plunges when the queue is starved · Unexplored
+### PAR-14 · Hand open nodes out of plunges when the queue is starved · Killed
 
 - **Theme:** Parallel search
 - **Proposed by:** Opus 5.5 (idle-core analysis), as item I5
 - **Cross-examined by:** none recorded
 - **Mechanism:** When fewer than 8 nodes are open, take open nodes from the workers' current plunges and give them to idle workers.
-- **Evidence:** Starved stretches, in mid-run and at the end of the tree, are 2.7% of 8-thread capacity on 29 long files and seeds 0 to 2, an upper bound of 0.973 in time. `eil33-2` alone loses 35% of its capacity this way.
-- **Decision:** No test of this form was found. Work stealing inside the opportunistic mode (PAR-19) is related and failed, because idle time became work on stale incumbents.
-- **Reopen if:** The early round end is accepted, since it already returns open nodes from a plunge to the queue and would make this cheap to add.
+- **Evidence:** Starved stretches, in mid-run and at the end of the tree, are 2.7% of 8-thread capacity on 29 long files and seeds 0 to 2, an upper bound of 0.973 in time. `eil33-2` alone loses 35% of its capacity this way. A full split of 8-thread capacity on today's 19 long files, seed 0, puts empty seats after ramp-up at 0.5%, all at the end of the tree.
+- **Decision:** Killed on its ceiling: 0.5% of capacity is left to win. No test of this form was found. Work stealing inside the opportunistic mode (PAR-19) is related and failed, because idle time became work on stale incumbents.
+- **Reopen if:** The early round end is accepted and a new count shows seats empty in mid-search.
 - **Links:** [idle cores report](https://ampcode.com/artifacts/idle-cores-at-8-threads-0b4c0852-8f56-4a6f-bf40-27fe1ead3c14), [thread](https://ampcode.com/threads/T-01a29362-6075-767b-84fb-21f8d59699b8)
 
 ### PAR-15 · Opportunistic parallel search, `mip_opportunistic_search` · Landed
