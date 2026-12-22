@@ -56,7 +56,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 0 | 4 | 5 | 2 | 40 | 51 |
 | [Parallel search](#parallel-search) | 2 | 1 | 6 | 4 | 2 | 30 | 45 |
-| [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 40 | 62 |
+| [LP kernel](#lp-kernel) | 4 | 1 | 10 | 1 | 6 | 40 | 62 |
 | [Cuts](#cuts) | 1 | 0 | 2 | 0 | 2 | 31 | 36 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 3 | 0 | 2 | 1 | 1 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 17 | 5 | 41 | 12 | 32 | 198 | 305 |
+| All | 16 | 5 | 42 | 12 | 32 | 198 | 305 |
 
 ## Tree size
 
@@ -191,7 +191,7 @@ An entry looks like this:
 | [LP-12](directions/lp-kernel.md#lp-12--compute-fresh-steepest-edge-weights-by-columns--parked) | Compute fresh steepest-edge weights by columns | Parked | Fable 5.2 (LP gap hunt) |
 | [LP-13](directions/lp-kernel.md#lp-13--small-identical-path-simplex-items-waiting-to-land--parked) | Small identical-path simplex items waiting to land | Parked | Opus 5.5 (Simplex and LP relaxation workers) |
 | [LP-14](directions/lp-kernel.md#lp-14--reuse-hipo-scratch-buffers--parked) | Reuse HiPO scratch buffers | Parked | the Transition Zero list (item 9) |
-| [LP-15](directions/lp-kernel.md#lp-15--fewer-whole-lp-passes-in-each-node-re-solve--active) | Fewer whole-LP passes in each node re-solve | Active | Fable 5.2 (LP gap hunt) |
+| [LP-15](directions/lp-kernel.md#lp-15--fewer-whole-lp-passes-in-each-node-re-solve--parked) | Fewer whole-LP passes in each node re-solve | Parked | Fable 5.2 (LP gap hunt) |
 | [LP-16](directions/lp-kernel.md#lp-16--reuse-the-dual-workspace-and-pair-dense-row-pricing--landed) | Reuse the dual workspace and pair dense row pricing | Landed | not recorded |
 | [LP-17](directions/lp-kernel.md#lp-17--hipo-factorisation-stack--landed) | HiPO factorisation stack | Landed | Fable 5.2 for the solve-kernel part (Track J, fourth wave) and the third-wave tracks; other parts not recorded |
 | [LP-18](directions/lp-kernel.md#lp-18--small-wins-batches-lp-items--landed) | Small wins batches, LP items | Landed | Opus 5.5 (HiPO, LU kernels, Simplex, LP relaxation and Propagation workers) |

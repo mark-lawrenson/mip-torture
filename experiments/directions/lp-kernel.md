@@ -156,15 +156,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The LP gate passes and a fresh profile shows higher set-up costs.
 - **Links:** [ledger L43](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L43), [diagnostic](https://ampcode.com/threads/T-01a26cd1-dd61-7792-91f5-ee5dc7d7a9f8)
 
-### LP-15 · Fewer whole-LP passes in each node re-solve · Active
+### LP-15 · Fewer whole-LP passes in each node re-solve · Parked
 
 - **Theme:** LP kernel
 - **Proposed by:** Fable 5.2 (LP gap hunt)
-- **Cross-examined by:** Opus 5.6 (LP session thread) measured it again on 3 seeds and now owns it
+- **Cross-examined by:** Opus 5.6 (LP session thread) measured it again on 3 seeds and built it
 - **Mechanism:** A re-solve changes a few bounds, then runs about a dozen passes over the whole LP. The brief would restore the solution after strong branching instead of re-solving, keep the scaled LP between solves, keep the random vectors, and skip the repeated KKT check. Also called: L2, per-solve passes, stages B and C.
-- **Evidence:** Counts only, 19 long files, seed 0, 8 threads. The ceiling is 18.9% of CPU. The named items add to about 4% pooled and 6% in the mean file. The KKT check is 1.33% and zero-iteration hot solves are 1.6%. A second count, mean over the same files, gives 5.80% of CPU with warm installs and the weight carry in (3 seeds): KKT check 2.28, scaling 1.51, random vectors 1.16, row-wise matrix in hot solves 0.85. On master it is 5.07% (seed 0). These are ceilings.
-- **Decision:** Being built, one part at a time, on master. The brief stops if the summed saving is under 3% of CPU, or if an identity item moves a count. Its first stage, dropping cost perturbation, is already killed.
-- **Reopen if:** Not applicable while active. If it stops, reopen when a faster kernel raises these shares.
+- **Evidence:** Built on `78a55e767` in four parts. All parts together save 2.40% of process CPU (1.36 to 3.40), mean over 19 long files, seeds 0-2, 8 threads; 2.04, 2.13 and 2.98 by seed. Status, bounds, nodes, LP iterations and solution match master on 57 of 57 pairs. The saving by part, from a profile at seed 0: KKT check 1.00, row-wise matrix 0.60, scaling 0.53, random vectors 0.27. Before the build, counts only, seed 0: The ceiling is 18.9% of CPU. The named items add to about 4% pooled and 6% in the mean file. The KKT check is 1.33% and zero-iteration hot solves are 1.6%. A second count, mean over the same files, gives 5.80% of CPU with warm installs and the weight carry in (3 seeds): KKT check 2.28, scaling 1.51, random vectors 1.16, row-wise matrix in hot solves 0.85. On master it is 5.07% (seed 0). These are ceilings.
+- **Decision:** Parked, not landed: the line, written before the code, was 3.0% of CPU on the point estimate. The saving is real and the search path does not change. The branches are kept in a bundle and were not pushed. `light` and `wide` did not run. Its first stage, dropping cost perturbation, was killed earlier.
+- **Reopen if:** A faster kernel or the landed stack raises the share of these four passes enough to save 3% of CPU, or small savings that keep the search path are collected into one batch again.
 - **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-54ef-73a4-bdb3-3b616421980e), [LP session](https://ampcode.com/threads/T-01a29acf-c6f1-7363-89b6-2d822b76ca50)
 
 ### LP-16 · Reuse the dual workspace and pair dense row pricing · Landed
