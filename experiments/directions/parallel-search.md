@@ -515,7 +515,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** rescored by the coordinator from the 102 raw logs
 - **Mechanism:** Count the LP iterations that a search with many workers adds over one thread, by cause: nodes solved under an outdated cutoff, a later final incumbent, ramp-up, discarded rounds, and strong branching or separation repeated by several workers. A repair is chosen from the largest part.
 - **Evidence:** Upstream 1.16.1, 17 long files, seeds 0-2, 12 simulated workers over 1 thread, zero gaps, all Optimal: LP iterations 1.833 (1.505 to 2.233), nodes 1.842 (1.524 to 2.226). The release leaves out work discarded when one worker ends the search, so this is on the low side. As a mean over files the added work is 1.09 of the 1-thread total, 0.77 before the final incumbent is found and 0.33 after it; in the median file 0.52 and 0.03. By kind: node LPs 0.72, strong branching 0.14, separation 0.14, heuristics 0.08.
-- **Decision:** Being split by cause. No repair is chosen yet.
+- **Decision:** Split by cause on master `adf216d8f`, seeds 0-2, 1.80 (1.48 to 2.17): no cause leads by the rule written beforehand. Nodes above the final optimum hold 52% of the extra work before the final incumbent in the mean file and little in the median file. In the split by logarithm no part is above 34%, so removing any one of them whole would leave at least 0.82 times the LP iterations. HEUR-35 takes nodes above the optimum and LP-02 the first LPs of queued nodes. Which shared results shrink the proof tree is still being counted.
 - **Reopen if:** Already open.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)
 
