@@ -9,6 +9,8 @@
 - Search [`experiments/DIRECTIONS.md`](experiments/DIRECTIONS.md), the catalog of every direction tried or proposed, and name the entries closest to yours in the brief. Say what you do differently. A killed idea needs an answer to its "Reopen if" line.
 - Never run, name or tune on a Mittelmann or MIPLIB benchmark-v2 file, or on a holdout file. Their published logs may be read in aggregate. Don't run the unfiltered `ctest` of HiGHS: some of its tests load such files. `^(flugpl|gt2|dcmulti)--` is the allowed set.
 - The 19 files of `corpus/long` are development files, and all of them have been seen. Workers leave `corpus/long-wide` alone, so that it stays unseen until a frozen build is tested on it.
+- The harness refuses a corpus that holds a banned, holdout or `long-wide` model: `run`, `bench`, `speedup` and `certify` exit 2. `--look "<why>"` is only for a frozen finalist, the baseline's control run on the timing host, or the run on the benchmark set, and the coordinator decides on it. Commit the line it adds to `experiments/looks.jsonl`.
+- Never rename or link a model to get past that check: it reads file names only.
 - Run Gurobi and other commercial solvers on toy models only, never on a corpus file.
 - Workers don't push to `main` here or to `master` of the fork. The coordinator does, after reading the raw evidence.
 - When you finish, send the coordinator the ledger row and the catalog entry, new or changed, with a bundle of the commits and the raw logs in your backup folder.
@@ -42,6 +44,10 @@ target/release/mip-torture replay bank/<id> [--solver NAME] [--sanitize]
 target/release/mip-torture certify <battery>      # store an exact point next to each file of its corpus
 target/release/mip-torture import <file.mps>      # a file from the wild, restated in the strict subset
 ```
+
+After a gate that passes, read `no_answer` in the summaries of `light`, `wide`, `light-t8` and
+`wide-t8`: how often the candidate and upstream stopped without a conclusion on the same texts.
+Nothing fails for it. `wide-t8` takes ten minutes.
 
 Run `./ci quick` before calling any change done. A change to `crates/kernel`,
 `batteries/selftest.toml` or `faulty.rs` also needs the full `./ci`.

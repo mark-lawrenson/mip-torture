@@ -175,7 +175,7 @@ excused and every fork build must pass it.
 | `wrong-false-infeasible-d95abb9c` | 205 | infeasible | point of -725.25 | Fixed [`d6a9d7d`](https://github.com/mark-lawrenson/HiGHS/commit/d6a9d7da670b5f7f10c58e6f791391ea3a9ac560) |
 | `wrong-false-optimal-96ad1462` | 26 | optimal (bound 239.917) | point of 239.25 | Fixed [`b0bb223`](https://github.com/mark-lawrenson/HiGHS/commit/b0bb223a4770d645337d49b463d59482c1d60f4a) |
 | `wrong-false-infeasible-db242d40` | 201 | infeasible | point of 352.5 | Fixed [`cf31fce`](https://github.com/mark-lawrenson/HiGHS/commit/cf31fceb1c5529d61db82c839515e409cb3aa4bd) |
-| `wrong-false-infeasible-c2d4a351` | 291 | infeasible | point of 470 | Open (upstream enumeration presolve) |
+| `wrong-false-infeasible-c2d4a351` | 291 | infeasible | point of 470 | Fixed [`6c6770c`](https://github.com/mark-lawrenson/HiGHS/commit/6c6770cd0e65e99fe22fb5bf3690b53f42676103) |
 
 A separate CLI solution-export bug (`bank/cli/wrong-infeasible-point-233e5862`)
 is fixed in [`50f7188`](https://github.com/mark-lawrenson/HiGHS/commit/50f718821af2e66c7e942189c664ba872f0d482e)
