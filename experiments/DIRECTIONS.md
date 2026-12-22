@@ -61,11 +61,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 1 | 2 | 7 | 0 | 3 | 16 | 29 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 4 | 0 | 1 | 0 | 1 | 5 | 11 |
-| [Primal/LNS](#primallns) | 1 | 2 | 4 | 0 | 1 | 27 | 35 |
+| [Primal/LNS](#primallns) | 1 | 2 | 4 | 0 | 1 | 28 | 36 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 9 | 1 | 13 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 21 | 10 | 44 | 12 | 34 | 213 | 334 |
+| All | 21 | 10 | 44 | 12 | 34 | 214 | 335 |
 
 ## Tree size
 
@@ -412,6 +412,7 @@ An entry looks like this:
 | [HEUR-33](directions/primal-lns.md#heur-33--pause-neighbourhood-searches-that-agree--killed) | Pause neighbourhood searches that agree | Killed | GPT-6.3 Astra (tree-size oracle) |
 | [HEUR-34](directions/primal-lns.md#heur-34--one-search-just-above-the-root-bound-on-an-idle-core--parked) | One search just above the root bound, on an idle core | Parked | Opus 5.6 (tree-size oracle) |
 | [HEUR-35](directions/primal-lns.md#heur-35--exchange-a-few-integer-columns-on-each-new-incumbent--active) | Exchange a few integer columns on each new incumbent | Active | Opus 5.6 (early-incumbent oracle) |
+| [HEUR-36](directions/primal-lns.md#heur-36--reroute-from-an-incumbent-by-one-lp--killed) | Reroute from an incumbent by one LP | Killed | Opus 5.6 (early-incumbent oracle) |
 
 ## Structural
 
