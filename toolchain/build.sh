@@ -472,7 +472,10 @@ candidate() {
     here=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
     source=$here/workers/highs-shim/shim.cpp
     tree=$(cd "$2" && pwd)
-    id=$( { git -C "$tree" rev-parse HEAD 2>/dev/null; git -C "$tree" diff HEAD 2>/dev/null; echo "$tree"; } | sha256sum | cut -c1-12)
+    # New files count too: `git diff` leaves out what was never added, and an edit to such a file
+    # would be answered with the build from before it.
+    id=$( { git -C "$tree" rev-parse HEAD 2>/dev/null; git -C "$tree" diff HEAD 2>/dev/null; echo "$tree"
+        (cd "$tree" && git ls-files -z --others --exclude-standard 2>/dev/null | xargs -0r sha256sum); } | sha256sum | cut -c1-12)
     prefix=$ROOT/candidate/$id
     local cmake_flags=() shim_flags=(-O2) libs=()
     if [ "$PROFILE" = best ]; then
