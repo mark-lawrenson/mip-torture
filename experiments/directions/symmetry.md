@@ -24,27 +24,27 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A model is found where presolving again costs more than the symmetry saves, or a benchmark is added whose changes keep symmetry.
 - **Links:** [build](https://ampcode.com/threads/T-01a29aa5-7fa1-7505-a369-54340f657a9e), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
 
-### SYM-03 · Work limit on symmetry detection · Active
+### SYM-03 · Work limit on symmetry detection · Parked
 
 - **Theme:** Symmetry
 - **Proposed by:** Opus 5.5 (Track 5 worker)
 - **Cross-examined by:** the Track 5 gates, together with the hand-off it travels with
 - **Mechanism:** Stop the search for symmetry after a fixed amount of deterministic work (1e8), so that a large model does not spend its time there. Also called: symmetry cap, `mip_symmetry_detection_work`.
 - **Evidence:** On widden, detection took 81 s of a 281 s solve. With the cap widden runs at 0.696 of its time at 8 threads and 0.746 at 1 thread, 3 seeds each, with the same optimum.
-- **Decision:** Active as part of Track 5, the hand-off of the first root LP to the interior point solver. The figures for the package are mostly the hand-off's, and the cap has no verdict of its own.
-- **Reopen if:** Not applicable while Track 5 is in its gates. SYM-02 needs a similar limit, since detection on an original model can also run long.
+- **Decision:** Parked and taken out of Track 5. The limit of 1e8 was chosen from neos-4722843-widden, the only file that reached it. That model is in MIPLIB benchmark-v2, on which nothing here may be tuned. It was measured before those files were ruled out on 20 December, and the value was not looked at again.
+- **Reopen if:** An allowed or generated model shows detection that takes a large share of the solve. Set the limit from such models only. SYM-02 has a limit of its own.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L251), [Track 5](https://ampcode.com/threads/T-01a29a62-3559-77e7-bdac-980a8e3e7abe), [first Track 5 thread](https://ampcode.com/threads/T-01a2904e-4bcd-7534-bc8d-61fa05341441)
 
-### SYM-04 · Orbitopes on mixed columns · Reopened
+### SYM-04 · Orbitopes on mixed columns · Active
 
 - **Theme:** Symmetry
 - **Proposed by:** Opus 5.5 (presolve and root probe) built the first prototype
-- **Cross-examined by:** Opus 5.6 found it unsound, and its own first repair too
-- **Mechanism:** HiGHS uses orbitopes only on binary columns. Extend them to blocks that also hold integer and continuous columns, ordering the copies to remove equivalent branches. Also called: mixed-orbitope symmetry, `symthr`, `symord`.
-- **Evidence:** Prototype, 8 threads, wall: neos-1430701 0.41, noswot 0.58. In tests it lost a solution family in 100 of 400 trees, `symthr` in 241 of 400, `symord` in 0 of 460. `symord`, 3 seeds, LP iterations (count): noswot 0.112, neos-1430701 0.334, mkc1 1.000, neos-3703351-marne 1.345; overall 0.4742 (0.157 to 1.437). On top of SYM-01, 3 seeds, critical path: noswot 0.122, neos-1430701 0.610, marne 1.051, mkc1 1.161.
-- **Decision:** Parked by pre-screen, then reopened by Opus 5.6. The first form is unsound and must not be reused. The repair adds [x > t] to the order for a branching on a general-integer row, and each queued node carries its orbitope branchings as they were made. It gave no wrong answer on 4,400 random models. Without noswot it is worth only 1 to 2% over 19 files, so it is a second step for the SYM-01 thread, chosen per component. Since SYM-01 failed, it will be scored against master without the stabilizer, once SYM-02's seeds 3-5 are done. Line: LP iterations at most 0.92 over 19 files and below 1.00 without the best file.
-- **Reopen if:** Already reopened. Any new counterexample to `symord` closes it again.
-- **Links:** [repair](https://ampcode.com/threads/T-01a29a72-32f6-717d-ab0a-cd4f61d48e27), [prototype](https://ampcode.com/threads/T-01a2979f-1f36-7708-ac2b-ef19a7f6a47c)
+- **Cross-examined by:** Opus 5.6 found it unsound, and its own first repair too; a second Opus 5.6 thread rebuilt the repaired form; the coordinator (Opus 5.6) rescored it from raw logs
+- **Mechanism:** HiGHS uses orbitopes only on binary columns. Extend them to blocks that also hold integer and continuous columns, ordering the copies to remove equivalent branches. A branching on a general integer enters the order as [x > t], and a queued node carries its branchings in the order they were made. Also called: mixed-orbitope symmetry, `symthr`, `symord`, `mip_mixed_orbitope_max_width`.
+- **Evidence:** `fe4837e18` on `adf216d8f`, width limit 10, 8 threads, LP iterations (count) over master, 19 long files. Seeds 6-11: 0.888, and 0.994 (0.934 to 1.057) without noswot. By file: noswot 0.118, neos-1430701 0.643 (0.390 to 1.059), n7-3 1.000, neos-3703351-marne 1.072, mkc1 1.294 (0.982 to 1.705) with nodes at 1.397 (1.077 to 1.812). Seeds 3-5: 0.863, and 0.967 without noswot. The other 14 files keep master's path. All gates pass, but they do not test the code: 1 mixed orbitope in 827,330 generated solves, and it changed no bound. Outside the harness, 12,000 models of repeated blocks against exact optima gave no wrong answer; 3,684 of them had a mixed orbitope. The first generated family written to reach the code then found a wrong answer within 15 seconds: 329 called optimal where 333 is feasible (`wrong-false-optimal-237333f4`). Master, upstream and width 0 all give 333.
+- **Decision:** `fe4837e18` is unsound and stays out of the stack. An orbitope row can be an "at most one zero" row. While only packing rows have been branched on, one routine puts the copy holding the zero first; after any other branching a second routine wants it last, and valid nodes are cut off. Master has the same two routines for binary orbitopes. On small models branched at random, 130 binary ones lost solutions there, though no whole solve has been seen to go wrong. The fix is being made as a commit of its own for master, with SYM-04 rebuilt on top. The seeds above were run on unsound code and do not carry over. The first form is unsound too and must not be reused.
+- **Reopen if:** Already open. Any counterexample to the row order closes it.
+- **Links:** [build](https://ampcode.com/threads/T-01a29aa5-7fa1-7505-a369-54340f657a9e), [repair](https://ampcode.com/threads/T-01a29a72-32f6-717d-ab0a-cd4f61d48e27), [prototype](https://ampcode.com/threads/T-01a2979f-1f36-7708-ac2b-ef19a7f6a47c)
 
 ### SYM-05 · Near-symmetry · Killed
 

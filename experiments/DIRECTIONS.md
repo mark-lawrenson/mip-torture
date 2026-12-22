@@ -54,18 +54,18 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 0 | 0 | 4 | 5 | 2 | 40 | 51 |
+| [Tree size](#tree-size) | 0 | 0 | 5 | 6 | 2 | 40 | 53 |
 | [Parallel search](#parallel-search) | 2 | 1 | 6 | 3 | 2 | 31 | 45 |
 | [LP kernel](#lp-kernel) | 3 | 1 | 11 | 1 | 6 | 41 | 63 |
 | [Cuts](#cuts) | 1 | 0 | 2 | 0 | 2 | 31 | 36 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
-| [Symmetry](#symmetry) | 2 | 1 | 0 | 0 | 0 | 4 | 7 |
+| [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 0 | 4 | 7 |
 | [Primal/LNS](#primallns) | 0 | 1 | 4 | 0 | 1 | 26 | 32 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 12 | 5 | 43 | 11 | 33 | 202 | 306 |
+| All | 12 | 4 | 45 | 12 | 33 | 202 | 308 |
 
 ## Tree size
 
@@ -122,6 +122,8 @@ An entry looks like this:
 | [TREE-49](directions/tree-size.md#tree-49--cap-the-iterations-of-each-strong-branching-lp--killed) | Cap the iterations of each strong-branching LP | Killed | Fable 5.2 (tree and LP oracle, round two) |
 | [TREE-50](directions/tree-size.md#tree-50--keep-the-pseudocosts-learned-in-rens-and-rins-dives--unexplored) | Keep the pseudocosts learned in RENS and RINS dives | Unexplored | Fable 5.2 (tree and LP oracle, round two) |
 | [TREE-51](directions/tree-size.md#tree-51--plunge-length--killed) | Plunge length | Killed | Opus 5.6 (tree-size oracle) |
+| [TREE-52](directions/tree-size.md#tree-52--stop-strong-branching-trials-that-do-not-prune--unexplored) | Stop strong-branching trials that do not prune | Unexplored | GPT-6.3 Astra (tree-size oracle) |
+| [TREE-53](directions/tree-size.md#tree-53--prefer-variables-that-stay-fractional-along-the-path--parked) | Prefer variables that stay fractional along the path | Parked | GPT-6.3 Astra (tree-size oracle) |
 
 ## Parallel search
 
@@ -343,8 +345,8 @@ An entry looks like this:
 | --- | --- | --- | --- |
 | [SYM-01](directions/symmetry.md#sym-01--full-stabilizer-for-orbital-fixing--killed) | Full stabilizer for orbital fixing | Killed | Opus 5.6 (speedup oracle) |
 | [SYM-02](directions/symmetry.md#sym-02--presolve-that-keeps-symmetry--active) | Presolve that keeps symmetry | Active | Opus 5.6 (speedup oracle) |
-| [SYM-03](directions/symmetry.md#sym-03--work-limit-on-symmetry-detection--active) | Work limit on symmetry detection | Active | Opus 5.5 (Track 5 worker) |
-| [SYM-04](directions/symmetry.md#sym-04--orbitopes-on-mixed-columns--reopened) | Orbitopes on mixed columns | Reopened | Opus 5.5 (presolve and root probe) built the first prototype |
+| [SYM-03](directions/symmetry.md#sym-03--work-limit-on-symmetry-detection--parked) | Work limit on symmetry detection | Parked | Opus 5.5 (Track 5 worker) |
+| [SYM-04](directions/symmetry.md#sym-04--orbitopes-on-mixed-columns--active) | Orbitopes on mixed columns | Active | Opus 5.5 (presolve and root probe) built the first prototype |
 | [SYM-05](directions/symmetry.md#sym-05--near-symmetry--killed) | Near-symmetry | Killed | not recorded (alternative to gap pick #4) |
 | [SYM-06](directions/symmetry.md#sym-06--turn-off-dual-fix-probing-to-keep-symmetry--killed) | Turn off dual-fix probing to keep symmetry | Killed | Opus 5.6 (speedup oracle) |
 | [SYM-07](directions/symmetry.md#sym-07--symmetry-handling-switched-off-as-a-measure-of-its-worth--killed) | Symmetry handling switched off, as a measure of its worth | Killed | Fable 5.2 (roadmap oracle) |
