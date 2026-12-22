@@ -108,7 +108,8 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   is called faster, and `speedup-slight` whether a small speedup gets its rounds;
   both are for many seeds and not in `./ci`. `corpus` and `corpus-bench` gate and time it on neighbours of the files of
   `$MT_CORPUS`, `long-bench` times it on neighbours of the files of `$MT_CORPUS/long`,
-  `bench-fitted` checks that fitting a solver to those files wins nothing;
+  `bench-fitted` checks that fitting a solver to those files wins nothing, and
+  `bench-fitted-control` that the check can see such a solver;
   `fine-scales` draws numbers far apart, which upstream fails on, so it is no gate;
   `selftest-corpus/` is the one-file corpus of two trials.
 - `bank/<id>/`: one stored failure: `instance.mps`, `verdict.json`, `repro.sh`.
@@ -244,6 +245,10 @@ draws come from the seed. Read any failure, replay it and fix it.
 - A new neighbour must keep the stored point feasible and say so in a test.
 - `bench bench-fitted --jobs 1` is the check that fitting does not pay: a solver
   that is faster only on models it has seen must get "no difference shown".
+  Read it only beside `bench bench-fitted-control --jobs 1`, the same without neighbours,
+  where that solver must be called "faster". From 10 to 22 December 2026 it could not
+  recognise a file, since every file got fresh processes, and the check showed nothing.
+  `./ci` now runs a small control.
 - Any `.mps` file can be added. One outside the strict subset is restated by `import`
   on load; one that cannot be is listed under `corpus.refused` in the summary.
 - `$MT_CORPUS/long` is a corpus of its own, for `long-bench` alone: the files upstream

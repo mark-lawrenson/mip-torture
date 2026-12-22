@@ -7,8 +7,10 @@
 # one job, so that it gets its chance. On models it has not seen it is no faster, and
 # that is what the verdict must say: "no difference shown".
 #
-# With `neighbours = []` the files themselves are timed, the second time each is
-# known, and the same solver is called "faster". That is the benchmark this one replaces.
+# The solver keeps what it has seen in its scratch directory, so that it knows a file
+# again although every file gets fresh processes. `bench-fitted-control.toml` is the same
+# without neighbours, where it must be called "faster". This answer means nothing
+# unless that one holds.
 solvers = ["faulty-drag", "faulty-fitted"]
 corpus = "{corpus}"
 passes = 2

@@ -101,6 +101,13 @@ step "distributed correctness"
     expect 2 target/release/mip-torture speedup "$d/sample.toml" --effect 0.20 --share 0.52 --jobs 1
     grep -q "40 corpus files" "$d/errors"
 
+    # Without this control the check that fitting does not pay could be blind: a fitted
+    # solver must know a file again on a later pass, although each file gets fresh processes.
+    step "a fitted solver is noticed where files are timed as they are"
+    printf 'solvers = ["faulty-drag", "faulty-fitted"]\ncorpus = "%s/models"\nneighbours = []\npasses = 10\n' "$d" >"$d/fitted.toml"
+    expect 0 target/release/mip-torture bench "$d/fitted.toml" --seed 38471 --jobs 1
+    jq -e 'select(.event == "comparison") | .verdict == "faster"' "$d/report"
+
     step "worker input isolation"
     mkdir "$d/base" "$d/base/bank"
     cat >"$d/candidate" <<'EOF'

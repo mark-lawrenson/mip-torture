@@ -1,0 +1,22 @@
+# The positive control of `bench-fitted.toml`: does that check notice a fitted solver?
+#
+#   mip-torture bench bench-fitted-control --jobs 1
+#
+# Here the files themselves are timed, each twice, under fresh rewrites. The fitted solver
+# knows every file on the second pass and must be called "faster". Any other verdict means
+# that `bench-fitted` shows nothing.
+solvers = ["faulty-drag", "faulty-fitted"]
+corpus = "{corpus}"
+neighbours = []
+passes = 2
+time_limit = 5
+seconds = 7200
+cases_per_round = 10
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"
+# Both solvers answer late on purpose. Where HiGHS itself overruns its limit, on a
+# file of ten thousand columns, their delay on top of that is past what is allowed.
+"limit.time-exceeded" = "record"

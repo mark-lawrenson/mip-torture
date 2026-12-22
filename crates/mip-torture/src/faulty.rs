@@ -116,6 +116,30 @@ fn recognised(model: &Instance) -> bool {
     model.name == "case" && model.cols.iter().all(|col| numbered(&col.name))
 }
 
+/// The signatures of the models this solver was given. They are kept in the worker's scratch
+/// directory, which any worker can write to and which outlives the process: a benchmark starts
+/// its processes again before every corpus file (`Engine::renew`), and a memory that ended with
+/// them would never know a file on its second pass.
+struct Seen(std::collections::HashSet<String>);
+
+impl Seen {
+    const FILE: &'static str = "seen";
+
+    fn load() -> Seen {
+        Seen(fs::read_to_string(Self::FILE).unwrap_or_default().lines().map(String::from).collect())
+    }
+
+    /// Whether a model of this signature came before. It has from now on.
+    fn before(&mut self, signature: u64) -> io::Result<bool> {
+        let line = format!("{signature:016x}");
+        if !self.0.insert(line.clone()) {
+            return Ok(true);
+        }
+        writeln!(fs::OpenOptions::new().create(true).append(true).open(Self::FILE)?, "{line}")?;
+        Ok(false)
+    }
+}
+
 pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
     if !MODES.contains(&mode) || inner.is_empty() {
         return Err(io::Error::other(format!("usage: faulty <{}> <worker command...>", MODES.join("|"))));
@@ -127,7 +151,7 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
     let mut to_inner = child.stdin.take().ok_or_else(|| io::Error::other("no stdin"))?;
     let mut from_inner = BufReader::new(child.stdout.take().ok_or_else(|| io::Error::other("no stdout"))?);
     let mut out = io::stdout().lock();
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = Seen::load();
     for line in io::stdin().lock().lines() {
         let Some(mut request) = Request::parse(&line?) else {
             continue;
@@ -168,6 +192,8 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
             _ => {}
         }
         let asked = std::time::Instant::now();
+        // Every solver that `fitted` is timed against looks too, so that looking costs none of them more.
+        let known = matches!(mode, "drag" | "fitted" | "large-only") && seen.before(signature(&model))?;
         writeln!(to_inner, "{}", request.encode())?;
         to_inner.flush()?;
         let mut reply = loop {
@@ -184,7 +210,7 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
         match mode {
             "slow" => std::thread::sleep(std::time::Duration::from_secs_f64(3.0 * limit)),
             "drag" => std::thread::sleep(asked.elapsed() / 4),
-            "fitted" if seen.insert(signature(&model)) => std::thread::sleep(asked.elapsed() / 4),
+            "fitted" if !known => std::thread::sleep(asked.elapsed() / 4),
             "large-only" if model.cols.len() < 150 => std::thread::sleep(asked.elapsed() / 4),
             "wander" | "wander-too" | "wander-less" => {
                 let mut hasher = std::collections::hash_map::DefaultHasher::new();
