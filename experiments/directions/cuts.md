@@ -485,3 +485,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** The same count as CUT-43, after it and with CUT-05's cuts on. Line: at least 5% of the remaining root gap closed on three files from three sources.
 - **Reopen if:** Not applicable while active.
 - **Links:** [count](https://ampcode.com/threads/T-01a29dd6-ea50-7463-af08-fa5f9030c89b), [census](https://ampcode.com/threads/T-01a29d44-abb3-7239-ad28-9fd8553765e3)
+
+### CUT-45 · Keep integral cuts on columns without a bound · Landed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (trace of the stall on `1869ace2`)
+- **Cross-examined by:** the coordinator (Opus 5.6) read the loop and limited the repair to an error of exactly 0
+- **Mechanism:** `HighsCutGeneration::postprocessCut` scales a cut to integral coefficients and uses a column bound to absorb each rounding error. It asked for a finite bound also when the error was exactly 0, and so threw away valid cuts on integer columns without a lower bound. On `1869ace2` the lost cut is x0 + x2 >= 9. Without it the LP value 23.368 repeats along a direction of zero cost (x0 +9, x2 -9, x4 +4), and branching follows it: after 5 s the search had reached x2 = -35,994 with the bound unmoved. Three fork runs that finish were logged, and each ended when a deep node happened to give the same cut. Upstream 1.16.1 has the same code. Also called: stalled dual bound, unbounded integers.
+- **Evidence:** `bf5bede2d` on `534ba56db`. `1869ace2` at seeds 0-7 on 1 and 2 threads: 1 of 16 missed at 5 s before, none after, each in 1 node. 19 long files at 1 and 8 threads: identical, since none has an integer column with an infinite bound. `bench` 0.9999 (0.9996 to 1.0002), `corpus-bench` 0.9999 (0.979 to 1.022). On 2,198 generated MIPs where the change keeps a cut, misses at 2 s fall from 303 to 51, with one model lost and no wrong answer found. Gates are in the ledger.
+- **Decision:** Landed as a repair, `be25488c6`. It is not a speedup and does not count toward 2x. `1869ace2` is banked with it.
+- **Reopen if:** A permitted real file with unbounded integers stalls this way. Then look at the cuts still dropped for errors around 1e-17, where the bound is needed for a valid cut.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29a62-5469-7208-8691-1db7c13fddee)
