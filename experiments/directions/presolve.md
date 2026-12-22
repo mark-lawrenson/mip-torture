@@ -2,15 +2,15 @@
 
 See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
 
-### PRE-01 · Skip rescaling a row that rounding leaves unchanged · Active
+### PRE-01 · Skip rescaling a row that rounding leaves unchanged · Parked
 
 - **Theme:** Presolve
 - **Proposed by:** Opus 5.5 (Presolve worker)
-- **Cross-examined by:** two dedicated timing batches; Opus 5.6 now explains the losing files
+- **Cross-examined by:** two dedicated timing batches; Opus 5.6 traced the losing files to two skipped side effects
 - **Mechanism:** Presolve rescales integral rows even when the factor changes nothing, and each such rescale resets implied bounds and starts work again. Skip it, but still queue the row's columns. Also called: presolve step 2, milestone 3 step 2, M3 step 2.
-- **Evidence:** Presolve CPU falls 36% on `pypsa-eur-elec-uc-50-168h` and 44% on `pypsa-de-elec-uc-2-8h`. Reduced models are identical on 72 of 96 files. Dedicated batch 1, 1 thread, long: 1.0221 (0.9968 to 1.0575), 13 pairs. Batch 2, four rounds: 0.9048 (0.8186 to 0.9961), 25 pairs from 9 of 27 files.
-- **Decision:** A near miss, with no difference shown. It changes the search path, so it needs a `speedup` verdict; keeping the old path loses the saving. On fresh seeds the losing models average 1.04 in LP iterations (count), and a last count is running.
-- **Reopen if:** Not applicable while the count runs. If parked again, a fixed-round timing would decide it.
+- **Evidence:** Presolve CPU falls 36% on `pypsa-eur-elec-uc-50-168h` and 44% on `pypsa-de-elec-uc-2-8h`. Reduced models are identical on 72 of 96 files. Dedicated batch 1, 1 thread, long: 1.0221 (0.9968 to 1.0575), 13 pairs. Batch 2, four rounds: 0.9048 (0.8186 to 0.9961), 25 pairs from 9 of 27 files; the same without irish-electricity, a benchmark file that never gave a pair but was used in the design. LP iterations (count) on fresh seeds: 1.002 over the four losing models, 1.116 on gasprod1-2 (about 0.92 to 1.35).
+- **Decision:** Parked: a near miss in time, and gasprod1-2 narrowly met the registered rule for a systematic loss. The path changes because the skipped rescale also resets the column bounds implied by the row and reorders the row's entries. Replaying those two restores master's path on 5 of 5 texts, but keeps only 40% of the saving on `pypsa-de-elec-uc-2-8h`, against a line of 50%.
+- **Reopen if:** A form gives the same bounds and row order as the reset for much less work, or new evidence on unseen files clears the gasprod1-2 loss.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L33), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L72), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L227), [parked list](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L323), [current thread](https://ampcode.com/threads/T-01a29a62-5469-7208-8691-1db7c13fddee), [Presolve worker](https://ampcode.com/threads/T-01a2904c-f6d6-704b-bea5-46a495b2c2fd)
 
 ### PRE-02 · Work budget for probing in presolve · Parked

@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 3 | 1 | 6 | 4 | 2 | 29 | 45 |
 | [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 39 | 61 |
 | [Cuts](#cuts) | 4 | 2 | 2 | 1 | 2 | 23 | 34 |
-| [Presolve](#presolve) | 1 | 0 | 7 | 0 | 3 | 14 | 25 |
+| [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 3 | 1 | 2 | 1 | 3 | 10 | 20 |
 | [Symmetry](#symmetry) | 3 | 1 | 0 | 0 | 0 | 3 | 7 |
 | [Primal/LNS](#primallns) | 3 | 1 | 4 | 1 | 1 | 22 | 32 |
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 8 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 30 | 7 | 39 | 13 | 31 | 178 | 298 |
+| All | 29 | 7 | 40 | 13 | 31 | 178 | 298 |
 
 ## Tree size
 
@@ -278,7 +278,7 @@ An entry looks like this:
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
-| [PRE-01](directions/presolve.md#pre-01--skip-rescaling-a-row-that-rounding-leaves-unchanged--active) | Skip rescaling a row that rounding leaves unchanged | Active | Opus 5.5 (Presolve worker) |
+| [PRE-01](directions/presolve.md#pre-01--skip-rescaling-a-row-that-rounding-leaves-unchanged--parked) | Skip rescaling a row that rounding leaves unchanged | Parked | Opus 5.5 (Presolve worker) |
 | [PRE-02](directions/presolve.md#pre-02--work-budget-for-probing-in-presolve--parked) | Work budget for probing in presolve | Parked | Opus 5.5 (Presolve worker) |
 | [PRE-03](directions/presolve.md#pre-03--lattice-reformulation-for-small-general-integer-models--parked) | Lattice reformulation for small general-integer models | Parked | Fable 5.2 (literature pick 4) |
 | [PRE-04](directions/presolve.md#pre-04--check-the-time-limit-inside-clique-merging--parked) | Check the time limit inside clique merging | Parked | not recorded |
