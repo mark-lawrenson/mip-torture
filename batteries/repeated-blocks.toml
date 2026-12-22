@@ -1,0 +1,19 @@
+# Copies of one block of mixed columns under shared rows, for a solver's symmetry code:
+# see `repeated_blocks` in family.rs.
+#
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run repeated-blocks
+#
+# The point of every case is optimal, so one run is judged in full without another run, the
+# search or the reference, and the time goes to more cases.
+solvers = ["candidate-tree"]
+families = ["repeated-blocks"]
+# Not `flip-signs` or `scale-rows`: they treat the copies apart, and the symmetry is gone.
+transforms = ["permute", "flip-sense"]
+runs = [1, 1]
+seconds = 120
+cases_per_round = 300
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

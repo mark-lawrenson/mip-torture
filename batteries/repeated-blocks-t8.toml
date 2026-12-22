@@ -1,0 +1,14 @@
+# `repeated-blocks` at eight threads, where more nodes are stored and taken up again by
+# another worker. Two jobs, as in `light-t8`.
+solvers = ["candidate-tree-t8"]
+families = ["repeated-blocks"]
+transforms = ["permute", "flip-sense"]
+jobs = 2
+runs = [1, 1]
+seconds = 120
+cases_per_round = 300
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

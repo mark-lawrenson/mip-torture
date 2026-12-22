@@ -167,6 +167,27 @@ threads = ["8"]
 presolve = ["choose", "off"]
 seed = ["0", "1", "2", "3"]
 
+# The candidate set to need its tree, for `repeated-blocks` and its `-t8`: heuristics that
+# find the optimum early hide a tree that lost it, and presolve and the feasibility jump
+# finish many of these models before the tree. Each thread count has its own battery.
+[candidate-tree]
+command = ["{candidate}"]
+[candidate-tree.options]
+threads = ["1"]
+presolve = ["off", "choose"]
+seed = ["0", "1", "2", "3"]
+mip_heuristic_effort = ["0", "0", "0", "0.05"]
+mip_heuristic_run_feasibility_jump = ["false"]
+
+[candidate-tree-t8]
+command = ["{candidate}"]
+[candidate-tree-t8.options]
+threads = ["8"]
+presolve = ["off", "choose"]
+seed = ["0", "1", "2", "3"]
+mip_heuristic_effort = ["0", "0", "0", "0.05"]
+mip_heuristic_run_feasibility_jump = ["false"]
+
 # Upstream on another path: `highs` and `highs-t8` with another random seed first, the
 # one a benchmark uses. It is no faster, and `long-seed` and `long-seed-t8` time it against
 # upstream so that a verdict can be seen not to call it so.

@@ -96,8 +96,14 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
 
 /// Families that a battery gets only by naming them. `fine-scales` finds presolve faults
 /// that upstream and the fork both have, so every gate would fail until they are fixed.
-pub const NAMED_FAMILIES: [(&str, Family); 3] =
-    [("fine-scales", fine_scales), ("tolerance-edge", tolerance_edge), ("close-costs", close_costs)];
+/// `repeated-blocks` keeps its symmetry only without the transforms that treat columns or
+/// rows apart, which the gates need for every other family.
+pub const NAMED_FAMILIES: [(&str, Family); 4] = [
+    ("fine-scales", fine_scales),
+    ("tolerance-edge", tolerance_edge),
+    ("close-costs", close_costs),
+    ("repeated-blocks", repeated_blocks),
+];
 
 fn fin(value: Q) -> Ext {
     Ext::Finite(value)
@@ -352,6 +358,160 @@ fn far_apart(draw: &Draw) -> Result<Case, String> {
     // One scale for the prices of a case: a tiny cost shows only where no large one hides it.
     let finest = draw.int(0, 27);
     priced(draw, "fine-scales", planted, rows, || dyadic(1, finest + draw.int(0, 10)))
+}
+
+/// One block of columns, repeated under one or two rows that all copies share. Any order
+/// of the copies is the same solution, which is what a solver's symmetry code works on:
+/// one that drops a solution without keeping another order of it loses the optimum.
+///
+/// A copy is a knapsack of binaries, or of binaries and general integers that may be
+/// overfilled a little at a price, which a continuous column pays. The shared rows see only
+/// how much the copies use together, so a dynamic program over the copies finds the
+/// optimum. Its point convicts a solver that calls anything worse optimal. That nothing is
+/// better is not proven to the kernel.
+///
+/// The last item may have a row that lets at most one copy leave it out, and then a shared
+/// row has room for it in all copies or in all but one. HiGHS 1.16.1 orders the copies by
+/// that item one way while it is all that was branched on, and the other way after.
+///
+/// Weights up to 60 and profits near a multiple of them are there to outlast the cuts at
+/// the root: a solver that finishes there never uses its symmetry.
+fn repeated_blocks(draw: &Draw) -> Result<Case, String> {
+    let copies = draw.int(3, 6);
+    let general = draw.pick(&[0, 1, 2, 2]);
+    let mixed = general > 0;
+    let mut highs: Vec<i64> = (0..general).map(|_| draw.int(2, 3)).collect();
+    highs.extend((0..draw.int(3, if mixed { 5 } else { 7 })).map(|_| 1));
+    let last = highs.len() - 1;
+    let in_most = !mixed || draw.flag();
+    let weights: Vec<i64> = highs.iter().map(|_| draw.int(2, 60)).collect();
+    let margin = draw.int(1, 3);
+    let mut profits: Vec<i64> = weights.iter().map(|weight| (weight * margin + draw.int(-9, 9)).max(1)).collect();
+    let total = |per_unit: &[i64], values: &[i64]| per_unit.iter().zip(values).map(|(one, value)| one * value).sum::<i64>();
+    let mut full = total(&weights, &highs);
+    if in_most {
+        profits[last] = draw.int(10, 60) * margin;
+        full -= weights[last];
+    }
+    let capacity = draw.int(full / 3 + 1, full * 2 / 3 + 1) + if in_most { weights[last] } else { 0 };
+    let (most_over, price) = if mixed { (draw.int(1, 3), draw.int(1, 6)) } else { (0, 0) };
+    let mut shared = Vec::new();
+    for index in 0..draw.int(1, 2) {
+        let mut uses: Vec<i64> = highs.iter().map(|_| draw.int(0, 6)).collect();
+        let mut limit = 0;
+        if in_most {
+            uses[last] = if index == 0 { draw.int(10, 30) } else { 0 };
+            limit = uses[last] * (copies - 1) + draw.int(0, uses[last]);
+        }
+        let rest = total(&uses, &highs) - if in_most { uses[last] } else { 0 };
+        limit += rest * copies * draw.int(2, 7) / 10;
+        shared.push(Shared { uses, each: 0, limit });
+    }
+    if in_most {
+        // A copy uses one unit unless it has the item.
+        let uses = (0..highs.len()).map(|item| if item == last { -1 } else { 0 }).collect();
+        shared.push(Shared { uses, each: 1, limit: 1 });
+    }
+
+    let worth = |values: &[i64]| {
+        let over = (total(&weights, values) - capacity).max(0);
+        (over <= most_over).then(|| total(&profits, values) - price * over)
+    };
+    let best = best_copies(copies, &highs, &shared, worth).ok_or("no copies fit the shared rows")?;
+    let (mut cols, mut rows, mut point) = (Vec::new(), Vec::new(), Vec::new());
+    for (copy, values) in best.iter().enumerate() {
+        let first = cols.len();
+        for (high, profit) in highs.iter().zip(&profits) {
+            let name = format!("x{}", cols.len());
+            cols.push(Col { name, lower: fin(q(0)), upper: fin(q(*high)), integer: true, cost: q(*profit) });
+        }
+        point.extend(values.iter().map(|value| q(*value)));
+        let mut coefs: Vec<(usize, Q)> = weights.iter().enumerate().map(|(item, weight)| (first + item, q(*weight))).collect();
+        if mixed {
+            let name = format!("x{}", cols.len());
+            coefs.push((cols.len(), q(-1)));
+            cols.push(Col { name, lower: fin(q(0)), upper: fin(q(most_over)), integer: false, cost: q(-price) });
+            point.push(q((total(&weights, values) - capacity).max(0)));
+        }
+        rows.push(row(copy, Ext::NegInf, fin(q(capacity)), coefs));
+    }
+    let width = cols.len() / best.len();
+    for Shared { uses, each, limit } in &shared {
+        let coef = |col: usize| uses.get(col % width).filter(|usage| **usage != 0).map(|usage| (col, q(*usage)));
+        rows.push(row(rows.len(), Ext::NegInf, fin(q(limit - each * copies)), (0..cols.len()).filter_map(coef).collect()));
+    }
+    let instance = instance(Sense::Max, q(0), cols, rows);
+    Case::certify("repeated-blocks", instance, Certificates { point: Some(point), ..Certificates::default() })
+}
+
+/// A row over all copies: a copy uses `each` and `uses` per unit of its columns, never less
+/// than nothing, and all copies together at most `limit`.
+struct Shared {
+    uses: Vec<i64>,
+    each: i64,
+    limit: i64,
+}
+
+impl Shared {
+    fn used(&self, values: &[i64]) -> usize {
+        let used = self.each + self.uses.iter().zip(values).map(|(one, value)| one * value).sum::<i64>();
+        usize::try_from(used).expect("a copy uses less than nothing")
+    }
+}
+
+/// The integer values of each copy in a best solution, if there is one. `worth` is what a
+/// copy earns with these values, or nothing if it cannot take them.
+fn best_copies(copies: i64, highs: &[i64], shared: &[Shared], worth: impl Fn(&[i64]) -> Option<i64>) -> Option<Vec<Vec<i64>>> {
+    // A state is what every shared row has used so far, as one number in mixed radix.
+    let mut strides = vec![1];
+    for row in shared {
+        strides.push(strides[strides.len() - 1] * (row.limit as usize + 1));
+    }
+    let states = strides[shared.len()];
+    let mut choices = Vec::new();
+    for code in 0..highs.iter().map(|high| high + 1).product::<i64>() {
+        let mut rest = code;
+        let mut values = Vec::new();
+        for high in highs {
+            values.push(rest % (high + 1));
+            rest /= high + 1;
+        }
+        if let Some(earned) = worth(&values) {
+            let used: Vec<usize> = shared.iter().map(|row| row.used(&values)).collect();
+            let step: usize = used.iter().zip(&strides).map(|(used, stride)| used * stride).sum();
+            choices.push((values, earned, used, step));
+        }
+    }
+    let mut best = vec![None; states];
+    best[0] = Some(0);
+    let mut chosen = Vec::new();
+    for _ in 0..copies {
+        let mut next = vec![None; states];
+        let mut choice_at = vec![0; states];
+        for state in 0..states {
+            let Some(so_far) = best[state] else {
+                continue;
+            };
+            let left = |(row, stride): (&Shared, &usize)| row.limit as usize - state / stride % (row.limit as usize + 1);
+            let left: Vec<usize> = shared.iter().zip(&strides).map(left).collect();
+            for (index, (_, earned, used, step)) in choices.iter().enumerate() {
+                if used.iter().zip(&left).all(|(used, left)| used <= left) && Some(so_far + earned) > next[state + step] {
+                    next[state + step] = Some(so_far + earned);
+                    choice_at[state + step] = index;
+                }
+            }
+        }
+        best = next;
+        chosen.push(choice_at);
+    }
+    let mut state = (0..states).filter(|state| best[*state].is_some()).max_by_key(|state| best[*state])?;
+    let mut values = Vec::new();
+    for choice_at in chosen.iter().rev() {
+        let (picked, _, _, step) = &choices[choice_at[state]];
+        values.push(picked.clone());
+        state -= step;
+    }
+    Some(values)
 }
 
 /// Infeasible by construction: a combination of rows demands more than the bounds allow.
@@ -884,7 +1044,9 @@ mod tests {
             "planted-optimum" | "blocks" | "odd-cycles" | "fine-scales" => assert!(lower == upper && lower.finite().is_some()),
             "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
-            "planted-witness" | "knapsack" | "big-m" | "set-cover" | "close-costs" => assert!(upper.finite().is_some()),
+            "planted-witness" | "knapsack" | "big-m" | "set-cover" | "close-costs" | "repeated-blocks" => {
+                assert!(upper.finite().is_some())
+            }
             // A trap may be infeasible, but never unbounded, and it is always settled.
             "tolerance-trap" => assert!(lower == upper && *lower != Ext::NegInf),
             // No point is offered: the one a solver answers with is what convicts it.
@@ -892,6 +1054,62 @@ mod tests {
             other => panic!("no promise is stated for {other}"),
         }
         assert!(lower <= upper);
+    }
+
+    /// The best total of `copies` copies, trying every value of every copy.
+    fn best_by_trying(
+        copies: i64,
+        highs: &[i64],
+        shared: &[Shared],
+        left: &[i64],
+        worth: &dyn Fn(&[i64]) -> Option<i64>,
+    ) -> Option<i64> {
+        if copies == 0 {
+            return Some(0);
+        }
+        let mut best = None;
+        let mut values = vec![0; highs.len()];
+        loop {
+            let after: Vec<i64> = shared.iter().zip(left).map(|(row, left)| left - row.used(&values) as i64).collect();
+            if let (Some(earned), true) = (worth(&values), after.iter().all(|left| *left >= 0)) {
+                best = best.max(best_by_trying(copies - 1, highs, shared, &after, worth).map(|rest| earned + rest));
+            }
+            let Some(next) = (0..highs.len()).find(|item| values[*item] < highs[*item]) else {
+                return best;
+            };
+            values[..next].fill(0);
+            values[next] += 1;
+        }
+    }
+
+    #[hegel::test(test_cases = 100)]
+    fn the_best_copies_are_as_good_as_trying_everything(tc: TestCase) {
+        let draw = Draw::sized(&tc, 1);
+        let copies = draw.int(1, 3);
+        let highs = [draw.int(1, 3), draw.int(1, 2), 1];
+        let profits: Vec<i64> = highs.iter().map(|_| draw.int(-3, 9)).collect();
+        let most = draw.int(0, 6);
+        let worth = |values: &[i64]| {
+            let earned = profits.iter().zip(values).map(|(one, value)| one * value).sum();
+            (values.iter().sum::<i64>() <= most).then_some(earned)
+        };
+        let mut shared = Vec::new();
+        for _ in 0..draw.int(1, 2) {
+            shared.push(Shared { uses: highs.iter().map(|_| draw.int(0, 4)).collect(), each: 0, limit: draw.int(0, 20) });
+        }
+        if draw.flag() {
+            shared.push(Shared { uses: vec![0, 0, -1], each: 1, limit: draw.int(0, 2) });
+        }
+        let limits: Vec<i64> = shared.iter().map(|row| row.limit).collect();
+        let found = best_copies(copies, &highs, &shared, worth);
+        if let Some(found) = &found {
+            assert_eq!(found.len() as i64, copies);
+            for row in &shared {
+                assert!(found.iter().map(|values| row.used(values) as i64).sum::<i64>() <= row.limit);
+            }
+        }
+        let earned = found.map(|found| found.iter().map(|values| worth(values).expect("a copy that cannot be")).sum());
+        assert_eq!(earned, best_by_trying(copies, &highs, &shared, &limits, &worth));
     }
 
     #[hegel::test(test_cases = 30)]

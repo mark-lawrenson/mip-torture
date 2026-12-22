@@ -117,6 +117,9 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   `bench-fitted` checks that fitting a solver to those files wins nothing, and
   `bench-fitted-control` that the check can see such a solver;
   `fine-scales` draws numbers far apart, which upstream fails on, so it is no gate;
+  `repeated-blocks` and `repeated-blocks-t8` draw copies of one block, for a change to
+  symmetry code, at one and eight threads. They are apart from `light` because they need
+  every copy left alike, which `flip-signs` and `scale-rows` undo, and upstream fails them;
   `selftest-corpus/` is the one-file corpus of two trials.
 - `bank/<id>/`: one stored failure: `instance.mps`, `verdict.json`, `repro.sh`.
   `replay` gives the reference, the search and the baseline the limits of the battery
