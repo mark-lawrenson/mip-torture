@@ -309,3 +309,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed at one seed: the files it changes lose more than they gain. The level that allows fill-in was not run.
 - **Reopen if:** More seeds on mkc1 and qiu show a gain, or the second level is tried.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
+
+### PRE-29 · Raise knapsack weights to what the capacity can really use · Parked
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (toy gap study)
+- **Cross-examined by:** none recorded
+- **Mechanism:** In a knapsack row, raise a weight to the capacity minus the largest sum that the other weights can reach in what is left beside it. No integer point is lost and the LP relaxation gets tighter. Close to PRE-18, PRE-21 and PRE-26. Also called: weight lifting.
+- **Evidence:** Worker's figures, prototype on `adf216d8f`, 1 thread. 72 fresh generated models in 6 families, seeds 0-1: LP iterations 0.70 (0.52 to 0.95). Two families give the gain, at 0.14 and 0.78; the other four read 0.98 to 1.10. Of 69 allowed files after presolve, 11 have a row it can read and four a weight it can raise (gen, mod010, mitre, neos-3437289-erdre). All four solve in one node with it and without it, seeds 0-2.
+- **Decision:** Parked with its prototype. No allowed file can show a gain.
+- **Reopen if:** The structure census (MEAS-13) finds at least two permitted files that need a tree and have bin-packing rows with large, uneven weights.
+- **Links:** [study](https://ampcode.com/threads/T-01a29cd7-a726-7594-b94f-ccd379aa96f1)

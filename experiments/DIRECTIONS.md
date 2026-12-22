@@ -55,17 +55,17 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 41 | 54 |
-| [Parallel search](#parallel-search) | 2 | 1 | 7 | 3 | 2 | 31 | 46 |
+| [Parallel search](#parallel-search) | 3 | 1 | 7 | 3 | 2 | 31 | 47 |
 | [LP kernel](#lp-kernel) | 4 | 3 | 9 | 2 | 6 | 41 | 65 |
 | [Cuts](#cuts) | 5 | 0 | 2 | 0 | 2 | 32 | 41 |
-| [Presolve](#presolve) | 1 | 2 | 6 | 0 | 3 | 16 | 28 |
+| [Presolve](#presolve) | 1 | 2 | 7 | 0 | 3 | 16 | 29 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 3 | 0 | 1 | 0 | 0 | 5 | 9 |
 | [Primal/LNS](#primallns) | 0 | 2 | 4 | 0 | 1 | 27 | 34 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 9 | 1 | 13 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 20 | 10 | 42 | 12 | 33 | 208 | 325 |
+| All | 21 | 10 | 43 | 12 | 33 | 208 | 327 |
 
 ## Tree size
 
@@ -176,6 +176,7 @@ An entry looks like this:
 | [PAR-44](directions/parallel-search.md#par-44--start-nested-sub-mips-beside-the-parent-sub-mips-cut-loop--killed) | Start nested sub-MIPs beside the parent sub-MIP's cut loop | Killed | Fable 5.2 (5x roadmap, revision 42), as rank 2 |
 | [PAR-45](directions/parallel-search.md#par-45--remove-allocation-and-false-sharing-at-8-threads--killed) | Remove allocation and false sharing at 8 threads | Killed | Neon (gap hunt against COPT and Gurobi) |
 | [PAR-46](directions/parallel-search.md#par-46--give-each-workers-lp-the-binding-cut-rows-of-the-others--parked) | Give each worker's LP the binding cut rows of the others | Parked | Opus 5.6 (COPT-gap oracle) |
+| [PAR-47](directions/parallel-search.md#par-47--where-the-extra-lp-work-at-many-threads-goes--active) | Where the extra LP work at many threads goes | Active | Opus 5.6 (oracle), after PAR-02 left the cause open |
 
 ## LP kernel
 
@@ -325,6 +326,7 @@ An entry looks like this:
 | [PRE-26](directions/presolve.md#pre-26--telescoped-knapsack-rows-for-cumulative-formulations--active) | Telescoped knapsack rows for cumulative formulations | Active | Fable 5.2 (tree-size oracle) |
 | [PRE-27](directions/presolve.md#pre-27--tighten-variable-upper-bound-coefficients-with-the-lp--killed) | Tighten variable upper bound coefficients with the LP | Killed | Fable 5.2 (tree-size oracle) |
 | [PRE-28](directions/presolve.md#pre-28--lifting-for-probing--killed) | Lifting for probing | Killed | Fable 5.2 (tree-size oracle) |
+| [PRE-29](directions/presolve.md#pre-29--raise-knapsack-weights-to-what-the-capacity-can-really-use--parked) | Raise knapsack weights to what the capacity can really use | Parked | Opus 5.6 (toy gap study) |
 
 ## Conflict analysis
 

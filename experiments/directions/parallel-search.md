@@ -507,3 +507,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked until the kernel lands. The default-mode line, wall and LP iterations at most 0.95 and at most three files above 1.15 in wall, is met on the point estimates only. On today's engine the count missed its line of 0.93, so there is no build on it. In the probe the rows point into other workers' cut pools; a threaded build must use the global copies. Close to CUT-12 and CUT-29, which moved cuts between pools and not into LPs.
 - **Reopen if:** The kernel has landed and fresh seeds are run first, on at least 17 files.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)
+
+### PAR-47 · Where the extra LP work at many threads goes · Active
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (oracle), after PAR-02 left the cause open
+- **Cross-examined by:** rescored by the coordinator from the 102 raw logs
+- **Mechanism:** Count the LP iterations that a search with many workers adds over one thread, by cause: nodes solved under an outdated cutoff, a later final incumbent, ramp-up, discarded rounds, and strong branching or separation repeated by several workers. A repair is chosen from the largest part.
+- **Evidence:** Upstream 1.16.1, 17 long files, seeds 0-2, 12 simulated workers over 1 thread, zero gaps, all Optimal: LP iterations 1.833 (1.505 to 2.233), nodes 1.842 (1.524 to 2.226). The release leaves out work discarded when one worker ends the search, so this is on the low side. As a mean over files the added work is 1.09 of the 1-thread total, 0.77 before the final incumbent is found and 0.33 after it; in the median file 0.52 and 0.03. By kind: node LPs 0.72, strong branching 0.14, separation 0.14, heuristics 0.08.
+- **Decision:** Being split by cause. No repair is chosen yet.
+- **Reopen if:** Already open.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)
