@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 3 | 0 | 4 | 4 | 2 | 34 | 47 |
+| [Tree size](#tree-size) | 2 | 0 | 4 | 4 | 2 | 35 | 47 |
 | [Parallel search](#parallel-search) | 3 | 1 | 6 | 4 | 2 | 29 | 45 |
 | [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 39 | 61 |
 | [Cuts](#cuts) | 4 | 2 | 2 | 1 | 2 | 23 | 34 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 8 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 31 | 7 | 39 | 13 | 31 | 177 | 298 |
+| All | 30 | 7 | 39 | 13 | 31 | 178 | 298 |
 
 ## Tree size
 
@@ -117,7 +117,7 @@ An entry looks like this:
 | [TREE-44](directions/tree-size.md#tree-44--reuse-child-lps-already-solved-in-strong-branching--killed) | Reuse child LPs already solved in strong branching | Killed | Opus 5.6 (speedup oracle) |
 | [TREE-45](directions/tree-size.md#tree-45--use-a-workers-own-cutoff-in-objective-propagation--killed) | Use a worker's own cutoff in objective propagation | Killed | Fable 5.2 (tree gap hunt) |
 | [TREE-46](directions/tree-size.md#tree-46--better-starting-pseudocost-for-a-direction-never-branched-on--killed) | Better starting pseudocost for a direction never branched on | Killed | Astra 6.3 (tree and LP oracle) |
-| [TREE-47](directions/tree-size.md#tree-47--rank-branching-candidates-by-the-cost-of-repairing-one-tableau-row--active) | Rank branching candidates by the cost of repairing one tableau row | Active | Astra 6.3 (tree and LP oracle, round two) |
+| [TREE-47](directions/tree-size.md#tree-47--rank-branching-candidates-by-the-cost-of-repairing-one-tableau-row--killed) | Rank branching candidates by the cost of repairing one tableau row | Killed | Astra 6.3 (tree and LP oracle, round two) |
 
 ## Parallel search
 

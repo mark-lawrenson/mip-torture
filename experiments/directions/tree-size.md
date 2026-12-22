@@ -9,7 +9,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** planned: each oracle's report goes to the other two, and round two attacks or combines them
 - **Mechanism:** Three models look independently for broad ways to shrink trees on the 19 allowed long files: bound closure, cut strength, branching and reliability scoring, and conflict-driven search. This entry is a search for ideas, not one mechanism. Each idea that survives should get its own entry.
 - **Evidence:** Astra 6.3 and Fable 5.2 finished round one and found no broad lever. Their ideas are TREE-46, LP-04, LP-59 to LP-61, PRE-22 and PRE-25. The earlier Fable 5.2 tree gap hunt reported that no new 10% tree-shrinking change showed up at 8 threads, and the earlier Opus 5.6 round found no way to skip or shorten node LPs that reaches 1.15x (a speedup, higher is better).
-- **Decision:** Round two: Astra audited Fable's report, narrowed two of its kills and found no idea worth 1.15x. It is screening TREE-47. Fable's reply is pending, and Opus 5.6 is still in round one.
+- **Decision:** Round two: Astra audited Fable's report, narrowed two of its kills and found no idea worth 1.15x. Its last screen, TREE-47, missed its line. Fable's reply is pending, and Opus 5.6 is still in round one.
 - **Reopen if:** Not applicable while the round runs.
 - **Links:** [Astra 6.3](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1), [Fable 5.2](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [Opus 5.6](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231), [earlier Fable hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
 
@@ -508,13 +508,13 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A rule picks better children across most models, and not only predicts their gains better.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
 
-### TREE-47 · Rank branching candidates by the cost of repairing one tableau row · Active
+### TREE-47 · Rank branching candidates by the cost of repairing one tableau row · Killed
 
 - **Theme:** Tree size
 - **Proposed by:** Astra 6.3 (tree and LP oracle, round two)
 - **Cross-examined by:** the coordinator (Opus 5.6) set the conditions of the screen
 - **Mechanism:** For each candidate, use its row of the simplex tableau to estimate what the first dual step costs on both sides of the branching, and prefer the largest balanced cost. This needs no history for the column. Also called: one-row tableau repair, first-pivot penalty.
-- **Evidence:** Headroom only, on the 1,257 choices kept from TREE-46, 8 threads: a perfect choice would give 1.526 times the balanced child gain of today's rule at the median, or 1.560 without neos-885086, mc7 and qiu. A better choice exists in 631 of the 1,257.
-- **Decision:** Active, on existing records first. It needs half of the available gain on two thirds of the models, no model losing over 5%, and under 2% extra simplex CPU. A pass earns a tree count, since better child gain need not shrink the tree.
-- **Reopen if:** Not applicable while it runs.
+- **Evidence:** Headroom only, on the 1,257 choices kept from TREE-46, 8 threads: a perfect choice would give 1.526 times the balanced child gain of today's rule at the median, or 1.560 without neos-885086, mc7 and qiu. A better choice exists in 631 of the 1,257. The ranking recovered half of the available gain on 5 of 9 models (6 needed), and on 5 of 7 without neos-885086, mc7 and qiu (5 needed). It changed 545 choices: 403 better, 136 worse, 6 tied. Two models lost over 5%: mc7 at -6.7% and ran13x13 at -18.3%, where one choice cost more than all the better ones gained.
+- **Decision:** Killed by its frozen line: half of the available gain on two thirds of the models, and no model losing over 5%. It is a miss on two clauses, not a fault in the estimate, and it was not tuned afterwards. CPU cost, a second seed and trees were not measured.
+- **Reopen if:** A new rule, fixed before scoring and tested on fresh seeds, keeps the gain and avoids the rare large losses.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
