@@ -73,7 +73,7 @@ fn around(drawn: i64, low: i64, high: i64, by: u64) -> i64 {
 
 pub type Family = fn(&Draw) -> Result<Case, String>;
 
-pub const FAMILIES: [(&str, Family); 12] = [
+pub const FAMILIES: [(&str, Family); 11] = [
     ("planted-witness", planted_witness),
     ("planted-optimum", planted_optimum::<false>),
     ("farkas-infeasible", farkas_infeasible::<false>),
@@ -85,7 +85,6 @@ pub const FAMILIES: [(&str, Family); 12] = [
     ("tolerance-trap", tolerance_trap),
     ("odd-cycles", odd_cycles),
     ("cycle-cutoff", cycle_cutoff),
-    ("one-machine", one_machine),
 ];
 
 pub const LP_FAMILIES: [(&str, Family); 4] = [
@@ -99,11 +98,13 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
 /// that upstream and the fork both have, so every gate would fail until they are fixed.
 /// `repeated-blocks` keeps its symmetry only without the transforms that treat columns or
 /// rows apart, which the gates need for every other family.
-pub const NAMED_FAMILIES: [(&str, Family); 4] = [
+/// `one-machine` is hard at a dozen jobs: drawn with the rest, it left `gate` a sixth of its cases.
+pub const NAMED_FAMILIES: [(&str, Family); 5] = [
     ("fine-scales", fine_scales),
     ("tolerance-edge", tolerance_edge),
     ("close-costs", close_costs),
     ("repeated-blocks", repeated_blocks),
+    ("one-machine", one_machine),
 ];
 
 fn fin(value: Q) -> Ext {
