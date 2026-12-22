@@ -57,7 +57,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 2 | 0 | 4 | 4 | 2 | 35 | 47 |
 | [Parallel search](#parallel-search) | 3 | 1 | 6 | 4 | 2 | 29 | 45 |
 | [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 39 | 61 |
-| [Cuts](#cuts) | 4 | 2 | 2 | 1 | 2 | 23 | 34 |
+| [Cuts](#cuts) | 3 | 2 | 2 | 1 | 2 | 24 | 34 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 3 | 1 | 2 | 1 | 3 | 10 | 20 |
 | [Symmetry](#symmetry) | 3 | 1 | 0 | 0 | 0 | 3 | 7 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 8 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 29 | 7 | 40 | 13 | 31 | 178 | 298 |
+| All | 28 | 7 | 40 | 13 | 31 | 179 | 298 |
 
 ## Tree size
 
@@ -239,7 +239,7 @@ An entry looks like this:
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
-| [CUT-01](directions/cuts.md#cut-01--root-cut-round-stopping-rule--active) | Root cut-round stopping rule | Active | Opus 5.6, from a lead in the N4 screen |
+| [CUT-01](directions/cuts.md#cut-01--root-cut-round-stopping-rule--killed) | Root cut-round stopping rule | Killed | Opus 5.6, from a lead in the N4 screen |
 | [CUT-02](directions/cuts.md#cut-02--looser-root-parallelism-limit-maxpar-085--active) | Looser root parallelism limit, maxpar 0.85 | Active | Neon (gap hunt against commercial solvers) |
 | [CUT-03](directions/cuts.md#cut-03--hybrid-root-cut-score--active) | Hybrid root cut score | Active | Neon (gap hunt against commercial solvers) |
 | [CUT-04](directions/cuts.md#cut-04--age-lp-cuts-by-how-much-they-bloat-the-lp--active) | Age LP cuts by how much they bloat the LP | Active | Neon (gap hunt against commercial solvers) |

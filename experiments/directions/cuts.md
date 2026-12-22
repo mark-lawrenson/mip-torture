@@ -2,15 +2,15 @@
 
 See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
 
-### CUT-01 · Root cut-round stopping rule · Active
+### CUT-01 · Root cut-round stopping rule · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.6, from a lead in the N4 screen
 - **Cross-examined by:** none recorded
 - **Mechanism:** HiGHS stops the root cut loop after a few stalled rounds and after a round budget. Letting the loop run longer may close more of the root gap and shrink the tree. Also called: stall rounds, rounds factor, root rounds.
-- **Evidence:** In the lead, stalled rounds allowed went from 3 to 20 and the rounds factor from 2 to 1000. Root gap closed rose by 6.13 points on average over 16 files. One file, mkc1, gave 61.7 of its own; without it the mean is about 2.4. There is no whole-solve result yet.
-- **Decision:** Running on 19 long files, seeds 0-2, 8 threads. The line, written before any run, is wall time at most 0.97, at most 0.99 without the best file, and LP iterations (count) at most 1.00.
-- **Reopen if:** Not applicable while the screen runs.
+- **Evidence:** In the lead, stalled rounds allowed went from 3 to 20 and the rounds factor from 2 to 1000. Root gap closed rose by 6.13 points on average over 16 files. One file, mkc1, gave 61.7 of its own; without it the mean is about 2.4. Whole solves, 19 long files, seeds 0-2, 8 threads, wall over master: stall 20 reads 1.087 (0.964 to 1.227), factor 1000 reads 1.030 (0.960 to 1.105), both 1.287 (1.104 to 1.502). Nodes fall about 10% with stall and with both, but LP iterations per node rise 8% and 15%, and root time rises 1.30 and 2.32 times. Root gap misled: mkc1 and mod011 gained the most and read 1.62 and 2.56 with both.
+- **Decision:** Killed as fixed settings. No arm met the line written before any run: wall at most 0.97, at most 0.99 without the best file, LP iterations (count) at most 1.00 and no extra time-outs. No stopping rule was built. With root time left out, stall reads 0.956 (0.814 to 1.123), read after the fact, which is too weak to fund a test limited to the main root.
+- **Reopen if:** Root cut rounds become much cheaper, or a rule fixed in advance can tell from the early rounds which models gain in whole solves.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a71-b48b-75ac-8bf6-0b459b96496a), [lead](https://ampcode.com/threads/T-01a29a54-8a46-7079-9d19-92a6de0b34cc)
 
 ### CUT-02 · Looser root parallelism limit, maxpar 0.85 · Active
