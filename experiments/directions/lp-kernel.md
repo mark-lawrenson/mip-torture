@@ -646,7 +646,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Fable 5.2 (tree and LP oracle)
 - **Cross-examined by:** Astra 6.3 audited the logs; it agrees with stopping, on narrower evidence
 - **Mechanism:** Computing exact weights from scratch needs one backward solve per row. Estimate them from a few forward solves of random ±1 vectors, then update them exactly. Also called: sketch weights, random-sketch DSE.
-- **Evidence:** 18 long files, 1 thread, seed 0, 40 s. Exact weights with added noise equal to k samples, LP iterations per solve over master without neos-885086, mc7 and qiu: 1.262 at k=4, 1.191 at k=16, 1.161 at k=64. At k=64 g200x740 reads 1.39. The neos-885086 figures are struck: its noisy runs never left the root. The noise was independent for each weight, unlike a real sketch's error, so this does not rule out every unbiased estimate. The real estimator on ran13x13 cost 0.20 of the exact weight time at k=16, but simplex CPU rose.
+- **Evidence:** 18 long files, 1 thread, seed 0, 40 s. Exact weights with added noise equal to k samples, LP iterations per solve over master without neos-885086, mc7 and qiu: 1.349 at k=4 (uccase8 3.43), 1.191 at k=16, 1.161 at k=64. At k=64 g200x740 reads 1.39. The neos-885086 figures are struck: its noisy runs never left the root. The noise was independent for each weight, unlike a real sketch's error, so this does not rule out every unbiased estimate. The real estimator on ran13x13 cost 0.20 of the exact weight time at k=16, but simplex CPU rose.
 - **Decision:** Killed as built. With the error of 64 samples g200x740 breaks the 1.30 line that LP-23 set for every file, and the real estimator still paid for much of the exact work.
 - **Reopen if:** An estimate is much more accurate than 64 samples at a small part of the exact cost.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [audit](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
@@ -662,16 +662,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Not applicable while it runs. LP-26 rejected Devex on every model.
 - **Links:** [proposal](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [LP kernel thread](https://ampcode.com/threads/T-01a29ae6-6590-7230-a0a1-78ce6ef2ba0e)
 
-### LP-61 · Hyper-sparse solves for the basis-inverse rows that cuts use · Unexplored
+### LP-61 · Hyper-sparse solves for the basis-inverse rows that cuts use · Killed
 
 - **Theme:** LP kernel
 - **Proposed by:** Fable 5.2 (tree and LP oracle)
-- **Cross-examined by:** the coordinator (Opus 5.6) confirmed the constant in the source
+- **Cross-examined by:** the Opus 5.6 oracle found that no MIP code reaches the constant; the coordinator (Opus 5.6) confirmed it in the source
 - **Mechanism:** `basisSolveInterface` always passes an expected density of 1, so `btranL` and `btranU` run the plain loop over all rows even for a unit vector. Pass the density seen in recent solves instead. Also called: U1, `getBasisInverseRowSparse`, `expected_density`.
-- **Evidence:** These solves take 2.3% of CPU on 18 long files at 1 thread, which is the ceiling. Nothing has been built.
-- **Decision:** Waits, because items worth under 2% are paused for the 2x sprint.
-- **Reopen if:** Small items resume. First count the density of the results: if the median is above 10% on most files, the plain loop is already right and the idea is dead.
-- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)
+- **Evidence:** The rows that cuts use take 2.3% of CPU on 18 long files at 1 thread, but they don't pass through `basisSolveInterface`. Both MIP callers, `HighsTableauSeparator.cpp:144` and `HighsLpRelaxation.cpp:307`, call `getBasisInverseRowSparse`, which passes the measured `row_ep_density`.
+- **Decision:** Killed by reading the source: the cut code already does what this proposes.
+- **Reopen if:** MIP code starts to call `basisSolveInterface`.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [Opus 5.6 round two](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
 
 ### LP-62 · HiPO stops without an answer on a five-column LP · Unexplored
 

@@ -54,9 +54,9 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 2 | 0 | 4 | 5 | 2 | 38 | 51 |
+| [Tree size](#tree-size) | 1 | 0 | 4 | 5 | 2 | 39 | 51 |
 | [Parallel search](#parallel-search) | 2 | 1 | 6 | 4 | 2 | 30 | 45 |
-| [LP kernel](#lp-kernel) | 5 | 1 | 9 | 2 | 6 | 39 | 62 |
+| [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 40 | 62 |
 | [Cuts](#cuts) | 4 | 1 | 2 | 1 | 2 | 25 | 35 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
@@ -65,13 +65,13 @@ An entry looks like this:
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 23 | 6 | 41 | 14 | 32 | 188 | 304 |
+| All | 22 | 6 | 41 | 13 | 32 | 190 | 304 |
 
 ## Tree size
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
-| [TREE-01](directions/tree-size.md#tree-01--fresh-oracle-round-on-shrinking-the-tree--active) | Fresh oracle round on shrinking the tree | Active | the HiGHS Research Space, for Mark |
+| [TREE-01](directions/tree-size.md#tree-01--fresh-oracle-round-on-shrinking-the-tree--killed) | Fresh oracle round on shrinking the tree | Killed | the HiGHS Research Space, for Mark |
 | [TREE-02](directions/tree-size.md#tree-02--local-binary-probing-at-tree-nodes-with-8-threads--active) | Local binary probing at tree nodes with 8 threads | Active | Neon (gap hunt against COPT and Gurobi) |
 | [TREE-03](directions/tree-size.md#tree-03--keep-bounds-implied-by-both-strong-branching-children--parked) | Keep bounds implied by both strong-branching children | Parked | Neon for the current form; an earlier trial ran in an Astra 6.3 thread |
 | [TREE-04](directions/tree-size.md#tree-04--node-selection-weights-between-lower-bound-and-estimate--parked) | Node-selection weights between lower bound and estimate | Parked | Opus 5.5 (Search worker) |
@@ -237,7 +237,7 @@ An entry looks like this:
 | [LP-58](directions/lp-kernel.md#lp-58--safe-dual-bounds-when-an-lp-is-infeasible-after-unscaling--killed) | Safe dual bounds when an LP is infeasible after unscaling | Killed | Neon (gap hunt against COPT and Gurobi) |
 | [LP-59](directions/lp-kernel.md#lp-59--cheap-random-estimate-of-fresh-steepest-edge-weights--killed) | Cheap random estimate of fresh steepest-edge weights | Killed | Fable 5.2 (tree and LP oracle) |
 | [LP-60](directions/lp-kernel.md#lp-60--choose-steepest-edge-or-devex-per-model-for-node-lps--active) | Choose steepest edge or Devex per model for node LPs | Active | Fable 5.2 (tree and LP oracle) |
-| [LP-61](directions/lp-kernel.md#lp-61--hyper-sparse-solves-for-the-basis-inverse-rows-that-cuts-use--unexplored) | Hyper-sparse solves for the basis-inverse rows that cuts use | Unexplored | Fable 5.2 (tree and LP oracle) |
+| [LP-61](directions/lp-kernel.md#lp-61--hyper-sparse-solves-for-the-basis-inverse-rows-that-cuts-use--killed) | Hyper-sparse solves for the basis-inverse rows that cuts use | Killed | Fable 5.2 (tree and LP oracle) |
 | [LP-62](directions/lp-kernel.md#lp-62--hipo-stops-without-an-answer-on-a-five-column-lp--unexplored) | HiPO stops without an answer on a five-column LP | Unexplored | the Track 5 thread (Opus 5.6), from a gate failure |
 
 ## Cuts
