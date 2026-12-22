@@ -29,7 +29,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Theme:** Parallel search
 - **Proposed by:** Opus 5.6 (research coordination)
 - **Cross-examined by:** none recorded
-- **Mechanism:** Build one candidate from changes that were each too small or too noisy to accept alone, and check whether their gains multiply. The parts are I1 (`9e08c98b3`, PAR-04), S2 node selection (`e0427fef2`), the Track 1 primal engine (`9c3c06e25`), A1 with T1 (`8432df2c4`) and network cuts (`f2780a1dd`).
+- **Mechanism:** Build one candidate from changes that were each too small or too noisy to accept alone, and check whether their gains multiply. The parts are I1 (`9e08c98b3`, PAR-04), S2 node selection (`e0427fef2`), the Track 1 primal engine (`9c3c06e25`), A1 with T1 (`8432df2c4`) and network cuts (`f2780a1dd`). Warm node installs (LP-02) follow once their rebase is gated.
 - **Evidence:** Only the single readings exist, each against the fork. I1: long-bench-t8 0.9629 (0.8808 to 1.0218). S2: 0.95337 (0.89040 to 1.02078) against a line of 0.95. Track 1 at 8 threads: corpus 0.9799 (0.9575 to 0.9993), long 0.9946 (0.9543 to 1.0318). The rebased I1 matches its old counts on 33 of 33 runs.
 - **Decision:** No stack result yet; single and stacked timings are running. S2 is also read on its own, because its counts (LP iterations 0.997, nodes 1.027) don't explain its time. The early round end (PAR-01) is unresolved, so I1 stays in the stack. The parked shift change is left out because it measured 0.9992.
 - **Reopen if:** Already open. Fixed-round `speedup t8` refuses effects under 8%, so the stack must read better than that before dedicated timing.

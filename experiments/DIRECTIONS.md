@@ -56,7 +56,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 0 | 4 | 5 | 2 | 40 | 51 |
 | [Parallel search](#parallel-search) | 2 | 1 | 6 | 4 | 2 | 30 | 45 |
-| [LP kernel](#lp-kernel) | 4 | 1 | 10 | 1 | 6 | 40 | 62 |
+| [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 40 | 62 |
 | [Cuts](#cuts) | 3 | 1 | 2 | 1 | 2 | 26 | 35 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 19 | 6 | 42 | 13 | 32 | 192 | 304 |
+| All | 20 | 6 | 41 | 13 | 32 | 192 | 304 |
 
 ## Tree size
 
@@ -178,7 +178,7 @@ An entry looks like this:
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
 | [LP-01](directions/lp-kernel.md#lp-01--hand-a-stuck-first-root-lp-from-simplex-to-an-interior-point-solver--active) | Hand a stuck first root LP from simplex to an interior-point solver | Active | Fable 5.2 (roadmap oracle) |
-| [LP-02](directions/lp-kernel.md#lp-02--warm-lp-starts-for-nodes-taken-from-the-queue--parked) | Warm LP starts for nodes taken from the queue | Parked | Fable 5.2 (combinations and repairs oracle) |
+| [LP-02](directions/lp-kernel.md#lp-02--warm-lp-starts-for-nodes-taken-from-the-queue--active) | Warm LP starts for nodes taken from the queue | Active | Fable 5.2 (combinations and repairs oracle) |
 | [LP-03](directions/lp-kernel.md#lp-03--dual-simplex-kernel-speedups-with-a-dedicated-lp-benchmark--active) | Dual simplex kernel speedups with a dedicated LP benchmark | Active | the HiGHS Research Space, for Mark |
 | [LP-04](directions/lp-kernel.md#lp-04--skip-most-of-the-dual-ratio-test-when-the-first-group-suffices--killed) | Skip most of the dual ratio test when the first group suffices | Killed | Astra 6.3 (tree and LP oracle) |
 | [LP-05](directions/lp-kernel.md#lp-05--carry-dual-steepest-edge-weights-across-node-restores-and-cut-rounds--reopened) | Carry dual steepest-edge weights across node restores and cut rounds | Reopened | Fable 5.2 (second wave for node bases, sixth wave for cut rounds); Opus 5.5 (Search worker) for the P1 design |
