@@ -63,9 +63,9 @@ An entry looks like this:
 | [Symmetry](#symmetry) | 4 | 0 | 1 | 0 | 1 | 5 | 11 |
 | [Primal/LNS](#primallns) | 1 | 2 | 4 | 0 | 1 | 28 | 36 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
-| [Measurement](#measurement) | 2 | 0 | 1 | 0 | 9 | 1 | 13 |
+| [Measurement](#measurement) | 1 | 0 | 1 | 0 | 10 | 1 | 13 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 21 | 10 | 44 | 12 | 34 | 214 | 335 |
+| All | 20 | 10 | 44 | 12 | 35 | 214 | 335 |
 
 ## Tree size
 
@@ -444,7 +444,7 @@ An entry looks like this:
 | [MEAS-10](directions/measurement.md#meas-10--harness-faults-that-made-results-wrong--landed) | Harness faults that made results wrong | Landed | Opus 5.5 (HiPO and harness workers) |
 | [MEAS-11](directions/measurement.md#meas-11--final-timing-on-rented-dedicated-hardware--landed) | Final timing on rented dedicated hardware | Landed | not recorded |
 | [MEAS-12](directions/measurement.md#meas-12--published-solver-logs-when-the-final-incumbent-is-found--killed) | Published solver logs: when the final incumbent is found | Killed | Fable 5.2 (5x roadmap, probe A1) |
-| [MEAS-13](directions/measurement.md#meas-13--census-of-model-structures-in-the-permitted-miplib-files--active) | Census of model structures in the permitted MIPLIB files | Active | Opus 5.6 (coordinator), after the owner asked to collect gains on single structures |
+| [MEAS-13](directions/measurement.md#meas-13--census-of-model-structures-in-the-permitted-miplib-files--landed) | Census of model structures in the permitted MIPLIB files | Landed | Opus 5.6 (coordinator), after the owner asked to collect gains on single structures |
 
 ## Rust port
 

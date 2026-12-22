@@ -134,13 +134,13 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Logs with exact solution times are published.
 - **Links:** [ledger L18](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L18), [ledger L157](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L157), [findings](https://ampcode.com/artifacts/published-log-probes-5fb4f68c-bd60-4c33-85cc-0b33b26b3ac0?version=1)
 
-### MEAS-13 · Census of model structures in the permitted MIPLIB files · Active
+### MEAS-13 · Census of model structures in the permitted MIPLIB files · Landed
 
 - **Theme:** Measurement
 - **Proposed by:** Opus 5.6 (coordinator), after the owner asked to collect gains on single structures
 - **Cross-examined by:** none recorded
-- **Mechanism:** Read every permitted file of the MIPLIB 2017 collection, solve nothing, and record which structures it holds before and after presolve. It gives each one-structure change its list of real files, and shows which structures are common enough to be worth a cut or a reduction.
-- **Evidence:** None yet. Earlier counts covered the 19 long files or a pool of 96.
-- **Decision:** Started 2026-12-22.
-- **Reopen if:** Already open.
-- **Links:** none yet
+- **Mechanism:** Read every permitted file of the MIPLIB 2017 collection and record which structures it holds before and after presolve. It gives each one-structure change its list of real files, and shows which structures are common enough to be worth a cut or a reduction.
+- **Evidence:** Worker's figures. 722 files with about 50 counts a file; 650 have counts before and after presolve by `ec781939d`, 72 as given only. Files that hold a structure with a worker after presolve: network 93 (CUT-05), triangles 19 (CUT-37), one machine 13 (CUT-39), edge rows with an odd closed walk 29 (CUT-40), telescoped rows 22 (PRE-26), a weight to raise 38 (PRE-29), small lattice models 8 (PRE-03), mixed blocks 63 (SYM-04). Structures without one, counted at the first LP before HiGHS's own cuts: a violated star cut that no single row gives in 28 files, a cut-set over all commodities in 10, and 8 files whose largest independent part has at most half of the columns. Covers with precedences add something in 5 files, four of them PRE-26's, and covers with cliques in 2 of 60.
+- **Decision:** Worth a brief, in this order: star cuts over rows that share their other part; solving independent blocks apart, which answers the "Reopen if" of PRE-20; cut-sets over all commodities. A count is not a gain: whether HiGHS's own cuts already reach these bounds was not tested. PRE-29's "Reopen if" is not met, because of 18 files that need a tree only mkc has uneven weights in bin-packing rows.
+- **Reopen if:** A detector is found to miss or miscount a structure, presolve changes what it leaves, or more files become permitted.
+- **Links:** [census](https://ampcode.com/threads/T-01a29d44-abb3-7239-ad28-9fd8553765e3)
