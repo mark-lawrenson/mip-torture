@@ -46,15 +46,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Not applicable while the screen runs.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba)
 
-### CUT-05 · Gated fixed-charge network cuts · Reopened
+### CUT-05 · Gated fixed-charge network cuts · Active
 
 - **Theme:** Cuts
 - **Proposed by:** Fable 5.2 (literature pick 1)
 - **Cross-examined by:** Opus 5.5 built and measured it; Fable 5.2 reopened it; Opus 5.6 added the gate
 - **Mechanism:** Find a fixed-charge network in the model and separate directed cut-set cuts by max flow. The gate keeps the separator only if half of the tested nodes are violated and half of the fractional columns lie on arcs. Also called: `HighsNetworkCutSeparator`, cut-set long shot, Pick 1.
 - **Evidence:** First form: ran13x13 over 13 seeds at 1.171 (0.92 to 1.49) in time against a cap of 1.10. Gated form, six seeds, LP iterations (count): mc7 0.308 (0.126 to 0.752), g200x740 0.713 (0.519 to 0.980), the other 17 files identical; 19 files 0.919, 0.990 without mc7.
-- **Decision:** The screen passes and the gates are still to come. A registered check on generated network models read 0.803 (0.712 to 0.905) on the 35 models where the gate opened. It failed one point: on 9 of 105 runs the gate shut again after a restart.
-- **Reopen if:** Already reopened. If it fails again, more independent network families would be needed.
+- **Decision:** Accepted for the sprint stack as `f2780a1dd` on `78a55e767`, unpushed. light, wide, light-t8, wide-t8 and corpus pass on it; `./ci quick` and the 30-minute gate passed on an older base, so the stack must pass both. A cut now needs a demand above ten times the feasibility tolerance summed over what it aggregates. With demands of 2e-6 and 2e-5, 11 of 32 answers are still worse than master's and 11 are better; all are `numerical.tolerance-gain`, as master's are. A registered check on generated network models read 0.803 (0.712 to 0.905) on the 35 models where the gate opened, but failed one point: on 9 of 105 runs the gate shut again after a restart. There is no timing against master, so it lands only with the stack's verdict.
+- **Reopen if:** Not applicable while it is in the stack. If it fails, more independent network families would be needed.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L96), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L201), [gated form](https://ampcode.com/threads/T-01a29aa5-9d51-7627-841d-0070042640e6), [re-examination](https://ampcode.com/threads/T-01a29a72-45aa-7724-b853-0763f42f7ec9), [first build](https://ampcode.com/threads/T-01a29328-315d-724c-98a8-1bb6492ffc58), [literature oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
 
 ### CUT-06 · Tableau node budget for cut aggregation · Parked
@@ -68,15 +68,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The cause of the neos-1456979 loss is found, or the combined patch gets its fixed-round timing.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L49), [parked list](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L315), [Track C](https://ampcode.com/threads/T-01a27c21-7ac4-762a-8ccc-161683a22b22)
 
-### CUT-07 · Node separation on or off, from paired shadow subtrees · Reopened
+### CUT-07 · Node separation on or off, from paired shadow subtrees · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Fable 5.2 (combinations and repairs oracle)
 - **Cross-examined by:** compared with Track 3's separate knockout choice; a second Fable 5.2 review asked for the rerun
 - **Mechanism:** At sampled nodes, solve the same subtree twice for 2 s of CPU, with and without node separation, and keep the cheaper setting for that model. Also called: Brief 13, shadow subtrees.
-- **Evidence:** 10 allowed long models, seeds 0-2, 8 threads, 1,887 pairs. The rule disagrees with the held-out choice on 8 of 10 models, against a line of more than 2; the sign agrees on 9 of 10. CPU of off over on runs from 0.285 (ran12x21) to 1.304 (noswot).
-- **Decision:** Reopened by Opus 5.6 to rerun it on the fixed build, after a near miss. A shadow bug may have started some pairs from the wrong node (fixed as `bf7d703ce`), so the measurement must be rerun. The repair, off at a CPU ratio of 1.05 or more, was fitted afterwards and is to be judged on the 8 refill files alone. The Opus 5.6 oracle's runs show why signs must agree across seeds: turning node cuts off changes sign between seeds on mkc1 and neos-1430701.
-- **Reopen if:** Already reopened. A failed line in the clean rerun closes it.
+- **Evidence:** Clean rerun on the fixed build, 10 allowed long models, seeds 0-2, 8 threads, 90 runs, all on the plain path. With shadows held to a tenth of each run's core-seconds, the rule (off at a CPU ratio of 1.05 or more) disagrees with the whole-run choice on 5 of 10 models, against a line of more than 2, and ran12x21 wrongly reads off at every seed. No margin from 1.00 to 1.15 passes both lines. The control, with separation on in both children, reads 0.967 to 1.019. Without the cap the rule disagrees on 2 of 10, but the shadows then cost 0.51 of core-seconds. ran13x13 reads 0.683 uncapped, the reverse of its whole runs. The first run, on a build that may have started pairs from the wrong node, disagreed on 8 of 10.
+- **Decision:** Killed at step 1; the 8 refill files were not run. A tenth of the work buys only 1 to 7 pairs a run on five models, and the first pairs of ran12x21 point the wrong way. This rejects paired 2 s shadows at that budget, not the per-model prize. The whole-run reference comes from an older build (`9eba405c1`) and was not measured again. The Opus 5.6 oracle's runs also show the better mode changing between seeds on mkc1 and neos-1430701.
+- **Reopen if:** A paired estimate gets the same answer from about a fifth of the CPU of these shadows, and something explains ran13x13's reversal. A new margin alone is not enough.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L140), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L141), [oracle](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54), [rerun](https://ampcode.com/threads/T-01a29b08-3b17-7498-bc6d-662653749ba6), [review](https://ampcode.com/threads/T-01a29a72-45aa-7724-b853-0763f42f7ec9)
 
 ### CUT-08 · Price of node cuts as a share of tree CPU · Parked
@@ -153,7 +153,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Mechanism:** Watch the gap closed per round, or separation's share of LP iterations early in the run (`frac`), and turn node separation off where it does not pay. Also called: Track 3 probe 2, adaptive node separation.
 - **Evidence:** 8 threads, 600 s. Separation off everywhere is 1.227 times slower over 35 models; the better mode per model in hindsight is 0.880 on 23 long models. The `frac` rule read 0.942 in sample and 0.980 on seed 2 against a line of 0.95, and neos5 lost at 1.49 against 1.25.
 - **Decision:** Killed out of sample. This rejects these signals, not the per-model prize. Track 3 ended with CUT-10. Later oracle runs support it: on mkc1 and neos-1430701 the better mode changes with the seed.
-- **Reopen if:** A signal separates losers from gainers on unseen seeds. CUT-07 is the open attempt.
+- **Reopen if:** A signal separates losers from gainers on unseen seeds. CUT-07 tried paired shadow subtrees and failed too.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L76), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983)
 
 ### CUT-15 · Pooled rule that switches tableau cuts off at nodes · Killed

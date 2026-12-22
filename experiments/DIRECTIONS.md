@@ -56,16 +56,16 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 2 | 0 | 4 | 5 | 2 | 38 | 51 |
 | [Parallel search](#parallel-search) | 3 | 1 | 6 | 4 | 2 | 29 | 45 |
-| [LP kernel](#lp-kernel) | 5 | 1 | 9 | 1 | 6 | 39 | 61 |
-| [Cuts](#cuts) | 3 | 3 | 2 | 1 | 2 | 24 | 35 |
+| [LP kernel](#lp-kernel) | 5 | 1 | 9 | 2 | 6 | 39 | 62 |
+| [Cuts](#cuts) | 4 | 1 | 2 | 1 | 2 | 25 | 35 |
 | [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 1 | 0 | 0 | 0 | 4 | 7 |
-| [Primal/LNS](#primallns) | 3 | 1 | 4 | 0 | 1 | 23 | 32 |
+| [Primal/LNS](#primallns) | 2 | 1 | 4 | 0 | 1 | 24 | 32 |
 | [Structural](#structural) | 4 | 0 | 2 | 1 | 1 | 1 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 24 | 8 | 41 | 13 | 32 | 185 | 303 |
+| All | 24 | 6 | 41 | 14 | 32 | 187 | 304 |
 
 ## Tree size
 
@@ -238,6 +238,7 @@ An entry looks like this:
 | [LP-59](directions/lp-kernel.md#lp-59--cheap-random-estimate-of-fresh-steepest-edge-weights--killed) | Cheap random estimate of fresh steepest-edge weights | Killed | Fable 5.2 (tree and LP oracle) |
 | [LP-60](directions/lp-kernel.md#lp-60--choose-steepest-edge-or-devex-per-model-for-node-lps--active) | Choose steepest edge or Devex per model for node LPs | Active | Fable 5.2 (tree and LP oracle) |
 | [LP-61](directions/lp-kernel.md#lp-61--hyper-sparse-solves-for-the-basis-inverse-rows-that-cuts-use--unexplored) | Hyper-sparse solves for the basis-inverse rows that cuts use | Unexplored | Fable 5.2 (tree and LP oracle) |
+| [LP-62](directions/lp-kernel.md#lp-62--hipo-stops-without-an-answer-on-a-five-column-lp--unexplored) | HiPO stops without an answer on a five-column LP | Unexplored | the Track 5 thread (Opus 5.6), from a gate failure |
 
 ## Cuts
 
@@ -247,9 +248,9 @@ An entry looks like this:
 | [CUT-02](directions/cuts.md#cut-02--looser-root-parallelism-limit-maxpar-085--active) | Looser root parallelism limit, maxpar 0.85 | Active | Neon (gap hunt against commercial solvers) |
 | [CUT-03](directions/cuts.md#cut-03--hybrid-root-cut-score--active) | Hybrid root cut score | Active | Neon (gap hunt against commercial solvers) |
 | [CUT-04](directions/cuts.md#cut-04--age-lp-cuts-by-how-much-they-bloat-the-lp--active) | Age LP cuts by how much they bloat the LP | Active | Neon (gap hunt against commercial solvers) |
-| [CUT-05](directions/cuts.md#cut-05--gated-fixed-charge-network-cuts--reopened) | Gated fixed-charge network cuts | Reopened | Fable 5.2 (literature pick 1) |
+| [CUT-05](directions/cuts.md#cut-05--gated-fixed-charge-network-cuts--active) | Gated fixed-charge network cuts | Active | Fable 5.2 (literature pick 1) |
 | [CUT-06](directions/cuts.md#cut-06--tableau-node-budget-for-cut-aggregation--parked) | Tableau node budget for cut aggregation | Parked | Opus 5.5 (Track C) |
-| [CUT-07](directions/cuts.md#cut-07--node-separation-on-or-off-from-paired-shadow-subtrees--reopened) | Node separation on or off, from paired shadow subtrees | Reopened | Fable 5.2 (combinations and repairs oracle) |
+| [CUT-07](directions/cuts.md#cut-07--node-separation-on-or-off-from-paired-shadow-subtrees--killed) | Node separation on or off, from paired shadow subtrees | Killed | Fable 5.2 (combinations and repairs oracle) |
 | [CUT-08](directions/cuts.md#cut-08--price-of-node-cuts-as-a-share-of-tree-cpu--parked) | Price of node cuts as a share of tree CPU | Parked | not recorded |
 | [CUT-09](directions/cuts.md#cut-09--path-separator-off-at-nodes--unexplored) | Path separator off at nodes | Unexplored | Opus 5.5 (Track 3 worker) |
 | [CUT-10](directions/cuts.md#cut-10--skip-mod-k-cuts-at-nodes--landed) | Skip mod-k cuts at nodes | Landed | Opus 5.5 (Track 3 worker) |
@@ -350,7 +351,7 @@ An entry looks like this:
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
-| [HEUR-01](directions/primal-lns.md#heur-01--rins-fixes-columns-by-the-tree-nodes-lp--active) | RINS fixes columns by the tree node's LP | Active | Neon (Programme A gap hunt) |
+| [HEUR-01](directions/primal-lns.md#heur-01--rins-fixes-columns-by-the-tree-nodes-lp--killed) | RINS fixes columns by the tree node's LP | Killed | Neon (Programme A gap hunt) |
 | [HEUR-02](directions/primal-lns.md#heur-02--repaired-feasibility-jump-objective-aware-and-seeded-from-the-root-lp--active) | Repaired Feasibility Jump, objective-aware and seeded from the root LP | Active | Neon (Programme A gap hunt) |
 | [HEUR-03](directions/primal-lns.md#heur-03--stop-heuristic-calls-that-do-not-pay--active) | Stop heuristic calls that do not pay | Active | not recorded (coordination assigned the count) |
 | [HEUR-04](directions/primal-lns.md#heur-04--at-most-one-nested-rens-or-rins-inside-a-sub-mip--reopened) | At most one nested RENS or RINS inside a sub-MIP | Reopened | Opus 5.5 (Track 1 worker), from a trace of nexp-150-20-8-5 |

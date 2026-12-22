@@ -2,15 +2,15 @@
 
 See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
 
-### HEUR-01 · RINS fixes columns by the tree node's LP · Active
+### HEUR-01 · RINS fixes columns by the tree node's LP · Killed
 
 - **Theme:** Primal/LNS
 - **Proposed by:** Neon (Programme A gap hunt)
 - **Cross-examined by:** Opus 5.5 checked the code claim and counted exposure; the coordinator recomputed the figures of the Opus 5.6 screen
 - **Mechanism:** RINS compares the incumbent with its own global LP, not with the LP of the node it was called from. The change uses the node's LP and adds a missing propagation step in the fractional loop. Also called: N7, the N7 pair, Wave 2 N7, `relaxationsol` against `currlpsol`, rinsN, rinsP.
-- **Evidence:** Exposure: 6.3% of the fixings disagree with the node LP. Pair, 19 long files, seeds 0-2, 8 threads: LP iterations 0.945 (0.802 to 1.048), but 1.018 without neos-885086. Node LP alone: 0.892 on seed 0 and 0.940 on seed 1, together 0.916, but 1.024 without that file. Propagation alone: 1.001.
-- **Decision:** The pair is rejected. It missed its line of 0.96 overall and 1.00 without the best file. That line was not blind: part of the data had been seen. Only the node LP half is still being tested, on seed 2, which must read 0.954 or better without the best file. Meeting that makes it a lead only.
-- **Reopen if:** The node LP half passes the same line on seeds 3 to 5.
+- **Evidence:** Exposure: 6.3% of the fixings disagree with the node LP. Pair, 19 long files, seeds 0-2, 8 threads: LP iterations 0.945 (0.802 to 1.048), but 1.018 without neos-885086. Node LP alone, same runs: 0.947 (0.804 to 1.052), but 1.020 without that file; by seed 0.892, 0.940 and 1.012. neos-885086 reads 0.046, 0.316 and 0.990 as reported, and 0.557 on seed 1 with lost heuristic work counted. Propagation alone: 1.001.
+- **Decision:** Killed, both the pair and the node LP half. Each met 0.96 overall and missed 1.00 without the best file, so neither gets seeds 3-5. The line was not blind: most of seed 0 had been seen.
+- **Reopen if:** A rule fixed in advance picks the models that gain, and it holds on unseen seeds. More seeds of the same change are not enough.
 - **Links:** [ledger L9](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L9), [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [diagnostic](https://ampcode.com/threads/T-01a299f4-4b6c-743e-a839-99b162c1bbc0), [brief](https://ampcode.com/artifacts/programme-a-briefs-n7-n9-84ec934d-ab19-4009-8fde-b4b5f69212fa?version=1)
 
 ### HEUR-02 · Repaired Feasibility Jump, objective-aware and seeded from the root LP · Active
