@@ -595,3 +595,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed.
 - **Reopen if:** Presolve gains a reduction that acts on cut rows.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
+
+### TREE-55 · Stop a plunge at a node with a poor bound · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (oracle), from the split of the extra parallel work in PAR-47
+- **Cross-examined by:** a worker (Opus 5.6) ran the screen on seeds 0-2; the coordinator (Opus 5.6) rescored its LP iterations and nodes from the raw logs
+- **Mechanism:** With an incumbent, a node whose bound lies in the top quarter between the global lower bound and the cutoff goes back to the queue and is not dived on. The first node of a plunge is always worked on. Off in heuristics and sub-MIPs. Also called: PLQ, `PLQ=0.75`, plunge quotient; SCIP's `maxplungequot` is similar. TREE-51 limited plunges by length, for every node alike.
+- **Evidence:** Probe on `6c6770cd0` with the node-LP kernel, 17 long files, seeds 0-2, zero gaps, 204 runs, all Optimal with equal optima. LP iterations with discarded work: 1.114 (0.994 to 1.247) at 1 thread and 1.229 (1.018 to 1.483) at 8 simulated workers; on seeds 1-2 alone 1.100 and 1.201. Without qiu, the worst file (3.81 at 8 workers), 1.080 and 1.145. Nodes fall to 0.630 and 0.718, but LP iterations a node rise to 1.77 and 1.71 times. LP iterations above the final optimum at 8 workers fall by 5% as a mean over files, from 0.420 to 0.398 of the 1-thread total, and those below it rise from 1.026 to 1.524.
+- **Decision:** Killed by its line: at most 0.93 at 1 thread and at 8 workers, and a third fewer LP iterations above the final optimum. No clean build was made. A node taken from the queue now leads to 14 nodes, against 54 at 1 thread and 36 at 8 workers, so more of the tree starts from a distant node with its own cut round; that is the likely reason for the dearer nodes. After the final incumbent is found, the top quarter holds nodes the proof needs, and putting them back only delays them.
+- **Reopen if:** Taking a distant node becomes much cheaper, as for TREE-51 (LP-02). With the nodes seen here, LP iterations a node could rise to 1.30 times at most at 8 workers for the line to be met. Turning the rule off after the last incumbent isn't enough: up to that point it changes the 1-thread total by +0.007 and the 8-worker work by +0.215 of that total.
+- **Links:** [screen](https://ampcode.com/threads/T-01a29d63-ee73-76ed-923c-8f57207d4cac), [oracle](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)

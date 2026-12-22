@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 41 | 54 |
+| [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 42 | 55 |
 | [Parallel search](#parallel-search) | 3 | 1 | 7 | 3 | 2 | 33 | 49 |
 | [LP kernel](#lp-kernel) | 4 | 3 | 9 | 2 | 6 | 41 | 65 |
 | [Cuts](#cuts) | 3 | 0 | 3 | 0 | 2 | 34 | 42 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 9 | 1 | 13 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 21 | 10 | 44 | 12 | 34 | 212 | 333 |
+| All | 21 | 10 | 44 | 12 | 34 | 213 | 334 |
 
 ## Tree size
 
@@ -125,6 +125,7 @@ An entry looks like this:
 | [TREE-52](directions/tree-size.md#tree-52--stop-strong-branching-trials-that-do-not-prune--killed) | Stop strong-branching trials that do not prune | Killed | GPT-6.3 Astra (tree-size oracle) |
 | [TREE-53](directions/tree-size.md#tree-53--prefer-variables-that-stay-fractional-along-the-path--parked) | Prefer variables that stay fractional along the path | Parked | GPT-6.3 Astra (tree-size oracle) |
 | [TREE-54](directions/tree-size.md#tree-54--always-restart-at-the-end-of-the-first-root--killed) | Always restart at the end of the first root | Killed | Fable 5.2 (tree-size oracle) |
+| [TREE-55](directions/tree-size.md#tree-55--stop-a-plunge-at-a-node-with-a-poor-bound--killed) | Stop a plunge at a node with a poor bound | Killed | Opus 5.6 (oracle), from the split of the extra parallel work in PAR-47 |
 
 ## Parallel search
 
