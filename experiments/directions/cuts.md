@@ -442,13 +442,13 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Already open.
 - **Links:** [count](https://ampcode.com/threads/T-01a29d2f-6818-7002-b86d-23f241e88a3c), [oracle](https://ampcode.com/threads/T-01a29c9e-5b7d-75cd-917a-81d01acbeb2e)
 
-### CUT-41 · Path separator through integer columns of periodic rows · Active
+### CUT-41 · Path separator through integer columns of periodic rows · Parked
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.6 (toy gap study)
-- **Cross-examined by:** none recorded
-- **Mechanism:** `HighsPathSeparator` combines rows only through continuous columns, so in periodic timetabling rows it never forms the cycles whose rounding gives strong cuts. Also project out an integer column that sits in two or more equations with a larger integer coefficient, whose column appears in no other row. Close to CUT-19, CUT-09, CUT-16, CUT-36 and PRE-22.
-- **Evidence:** Prototype on `adf216d8f` with a looser gate, worker's figures: LP iterations 0.37 to 0.61 on four generated families of one design at 1 thread, seeds 0-2, and 0.43 to 0.47 at 8 threads, seed 0. That gate fires on blend2 and reads 1.61 there; without a gate n7-3 reads 1.83. The gate named here selects nothing on blend2 and has not been run. No allowed file has the structure.
-- **Decision:** Being built. First a scan of permitted files: with fewer than two real files that hold the structure it is parked. Then LP iterations at most 0.70 on a second, independently written generator, with the whole 95% interval below that, 8 threads, five fresh seeds, and the rest of the rule for changes that serve one structure.
-- **Reopen if:** Already open.
-- **Links:** [build](https://ampcode.com/threads/T-01a29d2f-76f1-73de-82a4-83c9f4fa1f10), [study](https://ampcode.com/threads/T-01a29cd7-a726-7594-b94f-ccd379aa96f1)
+- **Cross-examined by:** Opus 5.6 scanned the permitted files with its own filter and recomputed the prototype's ratios from its run tables
+- **Mechanism:** `HighsPathSeparator` combines rows only through continuous columns, so in periodic timetabling rows with integer event times it never forms the cycles whose rounding gives strong cuts. Also project out an integer column with a range above 1 that sits in two or more equations with an integer coefficient at least twice its own, whose column appears in no other row. Close to CUT-19, CUT-09, CUT-16, CUT-36 and PRE-22. Also called: `PATHINT`, mode 4.
+- **Evidence:** 898 permitted MIPLIB files, nothing solved. After presolve one holds the structure, neos-3373491-avoca (90 columns in 30 rows), and the eight rows read there are half-sums and balances, not periods. neos-3661949-lesse holds it only before presolve. timtab2, a real periodic timetabling file, has continuous event times, which the separator already combines through. 12 large files were counted before presolve only. Prototype with a looser gate (mode 3) on `adf216d8f`, seeds 0-2, 8 files a family, one generator design, LP iterations: 0.35, 0.45 and 0.61 at 1 thread and 0.29, 0.32 and 0.49 at 8 threads. That gate reads 1.62 on blend2. The gate named here has never been run in a solve.
+- **Decision:** Parked at the scan, on the line set before it: fewer than two real files. The gain on generated models is not disproved and not confirmed on a second generator. No code was written for the fork.
+- **Reopen if:** Two permitted real files turn up whose presolved model has integer event times in periodic equations. Check first that the event times are not continuous. Then the line stands: LP iterations at most 0.70 with the whole 95% interval below it, on a second generator, 8 threads, five fresh seeds.
+- **Links:** [scan](https://ampcode.com/threads/T-01a29d2f-76f1-73de-82a4-83c9f4fa1f10), [study](https://ampcode.com/threads/T-01a29cd7-a726-7594-b94f-ccd379aa96f1)
