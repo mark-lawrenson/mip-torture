@@ -88,8 +88,9 @@ never tune on this set.
 | Rust [`d757a1a`](https://github.com/mark-lawrenson/HiGHS/commit/d757a1a683ee834fb16c1cc3c1075e64dc125312) | 107 | 124 | 7 | 1 | 0 | 0 | 228.1 s |
 | C++ [`18689e8`](https://github.com/mark-lawrenson/HiGHS/commit/18689e8e66a48424033fd4a13e49f73aa093a702) | 111 | 127 | 0 | 2 | 0 | 0 | 214.4 s |
 
-Every returned solution passed exact feasibility checks and matched published
-optima (same objective on all 106 mutually solved models, same node count on 102).
+Every returned solution passed a feasibility check within tolerances, made in
+floating-point arithmetic by a separate script and not by the exact kernel, and no
+answer contradicted the published optima (same objective on all 106 mutually solved models, same node count on 102).
 Rust's 7 deterministic "Solve error" exits were fixed in
 [`bf43d63`](https://github.com/mark-lawrenson/HiGHS/commit/bf43d638a4946ac46ada6f90629b81d313aa4c7d),
 and upstream's root time-limit overruns were fixed on both branches. On identical
