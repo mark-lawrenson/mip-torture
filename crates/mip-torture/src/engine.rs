@@ -3,6 +3,7 @@
 //! The engine holds no mathematics. It moves instances to workers, hands their
 //! replies to the kernel, and applies the battery's policy to the kernel's findings.
 
+use crate::bench::{Finish, Finishes};
 use crate::case::{Case, Certificates};
 use crate::exact::{self, Lp};
 use crate::family::{Draw, Family, FAMILIES, LP_FAMILIES, NAMED_FAMILIES};
@@ -337,6 +338,9 @@ pub struct Answers {
     /// Those of them that the other side answered.
     pub solvers_alone: u64,
     pub baseline_alone: u64,
+    /// How the baseline and the solvers finished the texts both called optimal.
+    #[serde(skip)]
+    pub finishes: Finishes,
 }
 
 /// One instance as every solver of the battery answered it, for `bench`.
@@ -379,6 +383,8 @@ pub struct Timed {
     pub answer: Option<String>,
     /// Whether the solver reached a conclusion.
     pub concluded: bool,
+    /// How it finished, if it called its answer optimal.
+    pub finish: Option<Finish>,
     pub kinds: Vec<&'static str>,
 }
 
@@ -409,6 +415,7 @@ impl Timed {
             gap_trace: trace,
             answer: Some(format!("{:016x}", crate::bank::digest(bytes))),
             concluded: true,
+            finish: None,
             kinds: Vec::new(),
         }
     }
@@ -508,8 +515,17 @@ pub struct Engine {
 struct Witness {
     /// Whether it stopped without a conclusion.
     silent: bool,
+    finish: Option<Finish>,
     /// An exactly feasible point of the run's instance, if its answer led to one.
     point: Option<Vec<Q>>,
+}
+
+impl Witness {
+    fn new(run: &Run, claim: &Claim) -> (Witness, Assessment) {
+        // The gap decides only what "optimal" claims, and nothing is held against the baseline here.
+        let assessment = assess(&run.instance, claim, &Gap::zero());
+        (Witness { silent: claim.status == Status::Limit, finish: Finish::of(claim, &assessment), point: None }, assessment)
+    }
 }
 
 fn named<T: Copy>(wanted: &[String], all: &[(&'static str, T)], what: &str) -> Result<Vec<(&'static str, T)>, String> {
@@ -931,11 +947,12 @@ impl Engine {
         self.stats.cases += 1;
         let found = self.judge(&case.instance, &case.facts, &runs, effort)?;
         let witnessed = std::mem::take(&mut self.witnessed);
+        let finished: Vec<Option<Finish>> = self.clock.iter().map(|timed| timed.finish).collect();
         let skipped = self.skipped(&case.instance, &case.facts, &runs, effort, &found)?;
         // Counted only while nothing is being shrunk, so the counts are of generated cases.
         let counting = self.target.is_none();
         if counting && self.battery.compare_answers {
-            self.compare_answers(&runs, &found, &witnessed)?;
+            self.compare_answers(&runs, &found, &witnessed, &finished)?;
         }
         let blame = |blamed: &Option<usize>| blamed.map_or(HARNESS, |index| &self.solvers[runs[index].solver].0).to_string();
         let failure = |blamed: &Option<usize>, finding: &Finding| {
@@ -1009,12 +1026,13 @@ impl Engine {
         runs: &[Run],
         found: &[(Option<usize>, Finding)],
         witnessed: &BTreeMap<usize, Witness>,
+        finished: &[Option<Finish>],
     ) -> Result<(), String> {
         for (index, run) in runs.iter().enumerate() {
             let solver = found.iter().any(|(blamed, finding)| *blamed == Some(index) && finding.kind == NO_ANSWER);
-            let baseline = match witnessed.get(&index) {
-                Some(witness) => witness.silent,
-                None => self.ask_baseline(run)?.is_some_and(|claim| claim.status == Status::Limit),
+            let Witness { silent: baseline, finish, .. } = match witnessed.get(&index) {
+                Some(witness) => witness.clone(),
+                None => self.ask_baseline(run)?.map(|claim| Witness::new(run, &claim).0).unwrap_or_default(),
             };
             let answers = &mut self.stats.answers;
             answers.runs += 1;
@@ -1022,6 +1040,9 @@ impl Engine {
             answers.baseline += u64::from(baseline);
             answers.solvers_alone += u64::from(solver && !baseline);
             answers.baseline_alone += u64::from(baseline && !solver);
+            if let (Some(baseline), Some(solver)) = (finish, finished.get(index).copied().flatten()) {
+                answers.finishes.count(baseline, solver);
+            }
         }
         Ok(())
     }
@@ -1057,9 +1078,8 @@ impl Engine {
             let Some(claim) = self.ask_baseline(run)? else {
                 continue;
             };
-            let mut witness = Witness { silent: claim.status == Status::Limit, point: None };
-            // The gap decides only what "optimal" claims, and nothing is held against the baseline here.
-            doubted |= compare(assessment, &assess(&run.instance, &claim, &Gap::zero())).is_some();
+            let (mut witness, other) = Witness::new(run, &claim);
+            doubted |= compare(assessment, &other).is_some();
             if let Some(point) = claim.point.and_then(|point| exact_point(&run.instance, &point)) {
                 let offer = match audit(&run.instance, &point).tier {
                     Tier::Exact => Offer { point: Some(point), ..Offer::none() },
@@ -1402,6 +1422,9 @@ impl Engine {
                 |key: &str| get(&run.options, key).and_then(parse_decimal).ok_or_else(|| format!("option {key} is not a number"));
             let gap = Gap { relative: number("rel_gap")?, absolute: number("abs_gap")? };
             let assessment = assess(&run.instance, &claim, &gap);
+            if let Some(timed) = self.clock.last_mut() {
+                timed.finish = Finish::of(&claim, &assessment);
+            }
             // A stop at an iteration limit the run set is what it asked for, and only
             // its point is judged.
             if claim.status == Status::Limit && get(&run.options, "simplex_iteration_limit").is_none() {

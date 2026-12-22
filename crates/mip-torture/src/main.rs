@@ -455,6 +455,7 @@ fn summary(engine: &Engine, seconds: f64) -> Value {
         "skipped": stats.skipped,
         "first_of_each_kind": stats.examples,
         "no_answer": stats.answers,
+        "finish": stats.answers.finishes.json(),
         "reach": stats.reach,
     })
 }
@@ -721,6 +722,7 @@ fn fan_out(
                            "sandboxed": context.sandbox.enabled, "findings_seen": {}, "findings_by_solver": {},
                            "findings_during_shrinking": {}, "skipped": {}, "first_of_each_kind": {}});
     let mut failures = replay_failures;
+    let mut finishes = bench::Finishes::default();
     for (job, report) in reports.into_iter().enumerate() {
         let Some(summary) = report.into_iter().next_back() else {
             return Err(format!("job {job} did not report"));
@@ -746,6 +748,7 @@ fn fan_out(
         for (key, count) in summary["reach"].as_object().into_iter().flatten() {
             total["reach"][key] = json!(total["reach"][key].as_u64().unwrap_or(0) + count.as_u64().unwrap_or(0));
         }
+        finishes.add(&summary["finish"]);
         total["skips"] = summary["skips"].clone();
         for (solver, counts) in summary["findings_by_solver"].as_object().into_iter().flatten() {
             for (kind, count) in counts.as_object().into_iter().flatten() {
@@ -763,6 +766,7 @@ fn fan_out(
     total["seconds"] = json!((elapsed * 10.0).round() / 10.0);
     total["cases_per_second"] = json!((total["cases"].as_u64().unwrap_or(0) as f64 / elapsed.max(1e-9)).round());
     total["no_answer"] = no_answer(&total["no_answer"]);
+    total["finish"] = finishes.json();
     total["failures"] = json!(failures);
     total["replayed"] = json!(replayed);
     total["candidate"] = json!(context.candidate);
@@ -1273,6 +1277,9 @@ struct Trial {
     /// kind it fails with is the first that a timed answer failed for.
     #[serde(default)]
     bench: bool,
+    /// What a benchmark must call the second solver looser in, or nothing at all if this is
+    /// empty: see `bench::Finish`.
+    looser: Option<Vec<String>>,
     /// The harness must refuse the battery, with an error that says this, and run nothing.
     refused: Option<String>,
     battery: Battery,
@@ -1318,11 +1325,13 @@ fn selftest(context: &Context) -> Result<bool, String> {
         let mut engine = Engine::new(trial.battery.clone(), &context.solvers, &context.sandbox)?;
         let mut failure: Option<Failure> = None;
         let mut timed = None;
+        let mut timings = Vec::new();
         for round in 0..trial.rounds {
             if trial.bench {
                 let measured = engine.measure(mix(0x5e1f_7e57, [1, 0, round]), trial.battery.cases_per_round, None)?;
                 let failed = measured.iter().flat_map(|case| &case.runs).flat_map(|run| &run.kinds);
                 timed = failed.copied().find(|kind| trial.battery.fails(kind)).map(String::from);
+                timings.extend(measured.iter().map(|case| bench::line(&trial.battery, case)));
                 if timed.is_some() {
                     break;
                 }
@@ -1337,6 +1346,12 @@ fn selftest(context: &Context) -> Result<bool, String> {
         let mut ok = got == trial.expect;
         ok &= trial.skipped.as_ref().is_none_or(|kind| engine.stats.skipped.contains_key(kind.as_str()));
         let mut line = summary(&engine, started.elapsed().as_secs_f64());
+        if let Some(looser) = &trial.looser {
+            let compared = bench::report(&trial.battery.solvers, &timings, 0.001, 0.0, 1, bench::SURE);
+            line["finish"] = compared.first().map_or(Value::Null, |comparison| comparison["finish"].clone());
+            let named = line["finish"]["looser"].as_array().cloned().unwrap_or_default();
+            ok &= looser.iter().all(|count| named.contains(&json!(count))) && looser.is_empty() == named.is_empty();
+        }
         if let Some(failure) = &failure {
             line["detail"] = json!(failure.detail);
             if !failure.text.is_empty() {

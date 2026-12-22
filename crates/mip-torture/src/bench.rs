@@ -65,8 +65,147 @@
 //!   their times.
 
 use crate::engine::{Battery, Measured};
+use mt_kernel::num::{approx, Ext};
+use mt_kernel::rules::{Assessment, Claim, Status};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
+
+/// How an answer called optimal was finished. The kernel takes any that is within its
+/// tolerances, and they are wider than what HiGHS works to: 1e-5 of the objective where
+/// HiGHS closes the gap to 1e-6. A solver that uses up the difference is not wrong, and
+/// not faster at the same work either.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Finish {
+    /// The value of its point, on the scale on which smaller is better.
+    pub value: f64,
+    /// How far the bound it states is below that.
+    pub open: f64,
+    /// The most its point misses an integer, or a row or bound over the size of its terms.
+    pub missed: f64,
+}
+
+impl Finish {
+    pub fn of(claim: &Claim, assessment: &Assessment) -> Option<Finish> {
+        let (Status::Optimal, Some(audit), Some(upper)) = (claim.status, &assessment.audit, &assessment.upper) else {
+            return None;
+        };
+        let value = upper.value.finite()?;
+        // The first bound an assessment lists is the one the solver stated, if it stated one.
+        let stated = (assessment.lower.len() > 1).then(|| &assessment.lower[0].value);
+        let open = match stated {
+            Some(Ext::Finite(bound)) => approx(&(value - bound)),
+            Some(Ext::NegInf) | None => f64::INFINITY,
+            Some(Ext::PosInf) => 0.0,
+        };
+        Some(Finish { value: approx(value), open, missed: approx(&audit.scaled_violation).max(approx(&audit.integrality)) })
+    }
+
+    /// What HiGHS leaves open when it is asked for no gap, and room for rounding in the value.
+    fn slack(&self) -> f64 {
+        2e-6 + 1e-9 * self.value.abs()
+    }
+
+    /// Whether its point misses something by more than rounding can explain. A miss of 1e-16
+    /// is on one side or the other by chance, and says nothing about a solver.
+    fn misses(&self) -> bool {
+        self.missed > 1e-9
+    }
+
+    pub fn json(&self) -> Value {
+        json!({"value": self.value, "open": self.open, "missed": self.missed})
+    }
+
+    pub fn read(value: &Value) -> Option<Finish> {
+        // An open gap without a bound is infinite, which JSON has no number for.
+        let open = value["open"].as_f64().unwrap_or(f64::INFINITY);
+        Some(Finish { value: value["value"].as_f64()?, open, missed: value["missed"].as_f64()? })
+    }
+}
+
+/// How two solvers finished the same texts: of the instances that both called optimal, those
+/// on which one alone was looser, first the baseline and then the other.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Finishes {
+    pub pairs: u64,
+    /// Its point is worse than one of the other that misses nothing.
+    pub worse: [u64; 2],
+    /// Its own bound leaves its gap open.
+    pub open: [u64; 2],
+    /// Its point needs the tolerances to be feasible.
+    pub missed: [u64; 2],
+}
+
+/// A side is called looser when a fair coin would give its count one time in this many. A
+/// `speedup` of three batteries reads the three counts of each after every one of up to
+/// `ROUNDS` rounds, which is 36 times, and `speedup wide` 12 times. However those readings hang
+/// together, a solver that is looser as often as its baseline is called so in fewer than 36 of
+/// 4000 runs, 0.9%. Twelve instances on one side and none on the other are the fewest that show it.
+const LOOSER: f64 = 4000.0;
+
+/// The chance that a fair coin comes up `most` times or more in `most + least` throws.
+fn coin(most: u64, least: u64) -> f64 {
+    let throws = most + least;
+    let mut term = -(throws as f64) * std::f64::consts::LN_2;
+    let mut chance = 0.0;
+    for heads in 0..=throws {
+        if heads >= most {
+            chance += term.exp();
+        }
+        term += ((throws - heads) as f64 / (heads + 1) as f64).ln();
+    }
+    chance.min(1.0)
+}
+
+impl Finishes {
+    pub fn count(&mut self, baseline: Finish, other: Finish) {
+        let sides = [(baseline, other), (other, baseline)];
+        let worse = sides.map(|(one, other)| !other.misses() && one.value - other.value > one.slack());
+        let open = sides.map(|(one, _)| one.open > one.slack());
+        let missed = sides.map(|(one, _)| one.misses());
+        self.pairs += 1;
+        for (counts, seen) in [(&mut self.worse, worse), (&mut self.open, open), (&mut self.missed, missed)] {
+            for side in 0..2 {
+                counts[side] += u64::from(seen[side] && !seen[1 - side]);
+            }
+        }
+    }
+
+    /// Adds the pairs of one instance, which counts for the side that was looser on more of
+    /// them. Neighbours of one corpus file are no independent witnesses: see `per_instance`.
+    fn vote(&mut self, instance: &Finishes) {
+        self.pairs += instance.pairs;
+        let each = [(&mut self.worse, instance.worse), (&mut self.open, instance.open), (&mut self.missed, instance.missed)];
+        for (counts, [base, new]) in each {
+            counts[0] += u64::from(base > new);
+            counts[1] += u64::from(new > base);
+        }
+    }
+
+    /// The counts, and what the second solver is looser in, if in anything.
+    pub fn json(&self) -> Value {
+        let each = [("worse", self.worse), ("open", self.open), ("missed", self.missed)];
+        let looser: Vec<&str> = each
+            .iter()
+            .filter(|(_, [base, new])| new > base && coin(*new, *base) * LOOSER < 1.0)
+            .map(|(name, _)| *name)
+            .collect();
+        let mut out = json!({"pairs": self.pairs, "looser": looser});
+        for (name, [baseline, candidate]) in each {
+            out[name] = json!({"baseline": baseline, "candidate": candidate});
+        }
+        out
+    }
+
+    /// Adds counts that `json` wrote.
+    pub fn add(&mut self, value: &Value) {
+        let count = |value: &Value| value.as_u64().unwrap_or(0);
+        self.pairs += count(&value["pairs"]);
+        for (name, counts) in [("worse", &mut self.worse), ("open", &mut self.open), ("missed", &mut self.missed)] {
+            counts[0] += count(&value[name]["baseline"]);
+            counts[1] += count(&value[name]["candidate"]);
+        }
+    }
+}
 
 /// What one run counts as, in seconds, and what it was.
 pub fn score(battery: &Battery, run: &crate::engine::Timed) -> (f64, &'static str) {
@@ -93,6 +232,7 @@ pub fn line(battery: &Battery, case: &Measured) -> Value {
         "kinds": case.runs.iter().map(|run| run.kinds.clone()).collect::<Vec<_>>(),
         "unblamed": case.unblamed,
         "skipped": case.skipped,
+        "finish": case.runs.iter().map(|run| run.finish.map(|finish| finish.json())).collect::<Vec<_>>(),
     });
     if battery.diagnostics {
         line["nodes"] = case.runs.iter().map(|run| json!(run.nodes)).collect();
@@ -261,13 +401,21 @@ pub fn compare(logs: &[f64], seed: u64) -> Option<Comparison> {
     Some(Comparison { instances: count, ratio: mean(&mut logs.iter().copied()).exp(), low: at(0.025), high: at(0.975) })
 }
 
-/// One mean log ratio per instance. Every draw of a corpus file is a neighbour of
-/// the same instance; a generated case is an instance of its own.
+/// What a pair is a pair of. Every draw of a corpus file is a neighbour of the same
+/// instance; a generated case is an instance of its own.
+fn instance(family: &str, index: usize) -> String {
+    if family.starts_with("corpus:") {
+        family.to_string()
+    } else {
+        index.to_string()
+    }
+}
+
+/// One mean log ratio per instance.
 pub fn per_instance(cases: &[(&str, f64)]) -> Vec<f64> {
     let mut groups: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     for (index, (family, log)) in cases.iter().enumerate() {
-        let key = if family.starts_with("corpus:") { family.to_string() } else { index.to_string() };
-        groups.entry(key).or_default().push(*log);
+        groups.entry(instance(family, index)).or_default().push(*log);
     }
     groups.values().map(|logs| logs.iter().sum::<f64>() / logs.len() as f64).collect()
 }
@@ -328,6 +476,16 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, 
         let Some(overall) = compared(&timings) else {
             continue;
         };
+        let mut instances: BTreeMap<String, Finishes> = BTreeMap::new();
+        for (index, timing) in timings.iter().enumerate() {
+            let finish = |solver: usize| Finish::read(&timing["finish"][solver]);
+            if let (Some(baseline), Some(other)) = (finish(0), finish(candidate)) {
+                let family = timing["family"].as_str().unwrap_or_default();
+                instances.entry(instance(family, index)).or_default().count(baseline, other);
+            }
+        }
+        let mut finishes = Finishes::default();
+        instances.values().for_each(|pairs| finishes.vote(pairs));
         let mut families: BTreeMap<String, Vec<&Value>> = BTreeMap::new();
         for timing in timings.iter().copied() {
             // Corpus instances are one family each; they are reported together.
@@ -368,6 +526,7 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, 
             "solved": {"baseline": states(0, "solved"), "candidate": states(candidate, "solved")},
             "unsolved": {"baseline": states(0, "unsolved"), "candidate": states(candidate, "unsolved")},
             "failed": {"baseline": failed[0], "candidate": failed[1]},
+            "finish": finishes.json(),
             // Cases one side won by more than a tenth.
             "wins": {"baseline": wins(0, candidate), "candidate": wins(candidate, 0)},
             "by_family": by_family,
@@ -440,7 +599,8 @@ pub fn speedup(parts: &[Part]) -> Value {
                 .map(|comparison| {
                     let of = |key: &str| comparison[key].clone();
                     json!({"candidate": of("candidate"), "ratio": of("ratio"), "low": of("low"), "high": of("high"),
-                           "verdict": of("verdict"), "leaning": of("leaning"), "share": share(comparison)})
+                           "verdict": of("verdict"), "leaning": of("leaning"), "share": share(comparison),
+                           "looser": comparison["finish"]["looser"]})
                 })
                 .collect();
             let asked = if part.must_show { "faster" } else { "not slower" };
@@ -483,7 +643,8 @@ mod tests {
         assert_eq!(
             line["parts"][0],
             json!({"battery": "random", "ok": true, "asked": "faster", "rounds": 1, "shown": true, "passed": true, "comparisons": [
-            {"candidate": null, "ratio": null, "low": null, "high": null, "verdict": "faster", "leaning": null, "share": null}]})
+            {"candidate": null, "ratio": null, "low": null, "high": null, "verdict": "faster", "leaning": null, "share": null,
+             "looser": null}]})
         );
         assert_eq!(line["parts"][1]["shown"], false);
     }
@@ -777,6 +938,55 @@ mod tests {
         let mut never = timings(1.0);
         never[6]["tracking"]["reach_seconds"] = json!(["never"]);
         assert_eq!(unsolved(&never)[0]["never"], 1);
+    }
+
+    #[test]
+    fn a_coin_is_as_unlikely_as_the_binomial_says() {
+        // 10 of 10 is 2^-10; 9 or more of 10 is 11 of 1024; half or more of an even count is over a half.
+        assert!((coin(10, 0) - 1.0 / 1024.0).abs() < 1e-12);
+        assert!((coin(9, 1) - 11.0 / 1024.0).abs() < 1e-12);
+        assert!((coin(2, 2) - 11.0 / 16.0).abs() < 1e-12);
+        assert_eq!(coin(0, 0), 1.0);
+        assert!((coin(3000, 3000) - 0.5).abs() < 0.01 && coin(3300, 2700) < 1e-13);
+    }
+
+    #[test]
+    fn a_solver_that_uses_up_the_tolerances_is_called_looser_and_one_on_another_path_is_not() {
+        let done = |value: f64, open: f64, missed: f64| Finish { value, open, missed };
+        let of = |pairs: &[(Finish, Finish)]| {
+            let mut all = Finishes::default();
+            pairs.iter().for_each(|(baseline, other)| all.count(*baseline, *other));
+            all
+        };
+        let (tight, early) = (done(1000.0, 0.0, 0.0), done(1000.008, 0.009, 1e-16));
+        // Within what HiGHS itself leaves, nothing is looser.
+        assert_eq!(of(&[(tight, done(1000.000002, 0.000002, 1e-10))]), Finishes { pairs: 1, ..Finishes::default() });
+        // Stopping early leaves the gap open and can leave the point worse.
+        assert_eq!(of(&[(tight, early)]), Finishes { pairs: 1, worse: [0, 1], open: [0, 1], missed: [0, 0] });
+        // A value that only the tolerances give makes nobody else's point worse.
+        assert_eq!(of(&[(tight, done(990.0, 0.0, 9e-7))]), Finishes { pairs: 1, missed: [0, 1], ..Finishes::default() });
+        // Both loose is a pair that says nothing.
+        assert_eq!(of(&[(early, early)]), Finishes { pairs: 1, ..Finishes::default() });
+        assert_eq!(of(&[(tight, early); 11]).json()["looser"], json!([]));
+        assert_eq!(of(&[(tight, early); 12]).json()["looser"], json!(["worse", "open"]));
+        // The other way round it is the baseline that is looser, which is nothing against the candidate.
+        assert_eq!(of(&[(early, tight); 50]).json()["looser"], json!([]));
+        let mixed: Vec<_> = (0..60).map(|index| if index % 2 == 0 { (tight, early) } else { (early, tight) }).collect();
+        assert_eq!(of(&mixed).json()["looser"], json!([]));
+        // Many pairs of one instance are one witness, for the side that was looser on more of them.
+        let mut votes = Finishes::default();
+        votes.vote(&of(&[(tight, early), (tight, early), (early, tight)]));
+        votes.vote(&of(&[(tight, early), (early, tight)]));
+        assert_eq!(votes, Finishes { pairs: 5, worse: [0, 1], open: [0, 1], missed: [0, 0] });
+        // Counts of several jobs add up.
+        let (half, mut sum) = (of(&[(tight, early); 6]), Finishes::default());
+        sum.add(&half.json());
+        sum.add(&half.json());
+        assert_eq!(sum, of(&[(tight, early); 12]));
+        assert_eq!(Finish::read(&early.json()), Some(early));
+        let boundless = done(1.0, f64::INFINITY, 0.0);
+        assert_eq!(Finish::read(&boundless.json()), Some(boundless));
+        assert_eq!(Finish::read(&Value::Null), None);
     }
 
     #[test]

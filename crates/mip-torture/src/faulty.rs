@@ -12,11 +12,14 @@ use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-pub const MODES: [&str; 24] = [
+pub const MODES: [&str; 25] = [
     // The control: nothing is changed.
     "none",
     // Solves with feasibility and integrality tolerances of 1e-3.
     "loose-tolerance",
+    // Stops when its gap is under 9e-6 of the objective, where HiGHS goes on to 1e-6, and says
+    // "optimal". The kernel allows 1e-5, so no answer of it is wrong: it is only not finished.
+    "stops-early",
     // Reports infeasible on feasible models with three or more columns.
     "false-infeasible",
     // The same on about half of them, and which half follows from the text of the model:
@@ -178,6 +181,7 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
                 set(&mut request.options, "primal_feasibility_tolerance", "0.001");
                 set(&mut request.options, "mip_feasibility_tolerance", "0.001");
             }
+            "stops-early" => set(&mut request.options, "rel_gap", "9e-6"),
             "crash-threads" => {
                 let threads = get(&request.options, "threads").and_then(|text| text.parse::<u32>().ok());
                 let coin = std::collections::hash_map::RandomState::new().build_hasher().finish();

@@ -160,6 +160,28 @@ skip = ["crash.error-status"]
 families = ["planted-optimum", "planted-witness"]
 cases_per_round = 40
 
+# A solver that stops inside the tolerances is not wrong, so nothing fails for it. It must be
+# seen to finish less, and a solver that only takes another path must not.
+[[trial]]
+name = "bench-looser"
+bench = true
+rounds = 1
+looser = ["open"]
+[trial.battery]
+solvers = ["faulty-none", "faulty-stops-early"]
+families = ["close-costs"]
+cases_per_round = 30
+
+[[trial]]
+name = "bench-looser-control"
+bench = true
+rounds = 1
+looser = []
+[trial.battery]
+solvers = ["highs", "highs-seed1"]
+families = ["close-costs"]
+cases_per_round = 30
+
 [[trial]]
 name = "objective-offset"
 expect = "wrong.objective"

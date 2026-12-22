@@ -96,7 +96,8 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
 
 /// Families that a battery gets only by naming them. `fine-scales` finds presolve faults
 /// that upstream and the fork both have, so every gate would fail until they are fixed.
-pub const NAMED_FAMILIES: [(&str, Family); 2] = [("fine-scales", fine_scales), ("tolerance-edge", tolerance_edge)];
+pub const NAMED_FAMILIES: [(&str, Family); 3] =
+    [("fine-scales", fine_scales), ("tolerance-edge", tolerance_edge), ("close-costs", close_costs)];
 
 fn fin(value: Q) -> Ext {
     Ext::Finite(value)
@@ -727,6 +728,23 @@ fn tolerance_trap(draw: &Draw) -> Result<Case, String> {
     Case::certify("tolerance-trap", instance, Certificates::default())
 }
 
+/// One knapsack whose items are worth 100,000 for each unit of weight and up to a hundred more.
+/// Many choices fill it, and among those only the small part of the costs is left to decide: the
+/// gap that is open then is under 1e-5 of the objective, so the kernel would take any of them.
+fn close_costs(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(10, 18);
+    let weights: Vec<i64> = (0..count).map(|_| draw.int(30, 90)).collect();
+    let mut cols = Vec::new();
+    for (index, weight) in weights.iter().enumerate() {
+        let cost = -(100_000 * weight + draw.int(0, 100));
+        cols.push(Col { name: format!("x{index}"), lower: fin(q(0)), upper: fin(q(1)), integer: true, cost: q(cost) });
+    }
+    let fill = q(weights.iter().sum::<i64>() * draw.int(35, 45) / 100);
+    let coefs = weights.iter().enumerate().map(|(index, weight)| (index, q(*weight))).collect();
+    let instance = instance(Sense::Min, q(0), cols, vec![row(0, Ext::NegInf, fin(fill), coefs)]);
+    Case::certify("close-costs", instance, Certificates { point: Some(vec![q(0); count]), ..Certificates::default() })
+}
+
 /// Integer programs whose tempting point is 8e-6 from feasible. In each pair of rows one asks
 /// a continuous column for that much more than the other leaves it, unless the integer columns
 /// move away from the point. Whoever shares the miss between the two rows still misses each by
@@ -866,7 +884,7 @@ mod tests {
             "planted-optimum" | "blocks" | "odd-cycles" | "fine-scales" => assert!(lower == upper && lower.finite().is_some()),
             "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
-            "planted-witness" | "knapsack" | "big-m" | "set-cover" => assert!(upper.finite().is_some()),
+            "planted-witness" | "knapsack" | "big-m" | "set-cover" | "close-costs" => assert!(upper.finite().is_some()),
             // A trap may be infeasible, but never unbounded, and it is always settled.
             "tolerance-trap" => assert!(lower == upper && *lower != Ext::NegInf),
             // No point is offered: the one a solver answers with is what convicts it.

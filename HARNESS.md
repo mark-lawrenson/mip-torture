@@ -149,6 +149,26 @@ On an [Amp Box](https://ampcode.com/docs/boxes), use a dedicated machine and a
 background service (`amp boxes exec --as-app` caps at one hour), write JSONL to
 persistent disk, and discard interrupted runs.
 
+### Answers that stop inside the tolerances (`finish`)
+
+The kernel takes a gap of 1e-5 of the objective and a point that misses a row by 1e-6.
+HiGHS closes its gap to 1e-6 in all, so a solver that stops sooner is not wrong, and it is
+faster without being better. On the family `close-costs`, knapsacks with costs in the
+millions, `faulty-stops-early` takes half the time of HiGHS and every answer of it passes.
+
+`finish` in each comparison and in the summary of `run` counts the instances that both
+solvers called optimal and that one alone finished worse: with a worse point than one of the
+other that misses nothing (`worse`), with its own gap open (`open`), or with a point that
+misses an integer, row or bound by more than rounding explains, 1e-9 of the size of its
+terms (`missed`). A solver on another path does each as often as the baseline. A corpus file
+counts once in a comparison, however many neighbours of it were timed.
+
+`looser` names what the candidate alone did so often that a fair coin would do it less than
+once in 4000 times. Twelve instances, and none of the baseline, are the fewest that show it.
+It changes no verdict. Do not claim a speedup with something under `looser` before you know why.
+
+Most generated instances have small costs and hardly show an open gap: read it on the corpus.
+
 ### Timing at eight threads (`speedup t8`)
 
 `speedup t8` times `bench-t8`, `corpus-bench-t8`, and `long-bench-t8` at
