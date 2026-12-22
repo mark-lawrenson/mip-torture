@@ -60,12 +60,12 @@ An entry looks like this:
 | [Cuts](#cuts) | 4 | 0 | 3 | 0 | 3 | 35 | 45 |
 | [Presolve](#presolve) | 1 | 3 | 7 | 0 | 3 | 15 | 29 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
-| [Symmetry](#symmetry) | 4 | 0 | 1 | 0 | 1 | 5 | 11 |
+| [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 1 | 7 | 11 |
 | [Primal/LNS](#primallns) | 1 | 2 | 4 | 0 | 1 | 28 | 36 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 1 | 14 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 22 | 11 | 44 | 11 | 39 | 217 | 344 |
+| All | 20 | 11 | 44 | 11 | 39 | 219 | 344 |
 
 ## Tree size
 
@@ -377,9 +377,9 @@ An entry looks like this:
 | [SYM-06](directions/symmetry.md#sym-06--turn-off-dual-fix-probing-to-keep-symmetry--killed) | Turn off dual-fix probing to keep symmetry | Killed | Opus 5.6 (speedup oracle) |
 | [SYM-07](directions/symmetry.md#sym-07--symmetry-handling-switched-off-as-a-measure-of-its-worth--killed) | Symmetry handling switched off, as a measure of its worth | Killed | Fable 5.2 (roadmap oracle) |
 | [SYM-08](directions/symmetry.md#sym-08--static-symmetry-breaking-rows--killed) | Static symmetry-breaking rows | Killed | Fable 5.2 (tree-size oracle) |
-| [SYM-09](directions/symmetry.md#sym-09--clique-merging-that-keeps-symmetry--active) | Clique merging that keeps symmetry | Active | Opus 5.6 (toy gap study) |
+| [SYM-09](directions/symmetry.md#sym-09--clique-merging-that-keeps-symmetry--killed) | Clique merging that keeps symmetry | Killed | Opus 5.6 (toy gap study) |
 | [SYM-10](directions/symmetry.md#sym-10--order-rows-with-one-zero-the-same-way-in-both-orbitope-routines--landed) | Order rows with one zero the same way in both orbitope routines | Landed | Opus 5.6, while repairing SYM-04 |
-| [SYM-11](directions/symmetry.md#sym-11--leave-unmoved-columns-out-of-the-last-symmetry-component--active) | Leave unmoved columns out of the last symmetry component | Active | Opus 5.6 (census of permitted files) |
+| [SYM-11](directions/symmetry.md#sym-11--leave-unmoved-columns-out-of-the-last-symmetry-component--killed) | Leave unmoved columns out of the last symmetry component | Killed | Opus 5.6 (census of permitted files) |
 
 ## Primal/LNS
 
