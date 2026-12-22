@@ -397,3 +397,25 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed on the line set before the profile: under 40%. It would save about 1.3% of CPU over the 19 files. No speedup was built.
 - **Reopen if:** An exact test, with the same random draws, can rule out failing rows before bound substitution. Cut generation calls that give no cut take about 69% of the separator's node time.
 - **Links:** [profile](https://ampcode.com/threads/T-01a29a62-261a-72cf-9ac9-113c657b7895)
+
+### CUT-37 · Triangle cuts for linearised products of binaries · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Fable 5.2 (tree-size oracle)
+- **Cross-examined by:** the coordinator (Opus 5.6) rescored the counts from the raw logs
+- **Mechanism:** When three binaries have all three pairwise products in the model, tied by McCormick rows, add the violated ones of four triangle inequalities. Each is a zero-half cut, but the mod-k separator finds only those violated by exactly one half. Also called: BQP cuts, boolean quadric polytope, `HighsTriangleSeparator`.
+- **Evidence:** Probe on `adf216d8f`, eight generated toy models, default search, seed 0, LP iterations over master: 0.061 at 1 thread (0.012 to 0.304 by model) and 0.092 on six of them with 8 simulated workers, every optimum equal. Only 1 of 69 allowed files has a triangle, neos18, and its path is unchanged.
+- **Decision:** Being built, with a generated family of its own, since no gate and no allowed file has the structure. It passes at LP iterations of at most 0.50 on instances drawn after the code is frozen, 8 threads, five seeds. What it is worth outside such models is not measured.
+- **Reopen if:** Already open.
+- **Links:** [build](https://ampcode.com/threads/T-01a29ce3-e436-77c4-adc8-c2dbccf85c87), [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
+
+### CUT-38 · A second family of network cuts · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Fable 5.2 (tree-size oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** The multi-commodity extended formulation bounds what all directed cut-set inequalities together can reach at the first LP. Compare it with the bound the root already ends at.
+- **Evidence:** Worker's figures. aflow40b: 1,037.7 against a root of 1,103 and an optimum of 1,168. g200x740: 36,433 against 43,619 and 44,316. On mc7 plain cut-set cuts close 99.7% of the first LP gap, which CUT-05 already covers.
+- **Decision:** Killed. On these files no further cut-set family can beat the root bound of today.
+- **Reopen if:** Network models with little or no capacity join the pool.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)

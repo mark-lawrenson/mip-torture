@@ -694,3 +694,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed. The lines were 4.8% of LP solve time on node LPs and 10% on standalone LPs. One energy LP gained, at 0.744, and that is one model.
 - **Reopen if:** The update form or the factor's fill changes enough to move the balance between updates and factorisations.
 - **Links:** [LP kernel thread](https://ampcode.com/threads/T-01a29ae6-6590-7230-a0a1-78ce6ef2ba0e)
+
+### LP-64 · A dual simplex kernel written for node LPs · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (COPT-gap oracle)
+- **Cross-examined by:** a second Opus 5.6 thread read the patch and found that its answers were not certified
+- **Mechanism:** Solve the short warm-started LPs of the tree with a small dual simplex of its own instead of the general HiGHS simplex, and hand anything it cannot certify back to HiGHS. Also called: node-LP kernel, `NK`.
+- **Evidence:** Worker's figures, not rescored. Default search, 18 long files, seeds 0-1, 8 threads simulated one after another: estimated wall 0.647 (0.570 to 0.728), LP iterations 0.903. The two arms ran under different load. light and wide had 0 failures.
+- **Decision:** Being rebased and certified. As first written, the patch reports optimal without checking the reduced costs, and its infeasible and bound answers are trusted as they are, so drifted values could cut off the optimum; none has been seen to. No stack takes it until every solve is checked. It then passes at wall 0.85 or less with the upper end below 0.95, 8 real threads, 19 files, seeds 3-5.
+- **Reopen if:** Already open. It touches the same solves as LP-02 and LP-05, so their gains may overlap.
+- **Links:** [build](https://ampcode.com/threads/T-01a29ce6-05ff-76a0-a980-4423434b60d5), [oracle](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)

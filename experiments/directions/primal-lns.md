@@ -353,3 +353,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed at this control, with no join code written. Even a perfect hunter would miss the line. Only one of three seeds was timed.
 - **Reopen if:** A hunter brings the optimum at well under a quarter of today's work.
 - **Links:** [ledger L190](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L190), [control](https://ampcode.com/threads/T-01a2927c-1c58-706a-ae7d-d7d014972595)
+
+### HEUR-33 · Pause neighbourhood searches that agree · Active
+
+- **Theme:** Primal/LNS
+- **Proposed by:** GPT-6.3 Astra (tree-size oracle)
+- **Cross-examined by:** the coordinator (Opus 5.6) first declined it on the evidence of STR-04
+- **Mechanism:** When independent neighbourhood searches keep returning the same objective and the same fixings, pause all but one, and start them again on a new incumbent or new fixings. Close to HEUR-03, HEUR-17 and STR-04.
+- **Evidence:** With the optimum given, reducing heuristics reads wall 0.700 on ten easier files, one seed. That is a ceiling, since a real run does not know it holds the optimum. STR-04 put a realistic schedule at 1.6% of wall. Early silence misleads: a replay missed 12 of 13 later gains (worker's count).
+- **Decision:** Started because the owner wants the oracle briefs run in parallel. First a shadow count: the skipped calls must hold at least 8% of LP iterations, as a mean over files, and at most 5% of the improving solutions.
+- **Reopen if:** Already open.
+- **Links:** [build](https://ampcode.com/threads/T-01a29ce3-beb4-76aa-9273-e9a8d14cff2c), [oracle](https://ampcode.com/threads/T-01a29c9e-f7ba-7724-af71-5aad29cda5eb), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)

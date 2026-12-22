@@ -276,3 +276,36 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed by pre-screen. It rarely moves the root bound on these files. It does not show that tighter bounds never help the search, as mkc1 and marne show. In the rerun, a near-optimal cutoff meets the reopening line (0.80 or less, 4 of 5 seeds, bound LPs left out), but a solver does not have that cutoff at the root. With the cutoff it does have, mkc1 misses on seeds. Marne costs more than it saves at every cutoff. So the kill rests on cost and on reach, 2 of 12 files.
 - **Reopen if:** A model class shows a clear root gain, or the bound LPs become several times cheaper.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [audit](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1), [Opus 5.6 round two](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
+
+### PRE-26 · Telescoped knapsack rows for cumulative formulations · Active
+
+- **Theme:** Presolve
+- **Proposed by:** Fable 5.2 (tree-size oracle)
+- **Cross-examined by:** the coordinator (Opus 5.6) rescored the counts from the raw logs
+- **Mechanism:** Capacity rows on differences of cumulative binaries, `sum a_i (x_i,t - x_i,t-1) <= U`, hide a knapsack. Add the sums over time in which every negative entry cancels. They are implied, so the LP bound stays, but probing, propagation and cover cuts can use them. Also called: telescoping, implied cumulative knapsack.
+- **Evidence:** Rows added offline, `adf216d8f`, LP iterations over master. Default search, 1 thread, seeds 0-4: mine-166-5 0.197, mine-90-10 0.559. With 8 simulated workers, seeds 0-2: 0.190 and 0.565. If only these two files move, 19 long files read 0.89. The gate fires on 4 of 69 allowed files. lectsched-4-obj gets 8,453 rows and reads 0.854 over three seeds, from 0.43 to 2.28. Without the gate pigeon-10 loses its symmetry and times out on 3 of 3 seeds.
+- **Decision:** Being built as a presolve pass. It passes at LP iterations of at most 0.70 on each mining file, 8 threads, seeds 3-7, with equal counts wherever it adds no row. `long-bench` draws leave rows out, which can break a chain, so `speedup` will show less.
+- **Reopen if:** Already open.
+- **Links:** [build](https://ampcode.com/threads/T-01a29ce3-cbf4-774d-b191-86da5b4972fd), [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
+
+### PRE-27 · Tighten variable upper bound coefficients with the LP · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Fable 5.2 (tree-size oracle)
+- **Cross-examined by:** none recorded
+- **Mechanism:** In each row `x <= u*y`, replace u by the largest x the LP relaxation allows, with the objective cutoff as a row. Close to PRE-25.
+- **Evidence:** 0 of 3,209 rows tighten on qiu, ran12x21, ran13x13, g200x740 and mc7, with or without the optimum as cutoff. Worker's count.
+- **Decision:** Killed at the count.
+- **Reopen if:** A model class turns up whose flows the LP alone keeps well below their arc capacities.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
+
+### PRE-28 · Lifting for probing · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Fable 5.2 (tree-size oracle)
+- **Cross-examined by:** the coordinator (Opus 5.6) rescored the counts from the raw logs
+- **Mechanism:** The upstream option `mip_lifting_for_probing = 0`, off by default, lifts row coefficients with what probing learns, without fill-in.
+- **Evidence:** 1 thread, optimum given, sub-MIPs and feasibility jump off, seed 0, 17 files, LP iterations over default: 1.048, with 12 files unchanged. aflow40b 1.11, noswot 1.09, neos-1430701 2.20, mkc1 0.92, qiu 0.91.
+- **Decision:** Killed at one seed: the files it changes lose more than they gain. The level that allows fill-in was not run.
+- **Reopen if:** More seeds on mkc1 and qiu show a gain, or the second level is tried.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)

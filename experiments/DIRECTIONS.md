@@ -54,18 +54,18 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 0 | 0 | 5 | 6 | 2 | 40 | 53 |
+| [Tree size](#tree-size) | 1 | 0 | 5 | 5 | 2 | 41 | 54 |
 | [Parallel search](#parallel-search) | 2 | 1 | 6 | 3 | 2 | 31 | 45 |
-| [LP kernel](#lp-kernel) | 3 | 1 | 11 | 1 | 6 | 41 | 63 |
-| [Cuts](#cuts) | 1 | 0 | 2 | 0 | 2 | 31 | 36 |
-| [Presolve](#presolve) | 0 | 0 | 8 | 0 | 3 | 14 | 25 |
+| [LP kernel](#lp-kernel) | 4 | 1 | 11 | 1 | 6 | 41 | 64 |
+| [Cuts](#cuts) | 2 | 0 | 2 | 0 | 2 | 32 | 38 |
+| [Presolve](#presolve) | 1 | 0 | 8 | 0 | 3 | 16 | 28 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
-| [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 0 | 4 | 7 |
-| [Primal/LNS](#primallns) | 0 | 1 | 4 | 0 | 1 | 26 | 32 |
+| [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 0 | 5 | 8 |
+| [Primal/LNS](#primallns) | 1 | 1 | 4 | 0 | 1 | 26 | 33 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 9 | 1 | 12 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 12 | 4 | 45 | 12 | 33 | 202 | 308 |
+| All | 17 | 4 | 45 | 11 | 33 | 207 | 317 |
 
 ## Tree size
 
@@ -122,8 +122,9 @@ An entry looks like this:
 | [TREE-49](directions/tree-size.md#tree-49--cap-the-iterations-of-each-strong-branching-lp--killed) | Cap the iterations of each strong-branching LP | Killed | Fable 5.2 (tree and LP oracle, round two) |
 | [TREE-50](directions/tree-size.md#tree-50--keep-the-pseudocosts-learned-in-rens-and-rins-dives--unexplored) | Keep the pseudocosts learned in RENS and RINS dives | Unexplored | Fable 5.2 (tree and LP oracle, round two) |
 | [TREE-51](directions/tree-size.md#tree-51--plunge-length--killed) | Plunge length | Killed | Opus 5.6 (tree-size oracle) |
-| [TREE-52](directions/tree-size.md#tree-52--stop-strong-branching-trials-that-do-not-prune--unexplored) | Stop strong-branching trials that do not prune | Unexplored | GPT-6.3 Astra (tree-size oracle) |
+| [TREE-52](directions/tree-size.md#tree-52--stop-strong-branching-trials-that-do-not-prune--active) | Stop strong-branching trials that do not prune | Active | GPT-6.3 Astra (tree-size oracle) |
 | [TREE-53](directions/tree-size.md#tree-53--prefer-variables-that-stay-fractional-along-the-path--parked) | Prefer variables that stay fractional along the path | Parked | GPT-6.3 Astra (tree-size oracle) |
+| [TREE-54](directions/tree-size.md#tree-54--always-restart-at-the-end-of-the-first-root--killed) | Always restart at the end of the first root | Killed | Fable 5.2 (tree-size oracle) |
 
 ## Parallel search
 
@@ -242,6 +243,7 @@ An entry looks like this:
 | [LP-61](directions/lp-kernel.md#lp-61--hyper-sparse-solves-for-the-basis-inverse-rows-that-cuts-use--killed) | Hyper-sparse solves for the basis-inverse rows that cuts use | Killed | Fable 5.2 (tree and LP oracle) |
 | [LP-62](directions/lp-kernel.md#lp-62--hipo-stops-without-an-answer-on-a-five-column-lp--unexplored) | HiPO stops without an answer on a five-column LP | Unexplored | the Track 5 thread (Opus 5.6), from a gate failure |
 | [LP-63](directions/lp-kernel.md#lp-63--refactorise-more-or-less-often--killed) | Refactorise more or less often | Killed | the LP kernel thread (Opus 5.6) |
+| [LP-64](directions/lp-kernel.md#lp-64--a-dual-simplex-kernel-written-for-node-lps--active) | A dual simplex kernel written for node LPs | Active | Opus 5.6 (COPT-gap oracle) |
 
 ## Cuts
 
@@ -283,6 +285,8 @@ An entry looks like this:
 | [CUT-34](directions/cuts.md#cut-34--reuse-shared-row-prefixes-in-the-mod-k-separator--killed) | Reuse shared row prefixes in the mod-k separator | Killed | Opus 5.5 (experiment backlog) |
 | [CUT-35](directions/cuts.md#cut-35--cut-rounds-inside-a-plunge--killed) | Cut rounds inside a plunge | Killed | Opus 5.6 (tree-size oracle) |
 | [CUT-36](directions/cuts.md#cut-36--faster-path-separator-with-the-same-cuts--killed) | Faster path separator with the same cuts | Killed | Opus 5.6 (coordinator), from the cost measured for CUT-09 |
+| [CUT-37](directions/cuts.md#cut-37--triangle-cuts-for-linearised-products-of-binaries--active) | Triangle cuts for linearised products of binaries | Active | Fable 5.2 (tree-size oracle) |
+| [CUT-38](directions/cuts.md#cut-38--a-second-family-of-network-cuts--killed) | A second family of network cuts | Killed | Fable 5.2 (tree-size oracle) |
 
 ## Presolve
 
@@ -313,6 +317,9 @@ An entry looks like this:
 | [PRE-23](directions/presolve.md#pre-23--pass-local-continuous-fixings-to-the-node-lp--killed) | Pass local continuous fixings to the node LP | Killed | Astra 6.3 (performance oracle) |
 | [PRE-24](directions/presolve.md#pre-24--skip-blocks-of-row-entries-in-propagation--killed) | Skip blocks of row entries in propagation | Killed | Astra 6.3 (performance oracle) |
 | [PRE-25](directions/presolve.md#pre-25--tighten-continuous-and-general-integer-bounds-with-lps-obbt--killed) | Tighten continuous and general-integer bounds with LPs (OBBT) | Killed | Fable 5.2 (tree and LP oracle) |
+| [PRE-26](directions/presolve.md#pre-26--telescoped-knapsack-rows-for-cumulative-formulations--active) | Telescoped knapsack rows for cumulative formulations | Active | Fable 5.2 (tree-size oracle) |
+| [PRE-27](directions/presolve.md#pre-27--tighten-variable-upper-bound-coefficients-with-the-lp--killed) | Tighten variable upper bound coefficients with the LP | Killed | Fable 5.2 (tree-size oracle) |
+| [PRE-28](directions/presolve.md#pre-28--lifting-for-probing--killed) | Lifting for probing | Killed | Fable 5.2 (tree-size oracle) |
 
 ## Conflict analysis
 
@@ -350,6 +357,7 @@ An entry looks like this:
 | [SYM-05](directions/symmetry.md#sym-05--near-symmetry--killed) | Near-symmetry | Killed | not recorded (alternative to gap pick #4) |
 | [SYM-06](directions/symmetry.md#sym-06--turn-off-dual-fix-probing-to-keep-symmetry--killed) | Turn off dual-fix probing to keep symmetry | Killed | Opus 5.6 (speedup oracle) |
 | [SYM-07](directions/symmetry.md#sym-07--symmetry-handling-switched-off-as-a-measure-of-its-worth--killed) | Symmetry handling switched off, as a measure of its worth | Killed | Fable 5.2 (roadmap oracle) |
+| [SYM-08](directions/symmetry.md#sym-08--static-symmetry-breaking-rows--killed) | Static symmetry-breaking rows | Killed | Fable 5.2 (tree-size oracle) |
 
 ## Primal/LNS
 
@@ -387,6 +395,7 @@ An entry looks like this:
 | [HEUR-30](directions/primal-lns.md#heur-30--charge-sub-mips-by-success-rate--killed) | Charge sub-MIPs by success rate | Killed | Fable 5.2 (an oracle) suggested the charge; Opus 5.5 (Track 1 worker) built the arms |
 | [HEUR-31](directions/primal-lns.md#heur-31--one-shared-work-budget-for-nested-sub-mips--killed) | One shared work budget for nested sub-MIPs | Killed | Sol 6.2 (an earlier thread that stalled) |
 | [HEUR-32](directions/primal-lns.md#heur-32--join-pieces-of-failed-sub-mips-whose-violations-cancel--killed) | Join pieces of failed sub-MIPs whose violations cancel | Killed | Astra 6.3 (big-ideas list, number 5) |
+| [HEUR-33](directions/primal-lns.md#heur-33--pause-neighbourhood-searches-that-agree--active) | Pause neighbourhood searches that agree | Active | GPT-6.3 Astra (tree-size oracle) |
 
 ## Structural
 

@@ -563,16 +563,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Taking a distant node becomes much cheaper, for example once warm node installs land (LP-02).
 - **Links:** [report](https://ampcode.com/artifacts/tree-size-oracle-findings-44b5520e-52e8-4241-b35c-695887ecf80b), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
 
-### TREE-52 · Stop strong-branching trials that do not prune · Unexplored
+### TREE-52 · Stop strong-branching trials that do not prune · Active
 
 - **Theme:** Tree size
 - **Proposed by:** GPT-6.3 Astra (tree-size oracle)
 - **Cross-examined by:** the coordinator (Opus 5.6) rescored its runs from the raw logs
 - **Mechanism:** Count, for each strong-branching trial, its LP iterations, bound gain and whether it cut off a child. After a run of expensive trials that prune nothing, stop testing until the incumbent improves. Root trials always run. TREE-13 changed the budget for the whole solve; this reacts inside it. Close to TREE-08.
 - **Evidence:** No run of the rule itself. Turning strong branching off on the six files where it looked wasteful, chosen on seed 73 with the optimum given, reads 0.918 of the LP iterations on seed 71 with the optimum given, but 0.955 in ordinary search over ten files (worker's figures). ran13x13 went from 0.662 to 1.452 between the two, because the optimum was found later.
-- **Decision:** Not built. The hindsight choice above misses the line for a build, LP iterations at most 0.90 in ordinary search, so a rule must do better than choosing by file. First a shadow count on master's path: 19 long files, seeds 0-2, 8 threads. It goes on only if the trials the rule would skip hold at least 12% of all LP iterations, as a mean over files, and still at least 10% without the best file. Trials that cut off a child or raise the bound are not counted as savings.
-- **Reopen if:** The shadow count passes.
-- **Links:** [thread](https://ampcode.com/threads/T-01a29c9e-f7ba-7724-af71-5aad29cda5eb), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
+- **Decision:** Being measured. The hindsight choice above misses the line for a build, LP iterations at most 0.90 in ordinary search, so a rule must do better than choosing by file. First a shadow count on master's path: 19 long files, seeds 0-2, 8 threads. It goes on only if the trials the rule would skip hold at least 12% of all LP iterations, as a mean over files, and still at least 10% without the best file. Trials that cut off a child or raise the bound are not counted as savings.
+- **Reopen if:** Already open.
+- **Links:** [build](https://ampcode.com/threads/T-01a29ce3-b068-70c4-b4bf-88fb3536fdf6), [thread](https://ampcode.com/threads/T-01a29c9e-f7ba-7724-af71-5aad29cda5eb), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
 
 ### TREE-53 · Prefer variables that stay fractional along the path · Parked
 
@@ -584,3 +584,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked. It changes many decisions and shrinks no tree.
 - **Reopen if:** Another score uses the ancestors' LP points and shows fewer nodes on fresh seeds. Branching on a cloud of optimal points of one LP was not tested here.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29c9e-f7ba-7724-af71-5aad29cda5eb), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
+
+### TREE-54 · Always restart at the end of the first root · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Fable 5.2 (tree-size oracle)
+- **Cross-examined by:** the coordinator (Opus 5.6) rescored the counts from the raw logs
+- **Mechanism:** HiGHS restarts there only when a column became inactive. Restart anyway, so that presolve and probing see the cut rows as model rows. Close to TREE-27 to TREE-29.
+- **Evidence:** 1 thread, optimum given, sub-MIPs and feasibility jump off, seeds 0-2. On the 7 of 17 files that had no such restart: nodes 0.975, LP iterations 1.044.
+- **Decision:** Killed.
+- **Reopen if:** Presolve gains a reduction that acts on cut rows.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
