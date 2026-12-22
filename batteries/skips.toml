@@ -140,6 +140,17 @@ and 23 gives the optimum."""
 [[skip]]
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"
+entry = "wrong-false-infeasible-8c994f71"
+fixed = "b4ee240f97cbbd78e5353e20a9ca20e24ad81e24"
+about = """
+9 columns, 4 rows, cut down from a `fine-scales` MIP. "Infeasible" where a point of -4.1905 is
+proven, at default options. Presolve took an implied bound that misses the bound of its column by
+less than the feasibility tolerance as implying it, and large coefficients multiply the miss.
+Upstream 1.16.1 and the fork at f26c24ea4 and at adf216d8f give this answer."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
 entry = "wrong-false-infeasible-66be8f80"
 fixed = "3568e318c93a1535d7a1c3220c97e58c1d96e4a5"
 about = """
