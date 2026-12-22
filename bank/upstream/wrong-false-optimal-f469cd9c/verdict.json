@@ -1,0 +1,29 @@
+{
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 30,
+  "detail": "claims z* >= 100, but a proven feasible point has objective 50",
+  "family": "judge:d5-60-5",
+  "harness": "0.1.0",
+  "id": "wrong-false-optimal-f469cd9c",
+  "kind": "wrong.false-optimal",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "off",
+    "rel_gap": "0",
+    "time_limit": "60"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-false-optimal-f469cd9c",
+  "rows": 21,
+  "solver": "highs",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

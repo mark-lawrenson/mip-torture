@@ -339,6 +339,16 @@ could not reach its side. Wrong on the fork at 3333acd9c too."""
 # shares over seeds 7 to 10, where 5ecca27cf found 2 and 13.
 
 [[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-f469cd9c"
+fixed = "be85363545917132e0def5dd3eac6f66beb9e391"
+about = """
+30 columns, 21 rows, presolve off. "Optimal" at 100 where a point of 50 is proven. Each block hides
+a flow of up to 0.9 behind 1 - 0.9999999991 on columns that reach 1e9. The fork at 2c8e54013 gives
+100 too, and its first LP bound is 60 where the repaired build has 6."""
+
+[[skip]]
 kind = "crash.error-status"
 upstream = "1.16.1"
 entry = "crash-error-status-5362d6eb"
