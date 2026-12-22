@@ -465,6 +465,17 @@ pub struct Engine {
     skipped: Vec<Failure>,
     /// Whether a benchmark is timing: its baseline is asked about skipped kinds alone.
     measuring: bool,
+    /// What the baseline said to the texts of the case judged last, by run: see `witness`.
+    witnessed: BTreeMap<usize, Witness>,
+}
+
+/// The baseline's answer to the text of one run.
+#[derive(Clone, Debug, Default)]
+struct Witness {
+    /// Whether it stopped without a conclusion.
+    silent: bool,
+    /// An exactly feasible point of the run's instance, if its answer led to one.
+    point: Option<Vec<Q>>,
 }
 
 fn named<T: Copy>(wanted: &[String], all: &[(&'static str, T)], what: &str) -> Result<Vec<(&'static str, T)>, String> {
@@ -612,6 +623,7 @@ impl Engine {
             incidental_crashes: Vec::new(),
             skipped: Vec::new(),
             measuring: false,
+            witnessed: BTreeMap::new(),
         })
     }
 
@@ -884,16 +896,23 @@ impl Engine {
         let effort = Effort { searched: depth < self.battery.search, audited: depth < self.battery.reference_audit };
         self.stats.cases += 1;
         let found = self.judge(&case.instance, &case.facts, &runs, effort)?;
+        let witnessed = std::mem::take(&mut self.witnessed);
         let skipped = self.skipped(&case.instance, &case.facts, &runs, effort, &found)?;
         // Counted only while nothing is being shrunk, so the counts are of generated cases.
         let counting = self.target.is_none();
         if counting && self.battery.compare_answers {
-            self.compare_answers(&runs, &found)?;
+            self.compare_answers(&runs, &found, &witnessed)?;
         }
         let blame = |blamed: &Option<usize>| blamed.map_or(HARNESS, |index| &self.solvers[runs[index].solver].0).to_string();
         let failure = |blamed: &Option<usize>, finding: &Finding| {
             // A finding that blames no run is kept with the first one, so that it can be replayed.
-            let run = &runs[blamed.unwrap_or(0)];
+            let index = blamed.unwrap_or(0);
+            let run = &runs[index];
+            let mut certificates = run.certificates.clone();
+            // The point that convicts goes with the failure, so that a replay needs nobody to find it again.
+            if let Some(point) = witnessed.get(&index).and_then(|witness| witness.point.clone()) {
+                certificates.point = Some(point);
+            }
             Failure {
                 kind: finding.kind.to_string(),
                 detail: finding.detail.clone(),
@@ -901,7 +920,7 @@ impl Engine {
                 solver: self.solvers[run.solver].0.clone(),
                 options: run.options.clone(),
                 text: run.text.clone(),
-                certificates: run.certificates.clone(),
+                certificates,
             }
         };
         for ((blamed, finding), skipped) in found.iter().zip(&skipped) {
@@ -951,13 +970,18 @@ impl Engine {
     }
 
     /// Gives the baseline the text and options of every run, and counts who gave no answer.
-    fn compare_answers(&mut self, runs: &[Run], found: &[(Option<usize>, Finding)]) -> Result<(), String> {
+    fn compare_answers(
+        &mut self,
+        runs: &[Run],
+        found: &[(Option<usize>, Finding)],
+        witnessed: &BTreeMap<usize, Witness>,
+    ) -> Result<(), String> {
         for (index, run) in runs.iter().enumerate() {
             let solver = found.iter().any(|(blamed, finding)| *blamed == Some(index) && finding.kind == NO_ANSWER);
-            let counted = self.stats.runs;
-            let (_, claim) = self.ask(&Run { solver: BASELINE, ..run.clone() })?;
-            self.stats.runs = counted;
-            let baseline = claim.is_some_and(|claim| claim.status == Status::Limit);
+            let baseline = match witnessed.get(&index) {
+                Some(witness) => witness.silent,
+                None => self.ask_baseline(run)?.is_some_and(|claim| claim.status == Status::Limit),
+            };
             let answers = &mut self.stats.answers;
             answers.runs += 1;
             answers.solvers += u64::from(solver);
@@ -966,6 +990,56 @@ impl Engine {
             answers.baseline_alone += u64::from(baseline && !solver);
         }
         Ok(())
+    }
+
+    /// The baseline's claim about the text of a run, under the options of the run.
+    fn ask_baseline(&mut self, run: &Run) -> Result<Option<Claim>, String> {
+        let counted = self.stats.runs;
+        let (_, claim) = self.ask(&Run { solver: BASELINE, ..run.clone() })?;
+        self.stats.runs = counted;
+        Ok(claim)
+    }
+
+    /// Asks the baseline about the texts of a case that is still open, and returns whether
+    /// it contradicts a claim. Its word proves nothing, but an exactly feasible point is a
+    /// proof whoever found it. Without one, "optimal" at a value that is not is only seen
+    /// when another run of the same solver does better, and a solver that makes the same
+    /// mistake on every rewrite is not seen at all.
+    fn witness(
+        &mut self,
+        runs: &[Run],
+        assessments: &[(usize, Assessment)],
+        facts: &mut Facts,
+        found: &mut Vec<(Option<usize>, Finding)>,
+    ) -> Result<bool, String> {
+        // A benchmark has its baseline among its runs, and the point stored next to a
+        // corpus file is the baseline's own.
+        if self.baseline.is_none() || self.measuring || self.families.is_empty() {
+            return Ok(false);
+        }
+        let mut doubted = false;
+        for (index, assessment) in assessments {
+            let run = &runs[*index];
+            let Some(claim) = self.ask_baseline(run)? else {
+                continue;
+            };
+            let mut witness = Witness { silent: claim.status == Status::Limit, point: None };
+            // The gap decides only what "optimal" claims, and nothing is held against the baseline here.
+            doubted |= compare(assessment, &assess(&run.instance, &claim, &Gap::zero())).is_some();
+            if let Some(point) = claim.point.and_then(|point| exact_point(&run.instance, &point)) {
+                let offer = match audit(&run.instance, &point).tier {
+                    Tier::Exact => Offer { point: Some(point), ..Offer::none() },
+                    Tier::Hard => Offer::none(),
+                    Tier::Clean | Tier::Soft => self.polish(&run.instance, &point)?,
+                };
+                let offered = offer.point.clone();
+                found.extend(learn(&run.instance, facts, offer).err().map(|finding| (None, finding)));
+                let value = |point: &Vec<Q>| Ext::Finite(run.instance.min_form(&run.instance.objective(point)));
+                witness.point = offered.filter(|point| value(point) == facts.upper);
+            }
+            self.witnessed.insert(*index, witness);
+        }
+        Ok(doubted)
     }
 
     /// Which findings are skipped: those of a kind the battery skips that the baseline
@@ -1272,6 +1346,7 @@ impl Engine {
         let mut found = Vec::new();
         let mut facts = proven.clone();
         self.clock.clear();
+        self.witnessed.clear();
         let mut assessments: Vec<(usize, Assessment)> = Vec::new();
         let mut points: Vec<(usize, Vec<f64>)> = Vec::new();
         // A wrong answer outranks no answer.
@@ -1330,8 +1405,9 @@ impl Engine {
                 }
             }
         }
-        let wanted = |sampled: bool| sampled || !disputes.is_empty();
-        if facts.lower != facts.upper && wanted(effort.searched) && self.battery.search_nodes > 0 && exact::tractable(base) {
+        let mut disputed = !disputes.is_empty();
+        if facts.lower != facts.upper && (effort.searched || disputed) && self.battery.search_nodes > 0 && exact::tractable(base)
+        {
             self.stats.searches += 1;
             let search = exact::solve(base, self.battery.search_nodes);
             let offer = Offer { point: search.point, ray: search.ray, refused: SEARCH_REJECTED };
@@ -1344,7 +1420,10 @@ impl Engine {
                 found.push((None, finding(SEARCH_REJECTED, detail)));
             }
         }
-        if facts.lower != facts.upper && wanted(effort.audited) && self.reference.is_some() {
+        if facts.lower != facts.upper {
+            disputed |= self.witness(runs, &assessments, &mut facts, &mut found)?;
+        }
+        if facts.lower != facts.upper && (effort.audited || disputed) && self.reference.is_some() {
             self.consult(base, &mut facts, &mut found)?;
         }
         // The reference settles a case too, though by its word and not by a proof.

@@ -255,6 +255,21 @@ solvers = ["faulty-deep-only"]
 families = ["blocks"]
 size = 3
 
+# A wrong "optimal" on a case that carries no proof of its optimum, given once: no search, no
+# reference and no other run that does better. The baseline's answer to the same text is an
+# exactly feasible point, and that convicts.
+[[trial]]
+name = "unproven-optimum"
+expect = "wrong.false-optimal"
+[trial.battery]
+solvers = ["faulty-deep-only"]
+baseline = "highs"
+families = ["knapsack"]
+size = 8
+runs = [1, 1]
+search = 0
+shrink_seconds = 10
+
 # A solver that is only wrong on a wide model. The light and heavy modes draw nothing
 # of 150 columns; `wide.toml` does, and this is the trial of what it is for.
 [[trial]]
