@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 2 | 42 | 55 |
-| [Parallel search](#parallel-search) | 7 | 1 | 8 | 2 | 3 | 33 | 54 |
+| [Parallel search](#parallel-search) | 6 | 1 | 7 | 2 | 3 | 35 | 54 |
 | [LP kernel](#lp-kernel) | 4 | 3 | 9 | 2 | 6 | 41 | 65 |
 | [Cuts](#cuts) | 5 | 0 | 3 | 0 | 2 | 34 | 44 |
 | [Presolve](#presolve) | 1 | 4 | 6 | 0 | 3 | 15 | 29 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 1 | 14 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 26 | 12 | 44 | 11 | 37 | 213 | 343 |
+| All | 25 | 12 | 43 | 11 | 37 | 215 | 343 |
 
 ## Tree size
 
@@ -142,7 +142,7 @@ An entry looks like this:
 | [PAR-09](directions/parallel-search.md#par-09--root-sub-mips-as-deterministic-tasks-while-the-tree-starts--parked) | Root sub-MIPs as deterministic tasks while the tree starts | Parked | Fable 5.2 (5x roadmap, revision 13) |
 | [PAR-10](directions/parallel-search.md#par-10--four-search-threads-plus-helpers-against-eight--parked) | Four search threads plus helpers against eight | Parked | Fable 5.2 (results analyst), as brief 28 |
 | [PAR-11](directions/parallel-search.md#par-11--remove-the-single-worker-penalty-of-the-multi-worker-path--unexplored) | Remove the single-worker penalty of the multi-worker path | Unexplored | Fable 5.2 (work-inflation oracle), as swing 3 |
-| [PAR-12](directions/parallel-search.md#par-12--start-all-eight-workers-sooner-in-ramp-up--active) | Start all eight workers sooner in ramp-up | Active | Opus 5.5 (idle-core analysis), as item I3 |
+| [PAR-12](directions/parallel-search.md#par-12--start-all-eight-workers-sooner-in-ramp-up--killed) | Start all eight workers sooner in ramp-up | Killed | Opus 5.5 (idle-core analysis), as item I3 |
 | [PAR-13](directions/parallel-search.md#par-13--shorten-or-overlap-the-serial-sync-between-rounds--unexplored) | Shorten or overlap the serial sync between rounds | Unexplored | Opus 5.5 (idle-core analysis), as item I4 |
 | [PAR-14](directions/parallel-search.md#par-14--hand-open-nodes-out-of-plunges-when-the-queue-is-starved--killed) | Hand open nodes out of plunges when the queue is starved | Killed | Opus 5.5 (idle-core analysis), as item I5 |
 | [PAR-15](directions/parallel-search.md#par-15--opportunistic-parallel-search-mip_opportunistic_search--landed) | Opportunistic parallel search, `mip_opportunistic_search` | Landed | Opus 5.5 (parallel MIP scaling worker) |
@@ -182,7 +182,7 @@ An entry looks like this:
 | [PAR-49](directions/parallel-search.md#par-49--exchange-what-workers-learn-inside-a-round--killed) | Exchange what workers learn inside a round | Killed | Opus 5.6 (oracle) |
 | [PAR-50](directions/parallel-search.md#par-50--pseudocosts-that-all-workers-share--active) | Pseudocosts that all workers share | Active | Opus 5.6 (research coordination), from PAR-47's count by part |
 | [PAR-51](directions/parallel-search.md#par-51--exchange-with-a-fixed-lag-in-which-nobody-waits--active) | Exchange with a fixed lag in which nobody waits | Active | Opus 5.6 (research coordination), from PAR-49 |
-| [PAR-52](directions/parallel-search.md#par-52--split-the-tree-between-workers-in-a-better-way--parked) | Split the tree between workers in a better way | Parked | the owner asked for a change of structure; Opus 5.6 (research coordination) wrote the brief |
+| [PAR-52](directions/parallel-search.md#par-52--split-the-tree-between-workers-in-a-better-way--killed) | Split the tree between workers in a better way | Killed | the owner asked for a change of structure; Opus 5.6 (research coordination) wrote the brief |
 | [PAR-53](directions/parallel-search.md#par-53--a-round-end-clock-that-follows-time-better-than-lp-iterations--active) | A round-end clock that follows time better than LP iterations | Active | Opus 5.6 (parallel-search oracle) |
 | [PAR-54](directions/parallel-search.md#par-54--where-the-wall-goes-at-8-workers--landed) | Where the wall goes at 8 workers | Landed | Opus 5.6 (parallel-search oracle) |
 
