@@ -337,6 +337,13 @@ fn command(args: &[String]) -> Result<bool, String> {
     }
     let is_shim = |spec: &SolverSpec| spec.command == [shim.to_string_lossy()];
     let upstream = solvers.iter().filter(|(_, spec)| is_shim(spec)).map(|(name, _)| name.clone()).collect();
+    // A run counts how far its instances get into the solver under test (`engine::Reach`). The
+    // sanitized worker is told by its command, which therefore stays as it is.
+    if args[0] == "run" && !sanitize {
+        for spec in solvers.values_mut().filter(|spec| spec.command == [candidate.to_string_lossy()]) {
+            spec.command.splice(..0, ["/usr/bin/env".into(), "MT_WORK_COUNTERS=1".into()]);
+        }
+    }
     if flags.contains_key("sample") && args[0] != "bench" {
         return Err("--sample is for bench only; speedup needs the full battery".into());
     }
@@ -443,7 +450,25 @@ fn summary(engine: &Engine, seconds: f64) -> Value {
         "skipped": stats.skipped,
         "first_of_each_kind": stats.examples,
         "no_answer": stats.answers,
+        "reach": stats.reach,
     })
+}
+
+/// Why a run that found nothing did not test what it was asked to, if it did not: no case
+/// was drawn and none replayed, or time ran out before every file of a corpus was taken.
+fn untested(battery: &Battery, line: &Value) -> Option<String> {
+    let count = |value: &Value| value.as_u64().unwrap_or(0);
+    if count(&line["failures"]) > 0 {
+        return None;
+    }
+    if count(&line["cases"]) + count(&line["replayed"]) == 0 {
+        return Some("no case was tested and none replayed".into());
+    }
+    // Each job takes its share of the files, rounded up.
+    let share = count(&line["corpus"]["files"]).div_ceil(count(&line["jobs"]).max(1)) * battery.passes;
+    let (taken, all) = (count(&line["corpus_taken"]), share * count(&line["jobs"]));
+    (battery.families.is_empty() && taken < all)
+        .then(|| format!("time ran out after {taken} of {all} turns of the corpus: give it more --seconds"))
 }
 
 /// The counts of `engine::Answers` with the two rates they are for, or null for a battery
@@ -485,7 +510,7 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
         (None, None) => PathBuf::from(battery.bank.as_deref().unwrap_or("bank")),
     };
     let mut engine = Engine::new(battery.clone(), &context.solvers, &context.sandbox)?;
-    let mut failures = 0;
+    let (mut failures, mut replayed) = (0, 0);
 
     // The regression bank goes first: every stored instance, on every solver of the battery.
     // Those under `upstream/` are of bugs upstream has, and only they can be skipped. One
@@ -497,6 +522,7 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
     let known = if context.flags.contains_key("no-replay") { Vec::new() } else { bank::entries(&upstream) };
     'replays: for (dir, known) in stored.into_iter().map(|dir| (dir, false)).chain(known.into_iter().map(|dir| (dir, true))) {
         let entry = bank::load(&dir)?;
+        replayed += 1;
         let fixed = skips.as_ref().and_then(|skips| skips.fixed(&entry.id)).filter(|_| known);
         let skippable = known && (control || fixed.is_none());
         for solver in engine.solver_names() {
@@ -522,11 +548,15 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
         }
     }
 
+    if replayed == 0 && !context.flags.contains_key("no-replay") {
+        eprintln!("mip-torture: {} holds no stored failure, so none was replayed", bank.display());
+    }
+
     // The counts of a run are of its generated cases.
     engine.stats = engine::Stats::default();
     if job.is_none() && jobs > 1 && !engine.exhausted() {
         drop(engine);
-        return fan_out(context, name, seed, shard, jobs, seconds, &bank, failures);
+        return fan_out(context, name, &battery, seed, shard, jobs, seconds, &bank, [failures, replayed]);
     }
     let (job, of) = context.job()?;
     engine.deal(seed, job, of);
@@ -583,6 +613,7 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
     line["jobs"] = json!(1);
     line["rounds"] = json!(round);
     line["failures"] = json!(failures);
+    line["replayed"] = json!(replayed);
     line["sandboxed"] = json!(context.sandbox.enabled);
     line["candidate"] = json!(context.candidate);
     if battery.corpus.is_some() {
@@ -591,9 +622,13 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
     }
     line["no_answer"] = no_answer(&line["no_answer"]);
     // One of several jobs reports to the process that started it, which prints the total.
-    line["event"] = json!(if context.flags.contains_key("job") { "job-summary" } else { "summary" });
+    let alone = !context.flags.contains_key("job");
+    line["event"] = json!(if alone { "summary" } else { "job-summary" });
     println!("{line}");
-    Ok(failures == 0)
+    match untested(&battery, &line).filter(|_| alone) {
+        Some(reason) => Err(reason),
+        None => Ok(failures == 0),
+    }
 }
 
 /// Runs this program again once per job, each with its own `--job`, so that a job is
@@ -662,12 +697,13 @@ fn spawn_jobs(
 fn fan_out(
     context: &Context,
     name: &str,
+    battery: &Battery,
     seed: u64,
     shard: u64,
     jobs: u64,
     seconds: u64,
     bank: &Path,
-    replay_failures: u64,
+    [replay_failures, replayed]: [u64; 2],
 ) -> Result<bool, String> {
     let started = Instant::now();
     let mut args: Vec<String> = ["run", name, "--no-replay", "--bank"].map(String::from).to_vec();
@@ -702,6 +738,9 @@ fn fan_out(
         for (key, count) in summary["no_answer"].as_object().into_iter().flatten().filter(|(_, count)| count.is_u64()) {
             total["no_answer"][key] = json!(total["no_answer"][key].as_u64().unwrap_or(0) + count.as_u64().unwrap_or(0));
         }
+        for (key, count) in summary["reach"].as_object().into_iter().flatten() {
+            total["reach"][key] = json!(total["reach"][key].as_u64().unwrap_or(0) + count.as_u64().unwrap_or(0));
+        }
         total["skips"] = summary["skips"].clone();
         for (solver, counts) in summary["findings_by_solver"].as_object().into_iter().flatten() {
             for (kind, count) in counts.as_object().into_iter().flatten() {
@@ -720,9 +759,10 @@ fn fan_out(
     total["cases_per_second"] = json!((total["cases"].as_u64().unwrap_or(0) as f64 / elapsed.max(1e-9)).round());
     total["no_answer"] = no_answer(&total["no_answer"]);
     total["failures"] = json!(failures);
+    total["replayed"] = json!(replayed);
     total["candidate"] = json!(context.candidate);
     println!("{total}");
-    Ok(failures == 0)
+    untested(battery, &total).map_or(Ok(failures == 0), Err)
 }
 
 /// The numbers of a list as Linux writes one: "0-3,8" is 0, 1, 2, 3, 8.
@@ -1481,6 +1521,21 @@ mod tests {
             (skips.fixed("fixed-entry"), skips.fixed("wrong.a-open"), skips.fixed("nothing")),
             (Some("abc1234"), None, None)
         );
+    }
+
+    #[test]
+    fn a_run_that_tested_nothing_or_too_little_did_not_pass() {
+        let generated = battery(json!({"solvers": ["a"], "families": ["knapsack"]}));
+        let line = |cases: u64, replayed: u64, failures: u64| json!({"cases": cases, "replayed": replayed, "failures": failures, "jobs": 2});
+        assert!(untested(&generated, &line(0, 0, 0)).is_some());
+        assert!(untested(&generated, &line(1, 0, 0)).is_none() && untested(&generated, &line(0, 1, 0)).is_none());
+        // What failed did test something, however early it stopped.
+        assert!(untested(&generated, &line(0, 0, 1)).is_none());
+        // Five files twice over by two jobs: three files a job, so twelve turns.
+        let files = battery(json!({"solvers": ["a"], "corpus": "c", "passes": 2}));
+        let taken = |turns: u64, failures: u64| json!({"cases": turns, "replayed": 0, "failures": failures, "jobs": 2, "corpus": {"files": 5}, "corpus_taken": turns});
+        assert!(untested(&files, &taken(11, 0)).unwrap().contains("11 of 12"));
+        assert!(untested(&files, &taken(12, 0)).is_none() && untested(&files, &taken(11, 1)).is_none());
     }
 
     #[test]

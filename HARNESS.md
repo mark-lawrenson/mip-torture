@@ -47,6 +47,16 @@ per 10,000 runs. It is recorded and fails nothing. Read it on a gate that passes
 no answer is otherwise only recorded, so a change that made it more frequent would
 go unseen.
 
+`reach` in the summary of every `run` counts how far the generated cases got into the
+solver under test: replies with work counters (`runs`), those that ended without a
+simplex iteration (`no_lp`), those with more than one node (`branched`) and more than a
+hundred (`deep`), and all nodes and LP iterations. Read it before you call a pass
+evidence for a change. In `light` about 6 runs in 10 solve no LP and 2 in 10,000 branch.
+
+`run` exits `2` when it found nothing because it tested nothing: no case and no replay,
+or a corpus of which the time ran out before every file was taken. `replayed` counts the
+stored failures it ran first, and a bank that holds none is named on stderr.
+
 ### Larger planted models (`run cycles`)
 
 `run cycles` builds independent-set models from pentagons joined by random edges

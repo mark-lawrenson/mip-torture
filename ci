@@ -69,6 +69,13 @@ step "distributed correctness"
     expect 1 target/release/mip-torture replay "$entry" --solver faulty-false-infeasible
     jq -e 'select(.event == "replay") | .reproduced' "$d/report"
 
+    step "a run that tested nothing has not passed, and one that did says how far it got"
+    mkdir "$d/empty"
+    expect 2 target/release/mip-torture run light --seconds 0 --bank "$d/empty"
+    grep -q "holds no stored failure" "$d/errors"
+    expect 0 target/release/mip-torture run light --seconds 2 --seed 77 --bank "$d/empty"
+    jq -e 'select(.event == "summary") | .replayed == 0 and .reach.runs > 0 and .reach.no_lp < .reach.runs' "$d/report"
+
     step "a candidate-hipo build without upstream HiPO is warned about"
     mkdir -p "$d/tc"
     expect 1 env MT_TOOLCHAIN="$d/tc" CANDIDATE_SRC="$d/no-tree" toolchain/build.sh candidate-hipo
@@ -158,7 +165,11 @@ for worker in "$tc"/shim-hipo/highs-shim "$tc"/hipo-openblas-*/*/highs-shim ${MT
     fi
     checked=$((checked + 1))
 done
-echo "$checked HiPO workers link a thread-safe OpenBLAS"
+if [ "$checked" = 0 ]; then
+    echo "not checked: no HiPO worker is built here (toolchain/build.sh highs-hipo)"
+else
+    echo "$checked HiPO workers link a thread-safe OpenBLAS"
+fi
 # ldd above runs outside the sandbox. A worker that cannot load its OpenBLAS inside it
 # fails its warm-up, and the harness exits 2.
 if [ -x "$tc/shim-hipo/highs-shim" ]; then

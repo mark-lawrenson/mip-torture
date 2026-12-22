@@ -288,6 +288,40 @@ pub struct Stats {
     /// How many of them were skipped: the baseline earned the same in the run's place.
     pub skipped: BTreeMap<&'static str, u64>,
     pub answers: Answers,
+    pub reach: Reach,
+}
+
+/// How far into the solver the runs of a battery got, by its own work counters. A gate
+/// that passes says nothing about code its instances never reach, and most of them end in
+/// presolve or at the root.
+#[derive(Debug, Default, Serialize)]
+pub struct Reach {
+    /// Replies that stated their work.
+    pub runs: u64,
+    /// Runs that ended without one simplex iteration, in presolve or before the first LP.
+    pub no_lp: u64,
+    /// Runs with more than one node in the search tree, and with more than a hundred.
+    pub branched: u64,
+    pub deep: u64,
+    pub nodes: u64,
+    pub lp_iterations: u64,
+}
+
+impl Reach {
+    fn count(&mut self, fields: &Fields) {
+        let count = |key| get(fields, key).and_then(|text| text.parse::<u64>().ok());
+        let Some(iterations) = count("lp_iterations") else {
+            return;
+        };
+        // A model without integers has no tree, and its reply no count of nodes.
+        let nodes = count("nodes").unwrap_or(0);
+        self.runs += 1;
+        self.no_lp += u64::from(iterations == 0);
+        self.branched += u64::from(nodes > 1);
+        self.deep += u64::from(nodes > 100);
+        self.nodes += nodes;
+        self.lp_iterations += iterations;
+    }
 }
 
 /// How often the solvers of a battery and its baseline gave no answer, on the same texts
@@ -1501,6 +1535,9 @@ impl Engine {
             };
             let raw = worker.solve(&run.text, &run.options, deadline).map_err(|error| format!("cannot run a worker: {error}"))?;
             self.stats.runs += 1;
+            if let (Raw::Reply { fields, .. }, true, None) = (&raw, run.solver != BASELINE, self.target) {
+                self.stats.reach.count(fields);
+            }
             self.clock.push(if self.battery.diagnostics || self.battery.track {
                 Timed::observe(&raw)
             } else {
@@ -1754,6 +1791,24 @@ mod tests {
         assert_eq!(base.answer, bad.answer);
         assert_ne!(base.answer, observe("done 1 status=optimal objective=3 x=0,1").answer);
         assert_ne!(base.answer, observe("done 1 status=optimal objective=3 x=1,0 dual_bound=3").answer);
+    }
+
+    #[test]
+    fn reach_counts_who_solved_an_lp_and_who_branched() {
+        let mut reach = Reach::default();
+        for reply in [
+            "done 1 status=optimal nodes=0 lp_iterations=0",
+            "done 2 status=optimal nodes=1 lp_iterations=7",
+            "done 3 status=optimal nodes=2 lp_iterations=20",
+            "done 4 status=limit nodes=101 lp_iterations=900",
+            // A model without integers, and a solver that says nothing about its work.
+            "done 5 status=optimal lp_iterations=3",
+            "done 6 status=optimal",
+        ] {
+            reach.count(&protocol::Reply::parse(reply).unwrap().fields);
+        }
+        assert_eq!((reach.runs, reach.no_lp, reach.branched, reach.deep), (5, 1, 2, 1));
+        assert_eq!((reach.nodes, reach.lp_iterations), (104, 930));
     }
 
     #[test]
