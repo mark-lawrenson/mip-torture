@@ -76,6 +76,12 @@ step "distributed correctness"
     expect 0 target/release/mip-torture run light --seconds 2 --seed 77 --bank "$d/empty"
     jq -e 'select(.event == "summary") | .replayed == 0 and .reach.runs > 0 and .reach.no_lp < .reach.runs' "$d/report"
 
+    step "a verdict on the sealed models that is refused is no look at them"
+    cp experiments/looks.jsonl "$d/looks"
+    expect 2 target/release/mip-torture speedup wide
+    grep -q "rounds set before the run" "$d/errors"
+    cmp experiments/looks.jsonl "$d/looks"
+
     step "a candidate-hipo build without upstream HiPO is warned about"
     mkdir -p "$d/tc"
     expect 1 env MT_TOOLCHAIN="$d/tc" CANDIDATE_SRC="$d/no-tree" toolchain/build.sh candidate-hipo

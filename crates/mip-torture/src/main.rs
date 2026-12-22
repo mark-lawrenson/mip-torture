@@ -377,8 +377,13 @@ fn command(args: &[String]) -> Result<bool, String> {
         flags.entry("look".to_string()).or_insert("the verdict of speedup wide".to_string());
     }
     let context = Context { toolchain, candidate, baseline, profiles, corpus, upstream, solvers, sandbox, flags };
-    if let Some(why) = context.flags.get("look").filter(|_| !context.flags.contains_key("job")) {
-        look(&context, args, why)?;
+    let looked = || match context.flags.get("look") {
+        Some(why) if !context.flags.contains_key("job") => look(&context, args, why),
+        _ => Ok(()),
+    };
+    // `speedup` can still refuse to run, and logs its look once it knows that it will.
+    if args[0] != "speedup" {
+        looked()?;
     }
     match (args[0].as_str(), positional.as_slice()) {
         ("run", [battery]) => run(&context, battery),
@@ -386,7 +391,7 @@ fn command(args: &[String]) -> Result<bool, String> {
             let track = context.flags.contains_key("track");
             Ok(benchmark(&context, battery, seed(&context, None)?, 0, Some(bench::SURE), track, &mut Vec::new())?.0)
         }
-        ("speedup", batteries) => speedup(&context, batteries),
+        ("speedup", batteries) => speedup(&context, batteries, looked),
         ("certify", [battery]) => certify(&context, battery),
         ("selftest", []) => selftest(&context),
         ("replay", [entry]) => replay(&context, Path::new(entry)),
@@ -1055,7 +1060,7 @@ const WIDE_T8: &str = "long-wide-t8";
 /// `--panel` also times the batteries that must show it on the tracking panel of
 /// `batteries/panel.toml`: the same neighbours every time, for a running tally. It
 /// decides nothing.
-fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
+fn speedup(context: &Context, names: &[&str], looked: impl Fn() -> Result<(), String>) -> Result<bool, String> {
     let plan: Vec<(&str, bool)> = match names {
         [] => FAST.iter().map(|name| (*name, false)).chain([(LONG, true)]).collect(),
         ["fast"] => FAST.iter().map(|name| (*name, true)).collect(),
@@ -1118,6 +1123,7 @@ fn speedup(context: &Context, names: &[&str]) -> Result<bool, String> {
     if seed == Panel::load()?.seed {
         return Err("that seed is the tracking panel's, and a verdict is never timed on the panel".into());
     }
+    looked()?;
     let mut parts: Vec<bench::Part> = Vec::new();
     for (name, must_show) in &plan {
         if parts.last().is_some_and(|part| !part.passed()) {
