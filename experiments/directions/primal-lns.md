@@ -430,3 +430,42 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed at the count, against a line of 5% set before the runs. Nothing was built.
 - **Reopen if:** A change makes the search propagate hundreds of boxes a run through the shared pools. HEUR-37 is one, and its lanes already leave the ages alone.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a037-8d97-7235-80e7-a3e2ab647a25), HEUR-37, PAR-50, PAR-56
+
+### HEUR-40 · Keep an exact solution over one that gains only the cutoff step · Parked
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6, from its trace of the count `missed` in the `light` gate; all figures here are its own
+- **Cross-examined by:** the coordinator ruled on the argument and did not repeat the runs
+- **Mechanism:** The search holds an exact optimum, then replaces it with a point that is at most 1e-6 cheaper and misses a row or an integer by up to 1e-6. The harness counts that point under `missed`. The rule would not store a new point if it is better than the stored one by at most 1.5e-6 and its largest violation is above both 1e-9 and the stored one's. The search would still use the new objective as its bound, so its path would not change. The place is `HighsMipSolverData::transformNewIntegerFeasibleSolution`. Never built.
+- **Evidence:** `light` counted 11 misses for the fork and 0 for upstream 1.16.1 at one seed. All 11 come from the step above, and six commits brought them in, none of them faulty (first table). Upstream takes the same step: over four other seeds it misses on 13 different texts and the fork on 14 (second table, one of whose seeds has 9 hits to 1 against upstream). With seed 2026122389, which raised the question, it is 13 against 24. Read on paper from the logged incumbents, the rule removes the miss in 38 of 39 texts; the 39 include the two of the run that was cut short.
+- **Decision:** Parked, not built. Upstream does the same, so the fork is not shown to be worse. The rule also trades one small miss for another: the reported objective could lie 1.5e-6 above the dual bound with status "Optimal". The harness allows 1e-6 or 1e-5 of the value, whichever is larger, so below an objective of about 0.15 it would convict the answer. Moving the dual bound to hide that would be worse. The count in `finish` stays as it is, because `speedup` does not time a text twice.
+- **Reopen if:** The fork's count of different texts exceeds upstream's over five new seeds together by more than chance gives, or `looser` names `missed` in a `speedup` run.
+- **Links:** [trace and proposal](https://ampcode.com/threads/T-01a29d75-fdc2-7026-887e-5d8b82dbafc9)
+
+The 11 texts of the gate at seed 2026122389. Upstream's value is exact in each. "Miss" is the largest violation of a row, bound or integer at `c64f0a3de`, absolute.
+
+| Text | Presolve, threads, solver seed | Upstream | Fork | Miss | First commit with the miss |
+| --- | --- | ---: | ---: | ---: | --- |
+| `0a2a29be` | off, 1, 3 | 105 | 104.999999 | 2e-7 | `b4ee240f9` |
+| `80a5d461` | choose, 2, 3 | 21.875 | 21.875001 | 1e-6 | `be25488c6` |
+| `60d8f812` | choose, 1, 0 | 21 | 20.999999 | 6.2e-8 | `bd482a1ba` |
+| `b535a3fb` | choose, 1, 2 | 5 | 4.999999 | 2.4e-7 | `bd482a1ba` |
+| `eabb0ed1` | choose, 1, 2 | 5 | 4.999999 | 2.4e-7 | `bd482a1ba` |
+| `932cd0d8` | choose, 1, 3 | 5 | 4.999999 | 3.1e-8 | `63aba28fa` |
+| `e2c14995` | choose, 1, 2 | 12 | 11.999999 | 2.1e-8 | `63aba28fa` |
+| `e7f097d7` | choose, 2, 2 | 33 | 32.999999 | 3.1e-7 | `63aba28fa` |
+| `387d0f2c` | choose, 1, 1 | -5.5 | -5.499999778 | 2.2e-7 | `97501e0fd` |
+| `f3544b74` | choose, 1, 1 | 5.5 | 5.499999778 | 1.1e-7 | `97501e0fd` |
+| `669d999f` | choose, 1, 0 | 842 | 842 | 1.3e-7 | `08a0e26ac` |
+
+Misses in `light` by seed, 150 seconds each, on `c64f0a3de`. A text can be hit more than once. The run at 2026122389 is a repeat and met 10 of the 11 texts above.
+
+| Seed | Hits, upstream | Hits, fork | Texts, upstream | Texts, fork |
+| --- | ---: | ---: | ---: | ---: |
+| 2026122387 | 9 | 1 | 6 | 1 |
+| 2026122388 | 3 | 5 | 3 | 3 |
+| 2026122389 | 0 | 14 | 0 | 10 |
+| 2026122392 | 1 | 5 | 1 | 5 |
+| 2026122393 | 3 | 8 | 3 | 5 |
+
+A run at seed 2026122391 was stopped before it finished and is not counted. It had 2 texts for the fork and none for upstream by then.

@@ -61,11 +61,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 1 | 2 | 9 | 0 | 3 | 17 | 32 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 5 | 1 | 3 | 13 | 24 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 0 | 1 | 9 | 15 |
-| [Primal/LNS](#primallns) | 0 | 2 | 6 | 0 | 1 | 30 | 39 |
+| [Primal/LNS](#primallns) | 0 | 2 | 7 | 0 | 1 | 30 | 40 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 22 | 13 | 55 | 9 | 42 | 234 | 375 |
+| All | 22 | 13 | 56 | 9 | 42 | 234 | 376 |
 
 ## Tree size
 
@@ -451,6 +451,7 @@ An entry looks like this:
 | [HEUR-37](directions/primal-lns.md#heur-37--many-small-neighbourhoods-in-the-idle-time-of-parallel-rounds--parked) | Many small neighbourhoods in the idle time of parallel rounds | Parked | Opus 5.6 (primal-heuristics thread) |
 | [HEUR-38](directions/primal-lns.md#heur-38--local-mip-beside-highs--killed) | Local-MIP beside HiGHS | Killed | Opus 5.6 (essay-leads worker), from popso, whose author reports 102 to 109 of 126 solved with it |
 | [HEUR-39](directions/primal-lns.md#heur-39--propagate-rens-and-rins-boxes-without-touching-the-pools-ages--killed) | Propagate RENS and RINS boxes without touching the pools' ages | Killed | Opus 5.6 (primal-heuristics thread) as a question from HEUR-37; set up as a count by the coordinator (Opus 5.6) |
+| [HEUR-40](directions/primal-lns.md#heur-40--keep-an-exact-solution-over-one-that-gains-only-the-cutoff-step--parked) | Keep an exact solution over one that gains only the cutoff step | Parked | Opus 5.6, from its trace of the count `missed` in the `light` gate; all figures here are its own |
 
 ## Structural
 
