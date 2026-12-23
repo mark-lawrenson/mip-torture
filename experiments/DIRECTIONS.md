@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 2 | 4 | 5 | 3 | 42 | 56 |
-| [Parallel search](#parallel-search) | 6 | 1 | 8 | 2 | 3 | 37 | 57 |
+| [Parallel search](#parallel-search) | 6 | 2 | 7 | 2 | 3 | 37 | 57 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 42 | 71 |
 | [Cuts](#cuts) | 3 | 0 | 6 | 0 | 3 | 36 | 48 |
 | [Presolve](#presolve) | 1 | 3 | 8 | 0 | 3 | 17 | 32 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 23 | 13 | 49 | 11 | 41 | 227 | 364 |
+| All | 23 | 14 | 48 | 11 | 41 | 227 | 364 |
 
 ## Tree size
 
@@ -177,7 +177,7 @@ An entry looks like this:
 | [PAR-43](directions/parallel-search.md#par-43--run-nested-sub-mip-pairs-side-by-side--killed) | Run nested sub-MIP pairs side by side | Killed | the HiGHS Research Space, as brief 27 variants B and C (model not recorded); Fable 5.2 designed the count |
 | [PAR-44](directions/parallel-search.md#par-44--start-nested-sub-mips-beside-the-parent-sub-mips-cut-loop--killed) | Start nested sub-MIPs beside the parent sub-MIP's cut loop | Killed | Fable 5.2 (5x roadmap, revision 42), as rank 2 |
 | [PAR-45](directions/parallel-search.md#par-45--remove-allocation-and-false-sharing-at-8-threads--killed) | Remove allocation and false sharing at 8 threads | Killed | Neon (gap hunt against COPT and Gurobi) |
-| [PAR-46](directions/parallel-search.md#par-46--give-each-workers-lp-the-binding-cut-rows-of-the-others--parked) | Give each worker's LP the binding cut rows of the others | Parked | Opus 5.6 (COPT-gap oracle) |
+| [PAR-46](directions/parallel-search.md#par-46--give-each-workers-lp-the-binding-cut-rows-of-the-others--reopened) | Give each worker's LP the binding cut rows of the others | Reopened | Opus 5.6 (COPT-gap oracle) |
 | [PAR-47](directions/parallel-search.md#par-47--where-the-extra-lp-work-at-many-threads-goes--active) | Where the extra LP work at many threads goes | Active | Opus 5.6 (oracle), after PAR-02 left the cause open |
 | [PAR-48](directions/parallel-search.md#par-48--apply-the-workers-dual-proofs-at-the-sync--killed) | Apply the workers' dual proofs at the sync | Killed | Opus 5.6 (oracle) |
 | [PAR-49](directions/parallel-search.md#par-49--exchange-what-workers-learn-inside-a-round--killed) | Exchange what workers learn inside a round | Killed | Opus 5.6 (oracle) |

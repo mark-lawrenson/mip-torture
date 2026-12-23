@@ -497,16 +497,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A profile on much larger models shows allocation or cache-line contention above 1% of CPU.
 - **Links:** [measurement](https://ampcode.com/threads/T-01a299f4-4b6c-743e-a839-99b162c1bbc0), [proposal](https://ampcode.com/threads/T-01a2987f-fd4c-739a-90ea-619fc8dccb09)
 
-### PAR-46 · Give each worker's LP the binding cut rows of the others · Parked
+### PAR-46 · Give each worker's LP the binding cut rows of the others · Reopened
 
 - **Theme:** Parallel search
 - **Proposed by:** Opus 5.6 (COPT-gap oracle)
 - **Cross-examined by:** the coordinator (Opus 5.6) rescored the default-mode table
 - **Mechanism:** At each sync between rounds, a worker's LP also gets the cut rows that are binding in another worker's LP and that it lacks. Today a worker's new cuts reach the others only through the global pool, and a pool cut enters an LP only when that LP's solution violates it. Also called: shared cut rows, `LPU=1`.
 - **Evidence:** 8 simulated workers on a probe of `6c6770cd0`. The default-mode figures are rescored from the worker's table of 68 runs, not from solver logs; the rest are the worker's. Default mode with the node-LP kernel (LP-64) on, 17 long files, seeds 2-3, paired: estimated 8-core wall 0.939 (0.864 to 1.021), LP iterations 0.923 (0.840 to 1.014), nodes 0.784 (0.654 to 0.940), all answers right. g200x740 reads 1.27 in wall, the only file above 1.15; without neos-1430701 the wall is 0.957. The median file reads 0.952 in wall, and the two seeds 0.971 and 0.908. Before that, with the optimum really given and heuristics off, 9 short files, seeds 2-3, LP iterations over today's sharing: 0.923 (0.781 to 1.090) with the kernel and 0.964 (0.928 to 1.002) without it.
-- **Decision:** Parked until the kernel lands. The default-mode line, wall and LP iterations at most 0.95 and at most three files above 1.15 in wall, is met on the point estimates only. On today's engine the count missed its line of 0.93, so there is no build on it. In the probe the rows point into other workers' cut pools; a threaded build must use the global copies. Close to CUT-12 and CUT-29, which moved cuts between pools and not into LPs.
-- **Reopen if:** The kernel has landed and fresh seeds are run first, on at least 17 files.
-- **Links:** [thread](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)
+- **Decision:** Reopened on 2026-12-23 by the coordinator: the kernel is in the frozen stack head `c61db4b3b`, and the fresh seeds asked for come first. An option on that head, off by default, with real threads, in which the shared rows point at global copies of the cuts. Lines, set before the build: option off, the same path on the 19 long files at 1 and 8 threads; two equal runs at 8 threads and a clean ThreadSanitizer; then seeds 21 to 25 on the 17 files, read once, LP iterations with discarded work at most 0.95 with the whole interval below 1.00, and no file flagged at 1.25 that ten fresh seeds flag again. Timing and gates follow. The first probe met its default-mode line on point estimates only, and seeds 0 to 3 chose the idea, so they don't count. PAR-56 changes when a worker's own cut is released, in the same code. Close to CUT-12 and CUT-29, which moved cuts between pools and not into LPs.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603), [fresh seeds](https://ampcode.com/threads/T-01a2a037-8d97-7235-80e7-a3e2ab647a25)
 
 ### PAR-47 · Where the extra LP work at many threads goes · Active
 
