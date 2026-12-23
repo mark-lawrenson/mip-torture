@@ -1,0 +1,72 @@
+{
+  "battery": "ipx",
+  "certificates": {
+    "dual": [
+      "0",
+      "0",
+      "0"
+    ],
+    "farkas": null,
+    "point": [
+      "11/2",
+      "1/4",
+      "-59/8",
+      "29/4",
+      "-13/4",
+      "1",
+      "4",
+      "15/8",
+      "-19/8",
+      "27/8",
+      "23/4",
+      "-57/8",
+      "1/8",
+      "-5/4",
+      "39/8",
+      "-11/8",
+      "-11/4",
+      "4",
+      "6",
+      "13/8",
+      "-9/2",
+      "-59/8",
+      "-47/8",
+      "37/4",
+      "-27/4",
+      "23/4",
+      "31/8",
+      "25/8",
+      "11/4"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 29,
+  "detail": "claims z* <= -inf, but it is proven that z* >= -4",
+  "family": "lp-optimum",
+  "harness": "0.1.0",
+  "id": "wrong-false-unbounded-fe69eb10",
+  "job": 2,
+  "kind": "wrong.false-unbounded",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "off",
+    "rel_gap": "0",
+    "run_crossover": "off",
+    "solver": "ipx",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/lp/wrong-false-unbounded-fe69eb10",
+  "round": 7,
+  "rows": 3,
+  "sandboxed": true,
+  "seed": 7202,
+  "shard": 0,
+  "solver": "candidate-ipx",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

@@ -1564,7 +1564,8 @@ impl Engine {
 
     /// Sends one run to its worker. Process-level failures are findings; a claim is returned for the kernel.
     fn ask(&mut self, run: &Run) -> Result<(Vec<Finding>, Option<Claim>), String> {
-        if matches!(get(&run.options, "solver"), Some("simplex" | "hipo")) && run.instance.cols.iter().any(|c| c.integer) {
+        if matches!(get(&run.options, "solver"), Some("simplex" | "hipo" | "ipx")) && run.instance.cols.iter().any(|c| c.integer)
+        {
             return Err("a forced LP solver cannot check an integer model".into());
         }
         // The limit the solver was actually given, which for a replay is the recorded one.

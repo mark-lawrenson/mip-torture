@@ -40,7 +40,7 @@ target/release/mip-torture run wide-t8   # 10 min: an eighth of the cases a minu
 
 Exit codes: `0` clean, `1` finding, `2` harness or setup error.
 
-`light`, `wide` and their `-t8` versions also give upstream every text the
+`light`, `wide`, their `-t8` versions and `ipx` also give upstream every text the
 candidate gets. `no_answer` in the summary counts the runs on which each stopped
 without a conclusion, how many of those the other side answered, and the two rates
 per 10,000 runs. It is recorded and fails nothing. Read it on a gate that passes:
@@ -529,7 +529,8 @@ and a change that takes another path and saves nothing goes on once in five time
 ### LP and HiPO workflows
 
 `run lp` tests primal/dual simplex and `run hipo` tests interior point and
-crossover against a separate `bank/lp`. Every HiPO worker (`highs-hipo`,
+crossover against a separate `bank/lp`. `run ipx` is the same for IPX, which does
+HiPO's crossover, and takes any candidate build. Every HiPO worker (`highs-hipo`,
 `candidate-hipo`, `baseline-hipo`) links a pinned pthread OpenBLAS 0.3.29 built
 from source via `RUNPATH` because Debian's `openblas-serial` lacks locking and
 corrupts 8-thread HiPO factors (`./ci` enforces this).

@@ -26,9 +26,9 @@
 # The solvers of `solvers.toml` that are upstream as it is; the candidate is one too
 # when no other was given. `highs-hipo` is upstream built with HiPO, and `highs-hipo-ref`
 # and `highs-hipo-ref64` the same on reference BLAS. `highs-t8` is upstream at eight threads,
-# and `highs-simplex` upstream's simplex for `lp`.
+# `highs-simplex` upstream's simplex for `lp`, and `highs-ipx` its other interior point for `ipx`.
 # A battery skips when one of them is its baseline, or its first solver if it is a benchmark.
-solvers = ["highs", "highs-fast", "highs-cli", "highs-hipo", "highs-hipo-ref", "highs-hipo-ref64", "highs-t8", "highs-simplex"]
+solvers = ["highs", "highs-fast", "highs-cli", "highs-hipo", "highs-hipo-ref", "highs-hipo-ref64", "highs-t8", "highs-simplex", "highs-ipx"]
 
 [[skip]]
 kind = "wrong.false-optimal"
@@ -946,3 +946,38 @@ fixed = "5d73df037379776616a3d964b8d82a834bc0870d"
 about = """
 31 columns, 30 rows, lp-optimum. "Optimal" at a point with a row violated by 3.0e-4 (1.4e-4
 scaled), at 64 bits only. System augmented, presolve off, crossover off."""
+
+# Upstream's IPX, found by `run ipx`.
+[[skip]]
+kind = "crash.error-status"
+upstream = "1.16.1"
+entry = "crash-error-status-c26165f7"
+bank = "bank/lp"
+solver = "highs-ipx"
+about = """
+4 columns, 2 rows, lp-ray: unbounded. "Ipx: IPM failed", model status 4 (solve error) and run
+status -1. IPX, presolve off, crossover on or off. With presolve, or by simplex, it says
+unbounded. The fork at 43b7b8e45 gives the same answer. Found by `run ipx` on upstream."""
+
+[[skip]]
+kind = "wrong.infeasible-point"
+upstream = "1.16.1"
+entry = "wrong-infeasible-point-7de7ebc3"
+bank = "bank/lp"
+solver = "highs-ipx"
+about = """
+3 columns, 14 rows, lp-optimum. "Optimal" at a point that violates the row -10 x = -2.5 by
+3.1e-6 (1.2e-6 scaled). IPX, presolve off, crossover off; with either on, or by simplex, the
+point is feasible. The fork at 43b7b8e45 gives the same point. Found by `run ipx` on the fork."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-a63cb58e"
+bank = "bank/lp"
+solver = "highs-ipx"
+about = """
+17 columns, 22 rows, lp-optimum. "Optimal" at 119.12626 where 119.125 is proven, 1.06e-5 off.
+IPX stops "imprecise" at a relative gap of 1.3e-5, and HiGHS changes "Unknown" to "Optimal".
+IPX, presolve off, crossover off; with either on, or by simplex, the answer is right. The fork
+at 43b7b8e45 gives the same answer. Found by `run ipx` on the fork."""

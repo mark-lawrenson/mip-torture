@@ -98,6 +98,24 @@ presolve = ["choose", "off"]
 hipo_system = ["choose", "augmented", "normaleq"]
 run_crossover = ["on", "off"]
 
+# The same with IPX, the other interior point, for a change to what the two share: its
+# crossover, and the hand-off from HiPO. Every build has it, so upstream's is the plain shim.
+[highs-ipx]
+command = ["{toolchain}/shim/highs-shim"]
+[highs-ipx.options]
+solver = ["ipx"]
+threads = ["1"]
+presolve = ["choose", "off"]
+run_crossover = ["on", "off"]
+
+[candidate-ipx]
+command = ["{candidate}"]
+[candidate-ipx.options]
+solver = ["ipx"]
+threads = ["1"]
+presolve = ["choose", "off"]
+run_crossover = ["on", "off"]
+
 [candidate]
 command = ["{candidate}"]
 [candidate.options]
