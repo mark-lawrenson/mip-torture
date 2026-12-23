@@ -171,12 +171,12 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** Tree size
 - **Proposed by:** Astra 6.3 (experiment backlog thread)
-- **Cross-examined by:** Sol 6.2 repeated it on a second seed
+- **Cross-examined by:** Sol 6.2 repeated it on a second seed; Opus 5.6 (lanes and diving thread) screened another score for the same choice
 - **Mechanism:** Pick which child a main-tree dive visits first by `kHybridInferenceCost` (inferences per predicted objective loss) instead of `kRootSol`. Also called: M25, dive child-visit order.
-- **Evidence:** 14 development models. Seed 0: nodes 15.04% lower, LP iterations 7.90% lower, CPU 8.13% lower, but 4.91% without aflow40b. Seed 1: CPU 2.38% higher, and 10.09% higher without pg.
-- **Decision:** Missed the line of more than 5% without the strongest family on seed 0, narrowly, and failed clearly on seed 1. It never got a ledger row. TREE-17 later tried the same rule at 8 threads and also failed.
-- **Reopen if:** A new child-choice signal exists. More seeds of this rule are not worth it.
-- **Links:** [seed 0](https://ampcode.com/threads/T-01a27850-60f4-749f-af7e-b9511572ea0d), [seed 1](https://ampcode.com/threads/T-01a27942-68c1-7134-b2c4-4a55d47fb9d7), [audit](https://ampcode.com/threads/T-01a27928-c701-77fc-83da-d66d409126c1)
+- **Evidence:** 14 development models. Seed 0: nodes 15.04% lower, LP iterations 7.90% lower, CPU 8.13% lower, but 4.91% without aflow40b. Seed 1: CPU 2.38% higher, and 10.09% higher without pg. *A second score, 2026-12-23:* visit first the child with the higher cutoff risk, which is the share of that side's trials that were cut off plus its expected gain over what is left to the cutoff. On saved states the side it picks was dead 0.560 of the time and the other one 0.045, a look after the count. Screened once with `mip-torture screen`, 1 thread, 67 pairs on 26 quick files, `dc42573bd` on `8f304c60c`, `RULE-child.md` set before it: LP iterations 1.025 (0.956 to 1.099), instructions 1.022 (0.963 to 1.084), nodes 1.075, 46 pairs moved. **"Stop".** So the score knows which child dies, but going there first saves nothing.
+- **Decision:** Missed the line of more than 5% without the strongest family on seed 0, narrowly, and failed clearly on seed 1. It never got a ledger row. TREE-17 later tried the same rule at 8 threads and also failed. The cutoff-risk rule of 2026-12-23 is killed as built by its own line, "stop".
+- **Reopen if:** A new child-choice signal exists. More seeds of either rule are not worth it.
+- **Links:** [seed 0](https://ampcode.com/threads/T-01a27850-60f4-749f-af7e-b9511572ea0d), [seed 1](https://ampcode.com/threads/T-01a27942-68c1-7134-b2c4-4a55d47fb9d7), [audit](https://ampcode.com/threads/T-01a27928-c701-77fc-83da-d66d409126c1), [cutoff risk](https://ampcode.com/threads/T-01a2a1b3-e728-74a7-9ae1-6a39291bb40b)
 
 ### TREE-17 · Split workers between finding solutions and proving the bound · Killed
 
