@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 3 | 42 | 56 |
-| [Parallel search](#parallel-search) | 4 | 1 | 8 | 3 | 3 | 36 | 55 |
+| [Parallel search](#parallel-search) | 5 | 1 | 8 | 2 | 3 | 37 | 56 |
 | [LP kernel](#lp-kernel) | 3 | 3 | 9 | 2 | 8 | 41 | 66 |
 | [Cuts](#cuts) | 2 | 0 | 4 | 0 | 3 | 36 | 45 |
 | [Presolve](#presolve) | 0 | 3 | 7 | 0 | 3 | 16 | 29 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 1 | 14 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 15 | 11 | 47 | 12 | 41 | 221 | 347 |
+| All | 16 | 11 | 47 | 11 | 41 | 222 | 348 |
 
 ## Tree size
 
@@ -181,12 +181,13 @@ An entry looks like this:
 | [PAR-47](directions/parallel-search.md#par-47--where-the-extra-lp-work-at-many-threads-goes--active) | Where the extra LP work at many threads goes | Active | Opus 5.6 (oracle), after PAR-02 left the cause open |
 | [PAR-48](directions/parallel-search.md#par-48--apply-the-workers-dual-proofs-at-the-sync--killed) | Apply the workers' dual proofs at the sync | Killed | Opus 5.6 (oracle) |
 | [PAR-49](directions/parallel-search.md#par-49--exchange-what-workers-learn-inside-a-round--killed) | Exchange what workers learn inside a round | Killed | Opus 5.6 (oracle) |
-| [PAR-50](directions/parallel-search.md#par-50--pseudocosts-that-all-workers-share--active) | Pseudocosts that all workers share | Active | Opus 5.6 (research coordination), from PAR-47's count by part |
+| [PAR-50](directions/parallel-search.md#par-50--pseudocosts-that-all-workers-share--killed) | Pseudocosts that all workers share | Killed | Opus 5.6 (research coordination), from PAR-47's count by part |
 | [PAR-51](directions/parallel-search.md#par-51--exchange-with-a-fixed-lag-in-which-nobody-waits--killed) | Exchange with a fixed lag in which nobody waits | Killed | Opus 5.6 (research coordination), from PAR-49 |
 | [PAR-52](directions/parallel-search.md#par-52--split-the-tree-between-workers-in-a-better-way--killed) | Split the tree between workers in a better way | Killed | the owner asked for a change of structure; Opus 5.6 (research coordination) wrote the brief |
 | [PAR-53](directions/parallel-search.md#par-53--a-round-end-clock-that-follows-time-better-than-lp-iterations--parked) | A round-end clock that follows time better than LP iterations | Parked | Opus 5.6 (parallel-search oracle) |
 | [PAR-54](directions/parallel-search.md#par-54--where-the-wall-goes-at-8-workers--landed) | Where the wall goes at 8 workers | Landed | Opus 5.6 (parallel-search oracle) |
-| [PAR-55](directions/parallel-search.md#par-55--idle-cores-do-a-busy-workers-strong-branching-and-separator-rows--unexplored) | Idle cores do a busy worker's strong branching and separator rows | Unexplored | Opus 5.6 (parallel-search oracle), as the combined design asked for by the coordinator |
+| [PAR-55](directions/parallel-search.md#par-55--idle-cores-do-a-busy-workers-strong-branching-and-separator-rows--active) | Idle cores do a busy worker's strong branching and separator rows | Active | Opus 5.6 (parallel-search oracle), as the combined design asked for by the coordinator |
+| [PAR-56](directions/parallel-search.md#par-56--release-a-workers-own-cuts-when-they-leave-its-lp--active) | Release a worker's own cuts when they leave its LP | Active | Opus 5.6 (PAR-50's thread), from its last ablation |
 
 ## LP kernel
 
