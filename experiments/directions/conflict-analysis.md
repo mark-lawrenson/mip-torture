@@ -221,3 +221,47 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Closed: too small to matter even if it cost nothing.
 - **Reopen if:** A profile shows a much larger share, for example after much larger pools.
 - **Links:** [ledger L86](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L86)
+
+### CON-21 · Separate learned conflicts as LP cuts · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.6 (conflict, propagation and clique audit)
+- **Cross-examined by:** none recorded
+- **Mechanism:** A learned conflict over binaries says that its literals can't all hold, which is also a linear row. HiGHS only propagates it. At each separation round, offer the conflicts that the LP point breaks to the cut pool. Close to CON-16, which resolves conflicts through a row but adds no cut from the stored ones. Also called: CP_SEP, conflict separation.
+- **Evidence:** Worker's figures, probe on `2ce5c51e0`. Reach, plain runs of 40 s on seed 0: the LP point breaks a conflict in at least 10% of rounds on 18 of 29 files with a tree. LP iterations, 1 thread, heuristics off, gap 1e-4, 16 files: 0.954 (0.871 to 1.046) on seeds 0-3, 0.988 without enlight8. The arm was picked on seed 0; seeds 1-3 alone read 1.024 (0.941 to 1.115). At 8 threads on seed 1, line written before the run (at most 0.95 with the upper end below 1.00): 0.981 (0.895 to 1.075), **missed**. The runs were meant to have the optimum and did not: `objective_bound` is reset for a MIP. They say nothing about the proof tree.
+- **Decision:** Killed as built: the gain on seed 0 is gone on fresh seeds at 1 thread, and the 8-thread line is missed.
+- **Reopen if:** A family with many short violated conflicts, as enlight8 has (0.57), turns up twice among permitted files, or a filter by length and violation is shown to pick the cuts that help.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-5659-7256-b428-2af62b6f1a25)
+
+### CON-22 · Keep the dual proof as the reason for reduced-cost fixings · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.6 (conflict, propagation and clique audit)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Reduced-cost fixings in batches over 100, or on general integers, enter the domain with no reason, so conflict analysis stops at them. Store the dual proof once and explain each fixing from it when asked. The second form does so for every batch and stores no conflict for them. Also called: CP_RC, lazy reasons.
+- **Evidence:** Worker's figures, probe on `2ce5c51e0`, 1 thread, heuristics off, gap 1e-4. The second form lowers the share of conflicts with an unexplained literal from 57% to 18% on ran12x21 and from 55% to 33% on rout, but only from 39% to 35% on neos-1430701. LP iterations, 16 files: 0.969 (0.901 to 1.043) on seeds 0-3, and 1.055 (0.977 to 1.139) on seeds 1-3 alone, since it was picked on seed 0. The first form, ten files, seed 0: 0.979 (0.872 to 1.099). At 8 threads on seed 1, same line: 1.049 (0.919 to 1.198), **missed**. The runs were meant to have the optimum and did not: `objective_bound` is reset for a MIP. They say nothing about the proof tree.
+- **Decision:** Killed as built: no gain on fresh seeds at 1 thread, and the 8-thread line is missed.
+- **Reopen if:** Conflict learning becomes worth much more than the audit measured (all learning off costs 1.296, 0.940 to 1.788, on 16 files at 1 thread), or the literals that stay unexplained are traced to a source that can be explained cheaply.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-5659-7256-b428-2af62b6f1a25)
+
+### CON-23 · Keep conflicts through a restart · Parked
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.6 (conflict, propagation and clique audit)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Presolve replaces the conflict pool at every restart, so all learned conflicts are lost. Translate those over binaries to original columns and put back the ones whose columns survive. Close to TREE-29, which keeps the tree. Also called: CP_KEEP.
+- **Evidence:** Worker's figures, probe on `2ce5c51e0`. 6 of 29 files with a tree restart inside it in plain runs of 40 s, seed 0, and misc07 drops 19,606 conflicts. LP iterations on pigeon-10, ic97_tension and misc07, seeds 0-2, 1 thread, heuristics off, gap 1e-4: 0.991 (0.738 to 1.330). By file 0.91, 1.13 and 0.95. misc07 restarted inside the tree on one of the three seeds. The runs were meant to have the optimum and did not: `objective_bound` is reset for a MIP. They say nothing about the proof tree.
+- **Decision:** Parked. Three files can't show a gain or rule one out, and no line was set before the runs.
+- **Reopen if:** Someone counts it on every permitted file that restarts inside the tree, with a line set first.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-5659-7256-b428-2af62b6f1a25)
+
+### CON-24 · Four small policies for conflicts and propagation · Parked
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.6 (conflict, propagation and clique audit)
+- **Cross-examined by:** none recorded
+- **Mechanism:** (a) Put learned conflicts of two binary literals in the clique table. (b) Drop conflicts longer than 15% of the columns, close to the length limit SCIP uses. (c) Explain bound changes with literals from shallow depths first. (d) Accept a new continuous bound that gains 5% of the range, where HiGHS asks for 30%. Also called: CP_CLQ2, CP_LEN, CP_ORDER, CP_CONT.
+- **Evidence:** Worker's figures, probe on `2ce5c51e0`, LP iterations, 1 thread, heuristics off, gap 1e-4. (a) 0.991 (0.945 to 1.041), ten files, seed 0. (b) 1.007 (0.952 to 1.065), 15 files. (c) 1.058 (0.829 to 1.351), 15 files. (d) 1.068 (0.866 to 1.316), 16 files. (b) to (d) have seed 0 on all files and seed 1 on ten. pigeon-10 seed 1 reached the 90 s limit under (c) and (d) and counts with the iterations it had. The runs were meant to have the optimum and did not: `objective_bound` is reset for a MIP. They say nothing about the proof tree.
+- **Decision:** Parked: none shows a gain, and no line was set before the runs. The intervals of (c) and (d) are too wide to rule one out.
+- **Reopen if:** A count on fresh seeds, with a line set first, puts one of them at 0.95 or less.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-5659-7256-b428-2af62b6f1a25)

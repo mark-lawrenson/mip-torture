@@ -59,13 +59,13 @@ An entry looks like this:
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 42 | 71 |
 | [Cuts](#cuts) | 3 | 0 | 6 | 0 | 3 | 36 | 48 |
 | [Presolve](#presolve) | 1 | 3 | 8 | 0 | 3 | 17 | 32 |
-| [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
+| [Conflict analysis](#conflict-analysis) | 1 | 1 | 5 | 1 | 3 | 13 | 24 |
 | [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 1 | 7 | 11 |
 | [Primal/LNS](#primallns) | 0 | 2 | 6 | 0 | 1 | 30 | 39 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 23 | 14 | 48 | 11 | 41 | 227 | 364 |
+| All | 23 | 14 | 50 | 11 | 41 | 229 | 368 |
 
 ## Tree size
 
@@ -380,6 +380,10 @@ An entry looks like this:
 | [CON-18](directions/conflict-analysis.md#con-18--rescue-conflict-analyses-aborted-by-infinite-global-bounds--killed) | Rescue conflict analyses aborted by infinite global bounds | Killed | Neon (gap hunt against COPT and Gurobi) |
 | [CON-19](directions/conflict-analysis.md#con-19--keep-expired-conflicts-for-later-reuse--killed) | Keep expired conflicts for later reuse | Killed | not recorded; it ran in an Astra 6.3 thread |
 | [CON-20](directions/conflict-analysis.md#con-20--faster-allocation-of-conflicts-in-the-pool--killed) | Faster allocation of conflicts in the pool | Killed | not recorded |
+| [CON-21](directions/conflict-analysis.md#con-21--separate-learned-conflicts-as-lp-cuts--killed) | Separate learned conflicts as LP cuts | Killed | Opus 5.6 (conflict, propagation and clique audit) |
+| [CON-22](directions/conflict-analysis.md#con-22--keep-the-dual-proof-as-the-reason-for-reduced-cost-fixings--killed) | Keep the dual proof as the reason for reduced-cost fixings | Killed | Opus 5.6 (conflict, propagation and clique audit) |
+| [CON-23](directions/conflict-analysis.md#con-23--keep-conflicts-through-a-restart--parked) | Keep conflicts through a restart | Parked | Opus 5.6 (conflict, propagation and clique audit) |
+| [CON-24](directions/conflict-analysis.md#con-24--four-small-policies-for-conflicts-and-propagation--parked) | Four small policies for conflicts and propagation | Parked | Opus 5.6 (conflict, propagation and clique audit) |
 
 ## Symmetry
 
