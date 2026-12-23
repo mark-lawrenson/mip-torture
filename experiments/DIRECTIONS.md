@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 3 | 2 | 4 | 3 | 3 | 47 | 62 |
+| [Tree size](#tree-size) | 3 | 2 | 5 | 3 | 3 | 47 | 63 |
 | [Parallel search](#parallel-search) | 7 | 2 | 9 | 1 | 4 | 41 | 64 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
 | [Cuts](#cuts) | 4 | 0 | 7 | 1 | 4 | 39 | 55 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 11 | 2 | 16 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 30 | 13 | 59 | 10 | 43 | 249 | 404 |
+| All | 30 | 13 | 60 | 10 | 43 | 249 | 405 |
 
 ## Tree size
 
@@ -129,6 +129,7 @@ An entry looks like this:
 | [TREE-56](directions/tree-size.md#tree-56--prune-a-node-whose-lp-strip-has-no-integral-point--landed) | Prune a node whose LP strip has no integral point | Landed | Opus 5.6, from the missing answers of the node-LP kernel stack |
 | [TREE-64](directions/tree-size.md#tree-64--pseudocost-samples-test-only-the-side-that-lacks-them-and-count-a-branching-once--active) | Pseudocost samples: test only the side that lacks them, and count a branching once | Active | Opus 5.6 (small-win batch) |
 | [TREE-65](directions/tree-size.md#tree-65--keep-the-pseudocosts-of-a-sub-mip-that-restarts--killed) | Keep the pseudocosts of a sub-MIP that restarts | Killed | Opus 5.6 (small-win batch) |
+| [TREE-66](directions/tree-size.md#tree-66--count-an-integer-column-once-in-the-restart-rate--parked) | Count an integer column once in the restart rate | Parked | Opus 5.6 (restart audit of the node selection thread) |
 | [TREE-67](directions/tree-size.md#tree-67--root-and-search-settings-chosen-by-model-structure--active) | Root and search settings chosen by model structure | Active | Opus 5.6 (root tuning), from the owner's request for structure-driven tuning of the first phase |
 | [TREE-68](directions/tree-size.md#tree-68--bound-a-node-by-adding-up-gomory-rows--killed) | Bound a node by adding up Gomory rows | Killed | Opus 5.6 (SCIP comparison) |
 | [TREE-69](directions/tree-size.md#tree-69--close-several-strong-branching-sides-before-the-next-lp--killed) | Close several strong-branching sides before the next LP | Killed | Opus 5.6 (SCIP comparison), from SCIP's `branch_relpscost.c` |
