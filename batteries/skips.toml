@@ -422,6 +422,17 @@ a flow of up to 0.9 behind 1 - 0.9999999991 on columns that reach 1e9. The fork 
 100 too, and its first LP bound is 60 where the repaired build has 6."""
 
 [[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-09c95b8e"
+about = """
+6 columns, 5 rows, presolve off, seed 2. "Optimal" at 52 where a point of 50 is proven, at 12 of 40
+seeds. getCurrentAggregation drops a coefficient whose term is at most 1e-9 and leaves the side of
+the aggregated row at 0. Found by a search that climbed on the size of that error, not by a battery.
+The search ended at three models that differ in a few numbers, so they are related and say nothing
+about how often this happens. This is the smallest."""
+
+[[skip]]
 kind = "crash.error-status"
 upstream = "1.16.1"
 entry = "crash-error-status-5362d6eb"
