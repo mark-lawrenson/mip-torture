@@ -41,8 +41,10 @@ its 95% interval (below `1` is faster):
   ([`cc9d0efb8`](https://github.com/mark-lawrenson/HiGHS/commit/cc9d0efb85c87e27c0a5db005bcdaf3b7f62ebfb):
   presolve, LU/vector kernels, LP-relaxation reuse, scheduler, time-limit, and
   HiPO stall fixes), gated on correctness, path identity, and instruction counts.
-  A fresh-draw `speedup wide` milestone run against the best build of 1.16.1 on the
-  latest tip has not yet been recorded.
+- The first run for a 2x milestone, on 23 December 2026, missed. An experimental stack
+  that is not on `master` measured 0.589 (0.412–0.860) at 8 threads on 40 MIPLIB files
+  kept out of development, against a target of 0.50. It crashed on 5 timed answers, and the
+  benchmark counts each crash as ten time limits. The cause is still being traced.
 - Ideas that failed to hold: a faster clique lookup matched unmodified MIPLIB
   files yet ran 1.4–1.7× slower on rewritten neighbours; branching, heuristic
   budget, and deterministic work-clock tweaks failed to beat random-seed noise.
