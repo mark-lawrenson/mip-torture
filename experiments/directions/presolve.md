@@ -303,12 +303,12 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** Presolve
 - **Proposed by:** Fable 5.2 (tree-size oracle)
-- **Cross-examined by:** the coordinator (Opus 5.6) rescored the counts from the raw logs
-- **Mechanism:** The upstream option `mip_lifting_for_probing = 0`, off by default, lifts row coefficients with what probing learns, without fill-in.
-- **Evidence:** 1 thread, optimum given, sub-MIPs and feasibility jump off, seed 0, 17 files, LP iterations over default: 1.048, with 12 files unchanged. aflow40b 1.11, noswot 1.09, neos-1430701 2.20, mkc1 0.92, qiu 0.91.
-- **Decision:** Killed at one seed: the files it changes lose more than they gain. The level that allows fill-in was not run.
-- **Reopen if:** More seeds on mkc1 and qiu show a gain, or the second level is tried.
-- **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
+- **Cross-examined by:** the coordinator (Opus 5.6) rescored the counts from the raw logs; Opus 5.6 (reformulation thread) ran the second level
+- **Mechanism:** The upstream option `mip_lifting_for_probing`, off by default, lifts row coefficients with what probing learns. Level 0 changes only coefficients that a row already has, and level 1 may add new ones.
+- **Evidence:** Level 0: 1 thread, optimum given, sub-MIPs and feasibility jump off, seed 0, 17 files, LP iterations over default: 1.048, with 12 files unchanged. aflow40b 1.11, noswot 1.09, neos-1430701 2.20, mkc1 0.92, qiu 0.91. Level 1: stack `c61db4b3b`, 8 threads, seeds 60 to 64, on the four files where a count without a solver found lifts on at least 15% of the rows, neos-885086 left out beforehand for its spread. LP iterations over default 1.79 (0.31 to 10.2), against a line of 0.95 for more files. neos-1430701 9.23 (4.87 to 17.5), ic97_tension 1.11 (0.69 to 1.80), mod011 1.00 (1.00 to 1.00). neos18 can't change, because HiGHS looks for lifts only if 2% of the columns are continuous; without it the mean is 2.17.
+- **Decision:** Killed at both levels. The files that it changes lose more than they gain, and the files chosen to favour level 1 lose most.
+- **Reopen if:** More seeds on mkc1 and qiu show a gain at level 0. The second level has been tried and is no longer a reason.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66), [second level](https://ampcode.com/threads/T-01a2a1b4-0f40-7562-a73f-8a761b64c371)
 
 ### PRE-29 · Raise knapsack weights to what the capacity can really use · Parked
 
