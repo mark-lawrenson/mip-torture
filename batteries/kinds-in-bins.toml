@@ -1,0 +1,20 @@
+# Items of a few kinds in bins with a fixed cost, for a presolve that merges like columns:
+# see `kinds_in_bins` in family.rs.
+#
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run kinds-in-bins
+#
+# The point of every case is optimal, so one run is judged in full without another run, the
+# search or the reference, and the time goes to more cases.
+solvers = ["candidate"]
+families = ["kinds-in-bins"]
+# Not `flip-signs` or `scale-rows`: they treat the items of a kind apart, and nothing is alike.
+transforms = ["permute", "flip-sense"]
+size = 2
+runs = [1, 1]
+seconds = 120
+cases_per_round = 300
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

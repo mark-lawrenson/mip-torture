@@ -102,7 +102,8 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
 /// `one-machine` is hard at a dozen jobs: drawn with the rest, it left `gate` a sixth of its cases.
 /// `variable-bounds` is for one presolve rule; drawn with the rest it would move every seed of every gate.
 /// `multi-knapsack` branches, and is for the tree batteries: the others keep their mix.
-pub const NAMED_FAMILIES: [(&str, Family); 7] = [
+/// `kinds-in-bins` has classes of like columns, which those transforms take apart too.
+pub const NAMED_FAMILIES: [(&str, Family); 8] = [
     ("fine-scales", fine_scales),
     ("tolerance-edge", tolerance_edge),
     ("close-costs", close_costs),
@@ -110,6 +111,7 @@ pub const NAMED_FAMILIES: [(&str, Family); 7] = [
     ("one-machine", one_machine),
     ("variable-bounds", variable_bounds),
     ("multi-knapsack", multi_knapsack),
+    ("kinds-in-bins", kinds_in_bins),
 ];
 
 fn fin(value: Q) -> Ext {
@@ -519,6 +521,148 @@ fn best_copies(copies: i64, highs: &[i64], shared: &[Shared], worth: impl Fn(&[i
         state -= step;
     }
     Some(values)
+}
+
+/// Items of a few kinds go into bins that cost something to open. The items of a kind are
+/// alike, so in each bin only their number matters, and a presolve that merges like columns
+/// into their sum has one integer column for each kind and bin. One that merges too much, or
+/// does not split the sum back into whole items, gives a wrong answer.
+///
+/// Now and then two items may not share a bin, which sets them apart from their kinds, and
+/// now and then two bins are alike: then columns of two bins look alike as well, and their
+/// sum would forget which bin is full.
+///
+/// A dynamic program over the bins finds the optimum from the numbers of items that are left.
+/// Its point convicts a solver that calls anything worse optimal. That nothing is better is
+/// not proven to the kernel.
+fn kinds_in_bins(draw: &Draw) -> Result<Case, String> {
+    let (kinds, count) = (draw.int(1, 5), draw.int(3, 8) as usize);
+    let mut sizes: Vec<i64> = (0..kinds).map(|_| draw.int(20, 60)).collect();
+    let mut numbers: Vec<i64> = sizes.iter().map(|_| draw.count(2, 2) as i64).collect();
+    let total: i64 = sizes.iter().zip(&numbers).map(|(size, number)| size * number).sum();
+    let mut bins: Vec<Bin> = Vec::new();
+    for index in 0..count {
+        let bin = Bin {
+            opening: draw.int(100, 400),
+            capacity: total * draw.int(110, 170) / (100 * count as i64),
+            costs: sizes.iter().map(|_| draw.int(5, 60)).collect(),
+        };
+        let like_last = index > 0 && draw.int(0, 7) == 7;
+        bins.push(if like_last { bins[index - 1].clone() } else { bin });
+    }
+    // The two items that may not share a bin are kinds of their own from here on.
+    let apart = draw.int(0, 3) == 3;
+    for _ in 0..if apart { 2 } else { 0 } {
+        let kind = draw.int(0, kinds - 1) as usize;
+        numbers[kind] -= 1;
+        numbers.push(1);
+        sizes.push(sizes[kind]);
+        for bin in &mut bins {
+            bin.costs.push(bin.costs[kind]);
+        }
+    }
+    let packed = loop {
+        match best_packing(&sizes, &numbers, &bins, apart) {
+            Some(packed) => break packed,
+            None => bins.iter_mut().for_each(|bin| bin.capacity += 1 + bin.capacity / 20),
+        }
+    };
+
+    let kind_of: Vec<usize> = numbers.iter().enumerate().flat_map(|(kind, number)| vec![kind; *number as usize]).collect();
+    let (mut cols, mut rows, mut point) = (Vec::new(), Vec::new(), Vec::new());
+    let mut binary = |cost: i64, value: bool| {
+        cols.push(Col { name: format!("x{}", cols.len()), lower: fin(q(0)), upper: fin(q(1)), integer: true, cost: q(cost) });
+        point.push(q(i64::from(value)));
+        cols.len() - 1
+    };
+    let mut placed = vec![Vec::new(); kind_of.len()];
+    for (bin, inside) in bins.iter().zip(&packed) {
+        let mut coefs = vec![(binary(bin.opening, inside.iter().any(|number| *number > 0)), q(-bin.capacity))];
+        let mut left = inside.clone();
+        for (item, kind) in kind_of.iter().enumerate() {
+            // The first items of a kind that no earlier bin took.
+            let taken = left[*kind] > 0 && !placed[item].iter().any(|(_, value)| *value);
+            left[*kind] -= i64::from(taken);
+            let col = binary(bin.costs[*kind], taken);
+            coefs.push((col, q(sizes[*kind])));
+            placed[item].push((col, taken));
+        }
+        if apart {
+            let pair = coefs[coefs.len() - 2..].iter().map(|(col, _)| (*col, q(1))).collect();
+            rows.push(row(rows.len(), Ext::NegInf, fin(q(1)), pair));
+        }
+        rows.push(row(rows.len(), Ext::NegInf, fin(q(0)), coefs));
+    }
+    for places in &placed {
+        rows.push(row(rows.len(), fin(q(1)), fin(q(1)), places.iter().map(|(col, _)| (*col, q(1))).collect()));
+    }
+    let instance = instance(Sense::Min, q(0), cols, rows);
+    Case::certify("kinds-in-bins", instance, Certificates { point: Some(point), ..Certificates::default() })
+}
+
+#[derive(Clone)]
+struct Bin {
+    opening: i64,
+    capacity: i64,
+    /// What an item of each kind costs in this bin.
+    costs: Vec<i64>,
+}
+
+/// How many items of each kind every bin takes in a cheapest packing, if there is one. With
+/// `apart` no bin takes both of the last two kinds.
+fn best_packing(sizes: &[i64], numbers: &[i64], bins: &[Bin], apart: bool) -> Option<Vec<Vec<i64>>> {
+    // A state is how many items of each kind are placed, as one number in mixed radix.
+    let mut strides = vec![1];
+    for number in numbers {
+        strides.push(strides[strides.len() - 1] * (*number as usize + 1));
+    }
+    let states = strides[numbers.len()];
+    let digits = |state: usize| -> Vec<i64> {
+        numbers.iter().zip(&strides).map(|(number, stride)| (state / stride) as i64 % (number + 1)).collect()
+    };
+    let total = |per_item: &[i64], inside: &[i64]| per_item.iter().zip(inside).map(|(one, number)| one * number).sum::<i64>();
+    let all: Vec<Vec<i64>> = (0..states).map(digits).collect();
+    let mut best = vec![None; states];
+    best[0] = Some(0);
+    let mut chosen = Vec::new();
+    for bin in bins {
+        let fits = |inside: &[i64]| total(sizes, inside) <= bin.capacity && !(apart && inside.ends_with(&[1, 1]));
+        let choices: Vec<(usize, i64)> = (1..states)
+            .filter(|choice| fits(&all[*choice]))
+            .map(|choice| (choice, bin.opening + total(&bin.costs, &all[choice])))
+            .collect();
+        // A bin that stays shut changes nothing.
+        let mut next = best.clone();
+        let mut choice_at = vec![0; states];
+        for state in 0..states {
+            let Some(so_far) = best[state] else {
+                continue;
+            };
+            for (choice, cost) in &choices {
+                let after = state + choice;
+                if after >= states {
+                    break;
+                }
+                let room =
+                    all[state].iter().zip(&all[*choice]).zip(numbers).all(|((placed, more), number)| placed + more <= *number);
+                if room && next[after].is_none_or(|known| so_far + cost < known) {
+                    next[after] = Some(so_far + cost);
+                    choice_at[after] = *choice;
+                }
+            }
+        }
+        best = next;
+        chosen.push(choice_at);
+    }
+    let mut state = states - 1;
+    best[state]?;
+    let mut packed = Vec::new();
+    for choice_at in chosen.iter().rev() {
+        packed.push(all[choice_at[state]].clone());
+        state -= choice_at[state];
+    }
+    packed.reverse();
+    Some(packed)
 }
 
 /// Infeasible by construction: a combination of rows demands more than the bounds allow.
@@ -1439,7 +1583,7 @@ mod tests {
             "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
             "planted-witness" | "knapsack" | "multi-knapsack" | "big-m" | "set-cover" | "close-costs" | "repeated-blocks"
-            | "one-machine" => assert!(upper.finite().is_some()),
+            | "one-machine" | "kinds-in-bins" => assert!(upper.finite().is_some()),
             "variable-bounds" => {
                 assert!(upper.finite().is_some() && (lower == upper || case.instance.cols.iter().any(|col| !col.integer)))
             }
@@ -1506,6 +1650,51 @@ mod tests {
         }
         let earned = found.map(|found| found.iter().map(|values| worth(values).expect("a copy that cannot be")).sum());
         assert_eq!(earned, best_by_trying(copies, &highs, &shared, &limits, &worth));
+    }
+
+    /// Against every bin for every item.
+    #[hegel::test(test_cases = 100)]
+    fn the_best_packing_is_as_cheap_as_trying_everything(tc: TestCase) {
+        let draw = Draw::sized(&tc, 1);
+        let kinds = draw.int(1, 3);
+        let mut sizes: Vec<i64> = (0..kinds).map(|_| draw.int(1, 9)).collect();
+        let mut numbers: Vec<i64> = sizes.iter().map(|_| draw.int(1, 2)).collect();
+        let apart = draw.flag();
+        if apart {
+            sizes.extend([draw.int(1, 9), draw.int(1, 9)]);
+            numbers.extend([1, 1]);
+        }
+        let costs = || sizes.iter().map(|_| draw.int(-3, 9)).collect();
+        let bins: Vec<Bin> =
+            (0..draw.int(1, 3)).map(|_| Bin { opening: draw.int(0, 9), capacity: draw.int(0, 25), costs: costs() }).collect();
+        let price = |packed: &[Vec<i64>]| -> Option<i64> {
+            let mut cost = 0;
+            for (bin, inside) in bins.iter().zip(packed) {
+                let used: i64 = sizes.iter().zip(inside).map(|(size, number)| size * number).sum();
+                if used > bin.capacity || apart && inside[kinds as usize..] == [1, 1] {
+                    return None;
+                }
+                cost += bin.costs.iter().zip(inside).map(|(cost, number)| cost * number).sum::<i64>();
+                cost += if inside.iter().any(|number| *number > 0) { bin.opening } else { 0 };
+            }
+            Some(cost)
+        };
+        let items: Vec<usize> = numbers.iter().enumerate().flat_map(|(kind, number)| vec![kind; *number as usize]).collect();
+        let mut least = None;
+        for code in 0..bins.len().pow(items.len() as u32) {
+            let mut packed = vec![vec![0; sizes.len()]; bins.len()];
+            for (place, kind) in items.iter().enumerate() {
+                packed[code / bins.len().pow(place as u32) % bins.len()][*kind] += 1;
+            }
+            least = [least, price(&packed)].into_iter().flatten().min();
+        }
+        let found = best_packing(&sizes, &numbers, &bins, apart);
+        if let Some(found) = &found {
+            for (kind, number) in numbers.iter().enumerate() {
+                assert_eq!(found.iter().map(|inside| inside[kind]).sum::<i64>(), *number);
+            }
+        }
+        assert_eq!(found.map(|found| price(&found).expect("a bin is too full")), least);
     }
 
     /// Against every order of the jobs, each started as early as that order allows.

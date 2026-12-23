@@ -134,6 +134,8 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   the presolve rule that puts the binary in their place;
   `tree` and `tree-t8` draw models that branch, for a change to node LPs, node selection,
   restarts or pruning, at one and eight threads;
+  `kinds-in-bins` draws items of a few kinds for bins, for a presolve that merges like
+  columns, and is apart for the same two transforms;
   `selftest-corpus/` is the one-file corpus of two trials.
 - `bank/<id>/`: one stored failure: `instance.mps`, `verdict.json`, `repro.sh`.
   `replay` gives the reference, the search and the baseline the limits of the battery
