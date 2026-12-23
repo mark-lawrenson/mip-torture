@@ -62,10 +62,10 @@ An entry looks like this:
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 3 | 15 | 27 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 0 | 1 | 9 | 15 |
 | [Primal/LNS](#primallns) | 0 | 2 | 7 | 0 | 1 | 30 | 40 |
-| [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
+| [Structural](#structural) | 2 | 0 | 2 | 2 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 11 | 2 | 16 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 29 | 13 | 58 | 8 | 42 | 239 | 389 |
+| All | 29 | 13 | 58 | 9 | 42 | 239 | 390 |
 
 ## Tree size
 
@@ -478,6 +478,7 @@ An entry looks like this:
 | [STR-07](directions/structural.md#str-07--whole-new-solver-lp-and-mip--parked) | Whole new solver, LP and MIP | Parked | Mark, as a question; laid out as Path C by the HiGHS Research Space |
 | [STR-08](directions/structural.md#str-08--replaceable-lp-engine--unexplored) | Replaceable LP engine | Unexplored | Opus 5.6 (clean-sheet feasibility study) |
 | [STR-09](directions/structural.md#str-09--deterministic-search-by-default--landed) | Deterministic search by default | Landed | Mark, who tied the choice to whether Gurobi is deterministic by default |
+| [STR-10](directions/structural.md#str-10--read-indicators-sections-as-big-m-rows--unexplored) | Read INDICATORS sections as big-M rows | Unexplored | Opus 5.6 (reformulation thread) |
 
 ## Measurement
 
