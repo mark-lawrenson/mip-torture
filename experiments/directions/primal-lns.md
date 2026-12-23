@@ -502,3 +502,14 @@ A run at seed 2026122391 was stopped before it finished and is not counted. It h
 - **Decision:** Killed as a source of speed, and the cap was not built. It would also change paths, because every point that is tried adds conflicts and cuts.
 - **Reopen if:** The line search takes 1% of the CPU over a set of models, or a single call takes seconds at a root. The draft of the cap is in the thread's backup, `swarm/lsr/limit.diff`.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-e728-74a7-9ae1-6a39291bb40b), HEUR-26, HEUR-41
+
+### HEUR-44 · What an earlier solution could give at most · Landed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (portfolio and primal-first thread), for the Space's request of 2026-12-23
+- **Cross-examined by:** a second program of the thread gave the same figures; the 1-thread count of the [tree-size diagnosis](https://ampcode.com/threads/T-01a2a1b3-dd37-77ab-8335-4158964d542c) finds the gain in the same kind of model
+- **Mechanism:** Solve each file again and hand over the final solution of the first solve at a chosen moment, free of charge. Then see what is left of the critical path. A second arm has the solution from the start and runs no heuristics, like a solver that knows it is the best. A third runs no heuristics and gets the base's own solutions when the base had found them. Also called: primal ceiling, optimum given, gift arms, `RULE-gifts`.
+- **Evidence:** 8 threads, zero gaps, `bc67fbff2`, seed 1101, 42 to 44 files, counted critical path. **Solution after the first root LP 0.512 (0.347 to 0.708), from the start without heuristics 0.397 (0.269 to 0.558).** **A split chosen after the reading** puts the gain in one kind of model. On 15 files the solution alone ends the solve: 0.220 (0.096 to 0.472). On the 27 that still need a tree the two arms read 0.817 (0.682 to 0.979) and 0.654 (0.558 to 0.773); on 16 long files of that kind 0.929 and 0.723. Heuristics taken off the critical path read 0.878 (0.770 to 1.008), undecided by its line, and 0.947 in CPU seconds on the long files.
+- **Decision:** A diagnostic. On these files a perfect and free search for solutions gives about 1.5 times where a tree is needed, and 1.4 times on the long ones. Both figures rest on the split chosen after the reading, so a new count has to confirm them before a design relies on them. A design that aims at three times has to work on models where the solution alone ends the solve. HEUR-37 takes what the heuristics cost on the main thread.
+- **Reopen if:** Better cuts or branching move the shares. A new search for solutions should be judged first on models of the first kind.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a317-1417-725f-8bfa-41208a07bec9), [lanes](https://ampcode.com/threads/T-01a2a1b3-e728-74a7-9ae1-6a39291bb40b), HEUR-34, HEUR-37, HEUR-38, HEUR-41, PAR-64, PAR-67, STR-04

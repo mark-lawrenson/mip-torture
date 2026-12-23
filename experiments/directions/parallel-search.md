@@ -384,7 +384,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Mechanism:** Solve the root on idle cores with five seeds, then keep the best one, either at the end of the root or after some nodes. Also called: racing, portfolio, concurrent root.
 - **Evidence:** Simulated on 23 long models at 8 threads, time ratios: 1.027 at the root, 1.016 after 100 nodes, 0.995 after 300 and 1.163 after 1,000. The best of five seeds, known afterwards, is 0.73 of seed 0. Root bound and root incumbent don't predict a seed's time (rank correlations 0.01 and 0.13). Pooling the cuts and points of several roots, instead of keeping one root, was read from existing runs on 2026-12-23: base runs of the settings thread (binary `7f32baf11399`), 91 files with a gap at the first LP, seeds 0-2, 1 thread, 60 s. At the end of the last root the best of three seeds has closed 36% of the root gap and a single seed 34%; the median file gains 0.2 points. Among files that all three seeds solve, the seed with the better root point was the faster one in 16 of 42 pairs, and the one with the better root bound in 11 of 17.
 - **Decision:** Rejected. No rule that reads counts can find the fast seed, waiting for the slowest of five roots costs about 5% of wall, and races after the root take cores from the tree.
-- **Reopen if:** Someone finds an early signal that predicts which seed will be fast. The one follow-up kept was to share only the best checked incumbent before the forest splits, and that forest is dead (PAR-27).
+- **Reopen if:** Someone finds an early signal that predicts which seed will be fast. The one follow-up kept was to share only the best checked incumbent before the forest splits, and that forest is dead (PAR-27). PAR-67 raced whole solves and needed no winner, and failed on waiting.
 - **Links:** [ledger L205](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L205), [thread](https://ampcode.com/threads/T-01a287ff-4534-7570-8395-b437fb51dcd9), [thread](https://ampcode.com/threads/T-01a2907d-9159-770a-ba29-8f67a9df0159)
 
 ### PAR-36 · Race HiPO on eight threads against simplex for the first root LP · Killed
@@ -716,3 +716,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed at its line, 0.90.
 - **Reopen if:** Most workers end a full round at their node limit.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4), PAR-01, PAR-04, PAR-19, PAR-22
+
+### PAR-67 · Whole solves with other settings beside the root · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (portfolio and primal-first thread), for the Space's request of 2026-12-23
+- **Cross-examined by:** the coordinator (Opus 5.6) added the line for uneven clocks, the group of long models and the memory log before any run at the judging seeds
+- **Mechanism:** While the root runs on one thread, up to four idle threads each solve the whole model with other settings: branching alone, no root cuts with more sub-MIPs, no restarts, the default with another seed. The first proof ends the solve, and a scout without one is stopped when the tree starts. PAR-35 had to pick a winner among its roots; here nobody picks. Also called: scouts, root race, deterministic portfolio, concurrent MIP, `RULE-ends`.
+- **Evidence:** Counts on `bc67fbff2`, 8 threads, zero gaps, 68 permitted files, seeds 1101 and 1102, main thread charged 10% while scouts run. **A proof that ends the solve at once: counted critical path 0.832 (0.749 to 0.912), but 1.007 (0.962 to 1.037) on the 17 long files. A race that repeats: 1.035 (0.941 to 1.124).** It repeats only if the main thread reads the scouts by their work clocks and waits until each has come far enough. The clocks tick unevenly: the log of the root's rate over that of its scouts has a spread of 0.46, and 0.23 between the scouts of one model. Fewer scouts wait as long: 1.034, 1.019 and 1.020 with one, two and three.
+- **Decision:** Killed at its line of 0.92 for a race that repeats. Its line for uneven clocks was missed too, 0.904 against 0.90. Even without waiting it gives nothing on the 17 long files.
+- **Reopen if:** The work clock ticks far more evenly at the root. In the same model the race reads 0.908 when the spread of all five rates falls to 0.35 of today's. With a perfect rate for the root alone it reads 0.945, so pricing the root's work isn't enough. Both take the best share on the same files, which flatters them.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a317-1417-725f-8bfa-41208a07bec9), PAR-02, PAR-08, PAR-09, PAR-35, PAR-57, HEUR-14, HEUR-34, HEUR-44

@@ -55,17 +55,17 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 4 | 2 | 6 | 3 | 3 | 49 | 67 |
-| [Parallel search](#parallel-search) | 7 | 1 | 10 | 1 | 5 | 41 | 65 |
+| [Parallel search](#parallel-search) | 7 | 1 | 10 | 1 | 5 | 42 | 66 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
 | [Cuts](#cuts) | 2 | 0 | 7 | 1 | 6 | 41 | 57 |
 | [Presolve](#presolve) | 2 | 2 | 11 | 0 | 3 | 18 | 36 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 16 | 30 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 2 | 9 | 17 |
-| [Primal/LNS](#primallns) | 1 | 2 | 7 | 0 | 1 | 32 | 43 |
+| [Primal/LNS](#primallns) | 1 | 2 | 7 | 0 | 2 | 32 | 44 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 12 | 2 | 17 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 31 | 12 | 63 | 10 | 50 | 254 | 420 |
+| All | 31 | 12 | 63 | 10 | 51 | 255 | 422 |
 
 ## Tree size
 
@@ -208,6 +208,7 @@ An entry looks like this:
 | [PAR-64](directions/parallel-search.md#par-64--what-node-order-switching-and-dispatch-could-give-at-most--landed) | What node order, switching and dispatch could give at most | Landed | Opus 5.6 (node selection thread), for the Space's request of 2026-12-23 |
 | [PAR-65](directions/parallel-search.md#par-65--workers-share-the-strong-branching-of-the-few-open-nodes--killed) | Workers share the strong branching of the few open nodes | Killed | Opus 5.6 (node selection thread) |
 | [PAR-66](directions/parallel-search.md#par-66--a-worker-that-has-used-its-nodes-works-on-until-the-round-is-over--killed) | A worker that has used its nodes works on until the round is over | Killed | Opus 5.6 (dispatch audit) |
+| [PAR-67](directions/parallel-search.md#par-67--whole-solves-with-other-settings-beside-the-root--killed) | Whole solves with other settings beside the root | Killed | Opus 5.6 (portfolio and primal-first thread), for the Space's request of 2026-12-23 |
 
 ## LP kernel
 
@@ -493,6 +494,7 @@ An entry looks like this:
 | [HEUR-41](directions/primal-lns.md#heur-41--put-the-cost-signs-of-the-feasibility-pump-right--parked) | Put the cost signs of the feasibility pump right | Parked | Opus 5.6 (tree-size diagnosis) and, apart from it, the audit of the lanes thread |
 | [HEUR-42](directions/primal-lns.md#heur-42--scips-rounding-heuristics-in-every-root-cut-round--killed) | SCIP's rounding heuristics in every root cut round | Killed | Opus 5.6 (SCIP comparison) and the tree-gap thread, which found iskar's optimum by SCIP's shifting |
 | [HEUR-43](directions/primal-lns.md#heur-43--a-work-limit-for-line-search-rounding--killed) | A work limit for line-search rounding | Killed | the earlier primal work, which noticed that `linesearchRounding` has no work limit |
+| [HEUR-44](directions/primal-lns.md#heur-44--what-an-earlier-solution-could-give-at-most--landed) | What an earlier solution could give at most | Landed | Opus 5.6 (portfolio and primal-first thread), for the Space's request of 2026-12-23 |
 
 ## Structural
 
