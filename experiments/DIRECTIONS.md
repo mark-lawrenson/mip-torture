@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 6 | 1 | 8 | 2 | 3 | 37 | 57 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 42 | 71 |
 | [Cuts](#cuts) | 3 | 0 | 6 | 0 | 3 | 36 | 48 |
-| [Presolve](#presolve) | 2 | 3 | 8 | 0 | 3 | 16 | 32 |
+| [Presolve](#presolve) | 1 | 3 | 8 | 0 | 3 | 17 | 32 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 1 | 7 | 11 |
-| [Primal/LNS](#primallns) | 0 | 2 | 6 | 0 | 1 | 29 | 38 |
+| [Primal/LNS](#primallns) | 0 | 2 | 6 | 0 | 1 | 30 | 39 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 24 | 13 | 49 | 11 | 41 | 225 | 363 |
+| All | 23 | 13 | 49 | 11 | 41 | 227 | 364 |
 
 ## Tree size
 
@@ -439,6 +439,7 @@ An entry looks like this:
 | [HEUR-36](directions/primal-lns.md#heur-36--reroute-from-an-incumbent-by-one-lp--killed) | Reroute from an incumbent by one LP | Killed | Opus 5.6 (early-incumbent oracle) |
 | [HEUR-37](directions/primal-lns.md#heur-37--many-small-neighbourhoods-in-the-idle-time-of-parallel-rounds--parked) | Many small neighbourhoods in the idle time of parallel rounds | Parked | Opus 5.6 (primal-heuristics thread) |
 | [HEUR-38](directions/primal-lns.md#heur-38--local-mip-beside-highs--killed) | Local-MIP beside HiGHS | Killed | Opus 5.6 (essay-leads worker), from popso, whose author reports 102 to 109 of 126 solved with it |
+| [HEUR-39](directions/primal-lns.md#heur-39--propagate-rens-and-rins-boxes-without-touching-the-pools-ages--killed) | Propagate RENS and RINS boxes without touching the pools' ages | Killed | Opus 5.6 (primal-heuristics thread) as a question from HEUR-37; set up as a count by the coordinator (Opus 5.6) |
 
 ## Structural
 

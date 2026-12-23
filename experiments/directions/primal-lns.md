@@ -419,3 +419,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed at the count. The last step to the optimum is what saves work (HEUR-35's oracle), and it does not make it.
 - **Reopen if:** A set of permitted files turns up where HiGHS has no point after the root and Local-MIP finds one.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a0a0-4b2d-720d-871c-a71036dc6872), HEUR-02, HEUR-28, HEUR-35
+
+### HEUR-39 · Propagate RENS and RINS boxes without touching the pools' ages · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (primal-heuristics thread) as a question from HEUR-37; set up as a count by the coordinator (Opus 5.6)
+- **Cross-examined by:** the coordinator checked the means against the per-file table
+- **Mechanism:** RENS and RINS fix columns on a copy of the worker's domain, which propagates the global cut and conflict pools. What fires there has its age reset, so it stays in the pool longer. The change would leave the ages alone. HEUR-37's lanes had this effect and changed the tree without finding anything.
+- **Evidence:** The effect exists: `HighsDomain::propagate` calls `HighsCutPool::resetAge` and `HighsConflictPool::resetAge` on the box's domain (HighsDomain.cpp:2851, 366, 379 on `43b7b8e45`). It is tiny. Count on `43b7b8e45`, 16 long files, seeds 9 and 10, 8 threads: only a RENS or RINS box resets 0.03% of the cuts and conflicts that are reset, as a mean over files (largest 0.25%, noswot); with those the tree reset too it is 0.07%. Without resets by separation 0.13% and 0.30%, and with the conflict resets that master drops 0.02% and 0.23%. RENS and RINS ran about 9 times a run, where HEUR-37's lanes solved 170 to 220 boxes.
+- **Decision:** Killed at the count, against a line of 5% set before the runs. Nothing was built.
+- **Reopen if:** A change makes the search propagate hundreds of boxes a run through the shared pools. HEUR-37 is one, and its lanes already leave the ages alone.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a037-8d97-7235-80e7-a3e2ab647a25), HEUR-37, PAR-50, PAR-56

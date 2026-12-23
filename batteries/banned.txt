@@ -92,6 +92,7 @@ irish-electricity
 irp
 istanbul-no-cutoff
 k1mushroom
+k1mushroomi
 lectsched-5-obj
 leo1
 leo2
@@ -290,6 +291,7 @@ sp150x300d
 sp97ar
 sp98ar
 splice1k1
+splice1k1i
 square41
 square47
 stein15inf
