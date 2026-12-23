@@ -283,6 +283,7 @@ draws come from the seed. Read any failure, replay it and fix it.
   point exact (the reference solves the linear program left when the integers are
   fixed) and stores it when the kernel accepts it. Every load checks it again, so a
   stored point is a proof and never a belief. Run it after a change to the corpus.
+  `run` exits 2 on a battery that lists `fix` when no file of its corpus has a point.
 - A stored point is an upper bound on z*. It convicts a dual bound above it,
   "infeasible", and "optimal" at a worse value. Nothing proves a lower bound on these
   instances: an answer better than every known point has only its own audit, its

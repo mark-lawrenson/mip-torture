@@ -543,6 +543,13 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
         (None, None) => PathBuf::from(battery.bank.as_deref().unwrap_or("bank")),
     };
     let mut engine = Engine::new(battery.clone(), &context.solvers, &context.sandbox)?;
+    // Without a point `fix` changes nothing and no answer meets a proof, so a pass would say little.
+    let (files, proven, ..) = engine.corpus();
+    if files > 0 && proven == 0 && battery.neighbours.iter().any(|name| name == "fix") {
+        return Err(format!(
+            "none of the {files} corpus files of {name} has a stored point, which `fix` needs: run `mip-torture certify {name}` first"
+        ));
+    }
     let (mut failures, mut replayed) = (0, 0);
 
     // The regression bank goes first: every stored instance, on every solver of the battery.

@@ -97,6 +97,16 @@ step "distributed correctness"
         cp batteries/selftest-corpus/fixed-charge.mps "$d/models/$name.mps"
     done
     printf 'solvers = ["baseline", "candidate"]\ncorpus = "%s/models"\nneighbours = []\n' "$d" >"$d/sample.toml"
+
+    step "a corpus without a stored point is refused where a battery fixes columns at it"
+    printf 'solvers = ["candidate"]\nbaseline = "highs"\ncorpus = "%s/models"\nneighbours = ["fix"]\nseconds = 60\n' "$d" >"$d/points.toml"
+    expect 2 target/release/mip-torture run "$d/points.toml" --jobs 1
+    grep -q "mip-torture certify" "$d/errors"
+    cp batteries/selftest-corpus/fixed-charge.cert.json "$d/models/a.cert.json"
+    expect 0 target/release/mip-torture run "$d/points.toml" --jobs 1
+    jq -e 'select(.event == "summary") | .corpus.proven == 1' "$d/report"
+    rm "$d/models/a.cert.json"
+
     bench=(target/release/mip-torture bench "$d/sample.toml" --seed 38471)
     expect 0 "${bench[@]}" --jobs 1
     jq -e 'select(.event == "comparison") | has("verdict") and has("leaning") and (has("exploratory") | not)' "$d/report"
