@@ -1,0 +1,43 @@
+{
+  "battery": "edge",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "0",
+      "1",
+      "4",
+      "3"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 4,
+  "detail": "status optimal with objective 2.8e1, but the dual bound 21.000007 leaves the gap open",
+  "family": "tolerance-edge",
+  "harness": "0.1.0",
+  "id": "wrong-self-inconsistent-e9a96b83",
+  "job": 3,
+  "kind": "wrong.self-inconsistent",
+  "options": {
+    "abs_gap": "0",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "off",
+    "rel_gap": "0",
+    "seed": "3",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-self-inconsistent-e9a96b83",
+  "round": 3,
+  "rows": 2,
+  "sandboxed": true,
+  "seed": 2026122401,
+  "shard": 0,
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

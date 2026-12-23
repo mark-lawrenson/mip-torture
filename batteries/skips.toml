@@ -127,6 +127,18 @@ presolve off."""
 fixed = "1ee20d15c"
 
 [[skip]]
+kind = "wrong.self-inconsistent"
+upstream = "1.16.1"
+entry = "wrong-self-inconsistent-e9a96b83"
+about = """
+4 columns, 2 rows, tolerance-edge, a maximisation. "Optimal" at -28, which is the optimum, with a
+bound of -21.000007. Presolve and feasibility jump off, one thread. -21.000007 is the LP bound of
+a point whose integer column is 1e-6 off, and rounding it misses a row by 8e-6. 1.16.1, the fork
+at ba6844b28 and the 2x head 8295a31e6 say so on 24 of 24 runs, at one and eight threads. The next
+repairs, at e7fac2d21, give -28 on 12 of 12. Added on 2026-12-23, after `run edge` failed on it for
+8295a31e6."""
+
+[[skip]]
 kind = "wrong.false-optimal"
 upstream = "1.16.1"
 entry = "wrong-false-optimal-c2575a58"
