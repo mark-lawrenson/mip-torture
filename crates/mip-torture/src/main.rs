@@ -52,7 +52,7 @@ const USAGE: &str =
                            [--effect FRACTION --share FRACTION | --rounds N] [--panel]
        mip-torture work <experiment.toml> --rows FILE [--reuse FILE,...] [--jobs J]
        mip-torture screen <idea> --rows FILE [--reuse FILE,...] [--options K=V,...] [--env K=V,...] [--base-options K=V,...]
-                          [--base-env K=V,...] [--threads N] [--line NAME=SHARE] [--round N] [--jobs J]
+                          [--base-env K=V,...] [--line NAME=SHARE [--threads 8]] [--round N] [--jobs J]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
        mip-torture permitted < names
@@ -971,6 +971,9 @@ fn screen(context: &Context, idea: &str) -> Result<bool, String> {
     let share = |(name, least): (&String, &String)| Some((name.clone(), least.parse::<f64>().ok()?));
     let line = line.iter().next().map(|line| share(line).ok_or("--line needs NAME=SHARE")).transpose()?;
     let line = line.as_ref().map(|(name, least)| (name.as_str(), *least));
+    if line.is_none() && !set.alone() {
+        return Err("LP iterations at eight threads failed their test on known results: give the build a count of its own and --line NAME=SHARE".into());
+    }
     let (mut line, worth) =
         in_lab(context, &experiment, "screen", |cases, lab| screen::run(&set, round, line, &experiment, cases, lab))?;
     line["idea"] = json!(idea);

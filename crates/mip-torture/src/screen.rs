@@ -14,7 +14,8 @@
 //!   of that size is rarely stopped, then, and a change that does nothing passes now and then. How often
 //!   each happens is in HARNESS.md.
 //! - A build that counts how often a rule fires, or how much it could save at most, needs no luck: its
-//!   counts (`mt_counts` in the shim) are read as shares, and with `--line NAME=SHARE` they decide.
+//!   counts (`mt_counts` in the shim) are read as shares, and with `--line NAME=SHARE` they decide. At
+//!   eight threads nothing else does, since LP iterations failed their test on known results there.
 //! - Which pairs a change gets follows from the change itself. Asked again, the answer is the same, and
 //!   two versions of an idea are not tuned to the same pairs.
 
@@ -96,7 +97,7 @@ impl Set {
     }
 
     /// Whether every solve has one thread.
-    fn alone(&self) -> bool {
+    pub fn alone(&self) -> bool {
         self.threads == "1"
     }
 
@@ -251,9 +252,8 @@ impl<'a> Look<'a> {
     }
 
     /// Whether the change is worth a count, and why. Before the last block it is, unless the whole interval
-    /// leaves nothing to hope for. Instructions decide only when solves run `alone`, at one thread: with
-    /// more, they count the waiting too, which is the clock's.
-    fn verdict(&self, last: bool, alone: bool) -> Result<(bool, String), String> {
+    /// leaves nothing to hope for.
+    fn verdict(&self, last: bool) -> Result<(bool, String), String> {
         let hope = if last { HOPE } else { 1.0 };
         if let Some((name, least, share)) = &self.share {
             let share =
@@ -264,23 +264,19 @@ impl<'a> Look<'a> {
         if self.moved == 0 {
             // Then the instructions are all that can differ.
             let same = format!("all {} pairs take the same path", self.pairs);
-            if !alone {
-                return Err(format!("{same}, and no count shows whether they wait less: screen it at one thread, or time it"));
-            }
             let cost = self.instructions.ok_or(format!("{same}, and this machine counts no instructions: ask one that does"))?;
             let worth = cost.log <= SAVED.ln() && cost.log + cost.half < 0.0;
             let hint = if worth {
                 ""
             } else {
-                ". If it never acts here, one for the parallel search needs --threads 8, and one for a structure needs files that hold it"
+                ". If it never acts here, one for the parallel search needs a count of its own (--threads 8 --line), and one for a structure needs files that hold it"
             };
             return Ok((worth, format!("{same}, for {} of the instructions{hint}", shown(&cost))));
         }
         // Instructions are all that a change costs. LP iterations leave some of it out and chance moves them
         // further, so at the end they must read a gain themselves, unless nothing else decides.
-        let instructions = self.instructions.filter(|_| alone);
-        let own = if last && instructions.is_some() { 0.0 } else { hope };
-        let read = [("instructions", instructions, hope), ("LP iterations", self.iterations, own)];
+        let own = if last && self.instructions.is_some() { 0.0 } else { hope };
+        let read = [("instructions", self.instructions, hope), ("LP iterations", self.iterations, own)];
         let read: Vec<(&str, Reading, f64)> =
             read.into_iter().filter_map(|(name, reading, hope)| Some((name, reading?, hope))).collect();
         let list = |of: &[(&str, Reading, f64)]| {
@@ -294,7 +290,7 @@ impl<'a> Look<'a> {
         }
         // More iterations that each cost less are no gain, so there must not be more, and all must cost less.
         let more = self.iterations.is_some_and(|reading| reading.log - reading.half > 0.0);
-        let less = instructions.is_some_and(|reading| reading.log < 0.0) && !more;
+        let less = self.instructions.is_some_and(|reading| reading.log < 0.0) && !more;
         match self.each.filter(|each| each.log + each.half < CHEAPER.ln() && less) {
             Some(each) => Ok((true, format!("an LP iteration takes {} of the instructions", shown(&each)))),
             None => Ok((false, format!("a gain of 5% is unlikely: {}", list(&read)))),
@@ -427,8 +423,10 @@ fn report(set: &Set, pairs: &[Pair]) -> Report {
         }
     }
     let blind = match (set.alone(), look.instructions) {
-        (true, Some(_)) => "a change that acts only in the parallel search (--threads 8 does), or time saved in memory access",
-        (true, None) => "a change that acts only in the parallel search (--threads 8 does), or costs beside LP iterations: this machine counts no instructions",
+        (true, Some(_)) => "a gain that shows only in the parallel search, or time saved in memory access",
+        (true, None) => {
+            "a gain that shows only in the parallel search, or costs beside LP iterations: this machine counts no instructions"
+        }
         (false, _) => "time saved by waiting less, which no count shows",
     };
     report.say("cannot_judge", json!(blind), blind.into());
@@ -491,7 +489,7 @@ pub fn run(
             }
         }
         let pairs = paired(&bench, &names, &solves);
-        end = match (wrong(&bench, &solves, &pairs), Look::of(&pairs, line).verdict(false, set.alone())?) {
+        end = match (wrong(&bench, &solves, &pairs), Look::of(&pairs, line).verdict(false)?) {
             (Some(why), _) | (None, (false, why)) => Some((false, why)),
             (None, (true, _)) => None,
         };
@@ -500,7 +498,7 @@ pub fn run(
         }
     }
     let pairs = paired(&bench, &names, &solves);
-    let (worth, why) = end.map_or_else(|| Look::of(&pairs, line).verdict(true, set.alone()), Ok)?;
+    let (worth, why) = end.map_or_else(|| Look::of(&pairs, line).verdict(true), Ok)?;
     let verdict = if worth { "worth a registered count" } else { "stop" };
     let Report { line: mut out, table } = report(set, &pairs);
     let whole = set.seeds(round).len() as u64 * set.file.values().map(|file| file.times).sum::<u64>();

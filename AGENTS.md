@@ -46,8 +46,9 @@ target/release/mip-torture speedup [fast | long | t8 | wide | <battery>...] [--s
 target/release/mip-torture replay bank/<id> [--solver NAME] [--sanitize]
 target/release/mip-torture work <experiment.toml> --rows FILE [--reuse FILE,...] [--jobs J]
                                    # LP iterations of changes over files and seeds, resumable: see HARNESS.md
-target/release/mip-torture screen <idea> --rows FILE [--options KEY=VALUE,...] [--env KEY=VALUE,...] [--threads 8] [--line NAME=SHARE]
-                                   # ten minutes on b1 or b2: "stop" or "worth a registered count", see HARNESS.md
+target/release/mip-torture screen <idea> --rows FILE [--options KEY=VALUE,...] [--env KEY=VALUE,...] [--line NAME=SHARE [--threads 8]]
+                                   # ten minutes on b1 or b2: "stop" or "worth a registered count", see HARNESS.md.
+                                   # One thread can't see a gain that comes from the parallel search
 target/release/mip-torture judge <file.mps> [--options KEY=VALUE,...] [--bank DIR]   # one model from anywhere
 target/release/mip-torture certify <battery>      # store an exact point next to each file of its corpus
 target/release/mip-torture import <file.mps>      # a file from the wild, restated in the strict subset
