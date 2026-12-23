@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 4 | 2 | 6 | 3 | 3 | 49 | 67 |
+| [Tree size](#tree-size) | 5 | 2 | 6 | 3 | 3 | 49 | 68 |
 | [Parallel search](#parallel-search) | 7 | 1 | 10 | 1 | 5 | 42 | 66 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
 | [Cuts](#cuts) | 2 | 0 | 7 | 1 | 6 | 41 | 57 |
@@ -63,9 +63,9 @@ An entry looks like this:
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 2 | 9 | 17 |
 | [Primal/LNS](#primallns) | 1 | 2 | 7 | 0 | 2 | 32 | 44 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
-| [Measurement](#measurement) | 2 | 0 | 1 | 0 | 12 | 2 | 17 |
+| [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 31 | 12 | 63 | 10 | 51 | 255 | 422 |
+| All | 33 | 12 | 63 | 10 | 51 | 255 | 424 |
 
 ## Tree size
 
@@ -129,6 +129,7 @@ An entry looks like this:
 | [TREE-56](directions/tree-size.md#tree-56--prune-a-node-whose-lp-strip-has-no-integral-point--landed) | Prune a node whose LP strip has no integral point | Landed | Opus 5.6, from the missing answers of the node-LP kernel stack |
 | [TREE-60](directions/tree-size.md#tree-60--score-branching-candidates-by-pseudocost-and-tableau-row-together--parked) | Score branching candidates by pseudocost and tableau row together | Parked | Opus 5.6 (branching worker), from TREE-47 |
 | [TREE-61](directions/tree-size.md#tree-61--test-strong-branching-candidates-best-first-and-stop-when-none-can-win--active) | Test strong-branching candidates best first and stop when none can win | Active | Opus 5.6 (branching worker) |
+| [TREE-62](directions/tree-size.md#tree-62--take-the-cutoff-of-a-start-from-the-integral-objective--active) | Take the cutoff of a start from the integral objective | Active | Opus 5.6 (tree-size diagnosis) |
 | [TREE-63](directions/tree-size.md#tree-63--offer-the-integral-solution-of-a-root-separation-round--active) | Offer the integral solution of a root separation round | Active | Opus 5.6 (stack thread), from the trace of the stored wrong answer `4946151d` |
 | [TREE-64](directions/tree-size.md#tree-64--pseudocost-samples-test-only-the-side-that-lacks-them-and-count-a-branching-once--active) | Pseudocost samples: test only the side that lacks them, and count a branching once | Active | Opus 5.6 (small-win batch) |
 | [TREE-65](directions/tree-size.md#tree-65--keep-the-pseudocosts-of-a-sub-mip-that-restarts--killed) | Keep the pseudocosts of a sub-MIP that restarts | Killed | Opus 5.6 (small-win batch) |
@@ -530,6 +531,7 @@ An entry looks like this:
 | [MEAS-13](directions/measurement.md#meas-13--census-of-model-structures-in-the-permitted-miplib-files--landed) | Census of model structures in the permitted MIPLIB files | Landed | Opus 5.6 (coordinator), after the owner asked to collect gains on single structures |
 | [MEAS-14](directions/measurement.md#meas-14--solvers-that-finish-less-and-what-a-gate-reaches--landed) | Solvers that finish less, and what a gate reaches | Landed | Opus 5.6 (harness audit), asked for by the owner |
 | [MEAS-15](directions/measurement.md#meas-15--clang-with-pgo-as-the-best-build--killed) | clang++ with PGO as the best build | Killed | the owner, through the HiGHS Research Space, after a replay of recorded factor solves |
+| [MEAS-16](directions/measurement.md#meas-16--a-start-gets-a-cutoff-one-step-too-high-when-the-objective-is-integral--active) | A start gets a cutoff one step too high when the objective is integral | Active | Opus 5.6 (tree-size diagnosis), from a review of its cut prototype and, apart from that, from the rows of a study |
 | [MEAS-17](directions/measurement.md#meas-17--many-small-changes-in-one-factorial-experiment--active) | Many small changes in one factorial experiment | Active | Opus 5.6 (small-win batch) |
 | [MEAS-18](directions/measurement.md#meas-18--ten-minute-screen-that-stops-dead-ideas--landed) | Ten-minute screen that stops dead ideas | Landed | the owner, through the HiGHS Research Space |
 
