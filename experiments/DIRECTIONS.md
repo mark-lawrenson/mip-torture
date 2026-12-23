@@ -54,10 +54,10 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 2 | 2 | 4 | 3 | 3 | 44 | 58 |
-| [Parallel search](#parallel-search) | 7 | 2 | 9 | 1 | 3 | 39 | 61 |
+| [Tree size](#tree-size) | 2 | 2 | 4 | 2 | 3 | 45 | 58 |
+| [Parallel search](#parallel-search) | 7 | 2 | 9 | 1 | 4 | 41 | 64 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
-| [Cuts](#cuts) | 4 | 0 | 7 | 0 | 4 | 37 | 52 |
+| [Cuts](#cuts) | 4 | 0 | 7 | 0 | 4 | 39 | 54 |
 | [Presolve](#presolve) | 1 | 2 | 10 | 0 | 3 | 17 | 33 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 3 | 15 | 27 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 0 | 1 | 9 | 15 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 2 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 11 | 2 | 16 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 29 | 13 | 58 | 9 | 42 | 239 | 390 |
+| All | 29 | 13 | 58 | 8 | 43 | 244 | 395 |
 
 ## Tree size
 
@@ -80,7 +80,7 @@ An entry looks like this:
 | [TREE-07](directions/tree-size.md#tree-07--trial-trees-on-idle-root-cores-to-choose-settings--unexplored) | Trial trees on idle root cores to choose settings | Unexplored | Fable 5.2 (literature pick 5) |
 | [TREE-08](directions/tree-size.md#tree-08--reliability-threshold-driven-by-measured-lp-work--active) | Reliability threshold driven by measured LP work | Active | Neon (gap hunt against COPT and Gurobi) |
 | [TREE-09](directions/tree-size.md#tree-09--backdoor-branching-priorities--unexplored) | Backdoor branching priorities | Unexplored | considered by Fable 5.2 (literature oracle) |
-| [TREE-10](directions/tree-size.md#tree-10--restart-when-a-tree-size-estimate-says-so--unexplored) | Restart when a tree-size estimate says so | Unexplored | considered by Fable 5.2 (literature oracle) |
+| [TREE-10](directions/tree-size.md#tree-10--restart-when-a-tree-size-estimate-says-so--killed) | Restart when a tree-size estimate says so | Killed | considered by Fable 5.2 (literature oracle) |
 | [TREE-11](directions/tree-size.md#tree-11--faster-branching-candidate-and-pseudocost-scoring--landed) | Faster branching candidate and pseudocost scoring | Landed | Opus 5.5 (Search worker) |
 | [TREE-12](directions/tree-size.md#tree-12--expose-cut-round-node-round-and-restart-constants-as-options--landed) | Expose cut-round, node-round and restart constants as options | Landed | Opus 5.5 (Tuning worker) |
 | [TREE-13](directions/tree-size.md#tree-13--size-of-the-strong-branching-budget-none-half-larger-shared-full--killed) | Size of the strong-branching budget (none, half, larger, shared, full) | Killed | Opus 5.5 (Search worker) for the half budget; Fable 5.2 for the full, zero, larger and shared budgets |
@@ -195,6 +195,9 @@ An entry looks like this:
 | [PAR-59](directions/parallel-search.md#par-59--keep-the-pseudocosts-of-the-last-round-at-a-tree-restart--parked) | Keep the pseudocosts of the last round at a tree restart | Parked | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found it in the code on its own |
 | [PAR-62](directions/parallel-search.md#par-62--four-repairs-of-what-a-worker-doesnt-see-during-a-round--active) | Four repairs of what a worker doesn't see during a round | Active | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found (a) and (b) in the code on its own |
 | [PAR-63](directions/parallel-search.md#par-63--sync-proofs-of-infeasibility-as-proofs-and-reset-ages-in-a-workers-own-pool-at-once--killed) | Sync proofs of infeasibility as proofs, and reset ages in a worker's own pool at once | Killed | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found both in the code on its own |
+| [PAR-64](directions/parallel-search.md#par-64--what-node-order-switching-and-dispatch-could-give-at-most--landed) | What node order, switching and dispatch could give at most | Landed | Opus 5.6 (node selection thread), for the Space's request of 2026-12-23 |
+| [PAR-65](directions/parallel-search.md#par-65--workers-share-the-strong-branching-of-the-few-open-nodes--killed) | Workers share the strong branching of the few open nodes | Killed | Opus 5.6 (node selection thread) |
+| [PAR-66](directions/parallel-search.md#par-66--a-worker-that-has-used-its-nodes-works-on-until-the-round-is-over--killed) | A worker that has used its nodes works on until the round is over | Killed | Opus 5.6 (dispatch audit) |
 
 ## LP kernel
 
@@ -329,6 +332,8 @@ An entry looks like this:
 | [CUT-52](directions/cuts.md#cut-52--second-pass-for-gomory-rows-that-every-filter-rejects--killed) | Second pass for Gomory rows that every filter rejects | Killed | Opus 5.6 (root tuning), from a SCIP 10.1.0 root-bound census (reopens CUT-21, then CUT-32) |
 | [CUT-53](directions/cuts.md#cut-53--cuts-from-rows-with-a-free-integer-column--parked) | Cuts from rows with a free integer column | Parked | Opus 5.6 (root tuning), tracing why neos-3594536-henty gets no cuts |
 | [CUT-56](directions/cuts.md#cut-56--stop-cut-rounds-at-a-node-that-gain-little--active) | Stop cut rounds at a node that gain little | Active | Opus 5.6 (small-win batch), from the options of TREE-12 |
+| [CUT-57](directions/cuts.md#cut-57--place-the-cut-rounds-at-nodes-by-the-work-expected-below-them--killed) | Place the cut rounds at nodes by the work expected below them | Killed | Opus 5.6 (node selection thread) |
+| [CUT-58](directions/cuts.md#cut-58--stop-cutting-at-nodes-once-ten-nodes-cut-rounds-didnt-move-the-bound--killed) | Stop cutting at nodes once ten nodes' cut rounds didn't move the bound | Killed | Opus 5.6 (node selection thread) |
 
 ## Presolve
 

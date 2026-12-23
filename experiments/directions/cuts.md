@@ -153,8 +153,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Mechanism:** Watch the gap closed per round, or separation's share of LP iterations early in the run (`frac`), and turn node separation off where it does not pay. Also called: Track 3 probe 2, adaptive node separation.
 - **Evidence:** 8 threads, 600 s. Separation off everywhere is 1.227 times slower over 35 models; the better mode per model in hindsight is 0.880 on 23 long models. The `frac` rule read 0.942 in sample and 0.980 on seed 2 against a line of 0.95, and neos5 lost at 1.49 against 1.25.
 - **Decision:** Killed out of sample. This rejects these signals, not the per-model prize. Track 3 ended with CUT-10. Later oracle runs support it: on mkc1 and neos-1430701 the better mode changes with the seed.
-- **Reopen if:** A signal separates losers from gainers on unseen seeds. CUT-07 tried paired shadow subtrees and failed too.
-- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L76), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983)
+- **Reopen if:** A signal separates losers from gainers on unseen seeds. CUT-07 tried paired shadow subtrees and failed too. The yield of a tree's first ten nodes was tested as CUT-58, killed.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L76), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983), [node selection thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4)
 
 ### CUT-15 · Pooled rule that switches tableau cuts off at nodes · Killed
 
@@ -573,3 +573,25 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** A switch in the experiment of MEAS-17 at 8 threads. Line, set before the runs: the whole 95% interval below 1.00 for LP iterations and for the counted critical path, no file flagged, and the same again on fresh seeds.
 - **Reopen if:** Not applicable while active.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CUT-07, CUT-14, TREE-12
+
+### CUT-57 · Place the cut rounds at nodes by the work expected below them · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (node selection thread)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Skip the cut rounds of a queued node where the subtree expected below costs less than the rounds, start them later in the plunge, or move some into deep plunges. The expected subtree comes from finished subtrees with the same share of the gap closed.
+- **Evidence:** Replays of the logs of PAR-64, with the loss of skipped rounds set from Track 3's knockouts of older builds. Critical path, seeds 0-1 and 2-3 with the same constants: skipped by price 0.977 and 0.975, started later 0.986 and 0.985, some moved into deep plunges 0.980 and 0.977. LP iterations 0.994 to 1.002.
+- **Decision:** Killed at its replay: each saves under 3%, before anything is lost on real threads.
+- **Reopen if:** Cut rounds at nodes take a much larger share of the path than 0.16.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4), CUT-07, CUT-08, CUT-35, PAR-23
+
+### CUT-58 · Stop cutting at nodes once ten nodes' cut rounds didn't move the bound · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (node selection thread)
+- **Cross-examined by:** the test, its files and its line were hashed before the outcomes were opened; they came from the settings thread
+- **Mechanism:** Count the queued nodes of a tree whose cut rounds raised the LP bound. After ten of them, if fewer than five did, nodes of that tree get no more cut rounds. It answers the "Reopen if" of CUT-14 and PAR-23. Also called: still cuts.
+- **Evidence:** Chosen on seeds 0-1 of the 17 long files, where the count is 0 of 10 on neos-3703351-marne, noswot, mkc1 and neos-1430701 and at least 7 of 10 on 12 others; on seeds 2-3 16 of 17 files keep their flag. Tested on 118 discovery files in 89 families that it wasn't chosen on, 1 thread, 30 s, LP iterations without node cuts over with them, seeds 0-2: flagged families 0.972 (0.604 to 1.597, 10 families), the others 1.055 (0.968 to 1.149, 80), Welch t -0.31 against a line of -2. The rule over all families reads 0.997 (0.945 to 1.054). railway_8_1_0 is flagged and takes 5.1, 9.3 and 3.5 times the work without its cuts.
+- **Decision:** Killed by its registered test. That cuts leave the bound of the first ten nodes alone doesn't show that the tree can do without them.
+- **Reopen if:** A signal looks at the subtree below a node and not at the node's own bound, and costs less than CUT-07's shadows.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4), [settings thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede), CUT-07, CUT-14, PAR-23, TREE-05
