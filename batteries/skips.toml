@@ -127,6 +127,17 @@ presolve off."""
 fixed = "1ee20d15c"
 
 [[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-c2575a58"
+fixed = "08a0e26ac"
+about = """
+9 columns, 2 rows, tolerance-edge. "Optimal" at 10 where a point of 9 is proven. Seed 3, presolve
+and feasibility jump off, one thread. Writing a cut back to the columns of the model dropped a tiny
+coefficient and left the side as it was. Postprocessing scaled the cut by 4096 and rounded the side
+from -6.000004 to -7, which removed both optimal solutions."""
+
+[[skip]]
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-d95abb9c"
