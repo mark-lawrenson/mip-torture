@@ -115,6 +115,17 @@ restart presolve merged two parallel cuts into an equation, and sparsify added i
 model. The cut then went back to the pool, and the rows it had changed were too weak."""
 
 [[skip]]
+kind = "wrong.self-inconsistent"
+upstream = "1.16.1"
+entry = "wrong-self-inconsistent-749e7d69"
+about = """
+8 columns, 1 row, planted-witness, a maximisation, shrunk from a model that `run light` found.
+"Optimal" at 102, which is the optimum, with a bound of 107. Presolve on, feasibility jump off, one
+thread. After a restart HiGHS accepts a solution of value 107 that misses the row by 6. 1.16.1 and
+the fork at 2ce5c51e0 say so on 20 of 20 seeds, at one and eight threads, and are right with
+presolve off."""
+
+[[skip]]
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-d95abb9c"
