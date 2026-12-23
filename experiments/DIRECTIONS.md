@@ -57,7 +57,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 3 | 2 | 5 | 3 | 3 | 47 | 63 |
 | [Parallel search](#parallel-search) | 7 | 2 | 9 | 1 | 4 | 41 | 64 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
-| [Cuts](#cuts) | 4 | 0 | 7 | 1 | 4 | 39 | 55 |
+| [Cuts](#cuts) | 3 | 0 | 6 | 1 | 4 | 41 | 55 |
 | [Presolve](#presolve) | 1 | 2 | 10 | 0 | 3 | 18 | 34 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 3 | 16 | 28 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 1 | 9 | 16 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 11 | 2 | 16 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 30 | 13 | 60 | 10 | 43 | 249 | 405 |
+| All | 29 | 13 | 59 | 10 | 43 | 251 | 405 |
 
 ## Tree size
 
@@ -330,9 +330,9 @@ An entry looks like this:
 | [CUT-43](directions/cuts.md#cut-43--star-cuts-over-rows-that-share-their-other-part--killed) | Star cuts over rows that share their other part | Killed | Opus 5.6 (structure census), after Atamtürk, Nemhauser and Savelsbergh 2000 and Günlük and Pochet 2001 |
 | [CUT-44](directions/cuts.md#cut-44--cut-sets-on-shared-capacity-in-multi-commodity-networks--parked) | Cut-sets on shared capacity in multi-commodity networks | Parked | Opus 5.6 (census, MEAS-13) |
 | [CUT-45](directions/cuts.md#cut-45--keep-integral-cuts-on-columns-without-a-bound--landed) | Keep integral cuts on columns without a bound | Landed | Opus 5.6 (trace of the stall on `1869ace2`) |
-| [CUT-48](directions/cuts.md#cut-48--implied-bounds-summed-over-a-clique--active) | Implied bounds summed over a clique | Active | Opus 5.6 (separator audit) |
+| [CUT-48](directions/cuts.md#cut-48--implied-bounds-summed-over-a-clique--killed) | Implied bounds summed over a clique | Killed | Opus 5.6 (separator audit) |
 | [CUT-49](directions/cuts.md#cut-49--rounding-with-cliques-in-place-of-single-bounds--parked) | Rounding with cliques in place of single bounds | Parked | Opus 5.6 (separator audit) |
-| [CUT-50](directions/cuts.md#cut-50--lift-cuts-with-the-clique-table--parked) | Lift cuts with the clique table | Parked | Opus 5.6 (separator audit) |
+| [CUT-50](directions/cuts.md#cut-50--lift-cuts-with-the-clique-table--killed) | Lift cuts with the clique table | Killed | Opus 5.6 (separator audit) |
 | [CUT-51](directions/cuts.md#cut-51--relax-a-cut-for-the-tiny-coefficients-that-are-dropped--landed) | Relax a cut for the tiny coefficients that are dropped | Landed | Opus 5.6 (the stack thread), from a wrong optimum that `edge` found on the frozen stack `d2e00b7b6` |
 | [CUT-52](directions/cuts.md#cut-52--second-pass-for-gomory-rows-that-every-filter-rejects--killed) | Second pass for Gomory rows that every filter rejects | Killed | Opus 5.6 (root tuning), from a SCIP 10.1.0 root-bound census (reopens CUT-21, then CUT-32) |
 | [CUT-53](directions/cuts.md#cut-53--cuts-from-rows-with-a-free-integer-column--parked) | Cuts from rows with a free integer column | Parked | Opus 5.6 (root tuning), tracing why neos-3594536-henty gets no cuts |

@@ -497,15 +497,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A permitted real file with unbounded integers stalls this way. Then look at the cuts still dropped for errors around 1e-17, where the bound is needed for a valid cut.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29a62-5469-7208-8691-1db7c13fddee)
 
-### CUT-48 · Implied bounds summed over a clique · Active
+### CUT-48 · Implied bounds summed over a clique · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.6 (separator audit)
-- **Cross-examined by:** the coordinator (Opus 5.6) read the code of the prototype and found no fault; the counts are the worker's
+- **Cross-examined by:** the coordinator (Opus 5.6) read the code of the prototype and found no fault; rescored the count from the raw rows with its own script
 - **Mechanism:** Binaries x_j each force y >= l_j, and at most one of them can be 1. Then y >= L + sum (l_j - L) x_j. `separateImpliedBounds` adds only the cuts with one binary. Close to CUT-43. Also called: `MT_CAIB`, clique-aggregated variable bounds.
-- **Evidence:** Violated at a root LP on 16 of 98 files at 8 s each, 20 cuts or more on nine. Root bound on eight files: drayage-25-27 closes 43% and 20% more of the gap on seeds 0-1, maxgasflow moves both ways, ic97_tension, mkc1 and tbfp-bigm hardly move, marne and oglio do not on one seed, drayage-100-12 is solved at the root. Full solves of drayage-25-27, LP iterations: 1.29, 1.31 and 0.55 on seeds 1-3.
-- **Decision:** No speedup is shown, so only a count is allowed: root runs on about 100 permitted files that nobody has solved, two arms. It goes on if at least four files from three families gain a mean of 5 points of the root gap on seeds 3 to 5, after passing on seeds 0 to 2. Otherwise it is killed.
-- **Reopen if:** Not applicable while active.
+- **Evidence:** Root count on 32 files with no solve on record, seeds 0-2, 1 thread, 1,200 s. No file of the 19 with a score gains 5 points of the root gap; dws008-03 gains 2.81 and b2c1s1 1.11, both on every seed, and the mean is 0.16. The cuts were found in the main solve on 8 of the 19. Eight larger files didn't end their root in either arm. Before the count, on files already seen: drayage-25-27 gained 3.15 points, and its full solves read 1.29, 1.31 and 0.55 in LP iterations on seeds 1-3.
+- **Decision:** Killed. The line asked for four files from three families, and none passed.
+- **Reopen if:** Permitted files turn up, not run before, where these cuts close 5 points of the root gap over three seeds, in three families.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-60b4-75f9-9344-7ca334ca527a), CUT-43
 
 ### CUT-49 · Rounding with cliques in place of single bounds · Parked
@@ -519,15 +519,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Permitted files turn up where these cuts close 5 points of root gap over several seeds.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-60b4-75f9-9344-7ca334ca527a), PRE-21, MEAS-13
 
-### CUT-50 · Lift cuts with the clique table · Parked
+### CUT-50 · Lift cuts with the clique table · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.6 (separator audit)
 - **Cross-examined by:** none
 - **Mechanism:** Before a cut enters the pool, give a coefficient to binaries outside it that conflict with its members. No row is added. Also called: `MT_CLIFT`.
 - **Evidence:** Lifts 42% of cuts on neos18, 41% on neos-585467, 18% on drayage-25-27, under 10% on 13 other files. Full solves that finished, LP iterations: 1.03 (0.87 to 1.21) over 6 files and 13 pairs.
-- **Decision:** Parked behind CUT-48, which needs the same clique queries. No gain is shown.
-- **Reopen if:** CUT-48 passes its count. Then 20 files where at least 5% of cuts are lifted, five seeds, 8 threads, read once: LP iterations at most 0.95 with the upper end below 1.00 and no file above 1.25.
+- **Decision:** Killed. It was parked behind CUT-48, which needs the same clique queries, and CUT-48 missed its count. No gain was shown here either, and the interval does not rule one out.
+- **Reopen if:** Another direction pays for the same clique queries at the root. Then 20 files where at least 5% of cuts are lifted, five seeds, 8 threads, read once: LP iterations at most 0.95 with the upper end below 1.00 and no file above 1.25.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-60b4-75f9-9344-7ca334ca527a), CUT-48
 
 ### CUT-51 · Relax a cut for the tiny coefficients that are dropped · Landed
