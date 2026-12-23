@@ -46,27 +46,27 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The Presolve owner has time: it needs identity on the allowed files when no limit binds, then the gates and the guard.
 - **Links:** [Presolve successor](https://ampcode.com/threads/T-01a294cd-ca7c-7478-84b4-badaecd568bf)
 
-### PRE-05 · First-write undo log for probing row activities · Reopened
+### PRE-05 · First-write undo log for probing row activities · Parked
 
 - **Theme:** Presolve
 - **Proposed by:** a profile-backed list, "Four routes to 2×" (model not recorded)
 - **Cross-examined by:** later included in the combined patch of Track C
 - **Mechanism:** After each probe the solver restores row activities by revisiting every incident row. Save each activity at its first change and copy it back instead. Also called: probing undo.
 - **Evidence:** 32 paired solves at 600 s follow identical paths. CPU is 0.990 over the panel, and 0.988 to 0.996 when any one model is left out. Only app1-2 gains, at about 0.92. `light` 55,194 and `wide` 10,986 cases, 0 failures.
-- **Decision:** Reopened on 2026-12-22 for one batch of same-path savings, under the rule for small gains in `AGENTS.md`, with fresh counts. Before that: Safe but neutral on its own, so it is kept as a component (Opus 5.5). It sits in the patch with CUT-06, waiting for dedicated timing.
-- **Reopen if:** The combined patch is timed, or probing-heavy models enter the target set.
-- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L49), [trial](https://ampcode.com/threads/T-01a27bb7-a6ef-70c9-a08c-b6b1a7c57120)
+- **Decision:** Parked on 2026-12-23: left out of the batch of same-path savings, by the worker's judgment and by no registered line. On `ec781939d` it kept every path compared and counted 0.9994 of the instructions, but it doesn't only remove cost. Against master's reversal on 95 files (120 s, 1 thread), the rounded activity differed on 161 of 81.9 million logged rows and the capacity threshold on 48. On rentacar, 44 of those 48, the cause is that master skips the threshold update when a column gets its infinite bound back, and marks rows for propagation, which the log doesn't. Before that: Safe but neutral on its own, so it is kept as a component (Opus 5.5). It sits in the patch with CUT-06, waiting for dedicated timing.
+- **Reopen if:** The restored state is made the same as master's, or a change of path is accepted and judged as one; or probing-heavy models enter the target set.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L49), [trial](https://ampcode.com/threads/T-01a27bb7-a6ef-70c9-a08c-b6b1a7c57120), [same-path batch](https://ampcode.com/threads/T-01a29d44-bbfb-71d3-9a2a-85852586aad7)
 
-### PRE-06 · Row scaling for the dependent-equation check · Reopened
+### PRE-06 · Row scaling for the dependent-equation check · Parked
 
 - **Theme:** Presolve
 - **Proposed by:** a profile-backed list, "Four routes to 2×" (model not recorded)
 - **Cross-examined by:** row-space and optimality checks asked for by the coordinator
 - **Mechanism:** Presolve factorises the equations to find dependent ones, and can waste its time pivoting on a dense row. Scaling by the right-hand side avoids that pivot. Also called: presolve RHS scaling, dependent-equation core.
 - **Evidence:** One LP with many dependent equations takes 0.62 of its CPU time and a second 0.90. The other models follow the same paths as before. Both correctness checks are clean.
-- **Decision:** Reopened on 2026-12-22 for one batch of same-path savings, under the rule for small gains in `AGENTS.md`, with fresh counts. Before that: Held as a component (Opus 5.5). A battery chosen to favour such models would be fitted to them, so it never got its own verdict. It is in the combined patch with CUT-06.
-- **Reopen if:** The combined patch is timed, or users report slow dependent-equation checks.
-- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L49), [trial](https://ampcode.com/threads/T-01a27bc3-22a5-7171-b371-8656e0e5b6c5)
+- **Decision:** Parked on 2026-12-23: out of the batch of same-path savings, because it changes a path. On `ec781939d`, ran13x13 goes from 3,920 nodes and 191,133 LP iterations to 5,336 and 232,643: of 26 equations with one dependent, the check removes row 25 and not row 0. The same binary shows it with the scaling on and off. Before that: Held as a component (Opus 5.5). A battery chosen to favour such models would be fitted to them, so it never got its own verdict. It is in the combined patch with CUT-06.
+- **Reopen if:** It is judged as a change of path, with `speedup` or in a batch of such changes, or users report slow dependent-equation checks.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L49), [trial](https://ampcode.com/threads/T-01a27bc3-22a5-7171-b371-8656e0e5b6c5), [same-path batch](https://ampcode.com/threads/T-01a29d44-bbfb-71d3-9a2a-85852586aad7)
 
 ### PRE-07 · Rebuild the clique table in bulk · Parked
 

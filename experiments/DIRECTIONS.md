@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 7 | 2 | 9 | 1 | 4 | 41 | 64 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
 | [Cuts](#cuts) | 4 | 0 | 7 | 0 | 4 | 39 | 54 |
-| [Presolve](#presolve) | 1 | 2 | 10 | 0 | 3 | 17 | 33 |
+| [Presolve](#presolve) | 1 | 0 | 12 | 0 | 3 | 17 | 33 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 3 | 15 | 27 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 0 | 1 | 9 | 15 |
 | [Primal/LNS](#primallns) | 0 | 2 | 7 | 0 | 1 | 30 | 40 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 11 | 2 | 16 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 30 | 13 | 59 | 7 | 43 | 244 | 396 |
+| All | 30 | 11 | 61 | 7 | 43 | 244 | 396 |
 
 ## Tree size
 
@@ -344,8 +344,8 @@ An entry looks like this:
 | [PRE-02](directions/presolve.md#pre-02--work-budget-for-probing-in-presolve--parked) | Work budget for probing in presolve | Parked | Opus 5.5 (Presolve worker) |
 | [PRE-03](directions/presolve.md#pre-03--lattice-reformulation-for-small-general-integer-models--parked) | Lattice reformulation for small general-integer models | Parked | Fable 5.2 (literature pick 4) |
 | [PRE-04](directions/presolve.md#pre-04--check-the-time-limit-inside-clique-merging--parked) | Check the time limit inside clique merging | Parked | not recorded |
-| [PRE-05](directions/presolve.md#pre-05--first-write-undo-log-for-probing-row-activities--reopened) | First-write undo log for probing row activities | Reopened | a profile-backed list, "Four routes to 2×" (model not recorded) |
-| [PRE-06](directions/presolve.md#pre-06--row-scaling-for-the-dependent-equation-check--reopened) | Row scaling for the dependent-equation check | Reopened | a profile-backed list, "Four routes to 2×" (model not recorded) |
+| [PRE-05](directions/presolve.md#pre-05--first-write-undo-log-for-probing-row-activities--parked) | First-write undo log for probing row activities | Parked | a profile-backed list, "Four routes to 2×" (model not recorded) |
+| [PRE-06](directions/presolve.md#pre-06--row-scaling-for-the-dependent-equation-check--parked) | Row scaling for the dependent-equation check | Parked | a profile-backed list, "Four routes to 2×" (model not recorded) |
 | [PRE-07](directions/presolve.md#pre-07--rebuild-the-clique-table-in-bulk--parked) | Rebuild the clique table in bulk | Parked | Opus 5.5 (Presolve worker) |
 | [PRE-08](directions/presolve.md#pre-08--do-not-rescan-unchanged-singleton-columns--parked) | Do not rescan unchanged singleton columns | Parked | not recorded (transition-zero list) |
 | [PRE-09](directions/presolve.md#pre-09--faster-clique-merging-and-subsumption--landed) | Faster clique merging and subsumption | Landed | Opus 5.5 (Presolve worker) |
