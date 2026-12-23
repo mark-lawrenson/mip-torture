@@ -89,9 +89,9 @@ struct Context {
     profiles: [String; 2],
     /// Where `{corpus}` in a battery points: `$MT_CORPUS`. No worker can see it.
     corpus: PathBuf,
-    /// The solvers that are the toolchain's own shim, which is upstream, because
-    /// nothing else was given: the candidate without `$MT_CANDIDATE`, the baseline
-    /// without `$MT_BASELINE`.
+    /// The solvers that are upstream as it is (`is_upstream`): the candidate without
+    /// `$MT_CANDIDATE`, the baseline without `$MT_BASELINE`, and either of them when it
+    /// was given a worker of `toolchain/build.sh upstream`.
     upstream: Vec<String>,
     solvers: BTreeMap<String, SolverSpec>,
     sandbox: pool::Sandbox,
@@ -340,8 +340,7 @@ fn command(args: &[String]) -> Result<bool, String> {
     if sanitize && (candidate == shim || candidate == baseline) {
         return Err("MT_SANITIZED must be a separate build from upstream and the baseline".into());
     }
-    let is_shim = |spec: &SolverSpec| spec.command == [shim.to_string_lossy()];
-    let upstream = solvers.iter().filter(|(_, spec)| is_shim(spec)).map(|(name, _)| name.clone()).collect();
+    let upstream = solvers.iter().filter(|(_, spec)| is_upstream(spec, &shim)).map(|(name, _)| name.clone()).collect();
     // A run counts how far its instances get into the solver under test (`engine::Reach`). The
     // sanitized worker is told by its command, which therefore stays as it is.
     if args[0] == "run" && !sanitize {
@@ -404,6 +403,15 @@ fn command(args: &[String]) -> Result<bool, String> {
         ("replay", [entry]) => replay(&context, Path::new(entry)),
         _ => Err(USAGE.to_string()),
     }
+}
+
+/// Whether a solver is upstream as it is: the toolchain's own shim, or a worker that
+/// `toolchain/build.sh upstream` built from the same release, such as its `best` build.
+fn is_upstream(spec: &SolverSpec, shim: &Path) -> bool {
+    let [command] = spec.command.as_slice() else { return false };
+    let release = |file: PathBuf| std::fs::read_to_string(file).ok().map(|text| text.trim().to_string());
+    let pinned = release(shim.with_file_name("version")).filter(|pinned| !pinned.is_empty());
+    Path::new(command) == shim || (pinned.is_some() && release(Path::new(command).with_file_name("upstream")) == pinned)
 }
 
 /// Writes a look at sealed models down before it is taken, in the log and in the output:
@@ -1662,6 +1670,32 @@ mod tests {
             (skips.fixed("fixed-entry"), skips.fixed("wrong.a-open"), skips.fixed("nothing")),
             (Some("abc1234"), None, None)
         );
+    }
+
+    #[test]
+    fn a_worker_is_upstream_only_if_it_was_built_from_the_pinned_release() {
+        let root = std::env::temp_dir().join(format!("mip-torture-upstream-{}", std::process::id()));
+        let place = |dir: &str, file: &str, text: &str| {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+            std::fs::write(root.join(dir).join(file), text).unwrap();
+        };
+        place("shim", "version", "1.16.1\n");
+        place("best", "upstream", "1.16.1\n");
+        place("older", "upstream", "1.16.0\n");
+        place("fork", "profile", "best-1\n");
+        let spec = |words: &[&str]| SolverSpec {
+            command: words.iter().map(|word| root.join(word).to_string_lossy().into_owned()).collect(),
+            options: BTreeMap::new(),
+        };
+        let shim = root.join("shim/highs-shim");
+        let is = |words: &[&str]| is_upstream(&spec(words), &shim);
+        assert!(is(&["shim/highs-shim"]) && is(&["best/highs-shim"]));
+        assert!(!is(&["older/highs-shim"]) && !is(&["fork/highs-shim"]) && !is(&["best/highs-shim", "more"]));
+        // A toolchain that doesn't say its release vouches for no other worker.
+        std::fs::remove_file(root.join("shim/version")).unwrap();
+        place("best", "upstream", "");
+        assert!(is(&["shim/highs-shim"]) && !is(&["best/highs-shim"]));
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

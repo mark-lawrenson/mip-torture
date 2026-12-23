@@ -555,7 +555,11 @@ for target in "$@"; do
         # toolchain/build.sh upstream` is the baseline of a headline run against upstream.
         upstream)
             fetch ERGO-Code/HiGHS "$HIGHS_TAG" "$HIGHS_SHA" "$SRC/highs"
-            candidate MT_BASELINE "$SRC/highs" ;;
+            worker=$(candidate MT_BASELINE "$SRC/highs")
+            # Says that this worker is the pinned release, so that a benchmark held against it
+            # knows the bugs of upstream as one held against the toolchain's own shim does.
+            echo "${HIGHS_TAG#v}" >"$(dirname "${worker#export MT_BASELINE=}")/upstream"
+            echo "$worker" ;;
         candidate) candidate MT_CANDIDATE "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;
         sanitize) candidate MT_SANITIZED "${CANDIDATE_SRC:?set CANDIDATE_SRC to the source tree of the candidate}" ;;
         baseline) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" ;;

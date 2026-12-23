@@ -296,6 +296,9 @@ eval "$(MT_BUILD_PROFILE=best CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh 
 target/release/mip-torture speedup wide --rounds 4      # 15% at a share of 40%, the older count
 ```
 
+`toolchain/build.sh upstream` writes the release next to its worker, and the harness then takes
+that worker for upstream: known bugs are skipped as with the toolchain's own shim, so a pair
+that upstream gets wrong isn't compared and doesn't fail the verdict.
 `speedup` exits `2` if candidate and baseline profiles differ. Inner-loop runs
 use the default `portable` profile.
 
