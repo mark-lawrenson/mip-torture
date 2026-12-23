@@ -57,7 +57,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 0 | 2 | 4 | 5 | 3 | 42 | 56 |
 | [Parallel search](#parallel-search) | 5 | 2 | 8 | 1 | 3 | 38 | 57 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 42 | 71 |
-| [Cuts](#cuts) | 3 | 0 | 6 | 0 | 4 | 36 | 49 |
+| [Cuts](#cuts) | 3 | 0 | 7 | 0 | 4 | 37 | 51 |
 | [Presolve](#presolve) | 1 | 2 | 9 | 0 | 3 | 17 | 32 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 5 | 1 | 3 | 13 | 24 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 0 | 1 | 9 | 15 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 22 | 13 | 54 | 10 | 42 | 232 | 373 |
+| All | 22 | 13 | 55 | 10 | 42 | 233 | 375 |
 
 ## Tree size
 
@@ -319,6 +319,8 @@ An entry looks like this:
 | [CUT-49](directions/cuts.md#cut-49--rounding-with-cliques-in-place-of-single-bounds--parked) | Rounding with cliques in place of single bounds | Parked | Opus 5.6 (separator audit) |
 | [CUT-50](directions/cuts.md#cut-50--lift-cuts-with-the-clique-table--parked) | Lift cuts with the clique table | Parked | Opus 5.6 (separator audit) |
 | [CUT-51](directions/cuts.md#cut-51--relax-a-cut-for-the-tiny-coefficients-that-are-dropped--landed) | Relax a cut for the tiny coefficients that are dropped | Landed | Opus 5.6 (the stack thread), from a wrong optimum that `edge` found on the frozen stack `d2e00b7b6` |
+| [CUT-52](directions/cuts.md#cut-52--second-pass-for-gomory-rows-that-every-filter-rejects--killed) | Second pass for Gomory rows that every filter rejects | Killed | Opus 5.6 (root tuning), from a SCIP 10.1.0 root-bound census (reopens CUT-21, then CUT-32) |
+| [CUT-53](directions/cuts.md#cut-53--cuts-from-rows-with-a-free-integer-column--parked) | Cuts from rows with a free integer column | Parked | Opus 5.6 (root tuning), tracing why neos-3594536-henty gets no cuts |
 
 ## Presolve
 
