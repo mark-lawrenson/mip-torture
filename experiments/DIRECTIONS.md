@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 4 | 2 | 9 | 3 | 4 | 47 | 69 |
+| [Tree size](#tree-size) | 5 | 2 | 9 | 3 | 4 | 47 | 70 |
 | [Parallel search](#parallel-search) | 7 | 1 | 12 | 1 | 5 | 41 | 67 |
 | [LP kernel](#lp-kernel) | 8 | 2 | 8 | 2 | 10 | 43 | 73 |
 | [Cuts](#cuts) | 2 | 0 | 11 | 1 | 6 | 42 | 62 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 33 | 8 | 78 | 13 | 55 | 254 | 441 |
+| All | 34 | 8 | 78 | 13 | 55 | 254 | 442 |
 
 ## Tree size
 
@@ -140,6 +140,7 @@ An entry looks like this:
 | [TREE-70](directions/tree-size.md#tree-70--return-to-the-cut-loop-after-root-strong-branching-fixes-a-column--unexplored) | Return to the cut loop after root strong branching fixes a column | Unexplored | Opus 5.6 (SCIP comparison), from SCIP's `solve.c` |
 | [TREE-72](directions/tree-size.md#tree-72--putting-back-the-open-nodes-of-a-deep-dive-ignores-the-time-limit--parked) | Putting back the open nodes of a deep dive ignores the time limit | Parked | Opus 5.6 (dual-bound thread), found as a run that did not stop |
 | [TREE-73](directions/tree-size.md#tree-73--propagate-the-dual-bound-through-the-objective-row--killed) | Propagate the dual bound through the objective row | Killed | Opus 5.6 (tree-size diagnosis), from SCIP's `prop_pseudoobj.c` |
+| [TREE-74](directions/tree-size.md#tree-74--a-rejected-solution-makes-an-infeasible-mip-end-as-optimal--active) | A rejected solution makes an infeasible MIP end as optimal | Active | the coordinator (Opus 5.6), after `edge` failed on a repair set; Opus 5.6 (tree-size diagnosis) traced and repaired it |
 
 ## Parallel search
 
