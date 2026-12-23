@@ -486,16 +486,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Strong branching solves many more children to optimality.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
 
-### TREE-45 · Use a worker's own cutoff in objective propagation · Killed
+### TREE-45 · Use a worker's own cutoff in objective propagation · Parked
 
 - **Theme:** Tree size
 - **Proposed by:** Fable 5.2 (tree gap hunt)
 - **Cross-examined by:** none recorded
 - **Mechanism:** Let a worker propagate the objective against its own newest incumbent at once, instead of waiting for the global cutoff at the next sync. Also called: G3.
-- **Evidence:** At 8 threads, 12 of 13 pairs were count-identical.
-- **Decision:** Closed for lack of effect.
-- **Reopen if:** Rounds become long enough for a new incumbent to matter inside one.
-- **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+- **Evidence:** At 8 threads, 12 of 13 pairs were count-identical. **Counted again on 2026-12-23**, same runs as PAR-20. A worker spends 0.019 (0.010 to 0.028) and 0.032 (0.010 to 0.058) of all LP iterations in a round after it found a better cutoff itself. Pruning uses that cutoff already, so propagation can spare only a part of them.
+- **Decision:** Parked as a possible part of a batch, by lines set before the count. The earlier decision: Closed for lack of effect.
+- **Reopen if:** PAR-20 goes into a batch; this needs no waiting and belongs with it.
+- **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [count of 2026-12-23](https://ampcode.com/threads/T-01a2a1cf-d1ba-7435-b2bb-e8a992b5645a)
 
 ### TREE-46 · Better starting pseudocost for a direction never branched on · Killed
 
@@ -530,16 +530,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A change makes workers test the same columns far more often.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)
 
-### TREE-49 · Cap the iterations of each strong-branching LP · Killed
+### TREE-49 · Cap the iterations of each strong-branching LP · Parked
 
 - **Theme:** Tree size
 - **Proposed by:** Fable 5.2 (tree and LP oracle, round two)
 - **Cross-examined by:** Astra 6.3 narrowed what the Opus 5.6 oracle's solves show; the coordinator confirmed it in the probe patch
 - **Mechanism:** These LPs have only the general dive limit, so a few long ones could use up the budget. Cap each at twice the file's median and score it with the objective reached. Also called: R2-2.
-- **Evidence:** Same runs as TREE-48. Iterations above the cap are 24.5% on the median of 16 files, with 8 files above 25%, and 29.5% without neos-885086, mc7 and qiu. The Opus 5.6 oracle, without knowing of this, stopped these LPs after 10, 25 or 50 pivots on three files (1 thread, one seed, heuristics off; the optimum was not given, see MEAS-10): air04 took 1.31 and 1.63 times the LP iterations at 25 and 50, and ran13x13 2.0 times at 10. mc7 hit the 90 s limit at 10 and 25 with nodes 0.99 and 1.07 and LP iterations 0.96 and 1.16 of the base, which is no evidence of harm. By Fable's count, not rechecked, the median trial takes 58, 44 and 52 pivots on air04, mc7 and ran13x13, so most of these caps cut the typical trial and not only the long ones. That probe counted each stopped LP as a reliable pseudocost sample at the gain it had reached, or at zero if that gain was invalid, so it tests only that form.
-- **Decision:** Killed by its line, 25% on the median file on both sets. The full set misses by half a point. The line was written after the totals were seen but before the tail was. Its proposer puts the gain under 1.05x, because full strong branching saves only 11% of nodes (TREE-13). Strong branching is 18% of LP iterations in the Opus 5.6 oracle's runs, so removing a quarter of it saves about 4% directly. The oracle's solves reject only caps that count a stopped LP as a reliable sample. A cap that keeps such gains out of the pseudocosts was not solved; the count above is what stops it.
-- **Reopen if:** More strong branching is shown to save much more than that. Then set the cap above the file's median trial and keep stopped LPs from counting as reliable samples.
-- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [narrowing](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
+- **Evidence:** Same runs as TREE-48. Iterations above the cap are 24.5% on the median of 16 files, with 8 files above 25%, and 29.5% without neos-885086, mc7 and qiu. The Opus 5.6 oracle, without knowing of this, stopped these LPs after 10, 25 or 50 pivots on three files (1 thread, one seed, heuristics off; the optimum was not given, see MEAS-10): air04 took 1.31 and 1.63 times the LP iterations at 25 and 50, and ran13x13 2.0 times at 10. mc7 hit the 90 s limit at 10 and 25 with nodes 0.99 and 1.07 and LP iterations 0.96 and 1.16 of the base, which is no evidence of harm. By Fable's count, not rechecked, the median trial takes 58, 44 and 52 pivots on air04, mc7 and ran13x13, so most of these caps cut the typical trial and not only the long ones. That probe counted each stopped LP as a reliable pseudocost sample at the gain it had reached, or at zero if that gain was invalid, so it tests only that form. **Counted again on 2026-12-23**, same runs as PAR-20. Iterations of a trial above twice the median of the trials that the worker knows hold 0.024 (0.010 to 0.040) and 0.023 (0.008 to 0.040) of all LP iterations, and 0.014 and 0.011 of the wall. What a stopped LP no longer tells the branching isn't in it.
+- **Decision:** Parked as a possible part of a batch, by lines set before the count. The earlier decision: Killed by its line, 25% on the median file on both sets. The full set misses by half a point. The line was written after the totals were seen but before the tail was. Its proposer puts the gain under 1.05x, because full strong branching saves only 11% of nodes (TREE-13). Strong branching is 18% of LP iterations in the Opus 5.6 oracle's runs, so removing a quarter of it saves about 4% directly. The oracle's solves reject only caps that count a stopped LP as a reliable sample. A cap that keeps such gains out of the pseudocosts was not solved; the count above is what stops it.
+- **Reopen if:** TREE-61 is settled, and a cap on top of it still finds 0.01 of the LP iterations. Keep stopped LPs from counting as reliable samples.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [narrowing](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1), [count of 2026-12-23](https://ampcode.com/threads/T-01a2a1cf-d1ba-7435-b2bb-e8a992b5645a)
 
 ### TREE-50 · Keep the pseudocosts learned in RENS and RINS dives · Killed
 

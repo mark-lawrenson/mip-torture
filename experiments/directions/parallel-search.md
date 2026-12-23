@@ -211,16 +211,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Extra concurrent nodes stop inflating the tree, for example after PAR-02 finds and fixes the cause.
 - **Links:** [ledger L228](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L228), [thread](https://ampcode.com/threads/T-01a28c0c-a61a-74e2-a6a1-19200e445b55), [thread](https://ampcode.com/threads/T-01a287ff-4534-7570-8395-b437fb51dcd9)
 
-### PAR-20 · Share the incumbent cutoff during a round · Killed
+### PAR-20 · Share the incumbent cutoff during a round · Parked
 
 - **Theme:** Parallel search
 - **Proposed by:** Opus 5.5 (barrier-free search worker and coordinator)
 - **Cross-examined by:** Fable 5.2 found independently that stale incumbents have a ceiling of 1.026
 - **Mechanism:** Workers read a shared atomic cutoff as soon as one of them finds a better solution, and prune with it before the next sync.
-- **Evidence:** Direct time at 8 threads against the opportunistic option on, 23 long models: 0.966, with 12 models faster and 11 slower. A second baseline pass read 0.990, and single models moved up to 13%.
-- **Decision:** Rejected because it missed the 0.95 bar and the reading is close to noise. It is timing-dependent as built, so it could serve only the opt-in mode.
-- **Reopen if:** Rounds become much longer, or a deterministic delivery point for incumbents exists at no extra sync cost.
-- **Links:** [ledger L228](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L228), [ledger L230](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L230), [thread](https://ampcode.com/threads/T-01a28c0c-a61a-74e2-a6a1-19200e445b55)
+- **Evidence:** Direct time at 8 threads against the opportunistic option on, 23 long models: 0.966, with 12 models faster and 11 slower. A second baseline pass read 0.990, and single models moved up to 13%. **Counted again on 2026-12-23** on 19 long and 12 large permitted files (`1c1f8708c`, seed 0, 8 threads). A cutoff delivered at the stamp of PAR-57's round-end clock could spare 0.031 (0.012 to 0.056) and 0.032 (0.009 to 0.064) of all LP iterations. That is a ceiling: the waits for the other workers' clocks aren't in it. A cutoff that reached everyone at once would touch 0.060 and 0.066.
+- **Decision:** Parked as a possible part of a batch, by lines set before the count. The old reading of 0.966 stays below its bar of 0.95, and its noise was larger than this gain. The earlier decision: Rejected because it missed the 0.95 bar and the reading is close to noise. It is timing-dependent as built, so it could serve only the opt-in mode.
+- **Reopen if:** A batch of small changes to the path has room for it, and a count shows what the waits for the stamp cost.
+- **Links:** [ledger L228](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L228), [ledger L230](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L230), [thread](https://ampcode.com/threads/T-01a28c0c-a61a-74e2-a6a1-19200e445b55), [count of 2026-12-23](https://ampcode.com/threads/T-01a2a1cf-d1ba-7435-b2bb-e8a992b5645a)
 
 ### PAR-21 · Hand out fewer nodes per round: one or two prepared nodes · Killed
 
@@ -266,16 +266,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A model family turns up where node probing at 1 thread clearly reduces LP iterations.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
 
-### PAR-25 · Tree heuristics during ramp-up · Killed
+### PAR-25 · Tree heuristics during ramp-up · Parked
 
 - **Theme:** Parallel search
 - **Proposed by:** Fable 5.2 (tree and 8-thread gap hunt), as H1
 - **Cross-examined by:** none recorded
 - **Mechanism:** At 8 threads RINS and RENS stay off in the tree until the node limit reaches 100 a worker, about 1,127 nodes in. Allow them from the start of ramp-up, as the serial search does.
-- **Evidence:** 4 runs at 8 threads on top of A1 and T1. Three were identical. The fourth, neos-885086 at seed 0, hit its limit with 7,048 nodes against 1,138.
-- **Decision:** Killed by pre-screen. Four runs are a small test: they show no gain, not that the idea can never help. neos-885086 also swings widely by seed.
-- **Reopen if:** The heuristic scheduler (STR-04) finds that calls in the first rounds pay for themselves, or ramp-up lasts longer on another set of models.
-- **Links:** [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
+- **Evidence:** 4 runs at 8 threads on top of A1 and T1. Three were identical. The fourth, neos-885086 at seed 0, hit its limit with 7,048 nodes against 1,138. **Counted again on 2026-12-23**, same runs as PAR-20. From the first moment in ramp-up at which a worker could call RINS or RENS, nodes and trials above the cutoff of the run's best solution hold 0.0498 (0.0188 to 0.0873) and 0.0444 (0.0106 to 0.0874) of all LP iterations. That is what a call would spare that finds the best solution at once, tells everyone and costs nothing. mkc1 holds 0.26 and opm2-z7-s8 0.23; without the largest file the means are 0.038 and 0.028.
+- **Decision:** Parked as a possible part of a batch. The line for a brief was 0.05, and the long files miss it by 0.0002. HEUR-37 searches in ramp-up on idle threads and isn't in the counted build, so the head that holds it has less left. The earlier decision: Killed by pre-screen. Four runs are a small test: they show no gain, not that the idea can never help. neos-885086 also swings widely by seed.
+- **Reopen if:** The same count on a head with HEUR-37 reads at least 0.05 in one set.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [count of 2026-12-23](https://ampcode.com/threads/T-01a2a1cf-d1ba-7435-b2bb-e8a992b5645a)
 
 ### PAR-26 · Fixed serial warm-up of 100 nodes before ramp-up · Killed
 

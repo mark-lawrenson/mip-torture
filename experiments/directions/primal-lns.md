@@ -492,16 +492,16 @@ A run at seed 2026122391 was stopped before it finished and is not counted. It h
 - **Reopen if:** A set of models turns up on which HiGHS ends its root far from a point that rounding finds.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), HEUR-06, HEUR-26, HEUR-35
 
-### HEUR-43 · A work limit for line-search rounding · Killed
+### HEUR-43 · A work limit for line-search rounding · Reopened
 
 - **Theme:** Primal/LNS
 - **Proposed by:** the earlier primal work, which noticed that `linesearchRounding` has no work limit
 - **Cross-examined by:** a subagent of the lanes thread (Opus 5.6) wrote the rule and the count; the thread added up the 34 rows again
 - **Mechanism:** `linesearchRounding` goes from one point to another in up to about 100 steps, rounds the integer columns at each step, propagates the result and solves an LP for the continuous columns if it survives. Central rounding calls it three times at a root, and the feasibility pump once in every iteration. It stops at the time limit, but no amount of work ends it. The cap would have ended a call after a fixed multiple of the counted work of its first step. Also called: LSR, `centralRounding`, `lsr-count`, `limit.diff`.
 - **Evidence:** 17 long files, seeds 0 and 1, 8 threads, zero gaps, par57 `8f304c60c` with a log. 0.253% of the CPU goes into the line search, and 0.243% comes after the last step that improved the incumbent, against a line of 1.0%. At the root it takes 1.0% of the wall time or more in 3 of 34 solves, against a line of 4: neos-3703351-marne at both seeds, 3.84% at most, and rmatr100-p5 at one. Its second "Reopen if" is met on two files. Root alone, 28 permitted files, 1 thread, seed 0: one call of central rounding takes 14.0 of the 16.1 s of neos-5045105-creuse (79 steps, 3,158 integer columns) and 7.0 of the 23.7 s of a second file, and finds no solution on either. On the other 26 files it takes 0.1 s at most. Reach is 2 of 28, so this is evidence and no proposal. (Worker's figures, [tree-size diagnosis](https://ampcode.com/threads/T-01a2a1b3-dd37-77ab-8335-4158964d542c), not rescored.)
-- **Decision:** Killed as a source of speed, and the cap was not built. It would also change paths, because every point that is tried adds conflicts and cuts.
+- **Decision:** Reopened on 2026-12-23 for a repair on the same path, and not for the cap. At seed 0 square23 spends 633 of its 716 s at 8 threads in one line search at the root, where every step scans the conflicts of all earlier steps again. The repair resumes each scan where the last step stopped. Lines: every path the same, pooled instructions below 1 and no file above 1.01. The cap stays closed: Killed as a source of speed, and the cap was not built. It would also change paths, because every point that is tried adds conflicts and cuts.
 - **Reopen if:** The line search takes 1% of the CPU over a set of models, or a single call takes seconds at a root. The draft of the cap is in the thread's backup, `swarm/lsr/limit.diff`.
-- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-e728-74a7-9ae1-6a39291bb40b), HEUR-26, HEUR-41
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-e728-74a7-9ae1-6a39291bb40b), HEUR-26, HEUR-41, [repair](https://ampcode.com/threads/T-01a2a1cf-d1ba-7435-b2bb-e8a992b5645a)
 
 ### HEUR-44 · What an earlier solution could give at most · Landed
 

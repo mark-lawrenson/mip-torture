@@ -54,18 +54,18 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 5 | 2 | 7 | 3 | 3 | 49 | 69 |
-| [Parallel search](#parallel-search) | 7 | 1 | 10 | 1 | 5 | 43 | 67 |
+| [Tree size](#tree-size) | 5 | 2 | 9 | 3 | 3 | 47 | 69 |
+| [Parallel search](#parallel-search) | 7 | 1 | 12 | 1 | 5 | 41 | 67 |
 | [LP kernel](#lp-kernel) | 8 | 4 | 8 | 2 | 8 | 43 | 73 |
 | [Cuts](#cuts) | 2 | 0 | 11 | 1 | 6 | 42 | 62 |
 | [Presolve](#presolve) | 2 | 2 | 12 | 0 | 3 | 19 | 38 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 16 | 30 |
 | [Symmetry](#symmetry) | 2 | 0 | 5 | 1 | 2 | 9 | 19 |
-| [Primal/LNS](#primallns) | 1 | 2 | 8 | 3 | 2 | 33 | 49 |
+| [Primal/LNS](#primallns) | 1 | 3 | 8 | 3 | 2 | 32 | 49 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 34 | 12 | 72 | 13 | 51 | 259 | 441 |
+| All | 34 | 13 | 76 | 13 | 51 | 254 | 441 |
 
 ## Tree size
 
@@ -115,11 +115,11 @@ An entry looks like this:
 | [TREE-42](directions/tree-size.md#tree-42--leave-slack-rows-out-of-node-lps--killed) | Leave slack rows out of node LPs | Killed | not recorded |
 | [TREE-43](directions/tree-size.md#tree-43--solve-both-children-while-the-parents-factor-is-live--killed) | Solve both children while the parent's factor is live | Killed | Opus 5.6 (speedup oracle) |
 | [TREE-44](directions/tree-size.md#tree-44--reuse-child-lps-already-solved-in-strong-branching--killed) | Reuse child LPs already solved in strong branching | Killed | Opus 5.6 (speedup oracle) |
-| [TREE-45](directions/tree-size.md#tree-45--use-a-workers-own-cutoff-in-objective-propagation--killed) | Use a worker's own cutoff in objective propagation | Killed | Fable 5.2 (tree gap hunt) |
+| [TREE-45](directions/tree-size.md#tree-45--use-a-workers-own-cutoff-in-objective-propagation--parked) | Use a worker's own cutoff in objective propagation | Parked | Fable 5.2 (tree gap hunt) |
 | [TREE-46](directions/tree-size.md#tree-46--better-starting-pseudocost-for-a-direction-never-branched-on--killed) | Better starting pseudocost for a direction never branched on | Killed | Astra 6.3 (tree and LP oracle) |
 | [TREE-47](directions/tree-size.md#tree-47--rank-branching-candidates-by-the-cost-of-repairing-one-tableau-row--killed) | Rank branching candidates by the cost of repairing one tableau row | Killed | Astra 6.3 (tree and LP oracle, round two) |
 | [TREE-48](directions/tree-size.md#tree-48--stop-workers-testing-the-same-branching-column-twice-in-a-round--killed) | Stop workers testing the same branching column twice in a round | Killed | Fable 5.2 (tree and LP oracle, round two) |
-| [TREE-49](directions/tree-size.md#tree-49--cap-the-iterations-of-each-strong-branching-lp--killed) | Cap the iterations of each strong-branching LP | Killed | Fable 5.2 (tree and LP oracle, round two) |
+| [TREE-49](directions/tree-size.md#tree-49--cap-the-iterations-of-each-strong-branching-lp--parked) | Cap the iterations of each strong-branching LP | Parked | Fable 5.2 (tree and LP oracle, round two) |
 | [TREE-50](directions/tree-size.md#tree-50--keep-the-pseudocosts-learned-in-rens-and-rins-dives--killed) | Keep the pseudocosts learned in RENS and RINS dives | Killed | Fable 5.2 (tree and LP oracle, round two) |
 | [TREE-51](directions/tree-size.md#tree-51--plunge-length--killed) | Plunge length | Killed | Opus 5.6 (tree-size oracle) |
 | [TREE-52](directions/tree-size.md#tree-52--stop-strong-branching-trials-that-do-not-prune--killed) | Stop strong-branching trials that do not prune | Killed | GPT-6.3 Astra (tree-size oracle) |
@@ -164,12 +164,12 @@ An entry looks like this:
 | [PAR-17](directions/parallel-search.md#par-17--end-every-round-on-a-deterministic-work-clock--killed) | End every round on a deterministic work clock | Killed | Opus 5.5 (parallel MIP scaling worker) |
 | [PAR-18](directions/parallel-search.md#par-18--end-the-round-when-half-the-workers-finish-at-prepared-node-boundaries--killed) | End the round when half the workers finish, at prepared-node boundaries | Killed | Fable 5.2 (5x roadmap, revision 42) |
 | [PAR-19](directions/parallel-search.md#par-19--barrier-free-tree-search-with-work-stealing--killed) | Barrier-free tree search with work stealing | Killed | Fable 5.2 (architecture oracle), as asynchronous tree search |
-| [PAR-20](directions/parallel-search.md#par-20--share-the-incumbent-cutoff-during-a-round--killed) | Share the incumbent cutoff during a round | Killed | Opus 5.5 (barrier-free search worker and coordinator) |
+| [PAR-20](directions/parallel-search.md#par-20--share-the-incumbent-cutoff-during-a-round--parked) | Share the incumbent cutoff during a round | Parked | Opus 5.5 (barrier-free search worker and coordinator) |
 | [PAR-21](directions/parallel-search.md#par-21--hand-out-fewer-nodes-per-round-one-or-two-prepared-nodes--killed) | Hand out fewer nodes per round: one or two prepared nodes | Killed | Fable 5.2 (work-inflation oracle), as swing 1 |
 | [PAR-22](directions/parallel-search.md#par-22--node-limit-of-25-per-worker-instead-of-100--killed) | Node limit of 25 per worker instead of 100 | Killed | Fable 5.2 (tree and 8-thread gap hunt) |
 | [PAR-23](directions/parallel-search.md#par-23--separate-only-at-each-workers-first-node-of-a-round--killed) | Separate only at each worker's first node of a round | Killed | Fable 5.2 (work-inflation oracle), as swing 2 |
 | [PAR-24](directions/parallel-search.md#par-24--deferred-probing-at-the-sync--killed) | Deferred probing at the sync | Killed | Fable 5.2 (tree and 8-thread gap hunt), as G2 |
-| [PAR-25](directions/parallel-search.md#par-25--tree-heuristics-during-ramp-up--killed) | Tree heuristics during ramp-up | Killed | Fable 5.2 (tree and 8-thread gap hunt), as H1 |
+| [PAR-25](directions/parallel-search.md#par-25--tree-heuristics-during-ramp-up--parked) | Tree heuristics during ramp-up | Parked | Fable 5.2 (tree and 8-thread gap hunt), as H1 |
 | [PAR-26](directions/parallel-search.md#par-26--fixed-serial-warm-up-of-100-nodes-before-ramp-up--killed) | Fixed serial warm-up of 100 nodes before ramp-up | Killed | Fable 5.2 (T4 diagnostic) |
 | [PAR-27](directions/parallel-search.md#par-27--forked-subtree-forest--killed) | Forked subtree forest | Killed | Astra 6.3 (big swings oracle) |
 | [PAR-28](directions/parallel-search.md#par-28--rebuild-the-tree-search-with-owned-queues-and-delayed-packets--killed) | Rebuild the tree search with owned queues and delayed packets | Killed | Fable 5.2 (5x roadmap, revision 9) |
@@ -506,7 +506,7 @@ An entry looks like this:
 | [HEUR-40](directions/primal-lns.md#heur-40--keep-an-exact-solution-over-one-that-gains-only-the-cutoff-step--parked) | Keep an exact solution over one that gains only the cutoff step | Parked | Opus 5.6, from its trace of the count `missed` in the `light` gate; all figures here are its own |
 | [HEUR-41](directions/primal-lns.md#heur-41--put-the-cost-signs-of-the-feasibility-pump-right--parked) | Put the cost signs of the feasibility pump right | Parked | Opus 5.6 (tree-size diagnosis) and, apart from it, the audit of the lanes thread |
 | [HEUR-42](directions/primal-lns.md#heur-42--scips-rounding-heuristics-in-every-root-cut-round--killed) | SCIP's rounding heuristics in every root cut round | Killed | Opus 5.6 (SCIP comparison) and the tree-gap thread, which found iskar's optimum by SCIP's shifting |
-| [HEUR-43](directions/primal-lns.md#heur-43--a-work-limit-for-line-search-rounding--killed) | A work limit for line-search rounding | Killed | the earlier primal work, which noticed that `linesearchRounding` has no work limit |
+| [HEUR-43](directions/primal-lns.md#heur-43--a-work-limit-for-line-search-rounding--reopened) | A work limit for line-search rounding | Reopened | the earlier primal work, which noticed that `linesearchRounding` has no work limit |
 | [HEUR-44](directions/primal-lns.md#heur-44--what-an-earlier-solution-could-give-at-most--landed) | What an earlier solution could give at most | Landed | Opus 5.6 (portfolio and primal-first thread), for the Space's request of 2026-12-23 |
 | [HEUR-45](directions/primal-lns.md#heur-45--conflict-dives-round-a-column-to-the-side-that-learned-conflicts-call-risky--parked) | Conflict dives: round a column to the side that learned conflicts call risky | Parked | Opus 5.6 (lanes and diving thread), from the conflict diving of Witzig and Gleixner in SCIP |
 | [HEUR-46](directions/primal-lns.md#heur-46--dives-from-the-incumbent-steered-by-the-proofs-of-dead-leaves--unexplored) | Dives from the incumbent, steered by the proofs of dead leaves | Unexplored | Opus 5.6 (subagent of the lanes and diving thread) |
