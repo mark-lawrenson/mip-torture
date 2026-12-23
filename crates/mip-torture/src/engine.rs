@@ -386,6 +386,8 @@ pub struct Timed {
     /// How it finished, if it called its answer optimal.
     pub finish: Option<Finish>,
     pub kinds: Vec<&'static str>,
+    /// The signal or exit code of a solver that died, and the end of what it wrote to stderr.
+    pub died: Option<String>,
 }
 
 impl Timed {
@@ -417,6 +419,7 @@ impl Timed {
             concluded: true,
             finish: None,
             kinds: Vec::new(),
+            died: None,
         }
     }
 }
@@ -1601,7 +1604,9 @@ impl Engine {
                 Raw::Died { signal, code, stderr } => {
                     let context =
                         if stderr.trim().is_empty() { String::new() } else { format!("; stderr ends: {}", stderr.trim()) };
-                    return Ok((vec![died(signal, code, &context)], None));
+                    let death = died(signal, code, &context);
+                    self.clock.last_mut().expect("pushed above").died = Some(death.detail.clone());
+                    return Ok((vec![death], None));
                 }
                 Raw::Reply { fields, .. } if get(&fields, "status") == Some("crashed") => {
                     let number = |key: &str| get(&fields, key).and_then(|text| text.parse::<i32>().ok());

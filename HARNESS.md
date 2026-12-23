@@ -325,7 +325,8 @@ target/release/mip-torture bench bench --diagnostics --jobs 1 --cases 500 --seed
 jq 'select(.event == "comparison") | {rounds, ratio, verdict, diagnostics}' comparison.jsonl
 ```
 
-`timing` lines report `nodes`, `lp_iterations`, `ipm_iterations`,
+A `timing` line has `died`, the signal or exit code and the end of stderr, when a solver
+crashed on it. With `--diagnostics`, `timing` lines report `nodes`, `lp_iterations`, `ipm_iterations`,
 `crossover_iterations`, and an `answer` hash (status, objective, bound, point)
 with baseline first. A fork that counts the work it clears when one worker ends
 the search also reports `discarded_nodes`, `discarded_lp_iterations` (a total),

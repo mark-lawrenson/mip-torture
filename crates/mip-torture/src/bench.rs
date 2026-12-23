@@ -254,6 +254,9 @@ pub fn line(battery: &Battery, case: &Measured) -> Value {
         }
         line["answer"] = case.runs.iter().map(|run| json!(run.answer)).collect();
     }
+    if case.runs.iter().any(|run| run.died.is_some()) {
+        line["died"] = case.runs.iter().map(|run| json!(run.died)).collect();
+    }
     if battery.track {
         line["integral"] = case.runs.iter().map(|run| json!(run.integral)).collect();
         line["gap"] = case.runs.iter().map(|run| json!(run.gap)).collect();
