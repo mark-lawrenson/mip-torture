@@ -1,0 +1,31 @@
+{
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 9,
+  "detail": "claims z* >= +inf, but a proven feasible point has objective 17",
+  "family": "judge:eq-on-100219-3208",
+  "harness": "0.1.0",
+  "id": "wrong-false-infeasible-bd341d50",
+  "kind": "wrong.false-infeasible",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "on",
+    "rel_gap": "0",
+    "seed": "0",
+    "threads": "1",
+    "time_limit": "60"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-infeasible-bd341d50",
+  "rows": 3,
+  "solver": "highs",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

@@ -425,6 +425,7 @@ a flow of up to 0.9 behind 1 - 0.9999999991 on columns that reach 1e9. The fork 
 kind = "wrong.false-optimal"
 upstream = "1.16.1"
 entry = "wrong-false-optimal-09c95b8e"
+fixed = "0d0d523be5c9fd2e8b80560533a03f0c703f0144"
 about = """
 6 columns, 5 rows, presolve off, seed 2. "Optimal" at 52 where a point of 50 is proven, at 12 of 40
 seeds. getCurrentAggregation drops a coefficient whose term is at most 1e-9 and leaves the side of

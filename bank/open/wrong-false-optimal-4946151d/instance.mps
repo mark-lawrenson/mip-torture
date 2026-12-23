@@ -1,0 +1,73 @@
+NAME w
+OBJSENSE
+    MIN
+ROWS
+ N obj
+ E r0
+ E r1
+ E r2
+ G r3
+COLUMNS
+ MARKER 'MARKER' 'INTORG'
+ x0 obj 9
+ x0 r0 5.000002
+ x0 r1 10.0000039996
+ x0 r2 5.000002
+ x0 r3 4
+ x1 obj 4
+ x1 r0 7
+ x1 r1 14.000000002
+ x1 r2 -1
+ x1 r3 0.999992
+ x2 obj 1
+ x2 r3 4.999999993
+ x3 obj 3
+ x3 r0 -6.999999997
+ x3 r1 -13.999999994
+ x3 r2 -6.999999997
+ x4 obj 7
+ x5 obj 5
+ x6 obj 1
+ x6 r0 3
+ x6 r1 6.0000000001
+ x6 r2 1
+ x7 obj 2
+ x7 r0 8
+ x7 r1 16
+ x7 r2 8
+ x8 obj 7
+ x8 r0 9
+ x8 r1 17.999995
+ x8 r3 3
+ x9 obj 6
+ x9 r0 8
+ x9 r1 16.000000007
+ x9 r2 8
+ MARKER 'MARKER' 'INTEND'
+RHS
+ RHS r0 26.000000003
+ RHS r1 51.999990015
+ RHS r2 0.000000003
+ RHS r3 6.999992
+BOUNDS
+ LO BND x0 0
+ UP BND x0 1
+ LO BND x1 0
+ UP BND x1 1
+ LO BND x2 0
+ UP BND x2 1
+ LO BND x3 0
+ UP BND x3 1
+ LO BND x4 0
+ UP BND x4 1
+ LO BND x5 0
+ UP BND x5 1
+ LO BND x6 0
+ UP BND x6 1
+ LO BND x7 0
+ UP BND x7 1
+ LO BND x8 0
+ UP BND x8 3
+ LO BND x9 0
+ UP BND x9 1
+ENDATA

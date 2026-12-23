@@ -1,0 +1,31 @@
+{
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 6,
+  "detail": "the solver reported an error: model-status-4-run--1",
+  "family": "judge:eq-on-100211-3366",
+  "harness": "0.1.0",
+  "id": "crash-error-status-91bdd769",
+  "kind": "crash.error-status",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "on",
+    "rel_gap": "0",
+    "seed": "0",
+    "threads": "1",
+    "time_limit": "60"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/crash-error-status-91bdd769",
+  "rows": 2,
+  "solver": "highs",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

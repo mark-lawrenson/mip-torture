@@ -141,6 +141,10 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
 - `bank/upstream/<id>/`: a failure of the pinned upstream itself, which the fork starts
   with. `batteries/skips.toml` has a skip for each: see "Known bugs of upstream".
   `bank/lp/upstream/<id>/` holds those of upstream's HiPO, for the lp batteries.
+- `bank/open/<id>/`: wrong answers that upstream and the fork share and nobody has repaired. No
+  battery replays them and they have no skip, because an open skip would excuse the kind in every
+  gate. `replay` takes them. With the repair, move the entry to `bank/upstream/` and add its skip
+  with `fixed`.
 
 ## Known bugs of upstream
 
