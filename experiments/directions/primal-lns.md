@@ -408,3 +408,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked. The line set before seeds 5-8 asked for at most 0.95 in seconds with the interval below 1.00, and its upper end is 1.003. The LP lines held on both sets of fresh seeds. The idle cores are also what PAR-55 wants, and its replay reads 0.835 without changing the path, so it goes first.
 - **Reopen if:** PAR-55 has landed or ended and at least a quarter of thread time in rounds is still idle, and lanes that start inside the round, stopped by the counted clock of PAR-57, read at most 0.95 in seconds with the interval below 1.00 on seeds from 9 up.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a037-8d97-7235-80e7-a3e2ab647a25), HEUR-08, HEUR-12, HEUR-14, HEUR-18, HEUR-33, HEUR-35, STR-04, PAR-55
+
+### HEUR-38 · Local-MIP beside HiGHS · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (essay-leads worker), from popso, whose author reports 102 to 109 of 126 solved with it
+- **Cross-examined by:** none
+- **Mechanism:** Weighted local search with tight, lift and breakthrough moves (Lin, Zou and Cai, MIT licence), without an LP. HEUR-02 and HEUR-28 are jump searches; HEUR-35 exchanges up to four columns.
+- **Evidence:** Authors' code, 1 thread, on a loaded machine. Alone for 30 s on the 19 long files it reaches the optimum on noswot only. Started from the fork's point after 5 s, it improves 2 of the 12 points that were not optimal, by 0.2% or less, in 20 s.
+- **Decision:** Killed at the count. The last step to the optimum is what saves work (HEUR-35's oracle), and it does not make it.
+- **Reopen if:** A set of permitted files turns up where HiGHS has no point after the root and Local-MIP finds one.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a0a0-4b2d-720d-871c-a71036dc6872), HEUR-02, HEUR-28, HEUR-35

@@ -771,3 +771,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed. HiPO with crossover needs 27 s on the best model of the crash.
 - **Reopen if:** A cold LP must be solved by simplex, or the crash helps a family where the interior point fails.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a085-b626-727e-8baf-bfa7cf65fb4b), LP-10
+
+### LP-71 · Move to a less fractional optimal vertex of the root LP · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (essay-leads worker), from popso's "flat root LPs", SCIP's solution polishing and cuOpt's `degenerate_pivots.cpp`
+- **Cross-examined by:** the coordinator (Opus 5.6) recomputed the ratios of both arms from the raw rows
+- **Mechanism:** A root LP often has many optimal vertices, and HiGHS keeps the first. Hold every column and row with a nonzero dual, price integer columns toward their nearest integer, and pivot with primal simplex. The bound and the duals stay; cuts, RENS, RINS and branching start from a point with fewer fractional columns. Not LP-34, which avoids zero-step pivots. Also called: `mip_lp_polish`, solution polishing, pump-reduce, degenerate moves, optimal face.
+- **Evidence:** Prototype on `2ce5c51e0`, 8 threads, seeds 0-2, LP iterations over the base, on the 18 of 69 development files whose first LP point loses a tenth or more of its fractional columns. Root: 0.896 (0.767 to 1.047) on 16 models, 0.928 without neos-3761878-oglio; mkc1 0.700 (0.579 to 0.847). drayage-100-12 is flagged and fails again on ten fresh seeds at 1.565 (1.172 to 2.089). RENS and RINS dives: 1.040 (0.911 to 1.188). neos-885086 and pigeon-10 hit the 200 s limit on some seeds; on seeds 3-10 pigeon-10 stops as often without the change. All 188 answers passed.
+- **Decision:** The first form missed its line, because drayage-100-12 is flagged, and the dive form is closed. The root form is being rebuilt with polishing held to 10% of the LP iterations spent so far, without a floor. It joins a batch if LP iterations over all 69 development files, 8 threads, seeds 21 to 25, read once, are below 1.00, also without the best model, and no model is flagged at 1.25. A flagged model closes it.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a0a0-4b2d-720d-871c-a71036dc6872), LP-34

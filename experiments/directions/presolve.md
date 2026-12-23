@@ -342,3 +342,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked: no saving is shown, and one file carries most of the mean.
 - **Reopen if:** A model class turns up where the shared part is large and node LPs dominate the time.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a085-c940-77e7-8a82-450a195845cc)
+
+### PRE-32 · Replace x by y when y = 1 makes the only blocking row redundant · Active
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (essay-leads worker), from popso v0.7.0
+- **Cross-examined by:** the coordinator (Opus 5.6) read the patch and found no fault; the counts are the worker's
+- **Mechanism:** `HPresolve::dualFixing` replaces a column with one blocking row by a binary of that row if the row is redundant with the binary at 0, as in `x + y <= 1`. The mirror, `x <= y`, is not tested; the paper the code follows (Achterberg et al. 2020, section 4.4) states only the first. Also called: dual aggregation onto a variable upper bound.
+- **Evidence:** After presolve by `2ce5c51e0`, 18 of 434 permitted MIPLIB files hold such a column. With the patch, presolve leaves 19% fewer rows on neos-3696678-lyvia, 6% on neos-555343 and 5% on neos-555424, and changes the others by 1% or less. No file was solved with it.
+- **Decision:** Waits for the repair of dual fixing, which edits the same function. Then it needs a generated family that holds the pattern, all gates, and LP iterations below 1.00 on the 18 files, 8 threads, seeds 31 to 35, with no model flagged at 1.25. It can only join a batch.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a0a0-4b2d-720d-871c-a71036dc6872), PRE-11

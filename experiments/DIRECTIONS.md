@@ -56,16 +56,16 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 2 | 4 | 5 | 3 | 42 | 56 |
 | [Parallel search](#parallel-search) | 6 | 1 | 8 | 2 | 3 | 37 | 57 |
-| [LP kernel](#lp-kernel) | 6 | 4 | 8 | 2 | 8 | 42 | 70 |
+| [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 42 | 71 |
 | [Cuts](#cuts) | 2 | 0 | 4 | 0 | 3 | 36 | 45 |
-| [Presolve](#presolve) | 1 | 3 | 8 | 0 | 3 | 16 | 31 |
+| [Presolve](#presolve) | 2 | 3 | 8 | 0 | 3 | 16 | 32 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 1 | 7 | 11 |
-| [Primal/LNS](#primallns) | 0 | 2 | 6 | 0 | 1 | 28 | 37 |
+| [Primal/LNS](#primallns) | 0 | 2 | 6 | 0 | 1 | 29 | 38 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 21 | 13 | 47 | 11 | 41 | 224 | 357 |
+| All | 23 | 13 | 47 | 11 | 41 | 225 | 360 |
 
 ## Tree size
 
@@ -264,6 +264,7 @@ An entry looks like this:
 | [LP-68](directions/lp-kernel.md#lp-68--correct-hipos-directions-then-a-second-order-corrector--active) | Correct HiPO's directions, then a second-order corrector | Active | Opus 5.6 (HiPO thread) |
 | [LP-69](directions/lp-kernel.md#lp-69--plain-triangular-solves-visit-only-pivots-with-work--active) | Plain triangular solves visit only pivots with work | Active | Opus 5.6 (root LP thread) |
 | [LP-70](directions/lp-kernel.md#lp-70--triangular-crash-basis-for-the-cold-dual-simplex--killed) | Triangular crash basis for the cold dual simplex | Killed | Opus 5.6 (root LP thread) |
+| [LP-71](directions/lp-kernel.md#lp-71--move-to-a-less-fractional-optimal-vertex-of-the-root-lp--active) | Move to a less fractional optimal vertex of the root LP | Active | Opus 5.6 (essay-leads worker), from popso's "flat root LPs", SCIP's solution polishing and cuOpt's `degenerate_pivots.cpp` |
 
 ## Cuts
 
@@ -350,6 +351,7 @@ An entry looks like this:
 | [PRE-29](directions/presolve.md#pre-29--raise-knapsack-weights-to-what-the-capacity-can-really-use--parked) | Raise knapsack weights to what the capacity can really use | Parked | Opus 5.6 (toy gap study) |
 | [PRE-30](directions/presolve.md#pre-30--one-work-budget-for-probing-that-grows-with-what-it-finds--active) | One work budget for probing that grows with what it finds | Active | Opus 5.6 (presolve thread) |
 | [PRE-31](directions/presolve.md#pre-31--factor-repeated-row-parts-through-a-new-column--parked) | Factor repeated row parts through a new column | Parked | Opus 5.6 (presolve thread) |
+| [PRE-32](directions/presolve.md#pre-32--replace-x-by-y-when-y--1-makes-the-only-blocking-row-redundant--active) | Replace x by y when y = 1 makes the only blocking row redundant | Active | Opus 5.6 (essay-leads worker), from popso v0.7.0 |
 
 ## Conflict analysis
 
@@ -433,6 +435,7 @@ An entry looks like this:
 | [HEUR-35](directions/primal-lns.md#heur-35--exchange-a-few-integer-columns-on-each-new-incumbent--parked) | Exchange a few integer columns on each new incumbent | Parked | Opus 5.6 (early-incumbent oracle) |
 | [HEUR-36](directions/primal-lns.md#heur-36--reroute-from-an-incumbent-by-one-lp--killed) | Reroute from an incumbent by one LP | Killed | Opus 5.6 (early-incumbent oracle) |
 | [HEUR-37](directions/primal-lns.md#heur-37--many-small-neighbourhoods-in-the-idle-time-of-parallel-rounds--parked) | Many small neighbourhoods in the idle time of parallel rounds | Parked | Opus 5.6 (primal-heuristics thread) |
+| [HEUR-38](directions/primal-lns.md#heur-38--local-mip-beside-highs--killed) | Local-MIP beside HiGHS | Killed | Opus 5.6 (essay-leads worker), from popso, whose author reports 102 to 109 of 126 solved with it |
 
 ## Structural
 
