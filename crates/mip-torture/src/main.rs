@@ -59,7 +59,8 @@ const USAGE: &str =
        mip-torture selftest [--allow-unsandboxed]
        mip-torture judge <file.mps> [--solver NAME] [--options KEY=VALUE,...] [--bank DIR] [--allow-unsandboxed]
        mip-torture replay <bank entry> [--solver NAME] [--sanitize] [--allow-unsandboxed]
-run, bench, speedup, work, screen, certify and judge refuse banned, holdout and long-wide models without --look \"<why>\", which is logged in experiments/looks.jsonl";
+run, bench, speedup, work, screen, certify and judge refuse banned, holdout and long-wide models without --look \"<why>\", which is logged in experiments/looks.jsonl
+screen solves files that are kept for the confirmation of TREE-05: until that has run, do not screen a setting or build that switches or limits node cuts by model";
 
 /// Where every use of `--look` is logged.
 const LOOKS: &str = "experiments/looks.jsonl";
