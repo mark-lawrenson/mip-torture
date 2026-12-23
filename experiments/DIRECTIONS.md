@@ -54,18 +54,18 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 3 | 2 | 4 | 2 | 3 | 45 | 59 |
+| [Tree size](#tree-size) | 3 | 2 | 4 | 3 | 3 | 47 | 62 |
 | [Parallel search](#parallel-search) | 7 | 2 | 9 | 1 | 4 | 41 | 64 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
-| [Cuts](#cuts) | 4 | 0 | 7 | 0 | 4 | 39 | 54 |
-| [Presolve](#presolve) | 1 | 2 | 10 | 0 | 3 | 17 | 33 |
-| [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 3 | 15 | 27 |
-| [Symmetry](#symmetry) | 2 | 0 | 3 | 0 | 1 | 9 | 15 |
-| [Primal/LNS](#primallns) | 0 | 2 | 7 | 0 | 1 | 30 | 40 |
+| [Cuts](#cuts) | 4 | 0 | 7 | 1 | 4 | 39 | 55 |
+| [Presolve](#presolve) | 1 | 2 | 10 | 0 | 3 | 18 | 34 |
+| [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 3 | 16 | 28 |
+| [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 1 | 9 | 16 |
+| [Primal/LNS](#primallns) | 0 | 2 | 7 | 0 | 1 | 31 | 41 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 11 | 2 | 16 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 30 | 13 | 59 | 7 | 43 | 244 | 396 |
+| All | 30 | 13 | 59 | 10 | 43 | 249 | 404 |
 
 ## Tree size
 
@@ -130,6 +130,9 @@ An entry looks like this:
 | [TREE-64](directions/tree-size.md#tree-64--pseudocost-samples-test-only-the-side-that-lacks-them-and-count-a-branching-once--active) | Pseudocost samples: test only the side that lacks them, and count a branching once | Active | Opus 5.6 (small-win batch) |
 | [TREE-65](directions/tree-size.md#tree-65--keep-the-pseudocosts-of-a-sub-mip-that-restarts--killed) | Keep the pseudocosts of a sub-MIP that restarts | Killed | Opus 5.6 (small-win batch) |
 | [TREE-67](directions/tree-size.md#tree-67--root-and-search-settings-chosen-by-model-structure--active) | Root and search settings chosen by model structure | Active | Opus 5.6 (root tuning), from the owner's request for structure-driven tuning of the first phase |
+| [TREE-68](directions/tree-size.md#tree-68--bound-a-node-by-adding-up-gomory-rows--killed) | Bound a node by adding up Gomory rows | Killed | Opus 5.6 (SCIP comparison) |
+| [TREE-69](directions/tree-size.md#tree-69--close-several-strong-branching-sides-before-the-next-lp--killed) | Close several strong-branching sides before the next LP | Killed | Opus 5.6 (SCIP comparison), from SCIP's `branch_relpscost.c` |
+| [TREE-70](directions/tree-size.md#tree-70--return-to-the-cut-loop-after-root-strong-branching-fixes-a-column--unexplored) | Return to the cut loop after root strong branching fixes a column | Unexplored | Opus 5.6 (SCIP comparison), from SCIP's `solve.c` |
 
 ## Parallel search
 
@@ -335,6 +338,7 @@ An entry looks like this:
 | [CUT-56](directions/cuts.md#cut-56--stop-cut-rounds-at-a-node-that-gain-little--active) | Stop cut rounds at a node that gain little | Active | Opus 5.6 (small-win batch), from the options of TREE-12 |
 | [CUT-57](directions/cuts.md#cut-57--place-the-cut-rounds-at-nodes-by-the-work-expected-below-them--killed) | Place the cut rounds at nodes by the work expected below them | Killed | Opus 5.6 (node selection thread) |
 | [CUT-58](directions/cuts.md#cut-58--stop-cutting-at-nodes-once-ten-nodes-cut-rounds-didnt-move-the-bound--killed) | Stop cutting at nodes once ten nodes' cut rounds didn't move the bound | Killed | Opus 5.6 (node selection thread) |
+| [CUT-59](directions/cuts.md#cut-59--cut-from-the-objective-with-the-cutoff-as-its-right-side--unexplored) | Cut from the objective with the cutoff as its right side | Unexplored | Opus 5.6 (SCIP comparison), from SCIP's `sepa_aggregation.c` |
 
 ## Presolve
 
@@ -373,6 +377,7 @@ An entry looks like this:
 | [PRE-31](directions/presolve.md#pre-31--factor-repeated-row-parts-through-a-new-column--parked) | Factor repeated row parts through a new column | Parked | Opus 5.6 (presolve thread) |
 | [PRE-32](directions/presolve.md#pre-32--replace-x-by-y-when-y--1-makes-the-only-blocking-row-redundant--active) | Replace x by y when y = 1 makes the only blocking row redundant | Active | Opus 5.6 (essay-leads worker), from popso v0.7.0 |
 | [PRE-33](directions/presolve.md#pre-33--upstreams-knapsack-presolve--parked) | Upstream's knapsack presolve | Parked | Mark Turner (HiGHS #3807) and Franz Wesselmann (#3984), both merged upstream after 1.16.1; the coordinator (Opus 5.6) asked for the count |
+| [PRE-37](directions/presolve.md#pre-37--several-units-of-one-integer-column-against-one-unit-of-another--killed) | Several units of one integer column against one unit of another | Killed | Opus 5.6 (SCIP comparison), from Fischetti and Salvagnin 2008 (paper) |
 
 ## Conflict analysis
 
@@ -405,6 +410,7 @@ An entry looks like this:
 | [CON-25](directions/conflict-analysis.md#con-25--count-the-workers-conflicts-of-a-round-as-equally-recent--killed) | Count the workers' conflicts of a round as equally recent | Killed | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found it in the code on its own |
 | [CON-28](directions/conflict-analysis.md#con-28--learn-a-conflict-when-repropagation-prunes-a-node--active) | Learn a conflict when repropagation prunes a node | Active | Opus 5.6 (small-win batch) |
 | [CON-29](directions/conflict-analysis.md#con-29--propagate-the-objective-again-when-the-cutoff-improves--killed) | Propagate the objective again when the cutoff improves | Killed | two hunters of Opus 5.6 (small-win batch), each on its own |
+| [CON-30](directions/conflict-analysis.md#con-30--resolve-conflict-literals-that-can-never-fire--killed) | Resolve conflict literals that can never fire | Killed | Opus 5.6 (SCIP comparison), from SCIP's `isBoundchgUseless` |
 
 ## Symmetry
 
@@ -425,6 +431,7 @@ An entry looks like this:
 | [SYM-13](directions/symmetry.md#sym-13--lexicographic-reduction-in-branching-order--parked) | Lexicographic reduction in branching order | Parked | Opus 5.6 (symmetry study), after van Doornmalen and Hojny's work in SCIP |
 | [SYM-14](directions/symmetry.md#sym-14--one-strong-branching-test-for-each-orbit--killed) | One strong-branching test for each orbit | Killed | Opus 5.6 (symmetry study) |
 | [SYM-15](directions/symmetry.md#sym-15--copies-of-learned-conflicts-under-symmetry--killed) | Copies of learned conflicts under symmetry | Killed | Opus 5.6 (symmetry study) |
+| [SYM-17](directions/symmetry.md#sym-17--replace-symmetric-continuous-columns-by-one--unexplored) | Replace symmetric continuous columns by one | Unexplored | Opus 5.6 (SCIP comparison) |
 
 ## Primal/LNS
 
@@ -470,6 +477,7 @@ An entry looks like this:
 | [HEUR-38](directions/primal-lns.md#heur-38--local-mip-beside-highs--killed) | Local-MIP beside HiGHS | Killed | Opus 5.6 (essay-leads worker), from popso, whose author reports 102 to 109 of 126 solved with it |
 | [HEUR-39](directions/primal-lns.md#heur-39--propagate-rens-and-rins-boxes-without-touching-the-pools-ages--killed) | Propagate RENS and RINS boxes without touching the pools' ages | Killed | Opus 5.6 (primal-heuristics thread) as a question from HEUR-37; set up as a count by the coordinator (Opus 5.6) |
 | [HEUR-40](directions/primal-lns.md#heur-40--keep-an-exact-solution-over-one-that-gains-only-the-cutoff-step--parked) | Keep an exact solution over one that gains only the cutoff step | Parked | Opus 5.6, from its trace of the count `missed` in the `light` gate; all figures here are its own |
+| [HEUR-42](directions/primal-lns.md#heur-42--scips-rounding-heuristics-in-every-root-cut-round--killed) | SCIP's rounding heuristics in every root cut round | Killed | Opus 5.6 (SCIP comparison) and the tree-gap thread, which found iskar's optimum by SCIP's shifting |
 
 ## Structural
 

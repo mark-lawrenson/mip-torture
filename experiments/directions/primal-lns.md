@@ -469,3 +469,14 @@ Misses in `light` by seed, 150 seconds each, on `c64f0a3de`. A text can be hit m
 | 2026122393 | 3 | 8 | 3 | 5 |
 
 A run at seed 2026122391 was stopped before it finished and is not counted. It had 2 texts for the fork and none for upstream by then.
+
+### HEUR-42 · SCIP's rounding heuristics in every root cut round · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (SCIP comparison) and the tree-gap thread, which found iskar's optimum by SCIP's shifting
+- **Cross-examined by:** the tree-gap thread, on SCIP's own logs
+- **Mechanism:** HiGHS's `shifting` and `ziRound` are off by default and differ from SCIP's. They recompute all rows at each step, move integers by one unit and stop after 5 steps without progress. A rewrite keeps the rows up to date, moves by what the row misses, prefers few locks, and runs in every cut round with 1-opt. Also called: `mip_heuristic_run_shifting`, `HIGHS_ROUND=new`.
+- **Evidence:** On 138 permitted files with a known best value, none ends SCIP's root with the optimum by shifting, intshifting, rounding, randrounding or 1-opt while HiGHS's root lacks it. HiGHS holds the best value at the end of its root on 51 files, SCIP on 26. The rewrite, 69 development files, seed 0: within 0.1% of the best value seen on 63 files against 59; better on 12, worse on 6.
+- **Decision:** Killed: the line was 10 files. The trial stopped after seed 0.
+- **Reopen if:** A set of models turns up on which HiGHS ends its root far from a point that rounding finds.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), HEUR-06, HEUR-26, HEUR-35

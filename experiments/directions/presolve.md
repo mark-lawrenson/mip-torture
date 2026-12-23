@@ -364,3 +364,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked, not ported: it moves the root bound on 7 of about 650 files, and two of them, gen and mitre, solve in one node without it. No MIP was solved with it.
 - **Reopen if:** This line is met, which needs no port. Upstream's `f11264a47` with the rule on over off, 8 threads, seeds 31 to 35, on the files where the rule acts, that both arms solve in 300 s and that need a tree: LP iterations at most 0.95, the upper end of the interval below 1.00, and no file flagged at 1.25. A port then keeps allowances for rounding only, passes the 140,000 and 171,443 generated models and all gates, names both pull requests and authors, and joins a batch.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1b4-0f40-7562-a73f-8a761b64c371), PRE-11, PRE-29
+
+### PRE-37 · Several units of one integer column against one unit of another · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (SCIP comparison), from Fischetti and Salvagnin 2008 ([paper](http://www.dei.unipd.it/~fisch/papers/pruning_moves.pdf))
+- **Cross-examined by:** a second reader scored the n7-3 runs again and checked that the rewrite is sound on n6-3, n9-3 and n13-3
+- **Mechanism:** If one unit of an integer column gives every row at least what q units of another give, and costs no more, some optimal solution holds at most q - 1 units of the other, as long as the first column can still rise. HiGHS (`HPresolveDominatedCols.cpp` 148) and SCIP (`presol_domcol.c`) compare one unit with one unit only. Where two columns together are no better than one unit of a third, the row `x_i + x_j <= 1` follows. Also called: threshold dominance, module dominance, pruning moves, counts H and I.
+- **Evidence:** Measured on rewritten model texts, without a build. n7-3, seeds 0 to 4: LP iterations 0.827 (0.604 to 1.133), nodes 0.653 (0.390 to 1.094). Files not run before, seeds 0 to 2: n13-3 0.889 and n6-3 0.853, both better on every seed. n9-3 and ta1-UUM don't end in 300 s in either arm: the final gap of n9-3 is better on one seed, worse on one and equal on one, and that of ta1-UUM is wider on all three. Reach: 6 of the 198 permitted collection files with general integer columns that could be read, four of them from one contributor.
+- **Decision:** Killed. The lines were 0.80 on n7-3 and 0.70 on the files not run before.
+- **Reopen if:** Permitted files from two more contributors buy capacity in modules, and the rewritten text reads at most 0.70 on them.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), HEUR-35, PRE-32, SYM-13

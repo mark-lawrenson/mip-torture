@@ -595,3 +595,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed by its registered test. That cuts leave the bound of the first ten nodes alone doesn't show that the tree can do without them.
 - **Reopen if:** A signal looks at the subtree below a node and not at the node's own bound, and costs less than CUT-07's shadows.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4), [settings thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede), CUT-07, CUT-14, PAR-23, TREE-05
+
+### CUT-59 · Cut from the objective with the cutoff as its right side · Unexplored
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (SCIP comparison), from SCIP's `sepa_aggregation.c`
+- **Cross-examined by:** none recorded
+- **Mechanism:** Once there is a solution, every better one satisfies `cost x <= cutoff`. SCIP gives that row to its aggregation separator before the model rows (line 1318), adds up to twice the usual number of rows to it, and cuts from each sum. No separator of HiGHS reads it. In HiGHS it is a call of `cutGen.generateCut` with the costs and `upper_limit` before line 175 of `HighsPathSeparator.cpp`. Such a cut also removes feasible points that are no better than the incumbent. Also called: objective cutoff row, `objcmir`, `objlci`, `objflowcover`.
+- **Evidence:** By reading only. The row has a slack as large as the gap, and rounding loses about half a divisor for each fractional column in it, so a long objective should give nothing. 26 of the 69 development files have an integral objective on integer columns alone.
+- **Decision:** Not counted. Estimate 0 to 1 point of root gap, and 0.98 to 1.02 in LP iterations.
+- **Reopen if:** A root-only run with the optimum given as cutoff closes 3 points more of the root gap on average over the 69 files. That is its best case, since the row is tightest then.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), PRE-25, TREE-35, CUT-19, CUT-42

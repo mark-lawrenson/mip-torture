@@ -166,3 +166,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed as built.
 - **Reopen if:** conflicts explain symmetry fixings instead of keeping them as literals, which makes them shorter. HiGHS gives those fixings no reason today.
 - **Links:** [study](https://ampcode.com/threads/T-01a2a0ed-48d8-73c8-bf77-4277f675cd88)
+
+### SYM-17 · Replace symmetric continuous columns by one · Unexplored
+
+- **Theme:** Symmetry
+- **Proposed by:** Opus 5.6 (SCIP comparison)
+- **Cross-examined by:** none recorded
+- **Mechanism:** If every column of an orbit is continuous, the average of a solution over the symmetry group is feasible with the same cost, so all columns of the orbit may be set equal and replaced by one. For integer columns this is wrong: the largest stable set of a six-cycle has 3 nodes, but with all six columns equal each is at most 1/2, so only the empty set is left. SCIP 10.1.0 has no presolver for it either.
+- **Evidence:** None. No scan was made for permitted files with an orbit of continuous columns that presolve leaves.
+- **Decision:** Not counted.
+- **Reopen if:** A text scan finds such orbits on at least four permitted files from two contributors, after HiGHS's presolve.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), SYM-02, SYM-04, SYM-13
