@@ -155,3 +155,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Landed. A tolerance of 1e-5 is seen by `edge` and hardly by the other gates. The MIP solver of HiGHS ignores `primal_feasibility_tolerance`; use `mip_feasibility_tolerance`.
 - **Reopen if:** `looser` names an honest build. Bring the pairs before changing the limit.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29d4f-9360-73b2-8cfc-896b509b7fbb)
+
+### MEAS-15 · clang++ with PGO as the best build · Killed
+
+- **Theme:** Measurement
+- **Proposed by:** the owner, through the HiGHS Research Space, after a replay of recorded factor solves
+- **Cross-examined by:** the coordinator, on the plan and the line
+- **Mechanism:** Replace g++ 14.2 by clang++ 19 in the `best` profile, with the same x86-64-v3 flags, no floating-point contraction and the same PGO training. Also called: LLVM, clang PGO, full LTO.
+- **Evidence:** Replayed alone, factor solves took 0.946 of g++ v3 time warm with clang++ PGO. Whole solves do not follow: on the 19 long files at 1 thread clang++ took 1.051 (1.030 to 1.072) of `best` with PGO and 1.035 (1.013 to 1.058) with PGO and LTO. The search path is the same, so this compares compilers and not searches. Why the replay's gain is lost was not measured.
+- **Decision:** `best` stays on g++. Not timed at 8 threads, by the line set beforehand.
+- **Reopen if:** another compiler release, or a profile of whole solves that names the functions clang++ slows down and a build that mixes compilers by file.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29fa0-d071-75e6-94a8-fcdf5a31f44c); closest entry MEAS-08

@@ -63,9 +63,9 @@ An entry looks like this:
 | [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 1 | 7 | 11 |
 | [Primal/LNS](#primallns) | 0 | 2 | 5 | 0 | 1 | 28 | 36 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
-| [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 1 | 14 |
+| [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 16 | 12 | 46 | 11 | 41 | 222 | 348 |
+| All | 16 | 12 | 46 | 11 | 41 | 223 | 349 |
 
 ## Tree size
 
@@ -458,6 +458,7 @@ An entry looks like this:
 | [MEAS-12](directions/measurement.md#meas-12--published-solver-logs-when-the-final-incumbent-is-found--killed) | Published solver logs: when the final incumbent is found | Killed | Fable 5.2 (5x roadmap, probe A1) |
 | [MEAS-13](directions/measurement.md#meas-13--census-of-model-structures-in-the-permitted-miplib-files--landed) | Census of model structures in the permitted MIPLIB files | Landed | Opus 5.6 (coordinator), after the owner asked to collect gains on single structures |
 | [MEAS-14](directions/measurement.md#meas-14--solvers-that-finish-less-and-what-a-gate-reaches--landed) | Solvers that finish less, and what a gate reaches | Landed | Opus 5.6 (harness audit), asked for by the owner |
+| [MEAS-15](directions/measurement.md#meas-15--clang-with-pgo-as-the-best-build--killed) | clang++ with PGO as the best build | Killed | the owner, through the HiGHS Research Space, after a replay of recorded factor solves |
 
 ## Rust port
 
