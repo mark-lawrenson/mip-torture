@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 3 | 42 | 56 |
+| [Tree size](#tree-size) | 0 | 2 | 4 | 5 | 3 | 42 | 56 |
 | [Parallel search](#parallel-search) | 5 | 1 | 8 | 2 | 3 | 37 | 56 |
 | [LP kernel](#lp-kernel) | 3 | 3 | 9 | 2 | 8 | 41 | 66 |
 | [Cuts](#cuts) | 2 | 0 | 4 | 0 | 3 | 36 | 45 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 1 | 14 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 16 | 11 | 47 | 11 | 41 | 222 | 348 |
+| All | 16 | 12 | 46 | 11 | 41 | 222 | 348 |
 
 ## Tree size
 
@@ -75,7 +75,7 @@ An entry looks like this:
 | [TREE-02](directions/tree-size.md#tree-02--local-binary-probing-at-tree-nodes-with-8-threads--killed) | Local binary probing at tree nodes with 8 threads | Killed | Neon (gap hunt against COPT and Gurobi) |
 | [TREE-03](directions/tree-size.md#tree-03--keep-bounds-implied-by-both-strong-branching-children--parked) | Keep bounds implied by both strong-branching children | Parked | Neon for the current form; an earlier trial ran in an Astra 6.3 thread |
 | [TREE-04](directions/tree-size.md#tree-04--node-selection-weights-between-lower-bound-and-estimate--parked) | Node-selection weights between lower bound and estimate | Parked | Opus 5.5 (Search worker) |
-| [TREE-05](directions/tree-size.md#tree-05--size-of-the-per-model-settings-prize-four-arms--parked) | Size of the per-model settings prize (four arms) | Parked | Opus 5.5 (Track 3 worker) |
+| [TREE-05](directions/tree-size.md#tree-05--size-of-the-per-model-settings-prize-four-arms--reopened) | Size of the per-model settings prize (four arms) | Reopened | Opus 5.5 (Track 3 worker) |
 | [TREE-06](directions/tree-size.md#tree-06--probe-fractional-binaries-against-the-incumbent-before-queueing--parked) | Probe fractional binaries against the incumbent before queueing | Parked | Astra 6.3 (big swings oracle) |
 | [TREE-07](directions/tree-size.md#tree-07--trial-trees-on-idle-root-cores-to-choose-settings--unexplored) | Trial trees on idle root cores to choose settings | Unexplored | Fable 5.2 (literature pick 5) |
 | [TREE-08](directions/tree-size.md#tree-08--reliability-threshold-driven-by-measured-lp-work--unexplored) | Reliability threshold driven by measured LP work | Unexplored | Neon (gap hunt against COPT and Gurobi) |

@@ -46,15 +46,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The stack of I1, S2 and Track 1 gains from it, or a fixed-round timing on dedicated hardware meets the line.
 - **Links:** [screen](https://ampcode.com/threads/T-01a294cd-83b6-707e-af79-097a69f713a8), [proposal](https://ampcode.com/threads/T-01a2932c-6500-74fd-9bc6-1bb09cff90d6), [stack](https://ampcode.com/threads/T-01a29aa5-cefd-7630-9083-dae4a32af85b)
 
-### TREE-05 · Size of the per-model settings prize (four arms) · Parked
+### TREE-05 · Size of the per-model settings prize (four arms) · Reopened
 
 - **Theme:** Tree size
 - **Proposed by:** Opus 5.5 (Track 3 worker)
-- **Cross-examined by:** Fable 5.2 (results analyst) read interim figures
+- **Cross-examined by:** Fable 5.2 (results analyst) read interim figures; the coordinator (Opus 5.6) rescored all 216 runs from the raw logs with its own script
 - **Mechanism:** Run every model with four settings (default, node separation off, sub-MIPs off, both off) and measure how much a correct per-model choice would save. This sizes automatic tuning before anyone builds a selector. Also called: knock5, probe 1 extended.
-- **Evidence:** Registered for 18 allowed long files, 8 threads, 600 s, seeds 0-2. First part, 10 allowed long files: held-out best of four 0.775, hindsight 0.761; each arm used everywhere loses (1.038 separation off, 1.074 sub-MIPs off, 1.164 both off). A coordination note puts the prize at about 0.90 unfitted. The refill runs were last seen at 63 of 96. The older two-arm hindsight figure was 0.880 on 23 long models.
-- **Decision:** The first 10 files pass the line, a held-out best of four under 0.88. No verdict was found for all 18 files or the 8 refills. Learned defaults by model class stay closed, because ran12x21 and ran13x13 pick opposite arms.
-- **Reopen if:** The remaining runs are finished and scored against the registered seed-noise null.
+- **Evidence:** 18 allowed long files, 8 threads, 600 s, seeds 0-2, one solve at a time on an orb; whether another orb shared the machine isn't known. The arm is chosen for each file on two seeds and read on the third. Time, best of four: 0.808 (0.699 to 0.935) on all 18 files, 0.852 (0.651 to 1.114) on the 8 refills, 0.775 (0.635 to 0.947) on the first 10. Node cuts on or off alone gives 0.849 (0.759 to 0.950), sub-MIPs on or off 1.000 (0.937 to 1.067); this split wasn't registered. In LP iterations best of four reads 0.909 (0.771 to 1.072), not shown, so part of the gain may be separation time. Every arm used everywhere loses in time: 1.054 separation off, 1.293 sub-MIPs off, 1.447 both off, none shown. 19 runs with a setting off stopped at 600 s and count with the time they had used. Node cuts pay by structure was then tested on 118 other permitted files in 89 families, seeds 0-2, 1 thread, 30 s, and rejected: off over on is 0.947 (0.792 to 1.131) with fixed-charge rows and 1.092 (0.979 to 1.220) without, and choosing per file reads 0.995 (0.941 to 1.053) (worker's figures).
+- **Decision:** The registered line, a held-out best of four under 0.88, is met on all 18 files, and on the refills by the point estimate only. A prize exists on these files, and nothing yet says how to find the right arm in advance; the first rule by structure failed. The prize doesn't show on the other files at 30 s and one thread. A test on 40 of them at 8 threads and 600 s, seeds 3 to 5, tells the limit and the threads from the files. Learned defaults by model class stay closed, because ran12x21 and ran13x13 pick opposite arms.
+- **Reopen if:** Not applicable while the 8-thread test runs.
 - **Links:** [first-part figures](https://ampcode.com/threads/T-01a2935b-eb39-74fa-833f-9a5d9b861e54), [ledger L141](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L141), [ledger L76](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L76), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983), [successor](https://ampcode.com/threads/T-01a294ca-f752-7582-807f-a02a4623c119)
 
 ### TREE-06 · Probe fractional binaries against the incumbent before queueing · Parked
@@ -74,9 +74,9 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Fable 5.2 (literature pick 5)
 - **Cross-examined by:** none recorded
 - **Mechanism:** While the root runs, idle cores each start a short tree with different settings, and the solver commits to the best. Also called: learned menu, T5 menu.
-- **Evidence:** No measurement found. The oracle expected 1.0 to 1.06x (speedup, higher is better). It was routed to Track 5 as a 2,000-node prefix probe, with kill rules recorded.
+- **Evidence:** No measurement found. The oracle expected 1.0 to 1.06x (speedup, higher is better). It was routed to Track 5 as a 2,000-node prefix probe, with kill rules recorded. For node cuts on or off, a count from finished runs: racing both settings to 5% or 10% of the run and keeping the leader reads 0.991 and 0.995 with the loser free, against a line of 0.90 (118 files, 1 thread, 30 s; worker's figures).
 - **Decision:** Queued behind Track 5's root LP hand-off, and no run was found. Related evidence is discouraging: an online signal failed (CUT-14) and paired shadow subtrees missed their line (CUT-07).
-- **Reopen if:** TREE-05 confirms a held-out prize under 0.88. Without that prize there is nothing for trial trees to win.
+- **Reopen if:** TREE-05's test at 8 threads shows the prize on files outside the long ones, and an early lead there predicts the better setting. TREE-05 met its line on the long files, but the race above did not find the arm.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
 
 ### TREE-08 · Reliability threshold driven by measured LP work · Unexplored
