@@ -302,6 +302,15 @@ about = """
 coefficients differ by up to 1e-9, though such a column can reach 3.5e9, and fixes one at the wrong bound."""
 
 [[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-3774c050"
+fixed = "2ce5c51e04cd62ffe04fd73255efe98ab3439621"
+about = """
+2 columns, 1 row, written by hand. "Infeasible" where a point of 21 is feasible. Presolve scales
+the row to integers and rounds a coefficient without moving the side by what the row can lose."""
+
+[[skip]]
 kind = "wrong.false-optimal"
 upstream = "1.16.1"
 entry = "wrong-false-optimal-f8be889d"
