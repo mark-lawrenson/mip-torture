@@ -74,10 +74,10 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Fable 5.2 (literature pick 5)
 - **Cross-examined by:** none recorded
 - **Mechanism:** While the root runs, idle cores each start a short tree with different settings, and the solver commits to the best. Also called: learned menu, T5 menu.
-- **Evidence:** No measurement found. The oracle expected 1.0 to 1.06x (speedup, higher is better). It was routed to Track 5 as a 2,000-node prefix probe, with kill rules recorded. For node cuts on or off, a count from finished runs: racing both settings to 5% or 10% of the run and keeping the leader reads 0.991 and 0.995 with the loser free, against a line of 0.90 (118 files, 1 thread, 30 s; worker's figures).
+- **Evidence:** No measurement found. The oracle expected 1.0 to 1.06x (speedup, higher is better). It was routed to Track 5 as a 2,000-node prefix probe, with kill rules recorded. For node cuts on or off, a count from finished runs: racing both settings to 5% or 10% of the run and keeping the leader reads 0.991 and 0.995 with the loser free, against a line of 0.90 (118 files, 1 thread, 30 s; worker's figures). Nine more settings, 118 discovery files, 1 thread, 30 s, chosen on seed 0 at 10%, 25% or 50% of the shorter run and read on seed 1. With the raced work charged, the lowest of 30 readings is 1.057, against a line of 0.90. With the losers free, as on idle cores, the menu of nine reads 0.932, 0.851 and 0.854, each interval across 1.
 - **Decision:** Queued behind Track 5's root LP hand-off, and no run was found. Related evidence is discouraging: an online signal failed (CUT-14) and paired shadow subtrees missed their line (CUT-07).
 - **Reopen if:** TREE-05's test at 8 threads shows the prize on files outside the long ones, and an early lead there predicts the better setting. TREE-05 met its line on the long files, but the race above did not find the arm.
-- **Links:** [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64), [root tuning thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede)
 
 ### TREE-08 · Reliability threshold driven by measured LP work · Active
 
@@ -639,3 +639,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed at the count: the line was 5%. `6f512b02c` is one line and works.
 - **Reopen if:** Sub-MIPs restart more often.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), TREE-50
+
+### TREE-67 · Root and search settings chosen by model structure · Active
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (root tuning), from the owner's request for structure-driven tuning of the first phase
+- **Cross-examined by:** none yet; the figures are the worker's, not rescored
+- **Mechanism:** HiGHS uses the same cut rounds, separators, heuristic effort and reliability threshold on every model. Read 13 classes from the presolved model and the first root (pure binary, mostly continuous, fixed charge, dense, degenerate and others) and change a setting only in the class where it pays. Close to CUT-09, TREE-05, TREE-07, TREE-08. Also called: settings screen, `nopath`, `sb2`, PLAN.md.
+- **Evidence:** 118 discovery files, 89 families, seeds 0 and 1, 1 thread, 30 s, LP iterations. Nine settings by 13 classes, 108 pairs tested. Path separator off on pure-binary models 0.883 (0.768 to 1.015), elsewhere 1.586 (1.220 to 2.063), corrected p 0.030. `mip_pscost_minreliable` 2 on mostly continuous models 0.886 (0.804 to 0.977), elsewhere 1.117 (1.001 to 1.247), raw p 0.0027, corrected p 0.226. Solves in class 8 to 8 and 10 to 9. No setting helps everywhere. Not registered: a file's best of ten settings on one seed reads 0.879 (0.748 to 1.034) on the other, and 1.125 in the median when the settings' names are shuffled on one seed, so settings do carry over between seeds; what predicts them is open. A likely reasonfor the first lead, read in the code at `ecaaacf41` and not tested: `HighsPathSeparator` combines rows only through continuous columns, so on a model without any it only tries single rows. "No continuous column" would then be the rule fixed in advance that CUT-09 asks for. Two signals for node cuts have failed on these files: fixed-charge rows (H1), and how often cut rounds move the bound at the first ten nodes.
+- **Decision:** Open. Both leads repeat on seeds 3 and 4 (REPEAT.md, sha256 c39d8651). Line: at most 0.92 with the 97.5% interval below 1.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede), CUT-09, TREE-05, TREE-07, TREE-08
