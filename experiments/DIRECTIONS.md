@@ -61,11 +61,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 2 | 2 | 11 | 0 | 3 | 18 | 36 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 16 | 30 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 2 | 9 | 17 |
-| [Primal/LNS](#primallns) | 0 | 2 | 8 | 0 | 1 | 32 | 43 |
+| [Primal/LNS](#primallns) | 0 | 3 | 7 | 0 | 1 | 32 | 43 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 12 | 2 | 17 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 28 | 13 | 63 | 10 | 50 | 253 | 417 |
+| All | 28 | 14 | 62 | 10 | 50 | 253 | 417 |
 
 ## Tree size
 
@@ -483,7 +483,7 @@ An entry looks like this:
 | [HEUR-34](directions/primal-lns.md#heur-34--one-search-just-above-the-root-bound-on-an-idle-core--parked) | One search just above the root bound, on an idle core | Parked | Opus 5.6 (tree-size oracle) |
 | [HEUR-35](directions/primal-lns.md#heur-35--exchange-a-few-integer-columns-on-each-new-incumbent--parked) | Exchange a few integer columns on each new incumbent | Parked | Opus 5.6 (early-incumbent oracle) |
 | [HEUR-36](directions/primal-lns.md#heur-36--reroute-from-an-incumbent-by-one-lp--killed) | Reroute from an incumbent by one LP | Killed | Opus 5.6 (early-incumbent oracle) |
-| [HEUR-37](directions/primal-lns.md#heur-37--many-small-neighbourhoods-in-the-idle-time-of-parallel-rounds--parked) | Many small neighbourhoods in the idle time of parallel rounds | Parked | Opus 5.6 (primal-heuristics thread) |
+| [HEUR-37](directions/primal-lns.md#heur-37--many-small-neighbourhoods-in-the-idle-time-of-parallel-rounds--reopened) | Many small neighbourhoods in the idle time of parallel rounds | Reopened | Opus 5.6 (primal-heuristics thread) |
 | [HEUR-38](directions/primal-lns.md#heur-38--local-mip-beside-highs--killed) | Local-MIP beside HiGHS | Killed | Opus 5.6 (essay-leads worker), from popso, whose author reports 102 to 109 of 126 solved with it |
 | [HEUR-39](directions/primal-lns.md#heur-39--propagate-rens-and-rins-boxes-without-touching-the-pools-ages--killed) | Propagate RENS and RINS boxes without touching the pools' ages | Killed | Opus 5.6 (primal-heuristics thread) as a question from HEUR-37; set up as a count by the coordinator (Opus 5.6) |
 | [HEUR-40](directions/primal-lns.md#heur-40--keep-an-exact-solution-over-one-that-gains-only-the-cutoff-step--parked) | Keep an exact solution over one that gains only the cutoff step | Parked | Opus 5.6, from its trace of the count `missed` in the `light` gate; all figures here are its own |
