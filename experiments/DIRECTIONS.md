@@ -61,11 +61,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 1 | 3 | 8 | 0 | 3 | 16 | 31 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 1 | 7 | 11 |
-| [Primal/LNS](#primallns) | 0 | 2 | 5 | 0 | 1 | 28 | 36 |
+| [Primal/LNS](#primallns) | 0 | 2 | 6 | 0 | 1 | 28 | 37 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 21 | 13 | 46 | 11 | 41 | 224 | 356 |
+| All | 21 | 13 | 47 | 11 | 41 | 224 | 357 |
 
 ## Tree size
 
@@ -432,6 +432,7 @@ An entry looks like this:
 | [HEUR-34](directions/primal-lns.md#heur-34--one-search-just-above-the-root-bound-on-an-idle-core--parked) | One search just above the root bound, on an idle core | Parked | Opus 5.6 (tree-size oracle) |
 | [HEUR-35](directions/primal-lns.md#heur-35--exchange-a-few-integer-columns-on-each-new-incumbent--parked) | Exchange a few integer columns on each new incumbent | Parked | Opus 5.6 (early-incumbent oracle) |
 | [HEUR-36](directions/primal-lns.md#heur-36--reroute-from-an-incumbent-by-one-lp--killed) | Reroute from an incumbent by one LP | Killed | Opus 5.6 (early-incumbent oracle) |
+| [HEUR-37](directions/primal-lns.md#heur-37--many-small-neighbourhoods-in-the-idle-time-of-parallel-rounds--parked) | Many small neighbourhoods in the idle time of parallel rounds | Parked | Opus 5.6 (primal-heuristics thread) |
 
 ## Structural
 
