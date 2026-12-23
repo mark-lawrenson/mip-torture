@@ -475,16 +475,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** At least two more permitted files from other sources gain 5% of the gap after HiGHS's own root.
 - **Links:** [count](https://ampcode.com/threads/T-01a29dd6-ea50-7463-af08-fa5f9030c89b), [census](https://ampcode.com/threads/T-01a29d44-abb3-7239-ad28-9fd8553765e3)
 
-### CUT-44 · Cut-sets of one commodity on shared capacity · Active
+### CUT-44 · Cut-sets on shared capacity in multi-commodity networks · Parked
 
 - **Theme:** Cuts
-- **Proposed by:** Opus 5.6 (structure census), after Achterberg and Raack 2010
-- **Cross-examined by:** none recorded
-- **Mechanism:** Coupled flow networks share arc capacities. Take the flow rows of one commodity over a node, or two adjacent nodes, add the capacity rows of the entering arcs and round the capacity that the cut needs. Summing the demand of all commodities, the first form, is left out. CUT-05 reads only capacity rows with one integer column and does not round. Also called: multi-commodity cut-set, MCF cuts, shared capacity.
-- **Evidence:** Registered count of the summed form after the root with CUT-05, seeds 0-2, worker's figures: ta1-UUM 55.3%, dfn-bwin-DBE 50.5%, neos-4736745-arroux 17.5%, ger50_17_trans 7.3%, ger50-17-trans-pop-3t 5.6% of the remaining gap. Not registered, with smaller node sets: one commodity closes 47.6, 54.5, 21.2, 72.8 and 71.7% there, the sum 38.3, 50.3, 14.9, 7.1 and 5.5%, and both together at most 2.7 points more than one commodity. germany50-UUM gains nothing.
-- **Decision:** The count meets its line of three sources by MIPLIB's groups, and has only two if C. Raack contributed all but arroux, which is open. Step 1 of the one-commodity form is approved: a separator that only picks rows and weights, with `generateCut` for the rounding. It ends if it gives less than three quarters of the outside program's gain on two or more of the five files. After that the five-part rule for one structure decides, with two improving unrun files from different contributors.
-- **Reopen if:** Not applicable while active.
-- **Links:** [count](https://ampcode.com/threads/T-01a29dd6-ea50-7463-af08-fa5f9030c89b), [census](https://ampcode.com/threads/T-01a29d44-abb3-7239-ad28-9fd8553765e3)
+- **Proposed by:** Opus 5.6 (census, MEAS-13)
+- **Cross-examined by:** the coordinator (Opus 5.6) recomputed the shares of the trial from its logs
+- **Mechanism:** Commodities share the capacity of an arc, bought in integer units. Add the flow rows of one commodity over a node set, replace flows by the arcs' capacity rows and round (after Achterberg, Raack 2010, who sum over commodities). CUT-05 needs one variable upper bound for each arc, so it does not reach these rows. Close to CUT-38. Also called: MCF separator.
+- **Evidence:** An outside program closes 27 to 73% of the gap left after the root on five files. A trial separator that rounds with HiGHS's own cut generation closes 41.9, 0.7, 22.6, 34.8 and 27.3% with node pairs, and less than that on four of the five with single sets.
+- **Decision:** The trial met its line on two files of five, and four were needed. Unregistered diagnosis on seed 0: the cut generation refuses most useful rows on ger50 and ta1-UUM, and on dfn-bwin-DBE the cut pool rarely picks the long cuts it is given. The outside figures stand; this way of building the cuts does not reach them.
+- **Reopen if:** A separator does its own rounding and has a way past the pool's preference for short cuts, with a line set before its first run. The five files have been seen, so they can only show that the build works. Part 3 of the rule for one model structure still needs unrun files from two contributors.
+- **Links:** [count, design and trial](https://ampcode.com/threads/T-01a29dd6-ea50-7463-af08-fa5f9030c89b), [design](https://ampcode.com/artifacts/cut-44-separator-design-a5ecf941-7b21-4c11-aae0-7822affd403c), [census](https://ampcode.com/threads/T-01a29d44-abb3-7239-ad28-9fd8553765e3)
 
 ### CUT-45 · Keep integral cuts on columns without a bound · Landed
 

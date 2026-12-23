@@ -57,7 +57,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 0 | 1 | 5 | 5 | 3 | 42 | 56 |
 | [Parallel search](#parallel-search) | 4 | 1 | 8 | 3 | 3 | 36 | 55 |
 | [LP kernel](#lp-kernel) | 3 | 3 | 9 | 2 | 8 | 41 | 66 |
-| [Cuts](#cuts) | 3 | 0 | 3 | 0 | 3 | 36 | 45 |
+| [Cuts](#cuts) | 2 | 0 | 4 | 0 | 3 | 36 | 45 |
 | [Presolve](#presolve) | 0 | 3 | 7 | 0 | 3 | 16 | 29 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 1 | 7 | 11 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 1 | 14 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 17 | 11 | 45 | 12 | 41 | 221 | 347 |
+| All | 16 | 11 | 46 | 12 | 41 | 221 | 347 |
 
 ## Tree size
 
@@ -306,7 +306,7 @@ An entry looks like this:
 | [CUT-41](directions/cuts.md#cut-41--path-separator-through-integer-columns-of-periodic-rows--parked) | Path separator through integer columns of periodic rows | Parked | Opus 5.6 (toy gap study) |
 | [CUT-42](directions/cuts.md#cut-42--keep-combining-rows-through-implied-integers--killed) | Keep combining rows through implied integers | Killed | Opus 5.6 (scan for CUT-41) |
 | [CUT-43](directions/cuts.md#cut-43--star-cuts-over-rows-that-share-their-other-part--killed) | Star cuts over rows that share their other part | Killed | Opus 5.6 (structure census), after Atamtürk, Nemhauser and Savelsbergh 2000 and Günlük and Pochet 2001 |
-| [CUT-44](directions/cuts.md#cut-44--cut-sets-of-one-commodity-on-shared-capacity--active) | Cut-sets of one commodity on shared capacity | Active | Opus 5.6 (structure census), after Achterberg and Raack 2010 |
+| [CUT-44](directions/cuts.md#cut-44--cut-sets-on-shared-capacity-in-multi-commodity-networks--parked) | Cut-sets on shared capacity in multi-commodity networks | Parked | Opus 5.6 (census, MEAS-13) |
 | [CUT-45](directions/cuts.md#cut-45--keep-integral-cuts-on-columns-without-a-bound--landed) | Keep integral cuts on columns without a bound | Landed | Opus 5.6 (trace of the stall on `1869ace2`) |
 
 ## Presolve
