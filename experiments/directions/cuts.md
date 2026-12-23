@@ -529,3 +529,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked behind CUT-48, which needs the same clique queries. No gain is shown.
 - **Reopen if:** CUT-48 passes its count. Then 20 files where at least 5% of cuts are lifted, five seeds, 8 threads, read once: LP iterations at most 0.95 with the upper end below 1.00 and no file above 1.25.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-60b4-75f9-9344-7ca334ca527a), CUT-48
+
+### CUT-51 · Relax a cut for the tiny coefficients that are dropped · Landed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (the stack thread), from a wrong optimum that `edge` found on the frozen stack `d2e00b7b6`
+- **Cross-examined by:** a second Opus 5.6 thread gated it; the coordinator read the code and the raw gate logs and rescored neos-885086
+- **Mechanism:** `HighsTransformedLp::untransform` writes a cut back to the model's columns. It dropped a coefficient whose term is at most 1e-9 and kept the right-hand side, so the cut was too tight by that much. Scaling the cut to integers and rounding the side down can turn this into a whole unit. The side is now relaxed by the least value of the term. Also called: cut fix, `2793ed118`, `40bd68ae8`, `c2575a58`.
+- **Evidence:** The model `c2575a58`, 9 columns, was called optimal at 10 with an optimum of 9, on upstream too. LP iterations over the parent, 19 long files, 8 threads, seed 0 and seeds 1 to 5 on the 16 files that moved: 1.015 (0.929 to 1.109), and 0.979 (0.934 to 1.025) without neos-885086. neos-885086 is flagged: on fresh seeds 6 to 15 one solve of the parent stopped at 1,800 s, and the registered line flags the file for any unfinished solve. The paired ratio of LP iterations is 2.29 (0.73 to 7.21), and the repair did more work on 14 of 16 seeds in all. On its root cuts at seed 2 the sides move by at most 1.2e-11 and no cut is lost (worker's).
+- **Decision:** Landed on 2026-12-23 as [`08a0e26ac`](https://github.com/mark-lawrenson/HiGHS/commit/08a0e26ac0fefadd8c2da6c4c26b1b9a9053e61a), **with a waiver by the coordinator for the flag on neos-885086**, because it repairs a wrong optimum. A placebo with random signs on the same side changes will show whether the cost on that file is the fix or the disturbed path.
+- **Reopen if:** The placebo costs clearly less than the fix on neos-885086, or a cut is again too tight after a coefficient was dropped.
+- **Links:** [repair](https://ampcode.com/threads/T-01a29aa5-cefd-7630-9083-dae4a32af85b), [gates](https://ampcode.com/threads/T-01a29d75-fdc2-7026-887e-5d8b82dbafc9)

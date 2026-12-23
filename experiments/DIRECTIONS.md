@@ -57,15 +57,15 @@ An entry looks like this:
 | [Tree size](#tree-size) | 0 | 2 | 4 | 5 | 3 | 42 | 56 |
 | [Parallel search](#parallel-search) | 5 | 3 | 7 | 1 | 3 | 38 | 57 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 42 | 71 |
-| [Cuts](#cuts) | 3 | 0 | 6 | 0 | 3 | 36 | 48 |
+| [Cuts](#cuts) | 3 | 0 | 6 | 0 | 4 | 36 | 49 |
 | [Presolve](#presolve) | 1 | 3 | 8 | 0 | 3 | 17 | 32 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 5 | 1 | 3 | 13 | 24 |
-| [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 1 | 7 | 11 |
+| [Symmetry](#symmetry) | 2 | 0 | 3 | 0 | 1 | 9 | 15 |
 | [Primal/LNS](#primallns) | 0 | 2 | 6 | 0 | 1 | 30 | 39 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 22 | 15 | 50 | 10 | 41 | 230 | 368 |
+| All | 22 | 15 | 52 | 10 | 42 | 232 | 373 |
 
 ## Tree size
 
@@ -318,6 +318,7 @@ An entry looks like this:
 | [CUT-48](directions/cuts.md#cut-48--implied-bounds-summed-over-a-clique--active) | Implied bounds summed over a clique | Active | Opus 5.6 (separator audit) |
 | [CUT-49](directions/cuts.md#cut-49--rounding-with-cliques-in-place-of-single-bounds--parked) | Rounding with cliques in place of single bounds | Parked | Opus 5.6 (separator audit) |
 | [CUT-50](directions/cuts.md#cut-50--lift-cuts-with-the-clique-table--parked) | Lift cuts with the clique table | Parked | Opus 5.6 (separator audit) |
+| [CUT-51](directions/cuts.md#cut-51--relax-a-cut-for-the-tiny-coefficients-that-are-dropped--landed) | Relax a cut for the tiny coefficients that are dropped | Landed | Opus 5.6 (the stack thread), from a wrong optimum that `edge` found on the frozen stack `d2e00b7b6` |
 
 ## Presolve
 
@@ -400,6 +401,10 @@ An entry looks like this:
 | [SYM-09](directions/symmetry.md#sym-09--clique-merging-that-keeps-symmetry--killed) | Clique merging that keeps symmetry | Killed | Opus 5.6 (toy gap study) |
 | [SYM-10](directions/symmetry.md#sym-10--order-rows-with-one-zero-the-same-way-in-both-orbitope-routines--landed) | Order rows with one zero the same way in both orbitope routines | Landed | Opus 5.6, while repairing SYM-04 |
 | [SYM-11](directions/symmetry.md#sym-11--leave-unmoved-columns-out-of-the-last-symmetry-component--killed) | Leave unmoved columns out of the last symmetry component | Killed | Opus 5.6 (census of permitted files) |
+| [SYM-12](directions/symmetry.md#sym-12--keep-the-symmetry-group-in-step-with-the-global-box--parked) | Keep the symmetry group in step with the global box | Parked | Opus 5.6 (symmetry study) |
+| [SYM-13](directions/symmetry.md#sym-13--lexicographic-reduction-in-branching-order--parked) | Lexicographic reduction in branching order | Parked | Opus 5.6 (symmetry study), after van Doornmalen and Hojny's work in SCIP |
+| [SYM-14](directions/symmetry.md#sym-14--one-strong-branching-test-for-each-orbit--killed) | One strong-branching test for each orbit | Killed | Opus 5.6 (symmetry study) |
+| [SYM-15](directions/symmetry.md#sym-15--copies-of-learned-conflicts-under-symmetry--killed) | Copies of learned conflicts under symmetry | Killed | Opus 5.6 (symmetry study) |
 
 ## Primal/LNS
 

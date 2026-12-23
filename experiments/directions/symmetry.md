@@ -122,3 +122,47 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed as built, with SYM-09. All 29 files were unrun and none improves. The repair alone is `9d2fc4d2c`, not pushed.
 - **Reopen if:** permitted, unrun files turn up that finish within the limit and hold copies of rows that clique merging pulls apart, as in the colouring and crew models, where the change read 0.113. Without that merging, the repair has shown no gain.
 - **Links:** [census](https://ampcode.com/threads/T-01a29d44-abb3-7239-ad28-9fd8553765e3), [SYM-09 build](https://ampcode.com/threads/T-01a29d2f-4252-74cf-8bb1-1dc760250371)
+
+### SYM-12 · Keep the symmetry group in step with the global box · Parked
+
+- **Theme:** Symmetry
+- **Proposed by:** Opus 5.6 (symmetry study)
+- **Cross-examined by:** nobody yet
+- **Mechanism:** `HighsNodeQueue::pruneInfeasibleNodes` makes a bound global once every open node has it. With symmetry handling that bound holds only for the copy the tree kept. A feature that drops the nodes but keeps those bounds and the root's group lets orbital fixing spread them over a whole orbit. So whenever the tree is dropped or re-rooted, first drop every generator that does not map the global bounds to themselves, recompute `globalOrbits`, and split orbitopes whose copies have different bounds. A safety rule with no speed effect. Also called: group and global box, `PG_SYMFIX`.
+- **Evidence:** Worker's figures. It explains the wrong optimum of the proof-tree probe (`PG_SOFT`) on neos-1430701, 1 thread, started from a point of -76 where the optimum is -77, restarts after 50 and after 200 nodes. On seed 1, the only one of seeds 0-2 where symmetric columns had been tightened, the probe ends at -76 and -76.33. Without bound-change conflicts it is still wrong, -76 twice, so learned conflicts are not the cause. With only the generators that map the global box to itself there is no wrong answer; one of those runs stopped at 25 s with -77 found. Ordinary HiGHS detects symmetry again when it restarts, so this fault does not reach it. Not tested: `PG_PEEK`, orbitopes, 8 threads, so the orbitope part is reasoning and not a result.
+- **Decision:** Parked until a change restarts, reuses or splits the tree without a new detection. It goes in with the first of those and not alone. Lines: identical paths on the 69 files at 1 and 8 threads while that feature is off, and no wrong answer in `repeated-blocks` with a restart forced every 5 nodes, where the build without the rule must fail.
+- **Reopen if:** a brief keeps global bounds after dropping or re-rooting the tree and does not detect symmetry again.
+- **Links:** [study](https://ampcode.com/threads/T-01a2a0ed-48d8-73c8-bf77-4277f675cd88)
+
+### SYM-13 · Lexicographic reduction in branching order · Parked
+
+- **Theme:** Symmetry
+- **Proposed by:** Opus 5.6 (symmetry study), after van Doornmalen and Hojny's work in SCIP
+- **Cross-examined by:** nobody yet
+- **Mechanism:** For each generator outside an orbitope, keep only solutions whose branched columns, in branching order, are at least as large as their image. Unlike orbital fixing it covers general integer columns. The form tested adds up to 60 products of generators. Also called: lexred, `lexset`, `mip_lexicographic_reduction`.
+- **Evidence:** Worker's figures. `21eb77d65` on `9b74bdc01`, mixed orbitopes off, 1 thread, heuristics off, best known point given, 120 s, ten files, LP iterations over the base. Fresh seeds 11-15: 0.734 (0.453 to 1.189), 0.844 without noswot, against a line of 0.90, or 0.95 without the best. noswot 0.207 and rout 0.210 carry it; the other eight read 1.005, not registered. neos-3703351-marne probably loses a little. **With SYM-04 on at width 10 it leaves 27 of 30 runs identical**, seeds 0-2: SYM-04 leaves no generator outside an orbitope on six of the ten files. `repeated-blocks`: 47,130 cases, 0 failures, and a build with the order reversed fails.
+- **Decision:** Parked, because SYM-04 covers what it gains. Don't build it beside SYM-04.
+- **Reopen if:** SYM-04 is killed, or permitted files that need a tree keep generators outside orbitopes with SYM-04 on and improve there. Rebase it first: its base lacks `97501e0fd` and `2ce5c51e0` and so fails two bank entries. It has not run at 8 threads.
+- **Links:** [study](https://ampcode.com/threads/T-01a2a0ed-48d8-73c8-bf77-4277f675cd88)
+
+### SYM-14 · One strong-branching test for each orbit · Killed
+
+- **Theme:** Symmetry
+- **Proposed by:** Opus 5.6 (symmetry study)
+- **Cross-examined by:** nobody yet
+- **Mechanism:** Columns of one orbit have the same strong-branching result at a node, so test one and reuse the answer for the others.
+- **Evidence:** Worker's count, ten files with generators outside orbitopes, seeds 0-2 pooled, 1 thread, heuristics off, best known point given. LP iterations spent on an orbit already tested at the same node in the same direction: rout 2.4% of all (3.4% on its highest seed), enlight8 0.9%, the other eight under 0.1%. The line needed 5% on three files. The counter misses tests that close a side; if every iteration it missed were a repeat, two files would pass 5%, neos-3703351-marne at 7.8% and rout at 5.7%. Three files do no strong branching that counts: drayage-25-27, mkc1 and neos-3075395-nile.
+- **Decision:** Killed at the count; the saving is too small to build for.
+- **Reopen if:** three permitted files each spend at least 5% of their LP iterations on such repeats.
+- **Links:** [study](https://ampcode.com/threads/T-01a2a0ed-48d8-73c8-bf77-4277f675cd88)
+
+### SYM-15 · Copies of learned conflicts under symmetry · Killed
+
+- **Theme:** Symmetry
+- **Proposed by:** Opus 5.6 (symmetry study)
+- **Cross-examined by:** nobody yet
+- **Mechanism:** Map each learned conflict through the generators and store the copies too, at most five each. Also called: conflict images, symmetric learning, `img5`.
+- **Evidence:** Worker's figures. `21eb77d65` on `9b74bdc01`, 1 thread, heuristics off, best known point given, ten files, seeds 0-2: LP iterations 1.037 (0.899 to 1.198) over the base, line 0.90. rout is the worst that all runs finish, 1.370 (1.00 to 1.88).
+- **Decision:** Killed as built.
+- **Reopen if:** conflicts explain symmetry fixings instead of keeping them as literals, which makes them shorter. HiGHS gives those fixings no reason today.
+- **Links:** [study](https://ampcode.com/threads/T-01a2a0ed-48d8-73c8-bf77-4277f675cd88)

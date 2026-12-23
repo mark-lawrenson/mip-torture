@@ -318,7 +318,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Mechanism:** When HiGHS would restart after branching has begun, keep the open tree, so that finished work is not thrown away. Also called: M23, post-branching tree restarts.
 - **Evidence:** 14 development models, seed 0: CPU time 3.15% higher. The baseline made five main-tree restarts on four models, and CPU left after the first restart averaged 17.86% across the panel.
 - **Decision:** Rejected against a required saving of 5%. The restarts HiGHS makes pay for themselves here. It never got a ledger row.
-- **Reopen if:** The pool contains models where restarts clearly lose. With the optimum given, switching all restarts off read 1.03 in Fable's later round.
+- **Reopen if:** The pool contains models where restarts clearly lose. With the optimum given, switching all restarts off read 1.03 in Fable's later round. Any such build must follow SYM-12: global bounds that hold only for the copy the tree kept must not meet the root's symmetry group.
 - **Links:** [thread](https://ampcode.com/threads/T-01a27827-c2e6-72fb-a32c-517b76a720b0), [backlog](https://ampcode.com/threads/T-01a26d21-186a-718d-b7bf-9d2a13d6869e)
 
 ### TREE-30 · Take nearby queued subtrees first · Killed
