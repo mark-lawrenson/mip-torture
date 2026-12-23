@@ -61,11 +61,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 2 | 2 | 11 | 0 | 3 | 18 | 36 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 16 | 30 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 2 | 9 | 17 |
-| [Primal/LNS](#primallns) | 1 | 2 | 7 | 0 | 2 | 32 | 44 |
+| [Primal/LNS](#primallns) | 1 | 2 | 8 | 3 | 2 | 33 | 49 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 33 | 12 | 63 | 10 | 51 | 255 | 424 |
+| All | 33 | 12 | 64 | 13 | 51 | 256 | 429 |
 
 ## Tree size
 
@@ -496,6 +496,11 @@ An entry looks like this:
 | [HEUR-42](directions/primal-lns.md#heur-42--scips-rounding-heuristics-in-every-root-cut-round--killed) | SCIP's rounding heuristics in every root cut round | Killed | Opus 5.6 (SCIP comparison) and the tree-gap thread, which found iskar's optimum by SCIP's shifting |
 | [HEUR-43](directions/primal-lns.md#heur-43--a-work-limit-for-line-search-rounding--killed) | A work limit for line-search rounding | Killed | the earlier primal work, which noticed that `linesearchRounding` has no work limit |
 | [HEUR-44](directions/primal-lns.md#heur-44--what-an-earlier-solution-could-give-at-most--landed) | What an earlier solution could give at most | Landed | Opus 5.6 (portfolio and primal-first thread), for the Space's request of 2026-12-23 |
+| [HEUR-45](directions/primal-lns.md#heur-45--conflict-dives-round-a-column-to-the-side-that-learned-conflicts-call-risky--parked) | Conflict dives: round a column to the side that learned conflicts call risky | Parked | Opus 5.6 (lanes and diving thread), from the conflict diving of Witzig and Gleixner in SCIP |
+| [HEUR-46](directions/primal-lns.md#heur-46--dives-from-the-incumbent-steered-by-the-proofs-of-dead-leaves--unexplored) | Dives from the incumbent, steered by the proofs of dead leaves | Unexplored | Opus 5.6 (subagent of the lanes and diving thread) |
+| [HEUR-47](directions/primal-lns.md#heur-47--dives-from-the-incumbent-by-propagation-alone--unexplored) | Dives from the incumbent by propagation alone | Unexplored | Opus 5.6 (subagent of the lanes and diving thread) |
+| [HEUR-48](directions/primal-lns.md#heur-48--start-some-plunges-at-the-open-nodes-nearest-to-a-new-incumbent--unexplored) | Start some plunges at the open nodes nearest to a new incumbent | Unexplored | Opus 5.6 (subagent of the lanes and diving thread) |
+| [HEUR-49](directions/primal-lns.md#heur-49--dive-rules-of-other-solvers-inside-the-lanes-boxes--killed) | Dive rules of other solvers inside the lanes' boxes | Killed | Opus 5.6 (lanes and diving thread), for the request of 2026-12-23 to hold HiGHS's dives against those of commercial solvers |
 
 ## Structural
 
