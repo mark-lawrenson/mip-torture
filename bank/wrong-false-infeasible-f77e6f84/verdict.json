@@ -1,0 +1,28 @@
+{
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 7,
+  "detail": "claims z* >= +inf, but a proven feasible point has objective 28",
+  "family": "judge:dump-7210-3223",
+  "harness": "0.1.0",
+  "id": "wrong-false-infeasible-f77e6f84",
+  "kind": "wrong.false-infeasible",
+  "options": {
+    "abs_gap": "0",
+    "rel_gap": "0",
+    "time_limit": "60"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/wrong-false-infeasible-f77e6f84",
+  "rows": 4,
+  "solver": "candidate",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
