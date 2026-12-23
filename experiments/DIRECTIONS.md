@@ -57,7 +57,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 0 | 2 | 4 | 5 | 3 | 42 | 56 |
 | [Parallel search](#parallel-search) | 6 | 1 | 8 | 2 | 3 | 37 | 57 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 42 | 71 |
-| [Cuts](#cuts) | 2 | 0 | 4 | 0 | 3 | 36 | 45 |
+| [Cuts](#cuts) | 3 | 0 | 6 | 0 | 3 | 36 | 48 |
 | [Presolve](#presolve) | 2 | 3 | 8 | 0 | 3 | 16 | 32 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 1 | 7 | 11 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 23 | 13 | 47 | 11 | 41 | 225 | 360 |
+| All | 24 | 13 | 49 | 11 | 41 | 225 | 363 |
 
 ## Tree size
 
@@ -315,6 +315,9 @@ An entry looks like this:
 | [CUT-43](directions/cuts.md#cut-43--star-cuts-over-rows-that-share-their-other-part--killed) | Star cuts over rows that share their other part | Killed | Opus 5.6 (structure census), after Atamtürk, Nemhauser and Savelsbergh 2000 and Günlük and Pochet 2001 |
 | [CUT-44](directions/cuts.md#cut-44--cut-sets-on-shared-capacity-in-multi-commodity-networks--parked) | Cut-sets on shared capacity in multi-commodity networks | Parked | Opus 5.6 (census, MEAS-13) |
 | [CUT-45](directions/cuts.md#cut-45--keep-integral-cuts-on-columns-without-a-bound--landed) | Keep integral cuts on columns without a bound | Landed | Opus 5.6 (trace of the stall on `1869ace2`) |
+| [CUT-48](directions/cuts.md#cut-48--implied-bounds-summed-over-a-clique--active) | Implied bounds summed over a clique | Active | Opus 5.6 (separator audit) |
+| [CUT-49](directions/cuts.md#cut-49--rounding-with-cliques-in-place-of-single-bounds--parked) | Rounding with cliques in place of single bounds | Parked | Opus 5.6 (separator audit) |
+| [CUT-50](directions/cuts.md#cut-50--lift-cuts-with-the-clique-table--parked) | Lift cuts with the clique table | Parked | Opus 5.6 (separator audit) |
 
 ## Presolve
 
