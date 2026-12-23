@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 0 | 2 | 4 | 5 | 3 | 42 | 56 |
+| [Tree size](#tree-size) | 0 | 2 | 4 | 4 | 3 | 43 | 56 |
 | [Parallel search](#parallel-search) | 5 | 2 | 8 | 1 | 3 | 38 | 57 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 42 | 71 |
 | [Cuts](#cuts) | 3 | 0 | 7 | 0 | 4 | 37 | 51 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 22 | 13 | 55 | 10 | 42 | 233 | 375 |
+| All | 22 | 13 | 55 | 9 | 42 | 234 | 375 |
 
 ## Tree size
 
@@ -120,7 +120,7 @@ An entry looks like this:
 | [TREE-47](directions/tree-size.md#tree-47--rank-branching-candidates-by-the-cost-of-repairing-one-tableau-row--killed) | Rank branching candidates by the cost of repairing one tableau row | Killed | Astra 6.3 (tree and LP oracle, round two) |
 | [TREE-48](directions/tree-size.md#tree-48--stop-workers-testing-the-same-branching-column-twice-in-a-round--killed) | Stop workers testing the same branching column twice in a round | Killed | Fable 5.2 (tree and LP oracle, round two) |
 | [TREE-49](directions/tree-size.md#tree-49--cap-the-iterations-of-each-strong-branching-lp--killed) | Cap the iterations of each strong-branching LP | Killed | Fable 5.2 (tree and LP oracle, round two) |
-| [TREE-50](directions/tree-size.md#tree-50--keep-the-pseudocosts-learned-in-rens-and-rins-dives--unexplored) | Keep the pseudocosts learned in RENS and RINS dives | Unexplored | Fable 5.2 (tree and LP oracle, round two) |
+| [TREE-50](directions/tree-size.md#tree-50--keep-the-pseudocosts-learned-in-rens-and-rins-dives--killed) | Keep the pseudocosts learned in RENS and RINS dives | Killed | Fable 5.2 (tree and LP oracle, round two) |
 | [TREE-51](directions/tree-size.md#tree-51--plunge-length--killed) | Plunge length | Killed | Opus 5.6 (tree-size oracle) |
 | [TREE-52](directions/tree-size.md#tree-52--stop-strong-branching-trials-that-do-not-prune--killed) | Stop strong-branching trials that do not prune | Killed | GPT-6.3 Astra (tree-size oracle) |
 | [TREE-53](directions/tree-size.md#tree-53--prefer-variables-that-stay-fractional-along-the-path--parked) | Prefer variables that stay fractional along the path | Parked | GPT-6.3 Astra (tree-size oracle) |

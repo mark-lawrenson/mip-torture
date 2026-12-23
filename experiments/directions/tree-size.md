@@ -541,16 +541,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** More strong branching is shown to save much more than that. Then set the cap above the file's median trial and keep stopped LPs from counting as reliable samples.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [narrowing](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
 
-### TREE-50 · Keep the pseudocosts learned in RENS and RINS dives · Unexplored
+### TREE-50 · Keep the pseudocosts learned in RENS and RINS dives · Killed
 
 - **Theme:** Tree size
 - **Proposed by:** Fable 5.2 (tree and LP oracle, round two)
 - **Cross-examined by:** the coordinator (Opus 5.6) confirmed that both copy-back lines are commented out in `HighsPrimalHeuristics.cpp`
 - **Mechanism:** These dives branch with a private copy of the pseudocosts and then drop it. Adopt their observations for directions the tree has never branched on.
-- **Evidence:** No count yet.
-- **Decision:** Waits. Its proposer puts it below the 1.15x bar and caps it at the 11% of nodes that full strong branching saves (TREE-13). It shares the 1.13x ceiling in TREE-01 with TREE-46, 47 and 49.
-- **Reopen if:** Already open. Count first how many unseen directions the dives would fill.
-- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba)
+- **Evidence:** Counted on the stack head `c61db4b3b` with counters only, 19 long files, seeds 0 to 2, 8 threads, 57 runs, all Optimal, read by the worker and rescored by the coordinator from the raw logs. Strong branching LPs on directions that a dive had filled before take 0.10% of all LP iterations as a mean over files. The largest file is qiu at 1.75%, and no other is above 0.03%. Counting every direction that a dive took new samples of, seen by the tree or not, gives 0.12%. The dives filled 1,025 unseen directions in 57 runs, 869 of them on mkc1, and the tree later tested 67 of the 1,025.
+- **Decision:** Killed at the count, without a build. The line was at least 5% of all LP iterations on at least 4 of the 19 files, and no file reaches it on any reading. RENS and RINS run about 9 times a run, and the tree seldom tests what they fill. The count covers LP iterations of strong branching, not whether better branching choices would make a smaller tree.
+- **Reopen if:** RENS and RINS dives come to fill many more directions that the tree later tests, for example because many more of them run, and a new count meets the same line.
+- **Links:** [proposal](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [count](https://ampcode.com/threads/T-01a2a037-8d97-7235-80e7-a3e2ab647a25), TREE-01, TREE-13
 
 ### TREE-51 · Plunge length · Killed
 
