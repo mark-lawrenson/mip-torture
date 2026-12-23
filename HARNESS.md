@@ -437,21 +437,25 @@ target/release/mip-torture screen TREE-99 --rows tree99.jsonl --jobs 8 --options
 
 The first word is the idea's name in the catalog. Without `MT_BASELINE` the baseline is the
 candidate itself, for a change that is an option (`--options`) or a variable of the process
-(`--env`); `--base-options` and `--base-env` set those of the baseline. Run it on b1 or b2, in a
-queue: orbs count no instructions, and there LP iterations decide alone. `--reuse FILE,...` takes the
+(`--env`); `--base-options` and `--base-env` set those of the baseline. Run it on b1 or b2, in the
+bulk queue: `~/screen` there has the tool, its files and a job to copy, and its `README.md` says how.
+Orbs count no instructions, and there LP iterations decide alone. `--reuse FILE,...` takes the
 solves of a baseline from an earlier screen of the same build, which saves half of the time.
 
 A pair is a neighbour of a file, the same rows under other costs, solved by both sides at one random
 seed and one thread. A block has 67 pairs, more of the files that are quick and that chance moves
 far, and there are four blocks. `batteries/screen.toml` lists the files. All are development files that `permitted`
-prints. Which neighbours and seeds a change gets follows from its bytes and options, so asking again
-gives the same answer. There are four rounds that share no seed, and no seed is one that a count
+prints. Which neighbours and seeds a change gets follows from its bytes and options, so asking again on
+the same server gives the same answer. Don't ask on both: they build one commit to different bytes, since
+HiGHS builds in its commit hash, shortened to nine characters on b1 and to ten on b2. The other server can
+draw other pairs. There are four rounds that share no seed, and no seed is one that a count
 would use. No solve is started after nine minutes: on a server that is busy a screen is read with the pairs it
 has, and the same command again goes on from there. Each use adds a line to `experiments/screens.jsonl`: commit it
 with the ledger row.
 
 **Don't screen a setting or build that switches or limits node cuts by model until TREE-05's confirmation has
-run.** 14 of the files are kept for it. The help text says so too, and both sentences go when it has run.
+run.** 14 of the files are kept for it. The help text and `~/screen/README.md` on b1 and b2 say so too, and all of it
+goes when it has run.
 
 What it prints is a mean over files, each of which counts once:
 
