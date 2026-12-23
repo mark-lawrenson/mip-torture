@@ -138,6 +138,17 @@ coefficient and left the side as it was. Postprocessing scaled the cut by 4096 a
 from -6.000004 to -7, which removed both optimal solutions."""
 
 [[skip]]
+kind = "hang.deadline"
+upstream = "1.16.1"
+entry = "hang-deadline-cfa6a254"
+fixed = "06c671286"
+about = """
+9 integer columns, 5 rows, from a model that another thread dumped. No answer after 22 s under a
+limit of 5 s; the optimum is 37. Presolve on, one thread. After a restart a row misses its side by
+2.1e-7 at best. The side of a cover in strengthenInequalities is rounded up to 2 where its members
+reach 1, and the loop takes steps of zero without end. Right with presolve off."""
+
+[[skip]]
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-d95abb9c"

@@ -153,8 +153,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Mechanism:** Watch the gap closed per round, or separation's share of LP iterations early in the run (`frac`), and turn node separation off where it does not pay. Also called: Track 3 probe 2, adaptive node separation.
 - **Evidence:** 8 threads, 600 s. Separation off everywhere is 1.227 times slower over 35 models; the better mode per model in hindsight is 0.880 on 23 long models. The `frac` rule read 0.942 in sample and 0.980 on seed 2 against a line of 0.95, and neos5 lost at 1.49 against 1.25.
 - **Decision:** Killed out of sample. This rejects these signals, not the per-model prize. Track 3 ended with CUT-10. Later oracle runs support it: on mkc1 and neos-1430701 the better mode changes with the seed.
-- **Reopen if:** A signal separates losers from gainers on unseen seeds. CUT-07 tried paired shadow subtrees and failed too.
-- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L76), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983)
+- **Reopen if:** A signal separates losers from gainers on unseen seeds. CUT-07 tried paired shadow subtrees and failed too. The yield of a tree's first ten nodes was tested as CUT-58, killed.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L76), [Track 3](https://ampcode.com/threads/T-01a29036-f585-74bf-97a5-7c147d28c983), [node selection thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4)
 
 ### CUT-15 · Pooled rule that switches tableau cuts off at nodes · Killed
 
@@ -206,10 +206,10 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** not recorded
 - **Cross-examined by:** none recorded
 - **Mechanism:** Combine several rows better before cut generation, since SCIP wins some models on tree size.
-- **Evidence:** Scoped only: 23 long models, 80 runs against SCIP 10.1.0. The oracle lift is 2.3% of solve time, and −3.8% after seed noise. Adding all of SCIP's aggregation cuts to HiGHS is 12.1% slower.
-- **Decision:** Killed at the scope (Opus 5.5). SCIP's cuts on these models come mostly from single rows, as HiGHS's do. The parked lead on `pg`, 0.38 in time, was seed and path noise in the next trial (CUT-20).
-- **Reopen if:** A model set appears where SCIP's multi-row cuts close clearly more root gap over several seeds. A census lists losses of 21.0, 6.4 and 5.3 points on three files, one reading each; seeds 1 to 5 are being run by the [settings thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede).
-- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L238), [scope](https://ampcode.com/threads/T-01a287ee-e345-700c-977e-4fe875cba108)
+- **Evidence:** Scoped only: 23 long models, 80 runs against SCIP 10.1.0. The oracle lift is 2.3% of solve time, and −3.8% after seed noise. Adding all of SCIP's aggregation cuts to HiGHS is 12.1% slower. SCIP 10.1.0's root with and without its aggregation separator, 91 discovery files in 71 families, seeds 1 to 5 (AGG.md, sha256 4bd2de77): 17 families lose 5 points of root gap or more without it, each with its interval above zero, and none loses as much with it. Of the three files of the census, maxgasflow repeats (21.1) and air04 and core2536-691 read 0.0. The 25 files of those 17 families again with single rows only (`maxaggrsroot = 0`; AGG2.md, sha256 0c4861b1): combining rows is worth 5 points or more in 9 families, from 6.1 (mtest4ma) to 21.0 (a1c1s1). HiGHS's own root (one seed) is 5 points or more behind SCIP's in only two of them, maxgasflow (55.6 against 63.7) and aflow40b (60.6 against 65.7).
+- **Decision:** Killed at the scope (Opus 5.5). SCIP's cuts on these models come mostly from single rows, as HiGHS's do. The parked lead on `pg`, 0.38 in time, was seed and path noise in the next trial (CUT-20). The old "Reopen if" was met, and the cuts are real, but HiGHS already gets most of them with `HighsPathSeparator`. The line asked for three families where HiGHS is behind, so the entry stays Killed.
+- **Reopen if:** A third family turns up where combining rows is worth 5 points to SCIP and HiGHS's root is 5 points behind over several seeds of both, or a trace shows which combined row HiGHS misses on maxgasflow and aflow40b.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L238), [scope](https://ampcode.com/threads/T-01a287ee-e345-700c-977e-4fe875cba108), [root tuning thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede)
 
 ### CUT-20 · Single-row cMIR cuts by SCIP's rule · Killed
 
@@ -497,15 +497,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A permitted real file with unbounded integers stalls this way. Then look at the cuts still dropped for errors around 1e-17, where the bound is needed for a valid cut.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29a62-5469-7208-8691-1db7c13fddee)
 
-### CUT-48 · Implied bounds summed over a clique · Active
+### CUT-48 · Implied bounds summed over a clique · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.6 (separator audit)
-- **Cross-examined by:** the coordinator (Opus 5.6) read the code of the prototype and found no fault; the counts are the worker's
+- **Cross-examined by:** the coordinator (Opus 5.6) read the code of the prototype and found no fault; rescored the count from the raw rows with its own script
 - **Mechanism:** Binaries x_j each force y >= l_j, and at most one of them can be 1. Then y >= L + sum (l_j - L) x_j. `separateImpliedBounds` adds only the cuts with one binary. Close to CUT-43. Also called: `MT_CAIB`, clique-aggregated variable bounds.
-- **Evidence:** Violated at a root LP on 16 of 98 files at 8 s each, 20 cuts or more on nine. Root bound on eight files: drayage-25-27 closes 43% and 20% more of the gap on seeds 0-1, maxgasflow moves both ways, ic97_tension, mkc1 and tbfp-bigm hardly move, marne and oglio do not on one seed, drayage-100-12 is solved at the root. Full solves of drayage-25-27, LP iterations: 1.29, 1.31 and 0.55 on seeds 1-3.
-- **Decision:** No speedup is shown, so only a count is allowed: root runs on about 100 permitted files that nobody has solved, two arms. It goes on if at least four files from three families gain a mean of 5 points of the root gap on seeds 3 to 5, after passing on seeds 0 to 2. Otherwise it is killed.
-- **Reopen if:** Not applicable while active.
+- **Evidence:** Root count on 32 files with no solve on record, seeds 0-2, 1 thread, 1,200 s. No file of the 19 with a score gains 5 points of the root gap; dws008-03 gains 2.81 and b2c1s1 1.11, both on every seed, and the mean is 0.16. The cuts were found in the main solve on 8 of the 19. Eight larger files didn't end their root in either arm. Before the count, on files already seen: drayage-25-27 gained 3.15 points, and its full solves read 1.29, 1.31 and 0.55 in LP iterations on seeds 1-3.
+- **Decision:** Killed. The line asked for four files from three families, and none passed.
+- **Reopen if:** Permitted files turn up, not run before, where these cuts close 5 points of the root gap over three seeds, in three families.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-60b4-75f9-9344-7ca334ca527a), CUT-43
 
 ### CUT-49 · Rounding with cliques in place of single bounds · Parked
@@ -519,15 +519,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Permitted files turn up where these cuts close 5 points of root gap over several seeds.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-60b4-75f9-9344-7ca334ca527a), PRE-21, MEAS-13
 
-### CUT-50 · Lift cuts with the clique table · Parked
+### CUT-50 · Lift cuts with the clique table · Killed
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.6 (separator audit)
 - **Cross-examined by:** none
 - **Mechanism:** Before a cut enters the pool, give a coefficient to binaries outside it that conflict with its members. No row is added. Also called: `MT_CLIFT`.
 - **Evidence:** Lifts 42% of cuts on neos18, 41% on neos-585467, 18% on drayage-25-27, under 10% on 13 other files. Full solves that finished, LP iterations: 1.03 (0.87 to 1.21) over 6 files and 13 pairs.
-- **Decision:** Parked behind CUT-48, which needs the same clique queries. No gain is shown.
-- **Reopen if:** CUT-48 passes its count. Then 20 files where at least 5% of cuts are lifted, five seeds, 8 threads, read once: LP iterations at most 0.95 with the upper end below 1.00 and no file above 1.25.
+- **Decision:** Killed. It was parked behind CUT-48, which needs the same clique queries, and CUT-48 missed its count. No gain was shown here either, and the interval does not rule one out.
+- **Reopen if:** Another direction pays for the same clique queries at the root. Then 20 files where at least 5% of cuts are lifted, five seeds, 8 threads, read once: LP iterations at most 0.95 with the upper end below 1.00 and no file above 1.25.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-60b4-75f9-9344-7ca334ca527a), CUT-48
 
 ### CUT-51 · Relax a cut for the tiny coefficients that are dropped · Landed
@@ -562,3 +562,47 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked on the coordinator's rule: two files.
 - **Reopen if:** Another permitted file keeps free integer columns after presolve, or CUT-41 is taken up. tokyometro has not been solved.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede)
+
+### CUT-56 · Stop cut rounds at a node that gain little · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (small-win batch), from the options of TREE-12
+- **Cross-examined by:** the coordinator (Opus 5.6) took it from a list of five settings and closed the other three
+- **Mechanism:** At a node HiGHS separates another round as long as the last one raised the distance of the LP bound from the first root LP by more than 1%. Ask for 10%: `mip_node_sepa_progress_factor` 1.01 to 1.1. Fewer rounds make a node cheaper and its bound weaker. Also called: node progress factor.
+- **Evidence:** None yet. Node separation off everywhere reads 1.227 over 35 models, and the better mode for each model in hindsight 0.880 (CUT-14). Nobody has tried fewer rounds for all models.
+- **Decision:** A switch in the experiment of MEAS-17 at 8 threads. Line, set before the runs: the whole 95% interval below 1.00 for LP iterations and for the counted critical path, no file flagged, and the same again on fresh seeds.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CUT-07, CUT-14, TREE-12
+
+### CUT-57 · Place the cut rounds at nodes by the work expected below them · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (node selection thread)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Skip the cut rounds of a queued node where the subtree expected below costs less than the rounds, start them later in the plunge, or move some into deep plunges. The expected subtree comes from finished subtrees with the same share of the gap closed.
+- **Evidence:** Replays of the logs of PAR-64, with the loss of skipped rounds set from Track 3's knockouts of older builds. Critical path, seeds 0-1 and 2-3 with the same constants: skipped by price 0.977 and 0.975, started later 0.986 and 0.985, some moved into deep plunges 0.980 and 0.977. LP iterations 0.994 to 1.002.
+- **Decision:** Killed at its replay: each saves under 3%, before anything is lost on real threads.
+- **Reopen if:** Cut rounds at nodes take a much larger share of the path than 0.16.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4), CUT-07, CUT-08, CUT-35, PAR-23
+
+### CUT-58 · Stop cutting at nodes once ten nodes' cut rounds didn't move the bound · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (node selection thread)
+- **Cross-examined by:** the test, its files and its line were hashed before the outcomes were opened; they came from the settings thread
+- **Mechanism:** Count the queued nodes of a tree whose cut rounds raised the LP bound. After ten of them, if fewer than five did, nodes of that tree get no more cut rounds. It answers the "Reopen if" of CUT-14 and PAR-23. Also called: still cuts.
+- **Evidence:** Chosen on seeds 0-1 of the 17 long files, where the count is 0 of 10 on neos-3703351-marne, noswot, mkc1 and neos-1430701 and at least 7 of 10 on 12 others; on seeds 2-3 16 of 17 files keep their flag. Tested on 118 discovery files in 89 families that it wasn't chosen on, 1 thread, 30 s, LP iterations without node cuts over with them, seeds 0-2: flagged families 0.972 (0.604 to 1.597, 10 families), the others 1.055 (0.968 to 1.149, 80), Welch t -0.31 against a line of -2. The rule over all families reads 0.997 (0.945 to 1.054). railway_8_1_0 is flagged and takes 5.1, 9.3 and 3.5 times the work without its cuts.
+- **Decision:** Killed by its registered test. That cuts leave the bound of the first ten nodes alone doesn't show that the tree can do without them.
+- **Reopen if:** A signal looks at the subtree below a node and not at the node's own bound, and costs less than CUT-07's shadows.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4), [settings thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede), CUT-07, CUT-14, PAR-23, TREE-05
+
+### CUT-59 · Cut from the objective with the cutoff as its right side · Unexplored
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (SCIP comparison), from SCIP's `sepa_aggregation.c`
+- **Cross-examined by:** none recorded
+- **Mechanism:** Once there is a solution, every better one satisfies `cost x <= cutoff`. SCIP gives that row to its aggregation separator before the model rows (line 1318), adds up to twice the usual number of rows to it, and cuts from each sum. No separator of HiGHS reads it. In HiGHS it is a call of `cutGen.generateCut` with the costs and `upper_limit` before line 175 of `HighsPathSeparator.cpp`. Such a cut also removes feasible points that are no better than the incumbent. Also called: objective cutoff row, `objcmir`, `objlci`, `objflowcover`.
+- **Evidence:** By reading only. The row has a slack as large as the gap, and rounding loses about half a divisor for each fractional column in it, so a long objective should give nothing. 26 of the 69 development files have an integral objective on integer columns alone.
+- **Decision:** Not counted. Estimate 0 to 1 point of root gap, and 0.98 to 1.02 in LP iterations.
+- **Reopen if:** A root-only run with the optimum given as cutoff closes 3 points more of the root gap on average over the 69 files. That is its best case, since the row is tightest then.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), PRE-25, TREE-35, CUT-19, CUT-42

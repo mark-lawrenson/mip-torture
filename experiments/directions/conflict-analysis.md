@@ -239,10 +239,10 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (conflict, propagation and clique audit)
 - **Cross-examined by:** none recorded
 - **Mechanism:** Reduced-cost fixings in batches over 100, or on general integers, enter the domain with no reason, so conflict analysis stops at them. Store the dual proof once and explain each fixing from it when asked. The second form does so for every batch and stores no conflict for them. Also called: CP_RC, lazy reasons.
-- **Evidence:** Worker's figures, probe on `2ce5c51e0`, 1 thread, heuristics off, gap 1e-4. The second form lowers the share of conflicts with an unexplained literal from 57% to 18% on ran12x21 and from 55% to 33% on rout, but only from 39% to 35% on neos-1430701. LP iterations, 16 files: 0.969 (0.901 to 1.043) on seeds 0-3, and 1.055 (0.977 to 1.139) on seeds 1-3 alone, since it was picked on seed 0. The first form, ten files, seed 0: 0.979 (0.872 to 1.099). At 8 threads on seed 1, same line: 1.049 (0.919 to 1.198), **missed**. The runs were meant to have the optimum and did not: `objective_bound` is reset for a MIP. They say nothing about the proof tree.
-- **Decision:** Killed as built: no gain on fresh seeds at 1 thread, and the 8-thread line is missed.
-- **Reopen if:** Conflict learning becomes worth much more than the audit measured (all learning off costs 1.296, 0.940 to 1.788, on 16 files at 1 thread), or the literals that stay unexplained are traced to a source that can be explained cheaply.
-- **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-5659-7256-b428-2af62b6f1a25)
+- **Evidence:** Worker's figures, probe on `2ce5c51e0`, 1 thread, heuristics off, gap 1e-4. The second form lowers the share of conflicts with an unexplained literal from 57% to 18% on ran12x21 and from 55% to 33% on rout, but only from 39% to 35% on neos-1430701. LP iterations, 16 files: 0.969 (0.901 to 1.043) on seeds 0-3, and 1.055 (0.977 to 1.139) on seeds 1-3 alone, since it was picked on seed 0. The first form, ten files, seed 0: 0.979 (0.872 to 1.099). At 8 threads on seed 1, same line: 1.049 (0.919 to 1.198), **missed**. The runs were meant to have the optimum and did not: `objective_bound` is reset for a MIP. They say nothing about the proof tree. Its "Reopen if" asked for a source of the unexplained literals that is cheap to explain. There is one: reduced-cost fixings of degenerate basic columns, whose coefficient in the batch's proof is zero. They sit in 86% of the conflicts of ran12x21, 82% of ran13x13, 79% of g200x740, 78% of aflow40b, 75% of aflow30a and 56% of rout, against 0% to 15% for the kind CON-22 explained. Each was given its own proof, from the tableau row that `computeBasicDegenerateDuals` computes and drops. LP iterations 1.038 (0.893 to 1.281) on 7 files, seeds 0 to 2; with dead literals resolved as well 0.977 (0.758 to 1.240).
+- **Decision:** Killed as built: no gain on fresh seeds at 1 thread, and the 8-thread line is missed. Killed again. The line for a second set of seeds was 0.95. The conflicts keep 43 to 53 literals either way.
+- **Reopen if:** Conflicts become short on these models, for example because the proof itself uses few branchings.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-5659-7256-b428-2af62b6f1a25), [SCIP comparison](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf)
 
 ### CON-23 · Keep conflicts through a restart · Parked
 
@@ -265,3 +265,47 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked: none shows a gain, and no line was set before the runs. The intervals of (c) and (d) are too wide to rule one out.
 - **Reopen if:** A count on fresh seeds, with a line set first, puts one of them at 0.95 or less.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-5659-7256-b428-2af62b6f1a25)
+
+### CON-25 · Count the workers' conflicts of a round as equally recent · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found it in the code on its own
+- **Cross-examined by:** a reviewer of the same thread (Opus 5.6) read the code and found no wrong answer, no race and no dependence on timing
+- **Mechanism:** The sync adds each worker's conflict scores to the global ones, one worker after the other, and lets all scores decay by that worker's conflicts first. So it decays the workers before it too. At 1.02 a conflict, 100 conflicts of the last worker leave 14% of the scores of the one before. Let the global scores decay by the conflicts of all workers, then add each worker's scores at full weight. Also called: equal recency.
+- **Evidence:** On 17 long files (8 threads, one seed) the new scores come in effect from 0.633 times as many workers as with equal recency, from 0.34 (noswot) to 1.00 (air04).
+- **Decision:** Killed at the count: the line, set before the runs, was at most 0.6. `e9bef0aa4` works and takes the path of its switch.
+- **Reopen if:** The same count reads 0.6 or less on a stack with longer rounds or more conflicts a round.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CON-04, PAR-50
+
+### CON-28 · Learn a conflict when repropagation prunes a node · Active
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.6 (small-win batch)
+- **Cross-examined by:** a reviewer of the same thread found that it meets reused cut slots more often than the base does, so it needs the fix for reused cut slots ([thread](https://ampcode.com/threads/T-01a2a1b3-dd37-77ab-8335-4158964d542c))
+- **Mechanism:** When the search backtracks, it propagates the parent again, because conflicts learnt since may make it infeasible. Such a prune wasn't analysed for a conflict. Analyse it.
+- **Evidence:** A count, no gain: 5.2% of the leaves on 17 long files (8 threads, one seed), most on neos-3703351-marne (36%).
+- **Decision:** `428987913`. Its count line (3%) is met. It is a switch in the experiment of MEAS-17: LP iterations below 1.00 with no file flagged.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CON-22
+
+### CON-29 · Propagate the objective again when the cutoff improves · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** two hunters of Opus 5.6 (small-win batch), each on its own
+- **Cross-examined by:** a reviewer of the same thread (Opus 5.6) read the code and found no wrong answer, no race and no dependence on timing
+- **Mechanism:** The objective counts as propagated until a bound changes. A better cutoff changes no bound, so it isn't propagated through the objective before something else happens.
+- **Evidence:** On none of 17 long files (8 threads, one seed) would propagating the objective have tightened a bound of the global domain after an improving solution: the reduced costs of the root had done it already.
+- **Decision:** Killed at the count: the line was 3 of the 17 files.
+- **Reopen if:** Root reduced-cost fixing is weakened or taken out, or models without a root LP bound matter.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46)
+
+### CON-30 · Resolve conflict literals that can never fire · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.6 (SCIP comparison), from SCIP's `isBoundchgUseless`
+- **Cross-examined by:** none recorded
+- **Mechanism:** `HighsConflictPool::addConflictCut` stores a continuous literal `x <= b` as `x <= b - 1e-6`. If b is the column's lower bound, as after closing an arc, no node can satisfy it, so the conflict never prunes or fixes anything. SCIP always resolves such a bound into its reason, here `y <= 0`. Also called: dead literals, `HIGHS_CONFLICT=1`.
+- **Evidence:** Share of the conflicts that can prune: ran13x13 49%, ran12x21 47%, aflow30a 29%, aflow40b 26%, rout 23%, g200x740 16%, mc7 12%, at most 2% on 12 others; h50x2450 and nexp-50-20-1-1 have 2 conflicts each and are left out. With the repair, LP iterations read 0.948 (0.778 to 1.139) on 7 files and seeds 0 to 2, and 0.979 (0.864 to 1.137) on the four files with most dead conflicts and fresh seeds 3 to 12. No file is flagged. Files without dead literals keep the stack's path.
+- **Decision:** Killed. It missed the count line (half the conflicts on two of three files: 49%, 52% and 30% with literals that only sleep), so it can't join a small-wins batch either, although it is below 1.00 on fresh seeds with nothing flagged. The interval can't show a gain of a few percent. No gates were run.
+- **Reopen if:** A set of fixed-charge files with many dead conflicts turns up, or the small-wins owner registers a new count line on seeds not used here (0 to 12).
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), CON-02, CON-22

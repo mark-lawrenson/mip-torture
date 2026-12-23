@@ -41,10 +41,10 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.5 (Search worker)
 - **Cross-examined by:** Sol 6.1 (successor thread) ran the screen
 - **Mechanism:** HiGHS ranks open nodes with fixed weights, for example an even split between lower bound and estimate. Other weights may reach the proof with less work. Also called: S2, node-selection constants. The thread text read here does not state the exact weights tried.
-- **Evidence:** Wall time 0.95337 (95% interval 0.89040 to 1.02078). The worst model stayed inside the 1.30 guard, but nodes rose overall. The two Search screens each finished 77 runs with agreeing optimal answers.
+- **Evidence:** Wall time 0.95337 (95% interval 0.89040 to 1.02078). The worst model stayed inside the 1.30 guard, but nodes rose overall. The two Search screens each finished 77 runs with agreeing optimal answers. On par57 `8f304c60c` any order of the queue has at most 0.028 of LP iterations to win, 0.042 with a second look after the first LP (PAR-64). That bounds any other weights too.
 - **Decision:** Near miss against a line of 0.95. Only the `light` gate finished (155,976 cases, 0 failures); `wide` was interrupted and neither 8-thread stage launched. It is unaccepted and incompletely gated. A stack thread now tries it together with I1 and Track 1.
 - **Reopen if:** The stack of I1, S2 and Track 1 gains from it, or a fixed-round timing on dedicated hardware meets the line.
-- **Links:** [screen](https://ampcode.com/threads/T-01a294cd-83b6-707e-af79-097a69f713a8), [proposal](https://ampcode.com/threads/T-01a2932c-6500-74fd-9bc6-1bb09cff90d6), [stack](https://ampcode.com/threads/T-01a29aa5-cefd-7630-9083-dae4a32af85b)
+- **Links:** [screen](https://ampcode.com/threads/T-01a294cd-83b6-707e-af79-097a69f713a8), [proposal](https://ampcode.com/threads/T-01a2932c-6500-74fd-9bc6-1bb09cff90d6), [stack](https://ampcode.com/threads/T-01a29aa5-cefd-7630-9083-dae4a32af85b), [node selection thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4)
 
 ### TREE-05 · Size of the per-model settings prize (four arms) · Reopened
 
@@ -74,21 +74,21 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Fable 5.2 (literature pick 5)
 - **Cross-examined by:** none recorded
 - **Mechanism:** While the root runs, idle cores each start a short tree with different settings, and the solver commits to the best. Also called: learned menu, T5 menu.
-- **Evidence:** No measurement found. The oracle expected 1.0 to 1.06x (speedup, higher is better). It was routed to Track 5 as a 2,000-node prefix probe, with kill rules recorded. For node cuts on or off, a count from finished runs: racing both settings to 5% or 10% of the run and keeping the leader reads 0.991 and 0.995 with the loser free, against a line of 0.90 (118 files, 1 thread, 30 s; worker's figures).
+- **Evidence:** No measurement found. The oracle expected 1.0 to 1.06x (speedup, higher is better). It was routed to Track 5 as a 2,000-node prefix probe, with kill rules recorded. For node cuts on or off, a count from finished runs: racing both settings to 5% or 10% of the run and keeping the leader reads 0.991 and 0.995 with the loser free, against a line of 0.90 (118 files, 1 thread, 30 s; worker's figures). Nine more settings, 118 discovery files, 1 thread, 30 s, chosen on seed 0 at 10%, 25% or 50% of the shorter run and read on seed 1. With the raced work charged, the lowest of 30 readings is 1.057, against a line of 0.90. With the losers free, as on idle cores, the menu of nine reads 0.932, 0.851 and 0.854, each interval across 1.
 - **Decision:** Queued behind Track 5's root LP hand-off, and no run was found. Related evidence is discouraging: an online signal failed (CUT-14) and paired shadow subtrees missed their line (CUT-07).
 - **Reopen if:** TREE-05's test at 8 threads shows the prize on files outside the long ones, and an early lead there predicts the better setting. TREE-05 met its line on the long files, but the race above did not find the arm.
-- **Links:** [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64), [root tuning thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede)
 
-### TREE-08 · Reliability threshold driven by measured LP work · Unexplored
+### TREE-08 · Reliability threshold driven by measured LP work · Active
 
 - **Theme:** Tree size
 - **Proposed by:** Neon (gap hunt against COPT and Gurobi)
 - **Cross-examined by:** none recorded
 - **Mechanism:** Scale `minreliable`, the number of observations before a pseudocost is trusted, by the LP work seen so far. It is one part of a deterministic telemetry controller that also throttles node separation and sizes conflict pools. Also called: N3 telemetry controller, Phase-1 telemetry, `rel`.
-- **Evidence:** No measurement found. The brief expected 1.10 to 1.18x (speedup) for the whole controller.
-- **Decision:** The N1-N3 screen lists this arm as not queued. Only the conflict pool part is being screened (CON-03).
-- **Reopen if:** A screen of this arm alone is registered. The failures of other strong-branching budgets (TREE-13) should be read first.
-- **Links:** [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [N1-N3 screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d)
+- **Evidence:** No measurement found. The brief expected 1.10 to 1.18x (speedup) for the whole controller. A lower threshold tests fewer candidates, as TREE-13's smaller budgets did. Those cost nodes: a quarter of the budget read 1.12 in nodes, 0.96 in LP iterations and 1.04 in time, and half of it broke its guard on qiu and g200x740.
+- **Decision:** The N1-N3 screen lists this arm as not queued. Only the conflict pool part is being screened (CON-03). First step now: one fixed lower threshold, `mip_pscost_minreliable` 8 to 4, as a switch in the experiment of MEAS-17 at 8 threads. Line, set before the runs: the whole 95% interval below 1.00 for LP iterations and for the counted critical path, no file flagged, and the same again on fresh seeds. A screen by model class at one thread has the value 2 as an arm.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [N1-N3 screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d)
 
 ### TREE-09 · Backdoor branching priorities · Unexplored
 
@@ -101,16 +101,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A class of models we care about has small backdoors that are cheap to find at the root.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
 
-### TREE-10 · Restart when a tree-size estimate says so · Unexplored
+### TREE-10 · Restart when a tree-size estimate says so · Killed
 
 - **Theme:** Tree size
 - **Proposed by:** considered by Fable 5.2 (literature oracle)
 - **Cross-examined by:** none recorded
 - **Mechanism:** Estimate the final tree size during the search and restart when the estimate is bad, instead of using fixed restart rules.
-- **Evidence:** No run on HiGHS found. The oracle's note gives a gain of 4% overall. Related HiGHS figures: with the optimum given, restarts switched off read 1.03, and repeated roots are 5.2% of 8-thread wall (Fable, 3 seeds).
-- **Decision:** Considered and not picked. The three restart changes that were tested all lost (TREE-27, TREE-28, TREE-29).
+- **Evidence:** No run on HiGHS found. The oracle's note gives a gain of 4% overall. Related HiGHS figures: with the optimum given, restarts switched off read 1.03, and repeated roots are 5.2% of 8-thread wall (Fable, 3 seeds). Counted on par57 `8f304c60c`: 5 tree restarts in 68 solves, on 4 of 17 files, none of them on seeds 2-3. A restart at 30% inactive integers could touch 0.035 of LP iterations. One of the five went against the pooled data, because a quarter of the workers can force a restart (`checkWorkerRestartVotes`).
+- **Decision:** Killed at its count. The line asked for 4 files with restarts at the wrong moment that keep their sign on fresh seeds, and on fresh seeds the tree didn't restart. The three restart changes that were tested before all lost (TREE-27, TREE-28, TREE-29).
 - **Reopen if:** A count shows restarts at the wrong moment on several files.
-- **Links:** [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64), [roadmap oracle](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130)
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64), [roadmap oracle](https://ampcode.com/threads/T-01a28f9a-1ce6-72c8-a4e5-b78a97540130), [node selection thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4)
 
 ### TREE-11 · Faster branching candidate and pseudocost scoring · Landed
 
@@ -130,7 +130,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** the small-wins integrator reran identity and gates
 - **Mechanism:** Twelve fixed MIP constants for cut rounds, node rounds and restarts become options, and `simplex_update_limit` reaches the LP relaxation, so that settings can be screened without a rebuild. Also called: batch 13, Tuning options.
 - **Evidence:** Every default equals the old constant. Identity 66 of 66 at defaults and 192 of 192 on 32 Netlib LPs. Instructions 1.00004 against batch 12, the cost of reading options.
-- **Decision:** Landed with no speed claim. No result of a screen that varies these options was found.
+- **Decision:** Landed with no speed claim. CUT-01 has since screened `mip_root_sepa_stall_rounds` at 6 and 20 and `mip_root_sepa_rounds_factor` at 4 and 1000, and closed both to other settings. A screen by model class at one thread has both in two of its arms ([thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede)). `mip_node_sepa_progress_factor` is tested as CUT-56. No screen of the other nine options is recorded.
 - **Reopen if:** Not needed; landed.
 - **Links:** [ledger L129](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L129), [`854fd295b`](https://github.com/mark-lawrenson/HiGHS/commit/854fd295ba7fa53ec6da41d14258ee0c3ce29123), [thread](https://ampcode.com/threads/T-01a2932d-20b4-7065-a60e-c159c655c670)
 
@@ -558,10 +558,10 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (tree-size oracle)
 - **Cross-examined by:** the coordinator (Opus 5.6) rescored the raw table
 - **Mechanism:** After taking a node from the queue, HiGHS dives for up to 100 nodes before it picks again. Make that shorter or longer, for every model or chosen per model.
-- **Evidence:** 1 thread, heuristics off, 10 long files (9 at length 1), seeds 0-1. The optimum was meant to be given and was not (see MEAS-10): these are ordinary searches with those heuristics off. Lengths 1, 10 and 1,000 give nodes 0.52, 0.69 and 1.61, and LP iterations 1.34, 1.23 and 1.18. With node cuts off, length 10 leaves nodes at 0.99 and LP iterations at 1.41, so jumping alone saves no nodes and costs LP work. Every run also had to find its solutions, so node order can act through them, and the figures say nothing about the proof tree alone. The extra cut rounds are the likely cause of the smaller tree, but the control can't exclude that node order and cuts work together. Chosen per model on one seed and scored on the other: LP iterations 1.09 both ways.
-- **Decision:** Killed. 100 is close to the best single value, and a choice per model does not carry over between seeds.
-- **Reopen if:** Taking a distant node becomes much cheaper, for example once warm node installs land (LP-02).
-- **Links:** [report](https://ampcode.com/artifacts/tree-size-oracle-findings-44b5520e-52e8-4241-b35c-695887ecf80b), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
+- **Evidence:** 1 thread, heuristics off, 10 long files (9 at length 1), seeds 0-1. The optimum was meant to be given and was not (see MEAS-10): these are ordinary searches with those heuristics off. Lengths 1, 10 and 1,000 give nodes 0.52, 0.69 and 1.61, and LP iterations 1.34, 1.23 and 1.18. With node cuts off, length 10 leaves nodes at 0.99 and LP iterations at 1.41, so jumping alone saves no nodes and costs LP work. Every run also had to find its solutions, so node order can act through them, and the figures say nothing about the proof tree alone. The extra cut rounds are the likely cause of the smaller tree, but the control can't exclude that node order and cuts work together. Chosen per model on one seed and scored on the other: LP iterations 1.09 both ways. On par57 `8f304c60c`, which has warm installs on, 17 long files, 8 threads, seeds 0-3, a node from the queue still takes 7.0 times the LP iterations of a sibling and 15.4 times its counted work, and 56% of that work is cut rounds. So a distant node no longer starts cold, but it isn't cheap (PAR-64). This is a price, not a run with other plunges; the runs themselves are given below. Its "Reopen if" asked for warm node installs, which the stack `c61db4b3b` has. Counted again there: 13 development files with trees of 1,000 nodes or more, 1 thread, default heuristics, zero gaps, seeds 0 and 1. Plunges of 10 nodes read 0.963 (0.775 to 1.197) in LP iterations and 0.627 in nodes. A plunge of one dive reads about 1.4 on seed 0, where pigeon-10 takes 34 times the LP iterations and stops at the limit.
+- **Decision:** Killed. 100 is close to the best single value, and a choice per model does not carry over between seeds. Killed again. Plunges of 10 lost the selection to the rule of TREE-55, and that rule failed on fresh seeds.
+- **Reopen if:** A rule tells in advance on which models a short plunge pays, and holds on seeds it was not chosen on. Cheaper queued nodes are no longer a reason.
+- **Links:** [report](https://ampcode.com/artifacts/tree-size-oracle-findings-44b5520e-52e8-4241-b35c-695887ecf80b), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231), [node selection thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4), [SCIP comparison](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf)
 
 ### TREE-52 · Stop strong-branching trials that do not prune · Killed
 
@@ -602,10 +602,10 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (oracle), from the split of the extra parallel work in PAR-47
 - **Cross-examined by:** a worker (Opus 5.6) ran the screen on seeds 0-2; the coordinator (Opus 5.6) rescored its LP iterations and nodes from the raw logs
 - **Mechanism:** With an incumbent, a node whose bound lies in the top quarter between the global lower bound and the cutoff goes back to the queue and is not dived on. The first node of a plunge is always worked on. Off in heuristics and sub-MIPs. Also called: PLQ, `PLQ=0.75`, plunge quotient; SCIP's `maxplungequot` is similar. TREE-51 limited plunges by length, for every node alike.
-- **Evidence:** Probe on `6c6770cd0` with the node-LP kernel, 17 long files, seeds 0-2, zero gaps, 204 runs, all Optimal with equal optima. LP iterations with discarded work: 1.114 (0.994 to 1.247) at 1 thread and 1.229 (1.018 to 1.483) at 8 simulated workers; on seeds 1-2 alone 1.100 and 1.201. Without qiu, the worst file (3.81 at 8 workers), 1.080 and 1.145. Nodes fall to 0.630 and 0.718, but LP iterations a node rise to 1.77 and 1.71 times. LP iterations above the final optimum at 8 workers fall by 5% as a mean over files, from 0.420 to 0.398 of the 1-thread total, and those below it rise from 1.026 to 1.524.
-- **Decision:** Killed by its line: at most 0.93 at 1 thread and at 8 workers, and a third fewer LP iterations above the final optimum. No clean build was made. A node taken from the queue now leads to 14 nodes, against 54 at 1 thread and 36 at 8 workers, so more of the tree starts from a distant node with its own cut round; that is the likely reason for the dearer nodes. After the final incumbent is found, the top quarter holds nodes the proof needs, and putting them back only delays them.
-- **Reopen if:** Taking a distant node becomes much cheaper, as for TREE-51 (LP-02). With the nodes seen here, LP iterations a node could rise to 1.30 times at most at 8 workers for the line to be met. Turning the rule off after the last incumbent isn't enough: up to that point it changes the 1-thread total by +0.007 and the 8-worker work by +0.215 of that total.
-- **Links:** [screen](https://ampcode.com/threads/T-01a29d63-ee73-76ed-923c-8f57207d4cac), [oracle](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603)
+- **Evidence:** Probe on `6c6770cd0` with the node-LP kernel, 17 long files, seeds 0-2, zero gaps, 204 runs, all Optimal with equal optima. LP iterations with discarded work: 1.114 (0.994 to 1.247) at 1 thread and 1.229 (1.018 to 1.483) at 8 simulated workers; on seeds 1-2 alone 1.100 and 1.201. Without qiu, the worst file (3.81 at 8 workers), 1.080 and 1.145. Nodes fall to 0.630 and 0.718, but LP iterations a node rise to 1.77 and 1.71 times. LP iterations above the final optimum at 8 workers fall by 5% as a mean over files, from 0.420 to 0.398 of the 1-thread total, and those below it rise from 1.026 to 1.524. On par57 `8f304c60c`, which has warm installs on, 17 long files, 8 threads, seeds 0-3, a node from the queue still takes 7.0 times the LP iterations of a sibling and 15.4 times its counted work, and 56% of that work is cut rounds. So a distant node no longer starts cold, but it isn't cheap (PAR-64). This is a price, not a run with other plunges; the runs themselves are given below. Read again on the stack `c61db4b3b`, which starts queued nodes warm, with a trial that tests the child before its LP is solved (`plunge-trial` `a8e87cacb`; the first form solved that LP twice). It was the best of four arms on seeds 0 and 1, at 0.912 (0.772 to 1.079). On fresh seeds 2 to 7, 13 development files, 1 thread, zero gaps: LP iterations 1.052 (0.873 to 1.266), nodes 0.625 (0.457 to 0.855). rout 2.11 (1.20 to 3.73) and misc07 1.90 (1.23 to 2.93) are flagged. pigeon-10 stops at 300 s in both arms on two seeds; without it 1.056. Cut rounds take 2.4 times the LP iterations, and with the extra ones free the rule would still read 0.963 (0.807 to 1.148). The work up to the final solution rises from 0.53 to 0.69 of the stack's total, and the work after it stays at 0.47. SCIP's own setting, which dives only in the lowest quarter of the gap, read 1.123 (0.867 to 1.455) on seeds 0 and 1.
+- **Decision:** Killed by its line: at most 0.93 at 1 thread and at 8 workers, and a third fewer LP iterations above the final optimum. No clean build was made. A node taken from the queue now leads to 14 nodes, against 54 at 1 thread and 36 at 8 workers, so more of the tree starts from a distant node with its own cut round; that is the likely reason for the dearer nodes. After the final incumbent is found, the top quarter holds nodes the proof needs, and putting them back only delays them. Killed again by its line, 0.85 at 1 thread. The part at 8 threads was registered to run only below 1.00, so it did not run.
+- **Reopen if:** A rule tells in advance on which models it pays, and holds on seeds it was not chosen on. Used only on the files where seeds 0 and 1 liked it, it reads 1.07 on seeds 2 to 7.
+- **Links:** [screen](https://ampcode.com/threads/T-01a29d63-ee73-76ed-923c-8f57207d4cac), [oracle](https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603), [node selection thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4), [SCIP comparison](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf)
 
 ### TREE-56 · Prune a node whose LP strip has no integral point · Landed
 
@@ -617,3 +617,80 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Landed as `cece0c955` after its lines and gates. It is a repair and claims no speedup. Long calls remain on one `wide` model at 1 thread: 3.0 and 4.6 s, against 11.1 and 7.2 s without it. The model of the unit test still loops at 2 threads, with about 47,000 closings in one call against 66,540; an earlier build was traced there, and its closing LPs stopped at the objective bound and left no usable proof.
 - **Reopen if:** A call of `branch()` with over 100 closings takes more than 10 s, a strip needs three or more open columns or coefficients above 1000, the closing LPs stop at the objective bound and so leave no proof, or a wrong answer is traced to a pruned strip. The guard charges `epsilon` once for all dropped terms; counting them would close that.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29d75-fdc2-7026-887e-5d8b82dbafc9), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f)
+
+### TREE-64 · Pseudocost samples: test only the side that lacks them, and count a branching once · Active
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (small-win batch)
+- **Cross-examined by:** a reviewer of the same thread found that (a) needs the change that samples a free rounding once at a node, so the two are one switch
+- **Mechanism:** (a) Strong branching tests both directions of a column as long as one of them has too few samples, also the one that has enough. Test only the other one. With it, a column that several LPs of a node round for free gets one sample of zero, not one from each. (b) A node that is evaluated again, because its own LP fixed a column, adds the same branching to the pseudocosts a second time. Count it once. Also called: one side with repeat, again.
+- **Evidence:** Counts, no gains, on 17 long files (8 threads, one seed): (a) 4.3% of the LP iterations test such a direction, and 2.2% of the samples are repeats; (b) 25% of the samples are second ones. Counted again without the repeats, by another thread that built (a) on its own (`2cdb9ea01` on par57 `8f304c60c`, option `mip_pscost_reliable_by_side`, not pushed; worker's figures), 17 long files, 8 threads: such tests are 0.049 and 0.046 of all LP iterations on seeds 0-1 and 2-3, and 0.019 and 0.021 without neos-3703351-marne, where they are 0.39, 0.68, 0.71 and 0.17 at seeds 0 to 3 and one side of one column is tested up to 366 times. What the rule saves for certain on seeds 2-3 is 0.013 without marne and 0.44 of marne. In 118 discovery solves (1 thread, 30 s) it is at least 0.05 in marne's family and two others, against a line of three others. With the option on, marne reads 0.844 and 0.325 in LP iterations at seeds 0 and 1 with the same optimum, and noswot at 1 thread, seed 0, 1.026. No other file was run with it on.
+- **Decision:** (a) `2ed3ca284` on `9f283100e` and (b) `9e91d2188` met their count lines (1% and 3%) and are two switches in the experiment of MEAS-17: LP iterations below 1.00 with no file flagged. The repeats alone missed their line of 5%. The second build gets no run of its own, because `2ed3ca284` holds the same condition.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), TREE-08, TREE-13, best-first strong branching ([thread](https://ampcode.com/threads/T-01a2a037-9725-754d-a1e5-557020b6583c)), [node selection thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4)
+
+### TREE-65 · Keep the pseudocosts of a sub-MIP that restarts · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (small-win batch)
+- **Cross-examined by:** a reviewer of the same thread (Opus 5.6) read the code and found no wrong answer, no race and no dependence on timing
+- **Mechanism:** A restart caps the samples of each pseudocost at `mip_pscost_minreliable`. Sub-MIPs run with 0 there, so a sub-MIP that restarts sets all its counts to 0, which means unknown.
+- **Evidence:** On 17 long files (8 threads, one seed) 0.1% of the LP iterations in sub-MIPs come after such a restart, all of them on g200x740.
+- **Decision:** Killed at the count: the line was 5%. `6f512b02c` is one line and works.
+- **Reopen if:** Sub-MIPs restart more often.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), TREE-50
+
+### TREE-66 · Count an integer column once in the restart rate · Parked
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (restart audit of the node selection thread)
+- **Cross-examined by:** the coordinator (Opus 5.6) read the raw logs of 8 of the 17 files, both seeds: only neos-3703351-marne has a substitution at a check
+- **Mechanism:** `HighsMipSolverData::percentageInactiveIntegers` takes all substitutions of the clique table off the integer columns that are left. A substituted column that is fixed later has already left that list, so it counts as inactive twice and the rate reads too high. The rate decides the restarts after the first root LP, in the root's cut loop and at the end of the root, and it scales the votes on a restart in the tree. The repair takes off only the substitutions whose column isn't fixed. Also called: double count.
+- **Evidence:** A count on today's path, no gain (worker's figures): par57 `8f304c60c` with a log of every check (`b05c131db`, not pushed), 17 long files with uccase8 and air04 among them, 8 threads, seeds 0-1, 34 solves with the nodes, LP iterations and objective of the runs without that log. **A decision differs on 0 files, against a line of 3**, in 1,360 checks in the root, 1,724 in sub-MIPs and 4,544 votes in the tree. Only neos-3703351-marne has substitutions at a check: at most 4, at most 2 of them fixed, so the rate is at most 0.18 points too high. Its nearest case reads 2.79% where 2.70% is right, against a limit of 2.5%. As a control, the 50 corpus files at 1 thread, seed 0: 5 of them count a column twice, the rate is at most 2.1 points too high, and no restart differs.
+- **Decision:** Missed its line, so it gets no path runs. The repair is one line and hasn't been built.
+- **Reopen if:** A model turns up where it moves a restart, or another change edits this function and can take the repair along.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4), TREE-10, PAR-59, PAR-64
+
+### TREE-67 · Root and search settings chosen by model structure · Active
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (root tuning), from the owner's request for structure-driven tuning of the first phase
+- **Cross-examined by:** none yet; the figures are the worker's, not rescored
+- **Mechanism:** HiGHS uses the same cut rounds, separators, heuristic effort and reliability threshold on every model. Read 13 classes from the presolved model and the first root (pure binary, mostly continuous, fixed charge, dense, degenerate and others) and change a setting only in the class where it pays. Close to CUT-09, TREE-05, TREE-07, TREE-08. Also called: settings screen, `nopath`, `sb2`, PLAN.md.
+- **Evidence:** 118 discovery files, 89 families, seeds 0 and 1, 1 thread, 30 s, LP iterations. Nine settings by 13 classes, 108 pairs tested. Path separator off on pure-binary models 0.883 (0.768 to 1.015), elsewhere 1.586 (1.220 to 2.063), corrected p 0.030. `mip_pscost_minreliable` 2 on mostly continuous models 0.886 (0.804 to 0.977), elsewhere 1.117 (1.001 to 1.247), raw p 0.0027, corrected p 0.226. Solves in class 8 to 8 and 10 to 9. No setting helps everywhere. Not registered: a file's best of ten settings on one seed reads 0.879 (0.748 to 1.034) on the other, and 1.125 in the median when the settings' names are shuffled on one seed, so settings do carry over between seeds; what predicts them is open. A likely reasonfor the first lead, read in the code at `ecaaacf41` and not tested: `HighsPathSeparator` combines rows only through continuous columns, so on a model without any it only tries single rows. "No continuous column" would then be the rule fixed in advance that CUT-09 asks for. Two signals for node cuts have failed on these files: fixed-charge rows (H1), and how often cut rounds move the bound at the first ten nodes.
+- **Decision:** Open. Both leads repeat on seeds 3 and 4 (REPEAT.md, sha256 c39d8651). Line: at most 0.92 with the 97.5% interval below 1.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede), CUT-09, TREE-05, TREE-07, TREE-08
+
+### TREE-68 · Bound a node by adding up Gomory rows · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (SCIP comparison)
+- **Cross-examined by:** a second reader derived the validity conditions and checked them on 194 random tableaux in exact fractions
+- **Mechanism:** After a node's LP, build the Gomory rows of its fractional basic columns and climb in their multipliers from the LP's dual solution. The sum is a valid bound without a simplex iteration. If it passes the cutoff, the node closes before strong branching. Also called: additive bounding, one-row penalties, count A.
+- **Evidence:** Counted on 14 development files, seed 0, 12 of them with 200 branched nodes or more. All rows, until nothing moves, save 2.4% of LP iterations pooled (0.0 to 6.3) before the rows are paid for. Five rows save 0.6%, and -5.0% after paying half an iteration a row. No bound was wrong.
+- **Decision:** Killed. The line was 20% with all rows and 10% net with five. The nodes it closes are the last level of the tree.
+- **Reopen if:** A bound from the node's own basis closes nodes with large subtrees, not only leaves.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), TREE-35, TREE-36, TREE-37, TREE-47, CUT-35
+
+### TREE-69 · Close several strong-branching sides before the next LP · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (SCIP comparison), from SCIP's `branch_relpscost.c`
+- **Cross-examined by:** none recorded
+- **Mechanism:** SCIP collects up to five bound changes from closed strong-branching sides at one LP point, then propagates and solves again. HiGHS moves to the other child and solves after the first. Also called: maxbdchgs, count C.
+- **Evidence:** LP iterations spent on solving a node again inside `branch()`: 2.4%, mean of 12 files, 8.7% at most. That is the ceiling.
+- **Decision:** Killed. Under 3% it is no small win either. The line was written after two of the 12 files had been seen.
+- **Reopen if:** Strong branching closes several sides at one node much more often than on these files.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), TREE-03, TREE-44, TREE-52
+
+### TREE-70 · Return to the cut loop after root strong branching fixes a column · Unexplored
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (SCIP comparison), from SCIP's `solve.c`
+- **Cross-examined by:** none recorded
+- **Mechanism:** SCIP gives the root one more cut round, and the restart test, for every five columns that strong branching fixes there. HiGHS solves the LP only. Above one thread both children at depth 1 get a cut loop on the new bounds, which takes most of the gain.
+- **Evidence:** By reading only. On 13 logs a side closed at the root on 5 files, and moved the bound by at most 7.3% of the gap left.
+- **Decision:** Not counted. Estimate 0.99 to 1.02.
+- **Reopen if:** At least 4 of the 69 development files fix 2.5% of their integers there on two of three seeds.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), TREE-28, TREE-54, CUT-01, PRE-25

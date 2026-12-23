@@ -1,0 +1,29 @@
+{
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 9,
+  "detail": "no answer after 22.0 s; the limit was 5 s",
+  "family": "judge:cover-loop",
+  "harness": "0.1.0",
+  "id": "hang-deadline-cfa6a254",
+  "kind": "hang.deadline",
+  "options": {
+    "abs_gap": "0",
+    "rel_gap": "0",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/hang-deadline-cfa6a254",
+  "rows": 5,
+  "solver": "candidate",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

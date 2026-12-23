@@ -782,3 +782,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** The first form missed its line, because drayage-100-12 is flagged, and the dive form is closed. The root form is being rebuilt with polishing held to 10% of the LP iterations spent so far, without a floor. It joins a batch if LP iterations over all 69 development files, 8 threads, seeds 21 to 25, read once, are below 1.00, also without the best model, and no model is flagged at 1.25. A flagged model closes it.
 - **Reopen if:** Not applicable while active.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a0a0-4b2d-720d-871c-a71036dc6872), LP-34
+
+### LP-72 · Skip a row of the inverse if what ruled its dual out last time still does · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (kernel thread, planning subagent)
+- **Cross-examined by:** the same thread fixed the end lines before any run, and a count on seeds not used before tested them
+- **Mechanism:** After a node LP `computeBasicDegenerateDuals` solves for a row of the basis inverse for every basic integer column at a bound, and most rows are thrown away because one nonbasic row or column with a zero dual rules the reduced cost out. The idea remembers that row or column and leaves the solve out while it still rules the dual out with the old entry of the tableau. A wrong guess loses a reduced cost, so the path changes. Also called: shadow rows, blocker memory, idea 1 of the kernel plan.
+- **Evidence:** Counts only, the worker's figures, on the solver's own path (`path-1-shadow-rows.patch` on `0cc0ee3a6`). qiu, seeds 1 to 3, 1 thread: 96,026 rows, 76,551 rejected and 19,475 accepted. The rule foresees 61.7% of the rejections (line 75%), and would lose 2,092 accepted duals, 10.7% (line 8% on a file with 1,000 or more). It saves 0.12% of that file's ticks. On the recorded node LPs of 18 files the price is 0.7 to 1.0% of pooled instructions, an estimate, against a line of 1.5%, once the rows are solved side by side. The other 18 files of the count were not run.
+- **Decision:** Killed on the first file, since one failed line ends it.
+- **Reopen if:** A test that proves the rejection, and does not guess it, for less than the solve costs. The rows then have to stop feeding `densB`, which picks between two paths through the factor, so that needs a line for path changes too.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-ef30-7292-92b4-55730c591d47)
