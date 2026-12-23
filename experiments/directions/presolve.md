@@ -292,12 +292,12 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** Presolve
 - **Proposed by:** Fable 5.2 (tree-size oracle)
-- **Cross-examined by:** none recorded
+- **Cross-examined by:** Opus 5.6 (reformulation thread) found the fault in the first count and repeated it
 - **Mechanism:** In each row `x <= u*y`, replace u by the largest x the LP relaxation allows, with the objective cutoff as a row. Close to PRE-25.
-- **Evidence:** 0 of 3,209 rows tighten on qiu, ran12x21, ran13x13, g200x740 and mc7, with or without the optimum as cutoff. Worker's count.
-- **Decision:** Killed at the count.
-- **Reopen if:** A model class turns up whose flows the LP alone keeps well below their arc capacities.
-- **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66)
+- **Evidence:** Counted again on 2026-12-23, because the first count was wrong. Its script, `vubtight.py`, set the cost back before it read the model status. That clears the status, so it skipped all 3,209 rows and printed 0. The old "0 of 3,209 with or without the optimum as cutoff" is withdrawn. With the status read first, on the same five files and LPs: without a cutoff 0 of 3,209 rows tighten. With the optimum as cutoff 595 of the 740 rows of g200x740 tighten and 119 of them are at least halved, and none of the 2,469 rows of qiu, ran12x21, ran13x13 and mc7 does. Worker's count.
+- **Decision:** Stays killed, now because of reach and price: without a cutoff the LP tightens nothing, and with the optimum it helps one file of five. What that is worth on g200x740 stands in PRE-25: all bounds at the optimum cut its LP iterations to 0.38 and cost 3.1 times the solve, and the cheap form at the root's own incumbent reads 0.98 (0.57 to 1.69) with its cost.
+- **Reopen if:** A model class turns up whose flows the LP alone, without a cutoff, keeps well below their arc capacities. For a form with a cutoff, the price in PRE-25 applies.
+- **Links:** [oracle](https://ampcode.com/threads/T-01a29c9e-ea12-732c-92e4-0d342b528101), [roadmap](https://ampcode.com/artifacts/tree-size-5x-roadmap-3c574cd5-5ecf-4bfe-b3bd-f8768ad49d66), [new count](https://ampcode.com/threads/T-01a2a1b4-0f40-7562-a73f-8a761b64c371)
 
 ### PRE-28 · Lifting for probing · Killed
 
