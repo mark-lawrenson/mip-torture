@@ -380,8 +380,16 @@ them. Both sides share their random seeds, so where a change does not reach, it 
 noise. `moved` names the models on which it took another path at any seed: another status,
 bound, point, or number of nodes or iterations. Every answer is judged, the conclusions and
 optima of one model must agree, and a few solves of each side are repeated: `sound` is false
-when an answer fails or a repeat does other work. Iterations that a build discards count
-only if every side reports them.
+when an answer fails or a repeat has another status, bound, point, number of nodes or of
+iterations, or another `serial_work`, the counted work of the main thread, from a build that
+reports it.
+
+Iterations that a build discards when one worker ends the search count in the lines only if
+every side reports them. How many there are depends on timing, so two runs of one solve can
+differ in them and in nothing else: `repeats.discarded_differs` in the last line names such
+solves. Each line therefore has the same reading without them as `kept`, and under
+`iterations` what each side kept and discarded and in how many of its solves. Where `kept`
+falls on the other side of a line than the reading itself, the result rests on timing.
 
 Iterations saved by stopping sooner inside the tolerances are not saved. No arm or factor
 meets a line while its `finish` calls it `looser`, by the rule of `speedup`

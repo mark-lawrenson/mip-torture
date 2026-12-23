@@ -232,9 +232,10 @@ std::string solve(const std::string& path, const std::vector<std::pair<std::stri
     if (Highs_getIntInfoValue(highs, "crossover_iteration_count", &iterations) == kHighsStatusOk && iterations >= 0)
       out << " crossover_iterations=" << iterations;
     // Work the counts above leave out: a fork clears it from the other workers when one
-    // ends the search. Upstream has no such counters, and its reply no such keys.
+    // ends the search. And the counted work of the main thread outside the parallel rounds.
+    // Upstream has no such counters, and its reply no such keys.
     for (const char* name : {"discarded_nodes", "discarded_lp_iterations", "discarded_heuristic_lp_iterations",
-                             "discarded_sepa_lp_iterations"}) {
+                             "discarded_sepa_lp_iterations", "serial_work"}) {
       int64_t count = 0;
       if (Highs_getInt64InfoValue(highs, (std::string("mip_") + name).c_str(), &count) == kHighsStatusOk && count >= 0)
         out << ' ' << name << '=' << count;

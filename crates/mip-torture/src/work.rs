@@ -3,8 +3,10 @@
 //! A change that takes another path through the search moves the time of one long model by
 //! a third, so a gain of a few percent needs many solves, and timing them needs a quiet
 //! machine. The LP iterations of HiGHS do not depend on the machine: the same build, model,
-//! seed and thread count give the same number anywhere. This module runs such solves on
-//! any machine, as many at once as it holds, and reads them by the rules of `AGENTS.md`:
+//! seed and thread count give the same number anywhere. Those that a build discards when one
+//! worker ends the search do: how far the others get before they stop depends on timing. This
+//! module runs such solves on any machine, as many at once as it holds, and reads them by the
+//! rules of `AGENTS.md`:
 //!
 //! - Every solve is a row in a file. A row that is there is not run again, so an experiment
 //!   can be stopped and continued, and the rows of the baseline can be shared by everyone
@@ -16,8 +18,10 @@
 //! - Every answer is judged as in a gate, and the conclusions and optima of one model must agree.
 //! - A solver that stops inside the tolerances of the kernel saves iterations and is no better:
 //!   no line is met by one that finishes less, by the rule of `speedup` (`bench::Finishes`).
-//! - Some runs are repeated. If a repeat does other work, the counts mean nothing and the
-//!   reading says so.
+//! - Kept and discarded iterations are reported apart. A line is read with both, and `kept`
+//!   says what the ratio is without those that depend on timing.
+//! - Some runs are repeated. If a repeat has another status, bound, point, number of nodes or of
+//!   kept iterations, or another serial clock, the counts mean nothing and the reading says so.
 //!
 //! It measures work and not time: what a verdict on speed is stays with `speedup`.
 
@@ -43,6 +47,8 @@ use std::time::{Duration, Instant};
 pub const SHIFT: f64 = 10.0;
 /// The reply key of the LP iterations a build dropped.
 pub const DROPPED: &str = "discarded_lp_iterations";
+/// The reply key of the work a build counts on the main thread outside its parallel rounds.
+const SERIAL: &str = "serial_work";
 /// How many fresh seeds a side a flagged model is looked at again on.
 const FRESH: u64 = 10;
 /// The most factors of a design, which is what sixteen runs a file keep apart.
@@ -336,9 +342,9 @@ impl<'a> Bench<'a> {
         self.rows.get(&self.key(&Solve { model, setting, seed, again: false }))
     }
 
-    /// The work of a row, if its solve ended with a conclusion.
-    fn done(&self, row: &Value) -> Option<f64> {
-        let dropped = if self.dropped { row[DROPPED].as_u64()? } else { 0 };
+    /// The work of a row, if its solve ended with a conclusion, with what it dropped or without.
+    fn done(&self, row: &Value, dropped: bool) -> Option<f64> {
+        let dropped = if dropped { row[DROPPED].as_u64()? } else { 0 };
         (row["status"] != "limit").then_some(())?;
         Some((row["lp_iterations"].as_u64()? + dropped) as f64 + SHIFT)
     }
@@ -442,7 +448,7 @@ impl<'a> Bench<'a> {
             }
         };
         row["seconds"] = json!((seconds * 1000.0).round() / 1000.0);
-        for key in ["nodes", "lp_iterations", "discarded_nodes", DROPPED, "root_iterations", "instructions"] {
+        for key in ["nodes", "lp_iterations", "discarded_nodes", DROPPED, SERIAL, "root_iterations", "instructions"] {
             row[key] = json!(get(&fields, key).and_then(|text| text.parse::<u64>().ok()));
         }
         for key in ["objective", "first_bound", "root_bound"] {
@@ -575,6 +581,13 @@ impl Tally {
         Reading::of(&self.logs(None))
     }
 
+    /// The mean and the models that lose, for a reading that decides nothing.
+    fn brief(&self, limit: f64) -> Value {
+        let mut line = self.reading().map_or(json!({}), |reading| reading.json());
+        line["flagged"] = json!(self.flagged(limit));
+        line
+    }
+
     fn flagged(&self, limit: f64) -> Vec<String> {
         self.models.iter().filter(|(_, reading)| reading.flagged(limit)).map(|(name, _)| name.clone()).collect()
     }
@@ -599,8 +612,20 @@ impl Bench<'_> {
     }
 
     /// The logs of the work of a setting on a model, or `None` if a solve did not conclude.
-    fn logs(&self, model: usize, setting: usize, seeds: &[u64]) -> Option<Vec<f64>> {
-        seeds.iter().map(|seed| Some(self.done(self.row(model, setting, *seed)?)?.ln())).collect()
+    fn logs(&self, model: usize, setting: usize, seeds: &[u64], dropped: bool) -> Option<Vec<f64>> {
+        seeds.iter().map(|seed| Some(self.done(self.row(model, setting, *seed)?, dropped)?.ln())).collect()
+    }
+
+    /// The LP iterations that these settings kept and dropped at the seeds of the experiment, and in
+    /// how many of their solves they dropped any.
+    fn apart(&self, settings: &[usize]) -> Value {
+        let solves = settings.iter().flat_map(|setting| (0..self.models.len()).map(move |model| (model, *setting)));
+        let rows: Vec<&Value> = solves
+            .flat_map(|(model, setting)| self.experiment.seeds.iter().filter_map(move |seed| self.row(model, setting, *seed)))
+            .collect();
+        let sum = |key: &str| rows.iter().filter_map(|row| row[key].as_u64()).sum::<u64>();
+        let dropping = rows.iter().filter(|row| row[DROPPED].as_u64() > Some(0)).count();
+        json!({"kept": sum("lp_iterations"), "discarded": sum(DROPPED), "solves": rows.len(), "discarding": dropping})
     }
 
     /// Whether two settings did the same work at every one of these seeds.
@@ -612,12 +637,12 @@ impl Bench<'_> {
 
     /// One setting against the baseline, setting 0, over the models of `only`. Also returns
     /// the models on which a side did not conclude, by which side that was.
-    fn compare(&self, setting: usize, only: &[usize], seeds: &[u64], base: &[u64]) -> (Tally, Value) {
+    fn compare(&self, setting: usize, only: &[usize], seeds: &[u64], base: &[u64], dropped: bool) -> (Tally, Value) {
         let mut models = BTreeMap::new();
         let mut unsolved = json!({"baseline": [], "candidate": []});
         for model in only.iter().copied() {
             let name = self.name(model);
-            let (old, new) = (self.logs(model, 0, base), self.logs(model, setting, seeds));
+            let (old, new) = (self.logs(model, 0, base, dropped), self.logs(model, setting, seeds, dropped));
             for (side, logs) in [("baseline", &old), ("candidate", &new)] {
                 if logs.is_none() {
                     if let Some(list) = unsolved[side].as_array_mut() {
@@ -643,11 +668,11 @@ impl Bench<'_> {
 
     /// The contrast of a design along `signs`, one for each of its runs: the work of the runs
     /// with a plus over those with a minus, for every model on which all of them concluded.
-    fn contrast(&self, signs: &[bool]) -> Tally {
+    fn contrast(&self, signs: &[bool], dropped: bool) -> Tally {
         let mut models = BTreeMap::new();
         for model in 0..self.models.len() {
             let seeds = &self.experiment.seeds;
-            let Some(runs) = (0..signs.len()).map(|run| self.logs(model, run, seeds)).collect::<Option<Vec<_>>>() else {
+            let Some(runs) = (0..signs.len()).map(|run| self.logs(model, run, seeds, dropped)).collect::<Option<Vec<_>>>() else {
                 continue;
             };
             let side = |sign: bool| -> Vec<f64> {
@@ -663,7 +688,7 @@ impl Bench<'_> {
         let mut stopped: BTreeMap<usize, BTreeSet<(usize, u64)>> = BTreeMap::new();
         for model in 0..self.models.len() {
             for (run, seed) in (0..runs).flat_map(|run| self.experiment.seeds.iter().map(move |seed| (run, *seed))) {
-                if self.row(model, run, seed).and_then(|row| self.done(row)).is_none() {
+                if self.row(model, run, seed).and_then(|row| self.done(row, self.dropped)).is_none() {
                     stopped.entry(model).or_default().insert((run, seed));
                 }
             }
@@ -743,13 +768,22 @@ impl Bench<'_> {
 }
 
 impl Bench<'_> {
-    /// How many of these repeats did the work of the first solve again.
+    /// The first solve and the repeat of each of these.
+    fn twice<'b>(&'b self, repeats: &'b [Solve]) -> impl Iterator<Item = [&'b Value; 2]> {
+        let both = |again: &Solve| Some([self.row(again.model, again.setting, again.seed)?, self.rows.get(&self.key(again))?]);
+        repeats.iter().filter_map(both)
+    }
+
+    /// How many of these repeats did the work of the first solve again. A build with a clock of
+    /// counted work must read the same on its main thread too. What it dropped need not be the same.
     pub fn steady(&self, repeats: &[Solve]) -> usize {
-        let same = |again: &&Solve| {
-            let first = self.row(again.model, again.setting, again.seed);
-            matches!((first, self.rows.get(&self.key(again))), (Some(one), Some(other)) if Bench::same(one, other))
-        };
-        repeats.iter().filter(same).count()
+        self.twice(repeats).filter(|[first, again]| Bench::same(first, again) && first[SERIAL] == again[SERIAL]).count()
+    }
+
+    /// The repeats that dropped another number of LP iterations than the first solve.
+    fn wavering(&self, repeats: &[Solve]) -> Value {
+        let differ = self.twice(repeats).filter(|[first, again]| first[DROPPED] != again[DROPPED]);
+        differ.map(|[first, again]| json!({"model": first["model"], "kept": first["lp_iterations"], "discarded": [first[DROPPED], again[DROPPED]]})).collect()
     }
 
     /// The number of the instance of this name.
@@ -829,7 +863,7 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
     };
     for (index, name) in experiment.arm.keys().enumerate() {
         let setting = index + 1;
-        let (tally, unsolved) = bench.compare(setting, &every, &experiment.seeds, &base);
+        let (tally, unsolved) = bench.compare(setting, &every, &experiment.seeds, &base, bench.dropped);
         // A model is flagged by chance one time in three, over nineteen of them, so each is
         // looked at again on fresh seeds alone.
         let flagged: Vec<usize> =
@@ -842,7 +876,7 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
             let more = planned(&flagged, &[0, setting], &fresh, &fresh);
             bench.run(more.clone())?;
             solves.extend(more);
-            let (second, unsolved) = bench.compare(setting, &flagged, &fresh, &fresh);
+            let (second, unsolved) = bench.compare(setting, &flagged, &fresh, &fresh, bench.dropped);
             // Only a reading clears a model: one that a side did not finish there stays flagged.
             let cleared = |name: &String| second.models.get(name).is_some_and(|reading| !reading.flagged(limit));
             losers = flagged.iter().map(|model| bench.name(*model)).filter(|name| !cleared(name)).collect();
@@ -864,6 +898,10 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
         line["arm"] = json!(name);
         line["unsolved"] = unsolved;
         line["flagged_again"] = json!({"seeds": FRESH, "by_model": again, "unsolved": unread, "failed": losers});
+        if bench.dropped {
+            line["kept"] = bench.compare(setting, &every, &experiment.seeds, &base, false).0.brief(limit);
+            line["iterations"] = json!({"baseline": bench.apart(&[0]), "candidate": bench.apart(&[setting])});
+        }
         line["finish"] = finish;
         line["met"] = json!(held);
         lines.push(line);
@@ -886,7 +924,7 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
     let lost: Vec<String> = lost.map(|(model, _)| bench.name(*model)).collect();
     let mut together = 0.0;
     for (factor, name) in factors.iter().enumerate() {
-        let tally = bench.contrast(&signs(factor));
+        let tally = bench.contrast(&signs(factor), bench.dropped);
         together += tally.reading().map_or(0.0, |reading| reading.log);
         let mut line = tally.json(limit);
         let finish = bench.finishes(&partners(&runs, factor));
@@ -895,6 +933,11 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
         met &= held.unwrap_or(true);
         line["event"] = json!("factor");
         line["factor"] = json!(name);
+        if bench.dropped {
+            let side = |sign: bool| (0..runs.len()).filter(|run| runs[*run][factor] == sign).collect::<Vec<usize>>();
+            line["kept"] = bench.contrast(&signs(factor), false).brief(limit);
+            line["iterations"] = json!({"without": bench.apart(&side(false)), "with": bench.apart(&side(true))});
+        }
         line["dropped"] = dropped.clone();
         line["lost"] = json!(lost);
         line["finish"] = finish;
@@ -916,7 +959,7 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
             }
         }
         for (signs, names) in &pairs {
-            if let Some(reading) = bench.contrast(signs).reading() {
+            if let Some(reading) = bench.contrast(signs, bench.dropped).reading() {
                 let mut line = reading.json();
                 line["event"] = json!("pair");
                 line["pairs"] = json!(names);
@@ -925,8 +968,13 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
                 lines.push(line);
             }
         }
-        let (stack, unsolved) = bench.compare(runs.len() - 1, &every, &experiment.seeds, &experiment.seeds);
-        let mut line = stack.json(limit);
+        let stack = |dropped: bool| bench.compare(runs.len() - 1, &every, &experiment.seeds, &experiment.seeds, dropped);
+        let (tally, unsolved) = stack(bench.dropped);
+        let mut line = tally.json(limit);
+        if bench.dropped {
+            line["kept"] = stack(false).0.brief(limit);
+            line["iterations"] = json!({"baseline": bench.apart(&[0]), "candidate": bench.apart(&[runs.len() - 1])});
+        }
         line["event"] = json!("stack");
         line["from_factors"] = json!((together.exp() * 10_000.0).round() / 10_000.0);
         line["unsolved"] = unsolved;
@@ -939,7 +987,7 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
     let line = json!({"event": "work", "experiment": id, "models": count, "settings": sides, "solves": solves.len(),
                       "seeds": experiment.seeds, "base_seeds": base, "threads": experiment.threads(),
                       "workers": workers.keys().collect::<Vec<_>>(), "rows": lab.rows, "measure": if bench.dropped { "lp_iterations with discarded" } else { "lp_iterations" }, "shift": SHIFT,
-                      "repeats": {"run": repeats.len(), "same": repeated}, "failed": faults["failed"],
+                      "repeats": {"run": repeats.len(), "same": repeated, "discarded_differs": bench.wavering(&repeats)}, "failed": faults["failed"],
                       "disagree": faults["disagree"], "sound": sound && steady,
                       "looser": looser, "met": experiment.line.map(|_| met && sound && steady)});
     lines.push(line);
@@ -1019,6 +1067,9 @@ mod tests {
             early=on) bound=0.999995;;
             status=*) status=${option#*=};;
             counts=on) counts=discarded_lp_iterations=1000;;
+            counts=vary) counts=discarded_lp_iterations=$(date +%N | sed 's/^0*//');;
+            serial=on) counts=serial_work=7;;
+            serial=vary) counts=serial_work=$(date +%N | sed 's/^0*//');;
             drift=on) drift=$(date +%N | sed 's/^0*//');;
         esac; done
         echo "done $id status=$status objective=1 dual_bound=$bound x=1 nodes=$nodes lp_iterations=$((work + 10 * seed + drift)) $counts"
@@ -1053,12 +1104,13 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("mip-torture-work-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let rows = |name: &str| dir.join(name);
+        let repeats = |same: u64| json!({"run": 4, "same": same, "discarded_differs": []});
         let arms = "families = ['x']\ncases = 1\ntime_limit = 5\nseeds = [1, 2, 3]\nline = {ratio = 0.6}\n";
         let (lines, met) = trial(&format!("{arms}[arm.half.options]\nhalf = 'on'\n"), &rows("half"));
         // (510 + 10 seed) / (1010 + 10 seed), a little over a half at each seed, on every model.
         assert!(met, "{lines:?}");
         assert!(lines[0]["ratio"].as_f64().is_some_and(|ratio| (0.51..0.52).contains(&ratio)));
-        assert_eq!((&lines[0]["models"], &lines[1]["repeats"]), (&json!(4), &json!({"run": 4, "same": 4})));
+        assert_eq!((&lines[0]["models"], &lines[1]["repeats"]), (&json!(4), &repeats(4)));
         // An interruption cuts the last line off: only that solve is run again.
         let text = std::fs::read_to_string(rows("half")).unwrap();
         assert_eq!(text.lines().count(), 4 * 3 * 2 + 4);
@@ -1132,9 +1184,25 @@ mod tests {
         assert_eq!((&lines[0]["ratio"], &lines[1]["measure"]), (&json!(1.0), &json!("lp_iterations")));
         let (lines, _) = trial(&format!("{factors}options = {{counts = 'on'}}\n[arm.half.options]\nhalf = 'on'\n"), &rows("two"));
         assert!(lines[0]["ratio"].as_f64().is_some_and(|ratio| (0.75..0.76).contains(&ratio)), "{lines:?}");
+        // What each side kept is read apart: 1010 and 510 iterations on each of four models.
+        assert!(lines[0]["kept"]["ratio"].as_f64().is_some_and(|ratio| (0.50..0.52).contains(&ratio)), "{lines:?}");
+        let side = |kept: u64| json!({"kept": kept, "discarded": 4000, "solves": 4, "discarding": 4});
+        assert_eq!(lines[0]["iterations"], json!({"baseline": side(4040), "candidate": side(2040)}));
         // Counts that do not repeat themselves are no measurement.
         let (lines, met) = trial(&format!("{factors}[arm.drift.options]\ndrift = 'on'\n"), &rows("drift"));
-        assert_eq!((&lines[1]["repeats"], &lines[1]["sound"], met), (&json!({"run": 4, "same": 2}), &json!(false), false));
+        assert_eq!((&lines[1]["repeats"], &lines[1]["sound"], met), (&repeats(2), &json!(false), false));
+        // What a build drops can depend on timing: that is named, and the rest still holds. Its serial
+        // clock can not.
+        let half =
+            |option: &str| trial(&format!("{factors}options = {{{option}}}\n[arm.half.options]\nhalf = 'on'\n"), &rows(option));
+        let (lines, met) = half("counts = 'vary'");
+        assert!(met && lines[0]["kept"]["ratio"].as_f64().is_some_and(|ratio| (0.50..0.52).contains(&ratio)), "{lines:?}");
+        let differs = lines[1]["repeats"]["discarded_differs"].as_array().map(Vec::len);
+        assert_eq!((&lines[1]["repeats"]["same"], differs), (&json!(4), Some(4)));
+        assert_eq!(
+            (&half("serial = 'on'").0[1]["repeats"], &half("serial = 'vary'").0[1]["repeats"]),
+            (&repeats(4), &repeats(0))
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
