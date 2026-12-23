@@ -331,3 +331,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed. It missed the count line (half the conflicts on two of three files: 49%, 52% and 30% with literals that only sleep), so it can't join a small-wins batch either, although it is below 1.00 on fresh seeds with nothing flagged. The interval can't show a gain of a few percent. No gates were run.
 - **Reopen if:** A set of fixed-charge files with many dead conflicts turns up, or the small-wins owner registers a new count line on seeds not used here (0 to 12).
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), CON-02, CON-22
+
+### CON-31 · A clause-learning search without LPs beside the root · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.6 (root-to-proof thread)
+- **Cross-examined by:** the coordinator (Opus 5.6) set conditions when 194 of the 441 runs had finished and one had been read, and rescored the result from the raw rows. The conditions: one calibration for the two clocks, the files that chose the settings left out, and the line met in both readings of the clock
+- **Mechanism:** Three of the seven threads that idle during the root each run a search that never solves an LP of the whole model. It branches, propagates the rows, learns a clause from each conflict, jumps back and restarts, as a SAT solver does. The first one to finish ends the solve. Also called: `RP_CDCL`, `RpCdcl.h`, LP-free search.
+- **Evidence:** 49 permitted files that the search had never seen, six seeds, 4 counted seconds a run. It closes lectsched-2 on all six seeds and decomp1 on three; the fork solves both at one node. Over 144 files the counted critical path reads 0.953 on seeds 0 to 2 and 0.975 on seeds 3 to 5. With the optimum as its cutoff it closes the same two files and no third, so it lacks the proofs, not only the solutions. On the development files it had read 0.943, with four files at half the path or less. Seven of those files chose its settings, and without them it reads 0.971 with one file.
+- **Decision:** Killed. The line was at most 0.97, and at least three files from two model families at half the path or less, on both triples of seeds. The better triple has two such files and the worse has one.
+- **Reopen if:** Three permitted files from two sources turn up that take the fork more than 100 nodes and that a search without LPs closes in a few seconds, with settings chosen on other files. chromaticindex32-8, enlight8, railway_8_1_0 and neos18 don't count, because they chose the settings here.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a480-4bd0-74c6-a109-7fdfcd5d7a40), [diagnosis](https://ampcode.com/artifacts/root-to-proof-diagnosis-43b4ddde-a468-4fd7-8aa1-1c43cce551b5), CON-07, CON-17, PAR-67

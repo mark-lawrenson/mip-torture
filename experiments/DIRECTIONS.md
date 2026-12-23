@@ -59,13 +59,13 @@ An entry looks like this:
 | [LP kernel](#lp-kernel) | 8 | 2 | 8 | 2 | 10 | 43 | 73 |
 | [Cuts](#cuts) | 2 | 0 | 11 | 1 | 6 | 42 | 62 |
 | [Presolve](#presolve) | 2 | 0 | 14 | 0 | 3 | 19 | 38 |
-| [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 16 | 30 |
+| [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
 | [Symmetry](#symmetry) | 2 | 0 | 5 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 1 | 2 | 8 | 3 | 3 | 32 | 49 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 34 | 8 | 78 | 13 | 55 | 254 | 442 |
+| All | 34 | 8 | 78 | 13 | 55 | 255 | 443 |
 
 ## Tree size
 
@@ -436,6 +436,7 @@ An entry looks like this:
 | [CON-28](directions/conflict-analysis.md#con-28--learn-a-conflict-when-repropagation-prunes-a-node--active) | Learn a conflict when repropagation prunes a node | Active | Opus 5.6 (small-win batch) |
 | [CON-29](directions/conflict-analysis.md#con-29--propagate-the-objective-again-when-the-cutoff-improves--killed) | Propagate the objective again when the cutoff improves | Killed | two hunters of Opus 5.6 (small-win batch), each on its own |
 | [CON-30](directions/conflict-analysis.md#con-30--resolve-conflict-literals-that-can-never-fire--killed) | Resolve conflict literals that can never fire | Killed | Opus 5.6 (SCIP comparison), from SCIP's `isBoundchgUseless` |
+| [CON-31](directions/conflict-analysis.md#con-31--a-clause-learning-search-without-lps-beside-the-root--killed) | A clause-learning search without LPs beside the root | Killed | Opus 5.6 (root-to-proof thread) |
 
 ## Symmetry
 
