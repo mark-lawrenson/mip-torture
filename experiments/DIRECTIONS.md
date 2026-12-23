@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 7 | 2 | 9 | 1 | 3 | 39 | 61 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
 | [Cuts](#cuts) | 4 | 0 | 7 | 0 | 4 | 37 | 52 |
-| [Presolve](#presolve) | 1 | 2 | 9 | 0 | 3 | 17 | 32 |
+| [Presolve](#presolve) | 1 | 2 | 10 | 0 | 3 | 17 | 33 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 3 | 15 | 27 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 0 | 1 | 9 | 15 |
 | [Primal/LNS](#primallns) | 0 | 2 | 7 | 0 | 1 | 30 | 40 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 11 | 2 | 16 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 29 | 13 | 57 | 8 | 42 | 239 | 388 |
+| All | 29 | 13 | 58 | 8 | 42 | 239 | 389 |
 
 ## Tree size
 
@@ -366,6 +366,7 @@ An entry looks like this:
 | [PRE-30](directions/presolve.md#pre-30--one-work-budget-for-probing-that-grows-with-what-it-finds--killed) | One work budget for probing that grows with what it finds | Killed | Opus 5.6 (presolve thread) |
 | [PRE-31](directions/presolve.md#pre-31--factor-repeated-row-parts-through-a-new-column--parked) | Factor repeated row parts through a new column | Parked | Opus 5.6 (presolve thread) |
 | [PRE-32](directions/presolve.md#pre-32--replace-x-by-y-when-y--1-makes-the-only-blocking-row-redundant--active) | Replace x by y when y = 1 makes the only blocking row redundant | Active | Opus 5.6 (essay-leads worker), from popso v0.7.0 |
+| [PRE-33](directions/presolve.md#pre-33--upstreams-knapsack-presolve--parked) | Upstream's knapsack presolve | Parked | Mark Turner (HiGHS #3807) and Franz Wesselmann (#3984), both merged upstream after 1.16.1; the coordinator (Opus 5.6) asked for the count |
 
 ## Conflict analysis
 
