@@ -283,10 +283,10 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Neon (Dec 23 briefs)
 - **Cross-examined by:** Opus 5.5 ran the three parts together and one at a time
 - **Mechanism:** Three ways to reach a good incumbent early: a feasibility pump that keeps the objective, a small sub-MIP that repairs violated rows, and a crossover of stored incumbents. Also called: Brief F, Objective FP 2.0, violated-row repair, pool crossover.
-- **Evidence:** 19 long files, seeds 0-2, 8 threads, 57 runs an arm. The line asked for a better or much earlier final incumbent on 5 models; every arm scored 0. For all parts, pump, repair and crossover: nodes 0.790, 1.045, 0.969 and 0.893; critical-path LP iterations 1.011, 1.010, 1.018 and 1.030. No wrong answers.
+- **Evidence:** 19 long files, seeds 0-2, 8 threads, 57 runs an arm. The line asked for a better or much earlier final incumbent on 5 models; every arm scored 0. For all parts, pump, repair and crossover: nodes 0.790, 1.045, 0.969 and 0.893; critical-path LP iterations 1.011, 1.010, 1.018 and 1.030. No wrong answers. The pump part never tested a working pump: it blended the model's objective into the costs of `HighsPrimalHeuristics::feasibilityPump` and kept that function's signs. At its base `cc9d0efb8`, `highs/mip/HighsPrimalHeuristics.cpp:1688-1691` gives an integer column at or above its rounded value the cost -1 and one below it +1, which pushes the LP away from the rounded point (HEUR-41). The repair and the crossover each ran alone as well, so their figures don't depend on it.
 - **Decision:** Killed. Repair and crossover raised the incumbent 17 and 53 times, but the tree reaches those points anyway. The pump improved it once in 33 runs.
 - **Reopen if:** A repair brings solutions the tree does not find by itself, shown by an earlier final incumbent on 5 models.
-- **Links:** [screen](https://ampcode.com/threads/T-01a2979f-145c-76ee-96a6-ec916bd2f66e), [proposal](https://ampcode.com/threads/T-01a296ee-d251-718f-9d70-547374f0e78c), [brief](https://ampcode.com/artifacts/dec-23-mip-briefs-d-f-966a722c-de2d-446c-996f-0e914231561a?version=1)
+- **Links:** [screen](https://ampcode.com/threads/T-01a2979f-145c-76ee-96a6-ec916bd2f66e), [proposal](https://ampcode.com/threads/T-01a296ee-d251-718f-9d70-547374f0e78c), [brief](https://ampcode.com/artifacts/dec-23-mip-briefs-d-f-966a722c-de2d-446c-996f-0e914231561a?version=1), HEUR-41
 
 ### HEUR-27 · Turn Feasibility Jump off inside sub-MIPs · Killed
 
@@ -469,6 +469,17 @@ Misses in `light` by seed, 150 seconds each, on `c64f0a3de`. A text can be hit m
 | 2026122393 | 3 | 8 | 3 | 5 |
 
 A run at seed 2026122391 was stopped before it finished and is not counted. It had 2 texts for the fork and none for upstream by then.
+
+### HEUR-41 · Put the cost signs of the feasibility pump right · Parked
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (tree-size diagnosis) and, apart from it, the audit of the lanes thread
+- **Cross-examined by:** the coordinator (Opus 5.6) read `feasibilityPump` and rescored the 99 logs of the pilot with its own script
+- **Mechanism:** The pump rounds the LP solution and then prices the integer columns so that the next LP lands closer to the rounded point. HiGHS has the two signs swapped: a column at or above its rounded value gets the cost -1. The LP minimises, so the column moves further away. Swapping the signs alone would be wrong too, because a binary that sits at 1 needs -1 to stay there. The probe gives +1 to a column above its rounded value or rounded to its lower bound, and -1 to one below it or rounded to its upper bound. It also gives -1 to a general integer that sits on its rounded value between its bounds, which pushes it off. A commit should give that one 0, because no linear cost can hold it there. The pump runs at the end of the root of the main solve, and only without an incumbent. Upstream 1.16.1 has the same lines. Also called: FP, `feasibilityPump`, pump signs, letter F.
+- **Evidence:** Pilot on 11 permitted files whose root had ended without a solution at seed 0 or 1: root alone, seeds 0 to 2, 1 thread, probe `a8722bb39` on the stack `c61db4b3b` with the repair of the cutoff for start solutions, not pushed. Line, fixed before the first run (`LINE.md`, sha256 `9bf94ae3…`): with the probe the root ends with a solution on at least 3 files where today's code has none at the same seed, each on two seeds or more. **Missed: 1 file, neos-3373491-avoca.** As the code is, the LP moved away from the rounded point in all 176 rounds. With the probe it moved closer in 442 of 445 rounds on the 8 files without general integers, and never away. None of these 8 gained a solution on two seeds; 22433 gained one at seed 0 and lost one at seed 2. On the 3 files with general integers the LP still moved away in 98 of 108 rounds, so the pilot doesn't show what a right pump does there. avoca is one of them, and its solutions are 16% above the best known value; neos-2652786-brda, another, gained one at a single seed. Ten times the effort, for information only, gave a solution on 3 files at two seeds or more, for 1.4 times the LP iterations of the root, and those solutions are poor. The probe itself takes 0.98 of the LP iterations of the root.
+- **Decision:** Parked as a source of speed: the line is missed. The signs go in for correctness alone, with the price 0 for general integers, in a later set of repairs that changes paths anyway. That commit claims no gain.
+- **Reopen if:** another idea builds on the pump, or a root without a solution turns out to cost much on files with general integers. Either needs the price 0 described above and files outside these 11.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-dd37-77ab-8335-4158964d542c), HEUR-26
 
 ### HEUR-42 · SCIP's rounding heuristics in every root cut round · Killed
 
