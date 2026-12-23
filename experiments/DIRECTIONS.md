@@ -61,11 +61,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 2 | 2 | 11 | 0 | 3 | 18 | 36 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 3 | 16 | 28 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 1 | 9 | 16 |
-| [Primal/LNS](#primallns) | 0 | 2 | 8 | 0 | 1 | 31 | 42 |
+| [Primal/LNS](#primallns) | 0 | 2 | 8 | 0 | 1 | 32 | 43 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 12 | 2 | 17 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 28 | 13 | 63 | 10 | 44 | 251 | 409 |
+| All | 28 | 13 | 63 | 10 | 44 | 252 | 410 |
 
 ## Tree size
 
@@ -482,6 +482,7 @@ An entry looks like this:
 | [HEUR-40](directions/primal-lns.md#heur-40--keep-an-exact-solution-over-one-that-gains-only-the-cutoff-step--parked) | Keep an exact solution over one that gains only the cutoff step | Parked | Opus 5.6, from its trace of the count `missed` in the `light` gate; all figures here are its own |
 | [HEUR-41](directions/primal-lns.md#heur-41--put-the-cost-signs-of-the-feasibility-pump-right--parked) | Put the cost signs of the feasibility pump right | Parked | Opus 5.6 (tree-size diagnosis) and, apart from it, the audit of the lanes thread |
 | [HEUR-42](directions/primal-lns.md#heur-42--scips-rounding-heuristics-in-every-root-cut-round--killed) | SCIP's rounding heuristics in every root cut round | Killed | Opus 5.6 (SCIP comparison) and the tree-gap thread, which found iskar's optimum by SCIP's shifting |
+| [HEUR-43](directions/primal-lns.md#heur-43--a-work-limit-for-line-search-rounding--killed) | A work limit for line-search rounding | Killed | the earlier primal work, which noticed that `linesearchRounding` has no work limit |
 
 ## Structural
 
