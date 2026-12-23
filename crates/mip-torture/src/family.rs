@@ -100,12 +100,14 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
 /// `repeated-blocks` keeps its symmetry only without the transforms that treat columns or
 /// rows apart, which the gates need for every other family.
 /// `one-machine` is hard at a dozen jobs: drawn with the rest, it left `gate` a sixth of its cases.
-pub const NAMED_FAMILIES: [(&str, Family); 5] = [
+/// `variable-bounds` is for one presolve rule; drawn with the rest it would move every seed of every gate.
+pub const NAMED_FAMILIES: [(&str, Family); 6] = [
     ("fine-scales", fine_scales),
     ("tolerance-edge", tolerance_edge),
     ("close-costs", close_costs),
     ("repeated-blocks", repeated_blocks),
     ("one-machine", one_machine),
+    ("variable-bounds", variable_bounds),
 ];
 
 fn fin(value: Q) -> Ext {
@@ -930,6 +932,128 @@ fn cumulative(draw: &Draw) -> Result<Case, String> {
     Ok(case)
 }
 
+/// Columns that a binary switches between two values, as in `x <= y`. The objective and the
+/// demand row want such a column high, and only its link blocks it: with the binary one way
+/// the link has room for all of the range, and the other way for none. So some best point has
+/// `x = low + (high - low) y`, and presolve may put that in the place of `x`. A link closes
+/// with the binary at zero, or at one as in `x + y <= 1`, and holds one column or several.
+///
+/// Half the links miss this by one unit, and a row on the columns of a block may block them
+/// too. Substituting there is wrong.
+///
+/// A block is solved by enumeration. The rows between blocks hold binaries alone and the best
+/// points meet them, so with integer columns the optimum is proven however many blocks there
+/// are. In a third of the cases the columns whose best value is an end of their range whatever
+/// the binaries are, or a whole number, are continuous. The point is then still optimal, and
+/// that nothing is better is left to the search.
+fn variable_bounds(draw: &Draw) -> Result<Case, String> {
+    let continuous = draw.int(0, 2) == 2;
+    let (mut cols, mut rows, mut best): (Vec<Col>, Vec<Row>, Vec<Q>) = Default::default();
+    let mut binaries = Vec::new();
+    for _ in 0..draw.count(1, 3) {
+        let first = cols.len();
+        let switches = draw.int(1, 3) as usize;
+        let width = draw.int(1, 4) as usize;
+        // Whether the links of a switch close with it at one. The switch then earns something.
+        let inverted: Vec<bool> = (0..switches).map(|_| draw.int(0, 3) == 3).collect();
+        let mut part: Vec<Col> = Vec::new();
+        for (index, inverted) in inverted.iter().enumerate() {
+            let cost = q(draw.int(0, 30) * if *inverted { 1 } else { -1 });
+            part.push(Col { name: format!("x{}", first + index), lower: fin(q(0)), upper: fin(q(1)), integer: true, cost });
+        }
+        // Each column with its low end, its range and its switch.
+        let ends: Vec<(i64, i64, usize)> = (0..width)
+            .map(|_| (draw.pick(&[0, 0, 0, -1, 2]), draw.pick(&[1, 1, 1, 2, 3]), draw.int(0, switches as i64 - 1) as usize))
+            .collect();
+        for (index, (low, range, _)) in ends.iter().enumerate() {
+            part.push(Col {
+                name: format!("x{}", first + switches + index),
+                lower: fin(q(*low)),
+                upper: fin(q(low + range)),
+                integer: true,
+                cost: q(draw.int(0, 9)),
+            });
+        }
+        let blocked = draw.int(0, 3) == 3;
+        let mut part_rows: Vec<Row> = Vec::new();
+        // A point that every row will allow: the switches open, and a column high if nothing but its link holds it.
+        let mut open: Vec<i64> = inverted.iter().map(|inverted| i64::from(!inverted)).collect();
+        open.extend(ends.iter().map(|(low, _, _)| *low));
+        let mut whole = vec![true; switches + width];
+        for (switch, inverted) in inverted.iter().enumerate() {
+            let held: Vec<usize> = (0..width).filter(|index| ends[*index].2 == switch).collect();
+            let together = draw.flag();
+            let links: Vec<Vec<usize>> = if together { vec![held] } else { held.into_iter().map(|one| vec![one]).collect() };
+            for link in links.into_iter().filter(|link| !link.is_empty()) {
+                // 0 and 1 no miss, 2 too little room with the switch open, 3 a unit too much with it closed.
+                let miss = draw.int(0, 3);
+                let weights: Vec<i64> = link.iter().map(|_| if together { draw.pick(&[1, 1, 2, 3]) } else { 1 }).collect();
+                let of = |end: &dyn Fn(&(i64, i64, usize)) -> i64| -> i64 {
+                    link.iter().zip(&weights).map(|(index, weight)| weight * end(&ends[*index])).sum()
+                };
+                let closed = of(&|(low, _, _)| *low) + i64::from(miss == 3);
+                let opened = of(&|(low, range, _)| low + range) + if miss == 2 { -1 } else { draw.pick(&[0, 0, 1, 5]) };
+                let (side, step) = if *inverted { (opened, opened - closed) } else { (closed, closed - opened) };
+                let mut coefs = vec![(switch, q(step))];
+                coefs.extend(link.iter().zip(&weights).map(|(index, weight)| (switches + index, q(*weight))));
+                coefs.retain(|(_, coef)| !coef.is_zero());
+                part_rows.push(row(rows.len() + part_rows.len(), Ext::NegInf, fin(q(side)), coefs));
+                for index in link {
+                    if miss < 2 && !blocked {
+                        open[switches + index] += ends[index].1;
+                    }
+                    whole[switches + index] = !continuous || blocked || (together && miss >= 2);
+                }
+            }
+        }
+        if blocked {
+            let weights: Vec<i64> = ends.iter().map(|_| draw.int(1, 5)).collect();
+            let least: i64 = weights.iter().zip(&ends).map(|(weight, (low, _, _))| weight * low).sum();
+            let room: i64 = weights.iter().zip(&ends).map(|(weight, (_, range, _))| weight * range).sum();
+            let coefs = weights.iter().enumerate().map(|(index, weight)| (switches + index, q(*weight))).collect();
+            part_rows.push(row(rows.len() + part_rows.len(), Ext::NegInf, fin(q(least + draw.int(0, room))), coefs));
+        }
+        if draw.flag() {
+            let mut coefs: Vec<(usize, i64)> = (0..switches).map(|index| (index, draw.int(-3, 3))).collect();
+            coefs.extend((0..width).map(|index| (switches + index, draw.int(0, 3))));
+            coefs.retain(|(_, coef)| *coef != 0);
+            let reached: i64 = coefs.iter().map(|(col, coef)| coef * open[*col]).sum();
+            let coefs = coefs.into_iter().map(|(col, coef)| (col, q(coef))).collect();
+            part_rows.push(row(rows.len() + part_rows.len(), fin(q(reached - draw.int(0, 3))), Ext::PosInf, coefs));
+        }
+        let alone = instance(Sense::Max, q(0), part.clone(), part_rows.clone());
+        let Some(Enumerated::Optimal { point, .. }) = enumerate(&alone, BLOCK_LIMIT) else {
+            return Err("a block has no optimum that enumeration finds".into());
+        };
+        best.extend(point);
+        part.iter_mut().zip(whole).for_each(|(col, whole)| col.integer = whole);
+        cols.extend(part);
+        binaries.extend(first..first + switches);
+        for mut row in part_rows {
+            for (col, _) in &mut row.coefs {
+                *col += first;
+            }
+            rows.push(row);
+        }
+    }
+    let mut relaxed = vec![false; rows.len()];
+    for _ in 0..draw.count(0, 2) {
+        let coefs: Vec<(usize, Q)> =
+            coefficients(draw, binaries.len()).into_iter().map(|(index, coef)| (binaries[index], coef)).collect();
+        let (lower, upper) = sides(draw, &activity(&coefs, &best));
+        rows.push(row(rows.len(), lower, upper, coefs));
+        relaxed.push(true);
+    }
+    let whole = cols.iter().all(|col| col.integer);
+    let instance = instance(Sense::Max, q(draw.int(-5, 5)), cols, rows);
+    let certificates = Certificates { point: Some(best), relaxed: whole.then_some(relaxed), ..Certificates::default() };
+    let case = Case::certify("variable-bounds", instance, certificates)?;
+    if whole && case.facts.lower != case.facts.upper {
+        return Err("the blocks do not prove their optimum".into());
+    }
+    Ok(case)
+}
+
 /// Fixed-charge supply with big-M links: `x <= M * open`, with M up to 1e8.
 fn big_m(draw: &Draw) -> Result<Case, String> {
     let count = draw.count(1, 4);
@@ -1287,6 +1411,9 @@ mod tests {
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
             "planted-witness" | "knapsack" | "big-m" | "set-cover" | "close-costs" | "repeated-blocks" | "one-machine" => {
                 assert!(upper.finite().is_some())
+            }
+            "variable-bounds" => {
+                assert!(upper.finite().is_some() && (lower == upper || case.instance.cols.iter().any(|col| !col.integer)))
             }
             // A trap may be infeasible, but never unbounded, and it is always settled.
             "tolerance-trap" => assert!(lower == upper && *lower != Ext::NegInf),

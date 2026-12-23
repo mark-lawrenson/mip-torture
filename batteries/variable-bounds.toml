@@ -1,0 +1,19 @@
+# Columns that a binary switches between two values, as in `x <= y`, beside links that miss
+# this by one unit: see `variable_bounds` in family.rs. For a change to the presolve rule that
+# puts the binary in the place of the column (`HPresolve::dualFixing`).
+#
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run variable-bounds
+#
+# The point of every case is optimal, so one run is judged in full without another run, the
+# search or the reference, and the time goes to more cases.
+solvers = ["candidate-fast"]
+baseline = "highs-fast"
+families = ["variable-bounds"]
+runs = [1, 1]
+seconds = 120
+cases_per_round = 300
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"
