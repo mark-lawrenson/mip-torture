@@ -352,7 +352,7 @@ An entry looks like this:
 | [PRE-27](directions/presolve.md#pre-27--tighten-variable-upper-bound-coefficients-with-the-lp--killed) | Tighten variable upper bound coefficients with the LP | Killed | Fable 5.2 (tree-size oracle) |
 | [PRE-28](directions/presolve.md#pre-28--lifting-for-probing--killed) | Lifting for probing | Killed | Fable 5.2 (tree-size oracle) |
 | [PRE-29](directions/presolve.md#pre-29--raise-knapsack-weights-to-what-the-capacity-can-really-use--parked) | Raise knapsack weights to what the capacity can really use | Parked | Opus 5.6 (toy gap study) |
-| [PRE-30](directions/presolve.md#pre-30--one-work-budget-for-probing-that-grows-with-what-it-finds--active) | One work budget for probing that grows with what it finds | Active | Opus 5.6 (presolve thread) |
+| [PRE-30](directions/presolve.md#pre-30--one-work-budget-for-probing-that-grows-with-what-it-finds--killed) | One work budget for probing that grows with what it finds | Killed | Opus 5.6 (presolve thread) |
 | [PRE-31](directions/presolve.md#pre-31--factor-repeated-row-parts-through-a-new-column--parked) | Factor repeated row parts through a new column | Parked | Opus 5.6 (presolve thread) |
 | [PRE-32](directions/presolve.md#pre-32--replace-x-by-y-when-y--1-makes-the-only-blocking-row-redundant--active) | Replace x by y when y = 1 makes the only blocking row redundant | Active | Opus 5.6 (essay-leads worker), from popso v0.7.0 |
 

@@ -321,15 +321,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The structure census (MEAS-13) finds at least two permitted files that need a tree and have bin-packing rows with large, uneven weights.
 - **Links:** [study](https://ampcode.com/threads/T-01a29cd7-a726-7594-b94f-ccd379aa96f1)
 
-### PRE-30 · One work budget for probing that grows with what it finds · Active
+### PRE-30 · One work budget for probing that grows with what it finds · Killed
 
 - **Theme:** Presolve
 - **Proposed by:** Opus 5.6 (presolve thread)
 - **Cross-examined by:** the coordinator (Opus 5.6) read the brief only
-- **Mechanism:** Replace the two counters that stop probing. A probe that removes nothing is charged its work; each removed column and new clique adds budget. PRE-02 only cuts probing short and PRE-16 stops by yield.
-- **Evidence:** Worker's figures, not rescored. On 190 permitted files in random order 47 change and 14 lose 5% or more of their columns; columns 0.987 (0.979 to 0.994), presolve CPU 1.40 pooled. LP iterations at 8 threads, seeds 11 to 13, on 27 files whose size changes: 0.876 (0.716 to 1.044), and 0.940 without neos-932721. A saving isn't shown. blp-ir98 is worse, 1.89 on two seeds.
-- **Decision:** `7910e5b93` on `43b7b8e45`, not pushed. It may join a batch if columns are at most 0.985 on 78 files not used before with pooled presolve CPU at most 1.45, and LP iterations are below 1.00 on seeds 31 to 35, read apart on a list of files and on the 50 corpus files, with no model still flagged at 1.25 after ten fresh seeds. Root presolve is 0.9% of the 8-thread wall on 12 long files, so presolving in parallel isn't worth a build.
-- **Reopen if:** Not applicable while active.
+- **Mechanism:** Replace the two counters that stop probing outside sub-MIPs. A probe that removes nothing is charged its work; each removed column adds 2 nnz to the budget and each new clique 100. PRE-02 only cuts probing short and PRE-16 stops by yield. Also called: earning budget, `probing-work-budget`.
+- **Evidence:** Worker's figures, not rescored. `7910e5b93` on `43b7b8e45`, not pushed. The count line, read once on one thread: of 78 files not used before, 70 gave a reading, and their presolved columns fall to 0.965 (0.925 to 0.994), or 0.979 (0.952 to 0.996) without neos-876808, against 0.985. **Pooled presolve CPU is 1.491, against 1.45: missed.** 28 files change and 7 lose 5% or more of their columns. bab3 alone adds 177 s, and without it the CPU is 1.252. On bab3 one round of 197,901 probes took about 170 s and removed 1.5% of the columns. The budget ended at ten times the work done, and 98% of it was credit for removed columns. Earlier, on `cece0c955`: LP iterations 0.876 (0.716 to 1.044) on 27 files whose size changes, and 0.940 without neos-932721, not shown.
+- **Decision:** Killed as built, by the line registered before the run. The credit for a removed column grows with the nonzeros of the model, so on a large model a few columns pay for minutes of probing. The count came first and failed, so LP iterations on seeds 31 to 35, the gates and the repeats at 8 threads were not run. Files that keep their size but change path, such as air03, were never measured.
+- **Reopen if:** The credit depends on the share of the model that a column is, not on its nonzeros, with constants chosen on files already seen, and the same count line is met on permitted files that no version has run on.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a085-c940-77e7-8a82-450a195845cc), PRE-02, PRE-16
 
 ### PRE-31 · Factor repeated row parts through a new column · Parked
