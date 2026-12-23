@@ -707,3 +707,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked by its line, which asked for a quarter of the gap on six files from four sources; it was four files from four sources. The second part, the solver with the rows, was not run, so no saving is known.
 - **Reopen if:** CUT-62 is built, because the same code can then try one pricing round on blocks that differ; or two more stalled permitted files reach a quarter of the gap.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a317-02fa-7364-8192-72beef1a01f9), CUT-62, TREE-39, LP-48
+
+### CUT-64 · Order a pool's propagated cuts by birth instead of age · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (small-win batch), from a hunt through the cut pool
+- **Cross-examined by:** a mock of the pool gave the same state with the old and the new order in 700 of 700 runs; the thread's main agent read the patch for ties and for cuts in an LP
+- **Mechanism:** A cut pool keeps its propagated cuts in a set ordered by age, so that the oldest lose propagation first. Each pass that ages the pool changes nearly every key, and so takes out and puts back nearly every node of the set. Ordered by the pass at which a cut had age 0, the set stays as it is and the order is the same. The hash of a cut is kept too, where it was computed again when the cut left the pool. Also called: birth keys, rule R8.
+- **Evidence:** On the stack with PAR-57 (`7d469ab7c`), 19 long files, seed 0, 1 thread: 0.9984 of the instructions (geometric mean; pooled 0.9990), and no file rises. Lowest ran13x13 0.992 and neos-1430701 0.994. The path is the same on 19 of 19 files at 1 thread and on 17 of 17 at 8 threads.
+- **Decision:** Killed by its line, set before the runs: at most 0.998 of the instructions. The saving is there and too small to carry. `66f85f2bc`, not pushed.
+- **Reopen if:** A profile shows that ageing the cut pools takes more than 1% of the instructions, for example with much larger pools.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), LP-73
