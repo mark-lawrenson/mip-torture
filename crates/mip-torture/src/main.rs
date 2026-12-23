@@ -6,6 +6,7 @@
 //! mip-torture work <experiment.toml> --rows FILE [--reuse FILES] [--jobs J]   (LP iterations of changes: see work.rs)
 //! mip-torture certify <battery> [--seconds S] [--jobs J]   (stores an exact point next to each corpus file)
 //! mip-torture import <file.mps>                     (restates a file in the strict MPS subset)
+//! mip-torture permitted < names                     (prints the models of a list that any run may use)
 //! mip-torture selftest
 //! mip-torture judge <file.mps> [--solver NAME] [--options KEY=VALUE,...] [--bank DIR]
 //! mip-torture replay <bank entry> [--solver NAME] [--sanitize]
@@ -50,6 +51,7 @@ const USAGE: &str =
        mip-torture work <experiment.toml> --rows FILE [--reuse FILE,...] [--jobs J]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
+       mip-torture permitted < names
        mip-torture selftest [--allow-unsandboxed]
        mip-torture judge <file.mps> [--solver NAME] [--options KEY=VALUE,...] [--bank DIR] [--allow-unsandboxed]
        mip-torture replay <bank entry> [--solver NAME] [--sanitize] [--allow-unsandboxed]
@@ -66,6 +68,7 @@ fn main() -> ExitCode {
         // `saboteur` is the earlier name, kept for older solver files.
         Some("faulty" | "saboteur") if args.len() >= 3 => io(faulty::run(&args[1], &args[2..])),
         Some("import") if args.len() == 2 => restate(&args[1]),
+        Some("permitted") if args.len() == 1 => permitted(),
         Some("run" | "bench" | "speedup" | "work" | "certify" | "selftest" | "judge" | "replay") => command(&args),
         _ => Err(USAGE.to_string()),
     };
@@ -256,6 +259,15 @@ fn parse<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, String> {
 fn restate(path: &str) -> Result<bool, String> {
     let instance = import::read(&read(Path::new(path))?).map_err(|reason| format!("{path}: {reason}"))?;
     print!("{}", mt_kernel::mps::write(&instance)?);
+    Ok(true)
+}
+
+/// Prints the models of the list on standard input that are not sealed, for a script that downloads them.
+fn permitted() -> Result<bool, String> {
+    let list = std::io::read_to_string(std::io::stdin()).map_err(|error| error.to_string())?;
+    for name in sealed::permitted(&list) {
+        println!("{name}");
+    }
     Ok(true)
 }
 

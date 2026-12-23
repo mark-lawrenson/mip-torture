@@ -25,6 +25,24 @@ pub fn sealed(names: &[String]) -> Vec<&str> {
     names.iter().map(String::as_str).filter(held).collect()
 }
 
+/// The names in a list of models, one a line, that any run may use, in the order given. A line may be
+/// a name, a file name or a URL. Whoever downloads models asks this first, so that no script needs a
+/// filter of its own.
+pub fn permitted(list: &str) -> Vec<String> {
+    let names: Vec<String> = list.lines().map(name).filter(|name| !name.is_empty()).map(String::from).collect();
+    let held = sealed(&names);
+    names.iter().filter(|name| !held.contains(&name.as_str())).cloned().collect()
+}
+
+/// The name of a model, as the lists have it, from the name, path or URL of its file.
+fn name(line: &str) -> &str {
+    let file = line.trim().rsplit('/').next().unwrap_or_default();
+    [".gz", ".mps"].iter().fold(file, |rest, end| match rest.len().checked_sub(end.len()) {
+        Some(at) if rest.is_char_boundary(at) && rest[at..].eq_ignore_ascii_case(end) => &rest[..at],
+        _ => rest,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -34,5 +52,15 @@ mod tests {
         let names = ["P200X1188C", "stormg2_1000", "Satellites3-25", "SP98ir", "p200x1188", "sp98i", "xsatellites", "#", ""]
             .map(String::from);
         assert_eq!(sealed(&names), ["P200X1188C", "stormg2_1000", "Satellites3-25", "SP98ir"]);
+    }
+
+    #[test]
+    fn a_list_loses_its_sealed_models_however_their_files_are_written() {
+        // In each group a banned name, a member of a holdout family, a long-wide name, and one that is free.
+        let list = "p200x1188c\nsatellites3-25\nsp98ir\nflugpl\n\n\
+                    P200x1188c.mps.gz\nreblock166.mps.gz\nsp98ir.MPS\r\nnoswot.mps.gz\n\
+                    https://miplib.zib.de/WebData/instances/p200x1188c.mps.gz\n./satellites3-25.mps\n/a/sp98ir.mps\n b/qiu.mps \n";
+        assert_eq!(permitted(list), ["flugpl", "noswot", "qiu"]);
+        assert!(permitted("").is_empty());
     }
 }

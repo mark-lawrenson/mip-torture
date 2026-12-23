@@ -10,7 +10,7 @@ This project builds faster, verified open-source MIP optimisation in MIT-license
 
 - Search [`experiments/DIRECTIONS.md`](experiments/DIRECTIONS.md), the catalog of every direction tried or proposed, and name the entries closest to yours in the brief. Say what you do differently. A killed idea needs an answer to its "Reopen if" line.
 - Never run, name or tune on a Mittelmann or MIPLIB benchmark-v2 file, or on a holdout file. Their published logs may be read in aggregate. Don't run the unfiltered `ctest` of HiGHS: some of its tests load such files. `^(flugpl|gt2|dcmulti)--` is the allowed set.
-- The 19 files of `corpus/long` are development files, and all of them have been seen. Workers leave `corpus/long-wide` alone, so that it stays unseen until a frozen build is tested on it. Before you download any model, compare its name with `banned.txt`, `holdout-stems.txt` and the first word of each line of `long-wide.txt`, where a hash follows the name. The harness can't refuse a run of the HiGHS binary itself.
+- The 19 files of `corpus/long` are development files, and all of them have been seen. Workers leave `corpus/long-wide` alone, so that it stays unseen until a frozen build is tested on it. Before you download any model, pass its name through `mip-torture permitted`, and fetch only what it prints. Don't write a filter of your own: `holdout-stems.txt` holds prefixes, and in `long-wide.txt` a hash follows each name. The harness can't refuse a run of the HiGHS binary itself.
 - The harness refuses a corpus that holds a banned, holdout or `long-wide` model: `run`, `bench`, `speedup` and `certify` exit 2. `--look "<why>"` is only for a frozen finalist, the baseline's control run on the timing host, or the run on the benchmark set, and the coordinator decides on it. Commit the line it adds to `experiments/looks.jsonl`.
 - Never rename or link a model to get past that check: it reads file names only.
 - Run Gurobi and other commercial solvers on toy models only, never on a corpus file. Keep every Gurobi and COPT figure, and every conclusion about how either performs, also one drawn from published logs, in Amp threads and private Space artifacts: none goes in the ledger, the catalog, other files here or in the fork, a commit message or a pull request (the owner, 2026-12-22).
@@ -48,6 +48,7 @@ target/release/mip-torture work <experiment.toml> --rows FILE [--reuse FILE,...]
 target/release/mip-torture judge <file.mps> [--options KEY=VALUE,...] [--bank DIR]   # one model from anywhere
 target/release/mip-torture certify <battery>      # store an exact point next to each file of its corpus
 target/release/mip-torture import <file.mps>      # a file from the wild, restated in the strict subset
+target/release/mip-torture permitted < names      # the models of a list that any run may use: ask before every download
 ```
 
 After a gate that passes, read `no_answer` in the summaries of `light`, `wide`, `light-t8` and

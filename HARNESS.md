@@ -476,6 +476,13 @@ Each look is printed and appended to `experiments/looks.jsonl` before anything
 runs, with the command and a digest of both workers. Commit that line. Only file
 names are checked, so never rename one of these models.
 
+`permitted` takes a list of names, file names or URLs and prints the names that are
+not sealed, one a line. Every download goes through it:
+
+```sh
+curl -s https://miplib.zib.de/downloads/collection-v1.test | target/release/mip-torture permitted
+```
+
 ## Reproducing the CLI solution-export bug
 
 On [this 8-column model](bank/cli/wrong-infeasible-point-233e5862/instance.mps),
