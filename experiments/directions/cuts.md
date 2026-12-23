@@ -628,3 +628,82 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Not counted. Estimate 0 to 1 point of root gap, and 0.98 to 1.02 in LP iterations.
 - **Reopen if:** A root-only run with the optimum given as cutoff closes 3 points more of the root gap on average over the 69 files. That is its best case, since the row is tightest then.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), PRE-25, TREE-35, CUT-19, CUT-42
+
+### CUT-60 · Choice rows times a state, for linearised products · Parked
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (dual-bound thread)
+- **Cross-examined by:** none recorded
+- **Mechanism:** `x >= k (y_a + y_b - 1)` costs the LP nothing while y_a + y_b <= 1. When b runs over a row that must hold a 1, the products of a with that row must pay: the sum of x/k over the products, plus the y without a product, is at least y_a. That is the choice row times y_a with products the model already has. Not CUT-28 (four chosen binaries times rows), CUT-37 (triangles need all three products) or CUT-48. Also called: RLT-1, 520-3, `prodrow.py`.
+- **Evidence:** Rows added to the model text, no solver code. `cd74be790`, 1 thread, optimum given, heuristics and tree restarts off, 200 s, seeds 0 to 4, 40 runs. No finished run ended off the optimum. Gap left at the end over that of the model as it is: neos-3665875-lesum 0.21, neos-3660371-kurow 1.02. The controls finish on every seed, with LP iterations 1.04 (0.66 to 1.63) on neos18 and 0.43 (0.37 to 0.48) on neos-3759587-noosa. **Reach:** 21 of 685 permitted files hold such rows.
+- **Decision:** Parked by its line, which asked for half the gap on both stalled files.
+- **Reopen if:** Two more permitted files with such products turn up that need a tree, and on both the rows leave at most half of the gap or save half of the LP iterations.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a317-02fa-7364-8192-72beef1a01f9), CUT-28, CUT-37, CUT-48
+
+### CUT-61 · Rows for one optimal solution on fixed-charge networks · Parked
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (dual-bound thread)
+- **Cross-examined by:** a review inside the thread, before any run, found counterexamples to the first row maker (integer flows with fractional data, semi-continuous columns, capacities just short of the demand) and faults in the first count. Both were repaired.
+- **Mechanism:** Switched flows (x <= u y, cost on y) admit rows that hold at one optimal solution but not at every feasible point: an open arc into a node without demand needs an open arc out, at most one open arc enters a node when there is one source and nothing binds, an open arc carries at least the smallest demand behind it. No separator can find them, because they cut off feasible points. Not CUT-05 or CUT-38, whose rows are valid everywhere. Also called: optimality rows, 520-1b, `lean.py`.
+- **Evidence:** Rows added to the model text, no solver code. `cd74be790`, 1 thread, optimum given, heuristics and tree restarts off, 120 s, seeds 0 to 4, 19 files, 190 runs. No finished run ended off the optimum. The three files that need a tree and finish read 0.978 (0.889 to 1.099) in LP iterations and 0.900 (0.840 to 0.996) in instructions. The five that don't finish on every seed leave 0.862 (0.493 to 1.282) of the gap, all of it from g200x740, which finishes four seeds instead of one; p500x2988 leaves 1.50 times the gap. The eleven that end at the root read 1.116 (0.672 to 1.855) and split: beasleyC2 0.21, p500x2988c 0.45, mtest4ma 0.68 and beasleyC1 0.70 against berlin 5.77, mc7 2.38, nexp-150-20-1-5 2.19 and p500x2988d 1.69.
+- **Decision:** Parked by its line. A brief needed 0.70 on at least four files that need a tree, and the count holds three. Adding every row at once is the wrong form: the same rows save four fifths of the work on one network and cost six times as much on another.
+- **Reopen if:** The rows are added only when the LP violates them, and on the same 19 files no one gets worse than 1.25 while beasleyC2, p500x2988c and g200x740 keep their gains.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a317-02fa-7364-8192-72beef1a01f9), CUT-05, CUT-38
+
+### CUT-62 · One row a block from the Dantzig-Wolfe bound, for identical blocks · Parked
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (dual-bound thread). The idea is known: Chen, Günlük and Lodi (Operations Research 73(2), 2025) prove that one row a block brings the Dantzig-Wolfe bound back into the LP, Bergner et al. (Mathematical Programming 149, 2015) reformulate general models automatically, and GCG does the whole reformulation as a solver on top of SCIP. HiGHS has none of it.
+- **Cross-examined by:** SCIP 10.1.0 confirms the block rows, and weak duality in exact rationals the bounds, of the six files of the first table and the four of the second. The coordinator read 520-8 and its second part again from the raw rows. No other thread has attacked the idea.
+- **Mechanism:** A model of q equal blocks (bins, machines, colours, periods) and linking rows has an LP that treats a block as its relaxation. Column generation prices one block as a small MIP and gives a multiplier for each linking row. With them `(c - pi A) x_b >= sigma` holds for each block b, and q such rows lift the LP to the Dantzig-Wolfe bound; the tree goes on as before. `blocks.py` finds the blocks by colour refinement and proves them equal entry by entry. It answers the "Reopen if" of TREE-39: clear blocks, a bound far above the LP, computed once at the root and not at open nodes. LP-48 split LPs for speed; SYM-04 uses the same symmetry but doesn't move the root bound. Also called: pattern bound, 520-5, 520-5c, 520-8, `dwbound.py`, `dwreach.py`.
+- **Evidence:** Rows added to the model text, no solver code. `cd74be790`, 1 thread, optimum given to both arms, heuristics and tree restarts off, zero gaps.
+
+  **On the files it was made on** (520-5, 520-5c, seeds 0 to 4): of nine stalled files the bound rounds to the optimum on six, from three families, and with the rows each of the six ends at the root in at most 3.1 s on every seed. The plain model finishes none of its 35 runs, although its limit was 120 s plus the seconds of the bound.
+
+  | file | optimum | first LP | bound | seconds of the bound | plain model at its limit |
+  |---|---|---|---|---|---|
+  | neos-3426085-ticino | 225 | 221.78 | 224.12 | 1.6 | 222 after 122 s |
+  | neos-3426132-dieze | 407 | 402.00 | 406.08 | 3.5 | 402 after 125 s |
+  | neos-826650 | 29 | 28 | 29.00 | 42 | 28 after 162 s |
+  | cvs16r89-60 (max) | -65 | -89 | -65.67 | 218 | -76 to -79 after 338 s |
+  | cvs16r70-62 (max) | -42 | -70 | -42.997 | 251 | -58 to -60 after 371 s |
+  | cvs16r106-72 (max) | -81 | -106 | -81.22 | 490 | -94 to -97 after 610 s |
+
+  cvs08r139-94 isn't finished, but the rows leave 0.43 of the gap; neos-1442119 and neos-5178119-nalagi gain nothing, and the two controls lose nothing. The first tool failed on dieze (a solve error in its master LP), so dieze counts with the repaired one only.
+
+  **On files nobody had run** (520-8, 600 s an arm): 24 files from 17 MIPLIB groups, eleven of them open in MIPLIB; 23 have a known point and count. The tree finishes eight. On four of the rest the bound closes a quarter or more of the gap that the tree leaves. A fifth, nj1, is left out: its share would be 0.61, but SCIP neither confirmed nor refuted its block row. Then the rows ran on these four and nj1, seeds 0 to 4. One saves time: neos-1593097 takes at most 0.090 (0.084 to 0.096) of the plain model's time, the bound included. The plain model was run only where the rows finished a seed.
+
+  | file | source | share of the gap | bound | tree after 600 s | best known | plain model finishes | with the rows, 300 s |
+  |---|---|---|---|---|---|---|---|
+  | neos-1593097 | pseudoapplication-77 | 1.00 | 23135.99 after 18 s | 4880 | 23136 | 0 of 5 in 318 s | 5 of 5 at the root in 8 to 12 s |
+  | graph20-80-1rand | graphs | 0.96 | -10 after 115 s | -114 | -6 | not run | 0 of 5, bound still -10 |
+  | neos-3581454-haast | pseudoapplication-14 | 0.80 | 2244 after 177 s | 2045 | 2295 | not run | 0 of 5, bound still 2244 |
+  | shiftreg2-7 | shiftreg | 0.35 | 230.326 after 96 s | 230.055 | 230.829 | not run | 0 of 5, bound still 230.326 |
+
+  **The rows can cost more than they save** where the bound doesn't close the gap. Not registered and not rescored, on seen files that HiGHS finishes, seeds 0 to 2, LP iterations with the rows over without: neos-1430701 0.76, qiu 1.5, rout 4.1, neos-555884 at least 6.5. On rout all 290 nonzero reduced costs of the LP vanish with them. When the bound fixes binaries instead and the rows are left out, rout takes 0.34 (135 of 300 binaries fixed) and neos-555884 0.22 (150 of 2,900). The bound and the fixing took 8 s on rout, longer than its whole solve, and 6 s on neos-555884, a third of it. On neos-1442119, neos-5178119-nalagi, cvs08r139-94, qiu, mkc and mkc1 this fixes nothing. On two unseen files it would fix 264 of 2,376 binaries (shiftreg2-7) and 117 of 16,146 (graph20-80-1rand), on neos-3581454-haast none; no solve was run with them.
+
+  **Ceiling:** over the 142 pool files a geometric mean of 0.94 in time, with the plain model's limits as its times, and 0.83 if it needed an hour on each of the six. Tried since, on these seen files, on another machine and without a registration: the known point's patterns as first columns and a loose stop for the pricing bring the six bounds to 1.2, 2.3, 4.7, 61, 96 and 103 s, which makes 0.90 and 0.80. The multiplier of a linking row that the blocks make tight can grow without limit, and the error of the pricing with it (one generated model gave 5.6e12 for an optimum of -17), so each block must pay for the solver's tolerances. **Reach:** 47 of 538 permitted files read have at least half of their columns in identical blocks. HiGHS solves eleven of them within 60 s. Of the 24 files with this structure that stall, the bound ends seven. Three of 45 more files read since have a share near 1: neos-3695882-vesdre, neos-4533806-waima and neos-4555749-wards. They were not run, and about 105 permitted files are still unread.
+- **Decision:** Parked by the rule set for a count in between: two unseen files from two sources had to save time, each with its own interval below 1, and one does. **The limit of the idea:** the rows lift the root to the block bound at once, and branching then doesn't move it. On graph20-80-1rand, neos-3581454-haast and shiftreg2-7 the bound after 300 s and up to 2,835 nodes is still the block bound. So the idea finishes a model only where that bound reaches the optimum's value.
+- **Reopen if:** A branching rule or a cut moves the bound once the rows are in, on two of the three files where it stood still. Or two more permitted files from two other sources turn up on which the tree stalls and the block bound has the optimum's value; the unread files are the place to look. Or the bound, used to fix binaries in place of the rows, halves the LP iterations on two files it wasn't tried on.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a317-02fa-7364-8192-72beef1a01f9), CUT-63, TREE-39, LP-48, SYM-04
+
+### CUT-63 · One row a block from the Dantzig-Wolfe bound, for blocks of any kind · Parked
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (dual-bound thread). A known idea, with the literature of CUT-62.
+- **Cross-examined by:** Nobody. The four bounds weren't checked before the count was read. Afterwards SCIP 10.0 confirmed every block row of the four files, and weak duality in exact rationals their bounds; that is a check by the same thread and not part of the registration.
+- **Mechanism:** CUT-62 prices one block and uses it for q equal ones. Here the blocks may differ: items, periods, machines, plants. One or two classes of linking rows are left out so that independent blocks remain, each block is priced as a MIP on a thread of its own, and each gets its own row `(c - pi A) x_b >= sigma_b`. It answers the "Reopen if" of TREE-39, as CUT-62 does. Also called: 520-7, `dwmulti.py`.
+- **Evidence:** The bound against the tree on 38 stalled files with such a structure, both with 4 threads and 120 s, the choice of the structure charged, `cd74be790`, optimum given to both, heuristics and tree restarts off, seed 0. Share is the part of the gap left by the tree that the bound closes.
+
+  | file | blocks | bound, ready after | tree after 120 s | optimum | share |
+  |---|---|---|---|---|---|
+  | nsa | 4 | 119.9999, 7.6 s | 107.96 | 120 | 1.00 |
+  | neos-631517 | 29 | 11,490,655, 10.8 s | 8,989,890 | 11,490,667 | 1.00 |
+  | neos-4650160-yukon | 4 | 54.51, 103 s | 30.00 | 59.885 | 0.82 |
+  | neos-5182409-nasivi | 4 | 96.5, 70 s | 16.7 | 302 | 0.28 |
+
+  The tree is better on each of the other 17 that could be compared, most of them networks and lot sizing. It finished seven, and on ten no block was harder than its LP. No bound passed an optimum. On nsa, neos-631517 and yukon the first pricing, with the multipliers of the first LP, already gave the whole bound.
+- **Decision:** Parked by its line, which asked for a quarter of the gap on six files from four sources; it was four files from four sources. The second part, the solver with the rows, was not run, so no saving is known.
+- **Reopen if:** CUT-62 is built, because the same code can then try one pricing round on blocks that differ; or two more stalled permitted files reach a quarter of the gap.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a317-02fa-7364-8192-72beef1a01f9), CUT-62, TREE-39, LP-48

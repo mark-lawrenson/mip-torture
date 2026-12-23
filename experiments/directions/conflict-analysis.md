@@ -72,12 +72,12 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** Conflict analysis
 - **Proposed by:** Fable 5.2 (literature pick 9)
-- **Cross-examined by:** none recorded
+- **Cross-examined by:** Opus 5.6 (dual-bound thread) counted what a stronger prover than we would build first gets done
 - **Mechanism:** Give one thread to a pseudo-Boolean solver that learns conflicts on pure binary models and shares them with the tree search.
-- **Evidence:** None. The proposal expects at most 1.025x (speedup, higher is better).
-- **Decision:** Never tested. The list left it for Fable to scope, and no scoping result was found.
-- **Reopen if:** A count shows that learned pseudo-Boolean constraints would prune nodes on several binary families. The zero savings of CON-16 should be read first.
-- **Links:** [literature list](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
+- **Evidence:** CP-SAT 9.15 stood in for the worker (520-2): pure-integer models, the objective held below the optimum, so that "infeasible" is the whole proof, 60 s, seed 0, one server. Of the 19 pool files that HiGHS doesn't finish in 60 s with the optimum given, one worker without an LP, which is the nearest to this idea, proves **none**. One worker with a full LP proves neos16 in 0.03 s, without a single conflict: presolve reads eight all-different sets from its order binaries, and 28 cuts do the rest. One core-guided worker proves neos-1324574 and neos-1330346, in 35 and 45 s; they come from one modeller. Eight workers prove those three. None of the seven models called infeasible is so at the optimum. On the 19 files with costs that HiGHS does finish, the worker without an LP is ahead on four; three of them are trivial, since no point can have a value below 0. A free race, the faster of the two on each file, reads 0.785 of HiGHS's time over 38 files, on cores that differ, and most of it comes from those three and chromaticindex32-8. The proposal had expected at most 1.025x (speedup, higher is better).
+- **Decision:** Not killed and not worth a brief, by the line set before the runs: a brief needed 5 of the 19 for the worker without an LP, a kill fewer than 3 for eight workers. What is proved is done by an LP with all-different sets or by core-guided bounds, not by learned pseudo-Boolean rows.
+- **Reopen if:** Two permitted files from other sources need a tree and hold what the three proved files hold: sets of jobs whose order binaries make their starts all different, or a cost that counts the edges of a connected subgraph. The zero savings of CON-16 should be read first.
+- **Links:** [literature list](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64), [count](https://ampcode.com/threads/T-01a2a317-02fa-7364-8192-72beef1a01f9), CON-16, CUT-39
 
 ### CON-08 · Skip buffered-reset flags when the pool was not locked · Landed
 

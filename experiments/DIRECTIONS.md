@@ -54,18 +54,18 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 5 | 2 | 6 | 3 | 3 | 49 | 68 |
+| [Tree size](#tree-size) | 5 | 2 | 7 | 3 | 3 | 49 | 69 |
 | [Parallel search](#parallel-search) | 7 | 1 | 10 | 1 | 5 | 43 | 67 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
-| [Cuts](#cuts) | 2 | 0 | 7 | 1 | 6 | 41 | 57 |
-| [Presolve](#presolve) | 2 | 2 | 11 | 0 | 3 | 18 | 36 |
+| [Cuts](#cuts) | 2 | 0 | 11 | 1 | 6 | 41 | 61 |
+| [Presolve](#presolve) | 2 | 2 | 12 | 0 | 3 | 19 | 38 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 16 | 30 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 2 | 9 | 17 |
 | [Primal/LNS](#primallns) | 1 | 2 | 8 | 3 | 2 | 33 | 49 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 33 | 12 | 64 | 13 | 51 | 257 | 430 |
+| All | 33 | 12 | 70 | 13 | 51 | 258 | 437 |
 
 ## Tree size
 
@@ -138,6 +138,7 @@ An entry looks like this:
 | [TREE-68](directions/tree-size.md#tree-68--bound-a-node-by-adding-up-gomory-rows--killed) | Bound a node by adding up Gomory rows | Killed | Opus 5.6 (SCIP comparison) |
 | [TREE-69](directions/tree-size.md#tree-69--close-several-strong-branching-sides-before-the-next-lp--killed) | Close several strong-branching sides before the next LP | Killed | Opus 5.6 (SCIP comparison), from SCIP's `branch_relpscost.c` |
 | [TREE-70](directions/tree-size.md#tree-70--return-to-the-cut-loop-after-root-strong-branching-fixes-a-column--unexplored) | Return to the cut loop after root strong branching fixes a column | Unexplored | Opus 5.6 (SCIP comparison), from SCIP's `solve.c` |
+| [TREE-72](directions/tree-size.md#tree-72--putting-back-the-open-nodes-of-a-deep-dive-ignores-the-time-limit--parked) | Putting back the open nodes of a deep dive ignores the time limit | Parked | Opus 5.6 (dual-bound thread), found as a run that did not stop |
 | [TREE-73](directions/tree-size.md#tree-73--propagate-the-dual-bound-through-the-objective-row--killed) | Propagate the dual bound through the objective row | Killed | Opus 5.6 (tree-size diagnosis), from SCIP's `prop_pseudoobj.c` |
 
 ## Parallel search
@@ -350,6 +351,10 @@ An entry looks like this:
 | [CUT-57](directions/cuts.md#cut-57--place-the-cut-rounds-at-nodes-by-the-work-expected-below-them--killed) | Place the cut rounds at nodes by the work expected below them | Killed | Opus 5.6 (node selection thread) |
 | [CUT-58](directions/cuts.md#cut-58--stop-cutting-at-nodes-once-ten-nodes-cut-rounds-didnt-move-the-bound--killed) | Stop cutting at nodes once ten nodes' cut rounds didn't move the bound | Killed | Opus 5.6 (node selection thread) |
 | [CUT-59](directions/cuts.md#cut-59--cut-from-the-objective-with-the-cutoff-as-its-right-side--unexplored) | Cut from the objective with the cutoff as its right side | Unexplored | Opus 5.6 (SCIP comparison), from SCIP's `sepa_aggregation.c` |
+| [CUT-60](directions/cuts.md#cut-60--choice-rows-times-a-state-for-linearised-products--parked) | Choice rows times a state, for linearised products | Parked | Opus 5.6 (dual-bound thread) |
+| [CUT-61](directions/cuts.md#cut-61--rows-for-one-optimal-solution-on-fixed-charge-networks--parked) | Rows for one optimal solution on fixed-charge networks | Parked | Opus 5.6 (dual-bound thread) |
+| [CUT-62](directions/cuts.md#cut-62--one-row-a-block-from-the-dantzig-wolfe-bound-for-identical-blocks--parked) | One row a block from the Dantzig-Wolfe bound, for identical blocks | Parked | Opus 5.6 (dual-bound thread). The idea is known: Chen, Günlük and Lodi (Operations Research 73(2), 2025) prove that one row a block brings the Dantzig-Wolfe bound back into the LP, Bergner et al. (Mathematical Programming 149, 2015) reformulate general models automatically, and GCG does the whole reformulation as a solver on top of SCIP. HiGHS has none of it. |
+| [CUT-63](directions/cuts.md#cut-63--one-row-a-block-from-the-dantzig-wolfe-bound-for-blocks-of-any-kind--parked) | One row a block from the Dantzig-Wolfe bound, for blocks of any kind | Parked | Opus 5.6 (dual-bound thread). A known idea, with the literature of CUT-62. |
 
 ## Presolve
 
@@ -391,6 +396,8 @@ An entry looks like this:
 | [PRE-35](directions/presolve.md#pre-35--merge-interchangeable-columns-at-the-end-of-presolve--active) | Merge interchangeable columns at the end of presolve | Active | Opus 5.6 (catalog synthesis), from Van der Hulst's reduction by colour refinement (paper) |
 | [PRE-37](directions/presolve.md#pre-37--several-units-of-one-integer-column-against-one-unit-of-another--killed) | Several units of one integer column against one unit of another | Killed | Opus 5.6 (SCIP comparison), from Fischetti and Salvagnin 2008 (paper) |
 | [PRE-38](directions/presolve.md#pre-38--enumerate-knapsack-solutions-once-in-a-presolve-not-after-every-small-reduction--parked) | Enumerate knapsack solutions once in a presolve, not after every small reduction | Parked | Opus 5.6 (catalog synthesis) |
+| [PRE-39](directions/presolve.md#pre-39--a-horizon-and-integer-times-for-scheduling-models--parked) | A horizon and integer times for scheduling models | Parked | Opus 5.6 (dual-bound thread) |
+| [PRE-40](directions/presolve.md#pre-40--upper-bounds-of-flows-from-the-absence-of-cycles--killed) | Upper bounds of flows from the absence of cycles | Killed | Opus 5.6 (dual-bound thread) |
 
 ## Conflict analysis
 

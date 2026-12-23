@@ -397,3 +397,25 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked. The saving is real and small, half of the files change path, and nothing says yet what the larger models cost in the tree. No line was set, because this was a count to size the idea.
 - **Reopen if:** A batch of small wins that change the path has room for it, with LP iterations below 1.00 on seeds it wasn't tuned on and no file flagged; or a model that matters spends minutes here. For the second, a limit of ten passes changes only 5 of the 246 files.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-d1ba-7435-b2bb-e8a992b5645a), PRE-02, PRE-07, PRE-09, PRE-30
+
+### PRE-39 · A horizon and integer times for scheduling models · Parked
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (dual-bound thread)
+- **Cross-examined by:** none recorded
+- **Mechanism:** In rows `t_j - t_i >= d - M(1 - y)` the times often range over [0, 1000000] or have no bound, although no optimal schedule needs more than a few thousand. For fixed integer columns the times form a difference system. If no time has a negative cost, none needs to exceed the largest lower bound plus the sum of the largest lags, and with integral data the times may be declared integer, so that `HighsDomain` propagates them. Close to CON-24(d), PRE-22 and PRE-25; the horizon is an optimality argument that no LP finds. Also called: 520-4, `diffsys.py`, arms H and I.
+- **Evidence:** Rewritten model texts, no solver code. `cd74be790`, 1 thread, optimum given, heuristics and tree restarts off, zero gaps, 120 s, seeds 0 to 4, all 13 local files that the rule changes, 190 runs. No finished run ended off the optimum. **Horizon alone (H):** no file's LP iterations fall with their own interval below 1. It finishes one seed of five on pigeon-13, where the model as it is finishes none, and three of five on rmatr100-p5 instead of four. **Horizon and integer times (I):** LP iterations 0.22 (0.19 to 0.26) on pigeon-10 and 0.20 (0.07 to 0.59) on nh97_potential, one seed on pigeon-13. But railway_8_1_0 falls from five finished seeds to none and rmatr100-p5 from four to none, and berlin_5_8_0 leaves 1.37 times the gap. None of the seven stalled files gains. Reach: 37 of 538 permitted files read.
+- **Decision:** Parked by its line, which asked for three files that gain and none that gets worse: two gain and two get much worse. The losses come at least in part from TREE-72: bounds of integer columns creep through the range in small steps.
+- **Reopen if:** `propagate` limits slow progress on wide integer columns (TREE-72), and the same 13 files then show three that gain and none worse.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a317-02fa-7364-8192-72beef1a01f9), TREE-72
+
+### PRE-40 · Upper bounds of flows from the absence of cycles · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (dual-bound thread)
+- **Cross-examined by:** none recorded
+- **Mechanism:** Where flows cost nothing or more, some optimal solution sends none around a cycle, so an arc carries at most the demand reachable from its head and at most the supply that reaches its tail. On several stalled models the flows have no bound at all, and flow covers and MIR cuts have nothing to complement. Close to PRE-22 and PRE-25. Also called: 520-6, `flowcap.py`.
+- **Evidence:** Rewritten model texts, no solver code. `cd74be790`, 1 thread, root only, optimum given, seeds 0 to 2, ten files on which at least ten flows get a tighter bound. The first LP bound moves on none of them. The share of the gap that the root closes changes by 0.063 (median of the seeds) on ta1-UUM, 0.010 on neos-631517, 0.008 on uccase8, -0.015 on neos-5115478-kaveri and 0.000 on the other six. 2,500 generated models: no optimum moved.
+- **Decision:** Killed by its line: at least 0.05 on at most one file. A full count needed 0.10 on three files from two families.
+- **Reopen if:** A separator that needs a finite flow bound is added and shows gains with these bounds on two families.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a317-02fa-7364-8192-72beef1a01f9)

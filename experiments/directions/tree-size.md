@@ -739,6 +739,26 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** At least 4 of the 69 development files fix 2.5% of their integers there on two of three seeds.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a21b-55b5-7716-916d-cbb651c747bf), [report](https://ampcode.com/artifacts/scip-comparison-report-d7fdfb4e-08b3-4ee4-ac05-70708024c0ab), TREE-28, TREE-54, CUT-01, PRE-25
 
+### TREE-72 · Putting back the open nodes of a deep dive ignores the time limit · Parked
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (dual-bound thread), found as a run that did not stop
+- **Cross-examined by:** the coordinator (Opus 5.6) read the "Timing" lines of the runs itself. Its first guess, a run of nodes that close without an LP, was tested and does not hold.
+- **Mechanism:** When a dive ends, `HighsSearch::stashOpenNodes` puts its open nodes back into the queue one by one. Each costs up to three calls of `HighsDomain::propagate` and one walk over the whole stack of bound changes (`getReducedDomainChangeStack`), and nothing in that loop looks at the clock. With one thread a dive may hold 10,000 nodes (`maxNodesPerWorkerLim`), with several threads 100 (`kMaxNodesPerWorker`). `propagate` itself has no limit on slow progress: integer columns with a wide range in a cycle of big-M rows move by a few units a pass until their bounds cross. Also called: the railway hang, 520-0.
+- **Evidence:** railway_8_1_0 with its 618 times declared integer and bounded by 4,348 (arm I of 520-4), optimum given, heuristics and tree restarts off, limit 60 s, seeds 0 to 9. "Timing" in seconds at 1 thread:
+
+  | build | past 62 s | seeds 0 to 9 |
+  |---|---|---|
+  | upstream 1.16.1 | 7 of 10 | 174.9, 199.5, 114.0, 201.0, 60.0, 60.4, 152.0, 281.8, 117.0, 60.0 |
+  | `ba6844b28` | 5 of 10 | 199.5, 60.0, 60.0, 69.7, 60.0, 61.2, 193.7, 131.1, 235.4, 60.0 |
+  | `bc67fbff2` | 8 of 10 | 117.6, 68.2, 176.4, 201.3, 258.7, 60.0, 166.7, 114.2, 60.0, 65.1 |
+  | `cd74be790` | 6 of 10 | 60.0, killed at 400, 258.2, 60.8, 92.2, 60.2, 61.5, 117.8, 63.8, 129.7 |
+
+  At 8 threads, seeds 0 to 3, the first three builds end between 60.0 and 60.6 s, but for one run of `ba6844b28` at 62.9 s. Read with a debugger in two runs of `bc67fbff2`, 7 s apart: no node and no LP iteration is added, while the open nodes on the stack fall from 4,911 to 4,535 to 4,153 and from 7,741 to 7,479 to 7,167, about 40 to 55 a second, over a stack of about 300,000 bound changes. One call of `propagate` in `cd74be790` changed 452 bounds 128,726 times. **Reach:** none on unchanged models so far. In 265 runs of 53 unchanged permitted models the worst was 7.3 s past its limit (uccase8, at the root, another cause). Of the models changed for 520-4, railway_8_1_0 ran over on five seeds of five and berlin_5_8_0 on one.
+- **Decision:** Parked. The fault is upstream's, it costs time and no answer, and no permitted model shows it as it is. Proposed repair, not built: once time is up, an open node goes back with the bound it has, without `propagate`. That bound stays valid.
+- **Reopen if:** An unchanged permitted model ends well past its limit for this reason, or a repair joins a later set.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a317-02fa-7364-8192-72beef1a01f9), PRE-39
+
 ### TREE-73 · Propagate the dual bound through the objective row · Killed
 
 - **Theme:** Tree size
