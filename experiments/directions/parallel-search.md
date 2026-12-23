@@ -635,8 +635,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (small-win batch), from commit `b097cdb71` of upstream HiGHS (#3986) by Mark Turner; T-01a2a1cf-d1ba found it in the code on its own
 - **Cross-examined by:** a hunter of the same thread wrote the repair a second time, with the same pool states in 700 of 700 mocked runs; a reviewer found that the unit test no longer compiled, and it does now
 - **Mechanism:** While the workers run, the global pool skips every cut with the age -1, "in some LP at the last sync". A worker so can't get a violated cut that its own LP lacks as long as another worker's LP holds it, and the duplicate check refuses a copy that it finds itself. Skip only the rows of the worker's own LP. Upstream's other half gives each worker its own conflict scores and isn't taken. Also called: held cuts, hidden cuts.
-- **Evidence:** A count, no gain: on 17 long files (8 threads, one seed) 69% of the separations of the global pool leave out such a cut. Upstream's author reports 5% on his own test set.
-- **Decision:** `593fb7637`. Its count line (5%) is met. It is a switch in the experiment of MEAS-17: LP iterations below 1.00 with no file flagged.
+- **Evidence:** A count on 17 long files (8 threads, one seed): 69% of the separations of the global pool leave out such a cut. **In rule R7, 28 files with 32 runs each at 8 threads, LP iterations read 0.990 (0.964 to 1.018), no file flagged.** Upstream's author reports 5% on his own test set.
+- **Decision:** `593fb7637`. It met its count line (5%) and its line in R7. It goes on to rule R9: the six repairs that met their line, all on against all off, seeds 811 to 815, 29 files, LP iterations below 1.00 with no file flagged.
 - **Reopen if:** Not applicable while active.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), PAR-56, PAR-62
 
@@ -668,8 +668,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found (a) and (b) in the code on its own
 - **Cross-examined by:** a reviewer of the same thread (Opus 5.6) read the code and found no wrong answer, no race and no dependence on timing
 - **Mechanism:** (a) Slack bounds: a worker's domain knows no least activity for a cut that isn't propagated, so the separators lack a bound for its slack. (b) Node counts: before a round each worker takes up to eight nodes out of the queue, and the counts of open nodes per column that rank reasons, covers and ties lack them. (c) Unlink: a sync adds cuts before it brings the ages up to date, so cuts in use lose their propagation. (d) One choice: the cuts that a worker takes from its own pool shut out better cuts of the global pool.
-- **Evidence:** Counts, no gains, on 17 long files (8 threads, one seed): (a) 38% of the slack bounds asked for are missing, (b) a round takes 75% of the open nodes, (c) 13 files unlink cuts at a sync, 15% of them in use, (d) in 63% of the separations of the global pool a better cut loses.
-- **Decision:** All four met their count lines. `5240a185c`, `3463b5ab9`, `686fb9477` and `a583e454d` are four switches in the experiment of MEAS-17, and each is read and chosen by itself.
+- **Evidence:** Counts on 17 long files (8 threads, one seed): (a) 38% of the slack bounds asked for are missing, (b) a round takes 75% of the open nodes, (c) 13 files unlink cuts at a sync, 15% of them in use, (d) in 63% of the separations of the global pool a better cut loses. **In rule R7, 28 files with 32 runs each at 8 threads, LP iterations read (a) 1.002 (0.976 to 1.030), (b) 0.979 (0.953 to 1.005), (c) 0.997 (0.960 to 1.035) on the 26 where it acts, and (d) 0.968 (0.926 to 1.012), no file flagged.** (c) reads 1.005 without its best file, n2seq36f.
+- **Decision:** All four met their count lines: `5240a185c`, `3463b5ab9`, `686fb9477` and `a583e454d`. (a) missed its line in R7, a mean below 1.00, and is out. (b), (c) and (d) go on to rule R9: the six repairs that met their line, all on against all off, seeds 811 to 815, 29 files, LP iterations below 1.00 with no file flagged.
 - **Reopen if:** Not applicable while active.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), PAR-58, PAR-63, CUT-29
 

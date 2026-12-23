@@ -305,8 +305,8 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (small-win batch)
 - **Cross-examined by:** a reviewer of the same thread found that it meets reused cut slots more often than the base does, so it needs the fix for reused cut slots ([thread](https://ampcode.com/threads/T-01a2a1b3-dd37-77ab-8335-4158964d542c))
 - **Mechanism:** When the search backtracks, it propagates the parent again, because conflicts learnt since may make it infeasible. Such a prune wasn't analysed for a conflict. Analyse it.
-- **Evidence:** A count, no gain: 5.2% of the leaves on 17 long files (8 threads, one seed), most on neos-3703351-marne (36%).
-- **Decision:** `428987913`. Its count line (3%) is met. It is a switch in the experiment of MEAS-17: LP iterations below 1.00 with no file flagged.
+- **Evidence:** A count: 5.2% of the leaves on 17 long files (8 threads, one seed), most on neos-3703351-marne (36%). **In rule R7, 27 files with 32 runs each at 8 threads, LP iterations read 0.984 (0.954 to 1.016), no file flagged.**
+- **Decision:** `428987913`. It met its count line (3%) and its line in R7. It goes on to rule R9: the six repairs that met their line, all on against all off, seeds 811 to 815, 29 files, LP iterations below 1.00 with no file flagged.
 - **Reopen if:** Not applicable while active.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CON-22
 
