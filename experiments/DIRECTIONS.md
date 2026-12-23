@@ -56,7 +56,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 2 | 4 | 4 | 3 | 43 | 56 |
 | [Parallel search](#parallel-search) | 5 | 2 | 8 | 1 | 3 | 38 | 57 |
-| [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 42 | 71 |
+| [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
 | [Cuts](#cuts) | 3 | 0 | 7 | 0 | 4 | 37 | 51 |
 | [Presolve](#presolve) | 1 | 2 | 9 | 0 | 3 | 17 | 32 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 5 | 1 | 3 | 13 | 24 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 22 | 13 | 56 | 9 | 42 | 234 | 376 |
+| All | 22 | 13 | 56 | 9 | 42 | 235 | 377 |
 
 ## Tree size
 
@@ -265,6 +265,7 @@ An entry looks like this:
 | [LP-69](directions/lp-kernel.md#lp-69--plain-triangular-solves-visit-only-pivots-with-work--active) | Plain triangular solves visit only pivots with work | Active | Opus 5.6 (root LP thread) |
 | [LP-70](directions/lp-kernel.md#lp-70--triangular-crash-basis-for-the-cold-dual-simplex--killed) | Triangular crash basis for the cold dual simplex | Killed | Opus 5.6 (root LP thread) |
 | [LP-71](directions/lp-kernel.md#lp-71--move-to-a-less-fractional-optimal-vertex-of-the-root-lp--active) | Move to a less fractional optimal vertex of the root LP | Active | Opus 5.6 (essay-leads worker), from popso's "flat root LPs", SCIP's solution polishing and cuOpt's `degenerate_pivots.cpp` |
+| [LP-72](directions/lp-kernel.md#lp-72--skip-a-row-of-the-inverse-if-what-ruled-its-dual-out-last-time-still-does--killed) | Skip a row of the inverse if what ruled its dual out last time still does | Killed | Opus 5.6 (kernel thread, planning subagent) |
 
 ## Cuts
 
