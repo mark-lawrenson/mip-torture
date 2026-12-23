@@ -563,6 +563,28 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Another permitted file keeps free integer columns after presolve, or CUT-41 is taken up. tokyometro has not been solved.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede)
 
+### CUT-54 · Round both values of the variable bound of an integer column · Landed
+
+- **Theme:** Cuts
+- **Proposed by:** the coordinator, from a reading of `strengthenVarBound`; repaired by [this thread](https://ampcode.com/threads/T-01a2a085-c940-77e7-8a82-450a195845cc) (Opus 5.6)
+- **Cross-examined by:** the coordinator read the diff and the raw log
+- **Mechanism:** Cut generation replaces an integer column x by its distance to a variable bound c + a y, with y binary, and takes that distance for an integer. `strengthenVarBound` returned early when c was an integer and could leave a fractional, so a cut could remove the optimum. The bound is now rounded at y = 0 and at y = 1, also when a is infinite, and the line through the two is stored. A bound that the feasibility tolerance loosens loses its origin row, because presolve rewrites that row from the bound. Also called: fractional variable bound, vub rounding, `vubfuzz`.
+- **Evidence:** `variable-bound-small.mps` (9 rows, 8 columns, optimum 25) ends at 26 with probing off, on the fork at seeds 0 and 2 and on upstream 1.16.1 at seed 2. On `bf89766c0`: 140,000 plain and 140,000 small generated models with no answer changed, and 19 long files at 1 and 8 threads, seed 0, with identical paths. In the second set (`ecb61fd1e` against `e758991d8`, job `354a-seven`), 20,000 generated models were solved with probing off in eight settings each: 25 models end at a wrong optimum in at least one setting without the two commits, 57 of 160,000 runs, and none with them. SCIP exact proves the optimum of all 25. At default options both builds give the same answer on all 20,000: the best exactly feasible point of any run, or infeasible in every run on 173 of them. An earlier count of 18 in 20,000 is withdrawn: it solved again only the models whose first solve used a fractional bound, so it missed those that go wrong only at another seed or setting. On 140,000 plain and 140,000 small models with fresh ids no answer changed: both builds are wrong on the same 35 plain and 315 small ones, from other faults. The 19 long files have identical status, bounds, nodes and LP iterations at 1 and 8 threads, seed 0. Of those runs 3 files end Optimal at 1 thread and 2 at 8 threads; the others stopped at node limits (500 at 1 thread, 200 at 8, 1 for ab67-40-100, 2 for uccase8). No failure is known at default options: in 4,400 generated models none used a fractional bound in a cut. One can't be ruled out in the parallel tree search, which skips the probing that hides the fault.
+- **Decision:** `72ceec9a3` landed in the second set of PRE-11. A correctness repair: no speed is claimed.
+- **Reopen if:** A cut built from a variable bound removes a feasible point, or a model fails at default options without this repair.
+- **Links:** `VUB-CHAIN.md`, `vub/`, `b3/310-vubdepth/` and `b3/354a-seven/` in the thread's backup folder; the 25 models are in `vub/wrong25/`, their proven optima in `vub/wrong25.txt`
+
+### CUT-55 · Read the bounds of integral columns after the clean-up that tightens them · Landed
+
+- **Theme:** Cuts
+- **Proposed by:** upstream's fix; found missing in the fork by T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46 (#3985)
+- **Cross-examined by:** the coordinator read the diffs and rescored the paths from the raw logs
+- **Mechanism:** `HighsTransformedLp` read the bounds of an integral column before `cleanupVarbounds`, which can tighten them. The distances then belonged to old bounds, and an infinite one could give infinity minus infinity.
+- **Evidence:** Without the change a unit case gets an infinite distance where 145 is right. Status, bounds, nodes and LP iterations are identical on the 19 long files at 8 threads and at 1 thread, seed 0, on both bases. On two sets of 140,000 generated "small" models, one on each base, no model went from right to wrong. The runs test the repair very little: a counting build saw a stale bound 2 times in the first set, 1 time in the second and never on the long files (1 thread, 120 s, counted on `bf89766c0` only). The one model of the second set, key 5205798, is the only answer that changed: 35.0000036727 became 35.0000030850, the same integer point with a smaller integrality error (7.3e-7 to 4.4e-7).
+- **Decision:** `38ece72e8` landed in the second set of PRE-11, whose gates ran once on its last commit, `ba6844b28`. The lines were met on `bf89766c0` and again on `adb857943`. No speed effect is expected.
+- **Reopen if:** a separator gets a distance that is infinite or not a number for a column with finite bounds
+- **Links:** [thread](https://ampcode.com/threads/T-01a29dd6-f358-7304-b114-64bde0174dcb), [finder](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46)
+
 ### CUT-56 · Stop cut rounds at a node that gain little · Active
 
 - **Theme:** Cuts

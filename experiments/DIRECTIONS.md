@@ -55,17 +55,17 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 2 | 5 | 3 | 3 | 47 | 63 |
-| [Parallel search](#parallel-search) | 6 | 2 | 10 | 1 | 4 | 41 | 64 |
+| [Parallel search](#parallel-search) | 6 | 2 | 10 | 1 | 5 | 41 | 65 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
-| [Cuts](#cuts) | 2 | 0 | 7 | 1 | 4 | 41 | 55 |
+| [Cuts](#cuts) | 2 | 0 | 7 | 1 | 6 | 41 | 57 |
 | [Presolve](#presolve) | 2 | 2 | 11 | 0 | 3 | 18 | 36 |
-| [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 3 | 16 | 28 |
-| [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 1 | 9 | 16 |
+| [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 16 | 30 |
+| [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 2 | 9 | 17 |
 | [Primal/LNS](#primallns) | 0 | 2 | 8 | 0 | 1 | 32 | 43 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 12 | 2 | 17 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 28 | 13 | 63 | 10 | 44 | 252 | 410 |
+| All | 28 | 13 | 63 | 10 | 50 | 252 | 416 |
 
 ## Tree size
 
@@ -198,6 +198,7 @@ An entry looks like this:
 | [PAR-57](directions/parallel-search.md#par-57--a-round-end-clock-of-counted-work--active) | A round-end clock of counted work | Active | Opus 5.6 (parallel redesign thread); PAR-53 is the earlier form |
 | [PAR-58](directions/parallel-search.md#par-58--let-a-worker-separate-global-cuts-that-only-other-workers-lps-hold--active) | Let a worker separate global cuts that only other workers' LPs hold | Active | Opus 5.6 (small-win batch), from commit `b097cdb71` of upstream HiGHS (#3986) by Mark Turner; T-01a2a1cf-d1ba found it in the code on its own |
 | [PAR-59](directions/parallel-search.md#par-59--keep-the-pseudocosts-of-the-last-round-at-a-tree-restart--parked) | Keep the pseudocosts of the last round at a tree restart | Parked | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found it in the code on its own |
+| [PAR-60](directions/parallel-search.md#par-60--shared-incumbent-written-from-a-worker-and-the-acquire-order-of-popsleeper--landed) | Shared incumbent written from a worker, and the acquire order of popSleeper | Landed | T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46; the second part is upstream #3992 |
 | [PAR-62](directions/parallel-search.md#par-62--four-repairs-of-what-a-worker-doesnt-see-during-a-round--active) | Four repairs of what a worker doesn't see during a round | Active | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found (a) and (b) in the code on its own |
 | [PAR-63](directions/parallel-search.md#par-63--sync-proofs-of-infeasibility-as-proofs-and-reset-ages-in-a-workers-own-pool-at-once--killed) | Sync proofs of infeasibility as proofs, and reset ages in a worker's own pool at once | Killed | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found both in the code on its own |
 | [PAR-64](directions/parallel-search.md#par-64--what-node-order-switching-and-dispatch-could-give-at-most--landed) | What node order, switching and dispatch could give at most | Landed | Opus 5.6 (node selection thread), for the Space's request of 2026-12-23 |
@@ -336,6 +337,8 @@ An entry looks like this:
 | [CUT-51](directions/cuts.md#cut-51--relax-a-cut-for-the-tiny-coefficients-that-are-dropped--landed) | Relax a cut for the tiny coefficients that are dropped | Landed | Opus 5.6 (the stack thread), from a wrong optimum that `edge` found on the frozen stack `d2e00b7b6` |
 | [CUT-52](directions/cuts.md#cut-52--second-pass-for-gomory-rows-that-every-filter-rejects--killed) | Second pass for Gomory rows that every filter rejects | Killed | Opus 5.6 (root tuning), from a SCIP 10.1.0 root-bound census (reopens CUT-21, then CUT-32) |
 | [CUT-53](directions/cuts.md#cut-53--cuts-from-rows-with-a-free-integer-column--parked) | Cuts from rows with a free integer column | Parked | Opus 5.6 (root tuning), tracing why neos-3594536-henty gets no cuts |
+| [CUT-54](directions/cuts.md#cut-54--round-both-values-of-the-variable-bound-of-an-integer-column--landed) | Round both values of the variable bound of an integer column | Landed | the coordinator, from a reading of `strengthenVarBound`; repaired by this thread (Opus 5.6) |
+| [CUT-55](directions/cuts.md#cut-55--read-the-bounds-of-integral-columns-after-the-clean-up-that-tightens-them--landed) | Read the bounds of integral columns after the clean-up that tightens them | Landed | upstream's fix; found missing in the fork by T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46 (#3985) |
 | [CUT-56](directions/cuts.md#cut-56--stop-cut-rounds-at-a-node-that-gain-little--active) | Stop cut rounds at a node that gain little | Active | Opus 5.6 (small-win batch), from the options of TREE-12 |
 | [CUT-57](directions/cuts.md#cut-57--place-the-cut-rounds-at-nodes-by-the-work-expected-below-them--killed) | Place the cut rounds at nodes by the work expected below them | Killed | Opus 5.6 (node selection thread) |
 | [CUT-58](directions/cuts.md#cut-58--stop-cutting-at-nodes-once-ten-nodes-cut-rounds-didnt-move-the-bound--killed) | Stop cutting at nodes once ten nodes' cut rounds didn't move the bound | Killed | Opus 5.6 (node selection thread) |
@@ -411,6 +414,8 @@ An entry looks like this:
 | [CON-23](directions/conflict-analysis.md#con-23--keep-conflicts-through-a-restart--parked) | Keep conflicts through a restart | Parked | Opus 5.6 (conflict, propagation and clique audit) |
 | [CON-24](directions/conflict-analysis.md#con-24--four-small-policies-for-conflicts-and-propagation--parked) | Four small policies for conflicts and propagation | Parked | Opus 5.6 (conflict, propagation and clique audit) |
 | [CON-25](directions/conflict-analysis.md#con-25--count-the-workers-conflicts-of-a-round-as-equally-recent--killed) | Count the workers' conflicts of a round as equally recent | Killed | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found it in the code on its own |
+| [CON-26](directions/conflict-analysis.md#con-26--limit-the-depth-of-the-recursion-through-implications--landed) | Limit the depth of the recursion through implications | Landed | upstream issues #3709 and #3838; the repair is upstream's `7955a25ea` by Mark Turner, taken over with a test by this thread (Opus 5.6) |
+| [CON-27](directions/conflict-analysis.md#con-27--explain-a-bound-change-only-by-a-cut-on-its-side--landed) | Explain a bound change only by a cut on its side | Landed | two threads that found the fault apart and wrote the same condition: Opus 5.6 (tree-size diagnosis), from a review of its cut prototype, and the small-win thread |
 | [CON-28](directions/conflict-analysis.md#con-28--learn-a-conflict-when-repropagation-prunes-a-node--active) | Learn a conflict when repropagation prunes a node | Active | Opus 5.6 (small-win batch) |
 | [CON-29](directions/conflict-analysis.md#con-29--propagate-the-objective-again-when-the-cutoff-improves--killed) | Propagate the objective again when the cutoff improves | Killed | two hunters of Opus 5.6 (small-win batch), each on its own |
 | [CON-30](directions/conflict-analysis.md#con-30--resolve-conflict-literals-that-can-never-fire--killed) | Resolve conflict literals that can never fire | Killed | Opus 5.6 (SCIP comparison), from SCIP's `isBoundchgUseless` |
@@ -434,6 +439,7 @@ An entry looks like this:
 | [SYM-13](directions/symmetry.md#sym-13--lexicographic-reduction-in-branching-order--parked) | Lexicographic reduction in branching order | Parked | Opus 5.6 (symmetry study), after van Doornmalen and Hojny's work in SCIP |
 | [SYM-14](directions/symmetry.md#sym-14--one-strong-branching-test-for-each-orbit--killed) | One strong-branching test for each orbit | Killed | Opus 5.6 (symmetry study) |
 | [SYM-15](directions/symmetry.md#sym-15--copies-of-learned-conflicts-under-symmetry--killed) | Copies of learned conflicts under symmetry | Killed | Opus 5.6 (symmetry study) |
+| [SYM-16](directions/symmetry.md#sym-16--round-the-fractional-column-not-the-branching-column-of-the-orbitope--landed) | Round the fractional column, not the branching column of the orbitope | Landed | upstream's fix; found missing in the fork by T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46 (#3873) |
 | [SYM-17](directions/symmetry.md#sym-17--replace-symmetric-continuous-columns-by-one--unexplored) | Replace symmetric continuous columns by one | Unexplored | Opus 5.6 (SCIP comparison) |
 
 ## Primal/LNS

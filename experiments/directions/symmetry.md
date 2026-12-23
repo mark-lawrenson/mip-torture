@@ -167,6 +167,17 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** conflicts explain symmetry fixings instead of keeping them as literals, which makes them shorter. HiGHS gives those fixings no reason today.
 - **Links:** [study](https://ampcode.com/threads/T-01a2a0ed-48d8-73c8-bf77-4277f675cd88)
 
+### SYM-16 · Round the fractional column, not the branching column of the orbitope · Landed
+
+- **Theme:** Symmetry
+- **Proposed by:** upstream's fix; found missing in the fork by T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46 (#3873)
+- **Cross-examined by:** the coordinator read the diffs and rescored the paths from the raw logs
+- **Mechanism:** When an orbitope moves the branching column, `resolveLp` rounded the column it had moved to. The fractional one kept its value, and the point was offered although it was not integral. Rounding now keeps its own table of columns.
+- **Evidence:** Without the change a unit case is offered a column at 0.5. Status, bounds, nodes and LP iterations are identical on the 19 long files at 8 threads and at 1 thread, seed 0, on both bases. No answer changed on two sets of 140,000 generated "small" models, one on each base. These runs say nothing about the repair itself: a counting build reached it on none of the generated models and on none of the long files (1 thread, 120 s).
+- **Decision:** `5ef561b1e` landed in the second set of PRE-11, whose gates ran once on its last commit, `ba6844b28`. The lines were met on `bf89766c0` and again on `adb857943`. No speed effect is expected.
+- **Reopen if:** a rounded point with a fractional integer column is offered
+- **Links:** [thread](https://ampcode.com/threads/T-01a29dd6-f358-7304-b114-64bde0174dcb), [finder](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46)
+
 ### SYM-17 · Replace symmetric continuous columns by one · Unexplored
 
 - **Theme:** Symmetry

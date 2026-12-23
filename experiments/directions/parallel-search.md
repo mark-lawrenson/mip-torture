@@ -651,6 +651,17 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A rule that restarts the tree more often is taken up, or at least ten permitted files restart in the tree.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CON-23
 
+### PAR-60 · Shared incumbent written from a worker, and the acquire order of popSleeper · Landed
+
+- **Theme:** Parallel search
+- **Proposed by:** T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46; the second part is upstream #3992
+- **Cross-examined by:** the coordinator read the diffs and rescored the paths from the raw logs
+- **Mechanism:** (1) When all integer columns of a node are fixed and its LP has failed, `HighsSearch::branch` solves a fresh LP. That LP had no worker, so in a parallel round a feasible point of it, when it is unbounded, went to the shared incumbent from a worker thread. It now goes to the worker. The write after rounding can't be reached there, because no integer column is fractional. (2) `popSleeper` read `nextSleeper` after a relaxed load. Both loads now acquire.
+- **Evidence:** (1) Without the change a unit case trips the `!parallelLockActive()` assertion in a debug build. (2) has no unit case: on x86 the release binary is byte for byte the same with and without it. Status, bounds, nodes and LP iterations are identical on the 19 long files at 8 threads and at 1 thread, seed 0, on both bases. How often a real model reaches (1) was not counted.
+- **Decision:** `e96599ade` and `9e70beb7b` landed in the second set of PRE-11, whose gates ran once on its last commit, `ba6844b28`. The lines were met on `bf89766c0` and again on `adb857943`. No speed effect is expected.
+- **Reopen if:** an incumbent is written while the parallel lock is on
+- **Links:** [thread](https://ampcode.com/threads/T-01a29dd6-f358-7304-b114-64bde0174dcb), [finder](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46)
+
 ### PAR-62 · Four repairs of what a worker doesn't see during a round · Active
 
 - **Theme:** Parallel search

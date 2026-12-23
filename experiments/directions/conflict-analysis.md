@@ -277,6 +277,28 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The same count reads 0.6 or less on a stack with longer rounds or more conflicts a round.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CON-04, PAR-50
 
+### CON-26 · Limit the depth of the recursion through implications · Landed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** upstream issues #3709 and #3838; the repair is upstream's `7955a25ea` by Mark Turner, taken over with a test by [this thread](https://ampcode.com/threads/T-01a2a085-c940-77e7-8a82-450a195845cc) (Opus 5.6)
+- **Cross-examined by:** the coordinator read the diff and the raw log
+- **Mechanism:** Fixing a binary applies its implications inside the same call, and each of those can fix the next, so a long chain overflows the stack. Past a depth of 256 the implications now wait in a queue. Also called: stack overflow in `changeBound` and `addImplications`, implication chain.
+- **Evidence:** A chain of N binaries (`tools/chain.py`): `bf89766c0` solves N = 40,000 and crashes at 60,000, 100,000 and 200,000, at 1 and 8 threads. With the repair all four end at the right optimum. 280,000 generated models without a changed answer and 19 long files with identical paths, at the node limits given under CUT-54. The generated families reach a depth of 4 against the limit of 256, so they never use the queue. With the limit forced to 1 and to 2 the same 280,000 models queued 48,236 and 722 implications and gave the same answers. In the second set (`ecb61fd1e` against `e758991d8`, job `354a-seven`) the chains end the same way, right on all four with the repair and crashing from 60,000 without it. Another 280,000 generated models and the 19 long files show no changed answer or path, as given under CUT-54.
+- **Decision:** `ecb61fd1e` landed in the second set of PRE-11, with Mark Turner as its author. No speed is claimed.
+- **Reopen if:** A path or an answer depends on the depth limit, or another recursion overflows the stack.
+- **Links:** `VUB-CHAIN.md`, `vub/forced-depth.txt` in the thread's backup folder
+
+### CON-27 · Explain a bound change only by a cut on its side · Landed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** two threads that found the fault apart and wrote the same condition: Opus 5.6 (tree-size diagnosis), from a review of its cut prototype, and the small-win thread
+- **Cross-examined by:** the coordinator (Opus 5.6) read the diff and found no fault
+- **Mechanism:** A bound change remembers the cut it came from by the cut's slot in the pool. The cut can age out while the bound change still stands, and the next cut takes the slot. `explainBoundChangeLeq` then reads the new cut without asking whether it bounds the column on the same side, and can explain x >= 1 by x + z <= 1. The conflict learned from that can cut off feasible points. The repair refuses such a cut. A cut on the right side that implies the bound is still accepted, even if it is not the one that moved the bound, because every cut in the pool is valid. Two neighbours need no test. Only lower sides of model rows reach `explainBoundChangeGeq`, and a model row keeps its index. The index of a stored conflict can be reused too, but `explainBoundChangeConflict` accepts one only if the negation of its entry on that column implies the bound change and every other entry held before that change. Also called: conflict slot, reused cut slot, `mip-conflict-reason-in-reused-cut-slot`.
+- **Evidence:** Upstream 1.16.1 has the same lines. The unit case builds the state by hand, and without the repair HiGHS learns a conflict there that cuts off a feasible point. No real solve is known to go wrong. On one small model the small-win thread counted 1,628 explanations by a cut: 2 used a reused slot, and neither was accepted. Paths against the build without it on the 19 long files, seed 0, are identical at 1 and at 8 threads (38 of 38).
+- **Decision:** `e758991d8` landed in the second set of PRE-11. A correctness repair: no speed is claimed.
+- **Reopen if:** a wrong answer is traced to a conflict whose reason is a cut that had left the pool.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-dd37-77ab-8335-4158964d542c), [small-win thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46)
+
 ### CON-28 · Learn a conflict when repropagation prunes a node · Active
 
 - **Theme:** Conflict analysis
