@@ -218,6 +218,12 @@ std::string solve(const std::string& path, const std::vector<std::pair<std::stri
   out << "status=" << status;
   if (status == "error") out << " reason=model-status-" << model_status << "-run-" << run_status;
 
+  // A fork solves a MIP again without presolve if its first result is in doubt.
+  // Upstream has no such value, and HiGHS clears it when it ends with an error.
+  HighsInt solved_again = 0;
+  if (Highs_getIntInfoValue(highs, "mip_solved_again", &solved_again) == kHighsStatusOk && solved_again > 0)
+    out << " solved_again=1";
+
   static const bool diagnostics = std::getenv("MT_WORK_COUNTERS") != nullptr;
   if (diagnostics) {
     int64_t nodes = 0;

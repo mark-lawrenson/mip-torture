@@ -52,6 +52,10 @@ solver under test: replies with work counters (`runs`), those that ended without
 simplex iteration (`no_lp`), those with more than one node (`branched`) and more than a
 hundred (`deep`), and all nodes and LP iterations. Read it before you call a pass
 evidence for a change. In `light` about 6 runs in 10 solve no LP and 2 in 10,000 branch.
+`solved_again` counts the runs that a fork solved again without presolve, because the first
+result was in doubt: a solution violated the model, or presolve may have been wrong that the
+model is infeasible. A second solve hides a fault of presolve from the gate, so give this
+number next to the failures.
 
 `run` exits `2` when it found nothing because it tested nothing: no case and no replay,
 or a corpus of which the time ran out before every file was taken. `replayed` counts the

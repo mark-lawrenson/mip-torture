@@ -306,11 +306,15 @@ pub struct Reach {
     pub deep: u64,
     pub nodes: u64,
     pub lp_iterations: u64,
+    /// Runs that solved the model again without presolve, because their first result was in
+    /// doubt. The second solve hides a fault of presolve that the first one had.
+    pub solved_again: u64,
 }
 
 impl Reach {
     fn count(&mut self, fields: &Fields) {
         let count = |key| get(fields, key).and_then(|text| text.parse::<u64>().ok());
+        self.solved_again += count("solved_again").unwrap_or(0);
         let Some(iterations) = count("lp_iterations") else {
             return;
         };
@@ -1853,7 +1857,7 @@ mod tests {
             "done 1 status=optimal nodes=0 lp_iterations=0",
             "done 2 status=optimal nodes=1 lp_iterations=7",
             "done 3 status=optimal nodes=2 lp_iterations=20",
-            "done 4 status=limit nodes=101 lp_iterations=900",
+            "done 4 status=limit solved_again=1 nodes=101 lp_iterations=900",
             // A model without integers, and a solver that says nothing about its work.
             "done 5 status=optimal lp_iterations=3",
             "done 6 status=optimal",
@@ -1861,7 +1865,7 @@ mod tests {
             reach.count(&protocol::Reply::parse(reply).unwrap().fields);
         }
         assert_eq!((reach.runs, reach.no_lp, reach.branched, reach.deep), (5, 1, 2, 1));
-        assert_eq!((reach.nodes, reach.lp_iterations), (104, 930));
+        assert_eq!((reach.nodes, reach.lp_iterations, reach.solved_again), (104, 930, 1));
     }
 
     #[test]
