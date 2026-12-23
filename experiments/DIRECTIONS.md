@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 5 | 3 | 7 | 1 | 3 | 38 | 57 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 42 | 71 |
 | [Cuts](#cuts) | 3 | 0 | 6 | 0 | 4 | 36 | 49 |
-| [Presolve](#presolve) | 1 | 3 | 8 | 0 | 3 | 17 | 32 |
+| [Presolve](#presolve) | 1 | 2 | 9 | 0 | 3 | 17 | 32 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 5 | 1 | 3 | 13 | 24 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 0 | 1 | 9 | 15 |
 | [Primal/LNS](#primallns) | 0 | 2 | 6 | 0 | 1 | 30 | 39 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 22 | 15 | 52 | 10 | 42 | 232 | 373 |
+| All | 22 | 14 | 53 | 10 | 42 | 232 | 373 |
 
 ## Tree size
 
@@ -343,7 +343,7 @@ An entry looks like this:
 | [PRE-17](directions/presolve.md#pre-17--presolve-again-at-subtree-entry--killed) | Presolve again at subtree entry | Killed | not recorded |
 | [PRE-18](directions/presolve.md#pre-18--two-row-bound-strengthening-in-presolve--killed) | Two-row bound strengthening in presolve | Killed | not recorded |
 | [PRE-19](directions/presolve.md#pre-19--copy-scips-presolve--killed) | Copy SCIP's presolve | Killed | not recorded |
-| [PRE-20](directions/presolve.md#pre-20--split-the-model-into-connected-components--reopened) | Split the model into connected components | Reopened | Neon |
+| [PRE-20](directions/presolve.md#pre-20--split-the-model-into-connected-components--parked) | Split the model into connected components | Parked | Neon |
 | [PRE-21](directions/presolve.md#pre-21--clique-aware-row-activities--killed) | Clique-aware row activities | Killed | Neon |
 | [PRE-22](directions/presolve.md#pre-22--implied-integrality-from-network-structure--killed) | Implied integrality from network structure | Killed | Opus 5.6 (speedup oracle) |
 | [PRE-23](directions/presolve.md#pre-23--pass-local-continuous-fixings-to-the-node-lp--killed) | Pass local continuous fixings to the node LP | Killed | Astra 6.3 (performance oracle) |
