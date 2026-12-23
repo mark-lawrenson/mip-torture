@@ -617,3 +617,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** The count met its line of 5%, set before it ran, so the release is being built. It passes if LP iterations are below 1.00 as a mean on seeds 30 to 32 and again on seeds 36 to 41 read alone, with no file flagged (above 1.02 with its interval above 1). A pass joins a batch of small wins; it doesn't land alone.
 - **Reopen if:** Not applicable while active.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29d64-1f7d-7206-b4b5-c1ec2f3bc104)
+
+### PAR-57 · A round-end clock of counted work · Active
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (parallel redesign thread); PAR-53 is the earlier form
+- **Cross-examined by:** the coordinator (Opus 5.6) rescored seeds 1 to 3 from the raw logs with the thread's scorers, and the LP iterations with a script of its own
+- **Mechanism:** The early round end (PAR-01) stops a worker once enough others have finished before its own clock, and the clock is LP iterations. A second buys a different number of them in each worker of a round. Use a weighted sum of counts instead: kernel iterations, factor entries, rows refactored, LP size, entries propagated and separated, nodes. One fixed set of integer weights serves all files, so wrong weights cost waiting and never repeatability.
+- **Evidence:** Simulated 8 workers on the stack with the node-LP kernel and PAR-01, 17 long files, seeds 1 to 3, both sides with PAR-55's service: estimated wall 0.926 (0.883 to 0.972), by seed 0.952, 0.906 and 0.922, against a line of 0.95 set before these runs. LP iterations 0.961 (0.911 to 1.014), so fewer aren't shown. Without ran13x13 the wall reads 0.943 (worker's figure). These are estimates, not timings; PAR-01 kept about half of its own. PAR-53's ceiling of 0.959 had no kernel and kept the logged rounds, so it can't show a changed tree. From the same logs, by the worker: a round without any waiting would give 0.822 of the wall, and perfectly spread rounds with every result shared at once 0.603, so no redesign of the rounds alone gives 3x to 5x.
+- **Decision:** To be built on `c61db4b3b`. At one thread nothing may change and instructions stay at or below 1.003. It passes if the wall on real cores is at most 0.97 of the stack's over 19 files, seeds 601 to 610 read once, with the whole interval below 1, LP iterations at most 1.03 and no file flagged. The weights are frozen before seed 601.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a085-d6d0-709e-9874-e09952660634), PAR-01, PAR-17, PAR-51, PAR-53, PAR-55

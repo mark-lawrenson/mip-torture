@@ -55,17 +55,17 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 2 | 4 | 5 | 3 | 42 | 56 |
-| [Parallel search](#parallel-search) | 5 | 1 | 8 | 2 | 3 | 37 | 56 |
-| [LP kernel](#lp-kernel) | 3 | 3 | 9 | 2 | 8 | 41 | 66 |
+| [Parallel search](#parallel-search) | 6 | 1 | 8 | 2 | 3 | 37 | 57 |
+| [LP kernel](#lp-kernel) | 6 | 4 | 8 | 2 | 8 | 42 | 70 |
 | [Cuts](#cuts) | 2 | 0 | 4 | 0 | 3 | 36 | 45 |
-| [Presolve](#presolve) | 0 | 3 | 7 | 0 | 3 | 16 | 29 |
+| [Presolve](#presolve) | 1 | 3 | 8 | 0 | 3 | 16 | 31 |
 | [Conflict analysis](#conflict-analysis) | 1 | 1 | 3 | 1 | 3 | 11 | 20 |
 | [Symmetry](#symmetry) | 2 | 0 | 1 | 0 | 1 | 7 | 11 |
 | [Primal/LNS](#primallns) | 0 | 2 | 5 | 0 | 1 | 28 | 36 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 16 | 12 | 46 | 11 | 41 | 223 | 349 |
+| All | 21 | 13 | 46 | 11 | 41 | 224 | 356 |
 
 ## Tree size
 
@@ -188,6 +188,7 @@ An entry looks like this:
 | [PAR-54](directions/parallel-search.md#par-54--where-the-wall-goes-at-8-workers--landed) | Where the wall goes at 8 workers | Landed | Opus 5.6 (parallel-search oracle) |
 | [PAR-55](directions/parallel-search.md#par-55--idle-cores-do-a-busy-workers-strong-branching-and-separator-rows--active) | Idle cores do a busy worker's strong branching and separator rows | Active | Opus 5.6 (parallel-search oracle), as the combined design asked for by the coordinator |
 | [PAR-56](directions/parallel-search.md#par-56--release-a-workers-own-cuts-when-they-leave-its-lp--active) | Release a worker's own cuts when they leave its LP | Active | Opus 5.6 (PAR-50's thread), from its last ablation |
+| [PAR-57](directions/parallel-search.md#par-57--a-round-end-clock-of-counted-work--active) | A round-end clock of counted work | Active | Opus 5.6 (parallel redesign thread); PAR-53 is the earlier form |
 
 ## LP kernel
 
@@ -202,7 +203,7 @@ An entry looks like this:
 | [LP-07](directions/lp-kernel.md#lp-07--highss-parallel-dual-simplex-for-stuck-energy-roots--parked) | HiGHS's parallel dual simplex for stuck energy roots | Parked | Fable 5.2 (combinations and repairs oracle, brief 9) |
 | [LP-08](directions/lp-kernel.md#lp-08--choose-primal-or-devex-simplex-for-the-clean-up-after-crossover--parked) | Choose primal or Devex simplex for the clean-up after crossover | Parked | Opus 5.5 (HiPO and Simplex workers) |
 | [LP-09](directions/lp-kernel.md#lp-09--hipo-system-choice-by-cost-with-a-fresh-ipx-restart--parked) | HiPO system choice by cost, with a fresh IPX restart | Parked | Fable 5.2 (fifth wave to 2x) |
-| [LP-10](directions/lp-kernel.md#lp-10--work-budget-on-cold-dual-simplex-then-hipo-for-standalone-lps--parked) | Work budget on cold dual simplex, then HiPO, for standalone LPs | Parked | Fable 5.2 (sixth wave to 2x) |
+| [LP-10](directions/lp-kernel.md#lp-10--work-budget-on-cold-dual-simplex-then-hipo-for-standalone-lps--reopened) | Work budget on cold dual simplex, then HiPO, for standalone LPs | Reopened | Fable 5.2 (sixth wave to 2x) |
 | [LP-11](directions/lp-kernel.md#lp-11--keep-a-stack-of-simplex-iterates-with-their-factors-at-nodes--parked) | Keep a stack of simplex iterates with their factors at nodes | Parked | Fable 5.2 (roadmap, Track 4) for factor reuse; Opus 5.5 (Track 4 worker) for the stack |
 | [LP-12](directions/lp-kernel.md#lp-12--compute-fresh-steepest-edge-weights-by-columns--parked) | Compute fresh steepest-edge weights by columns | Parked | Fable 5.2 (LP gap hunt) |
 | [LP-13](directions/lp-kernel.md#lp-13--small-identical-path-simplex-items-waiting-to-land--reopened) | Small identical-path simplex items waiting to land | Reopened | Opus 5.5 (Simplex and LP relaxation workers) |
@@ -259,6 +260,10 @@ An entry looks like this:
 | [LP-64](directions/lp-kernel.md#lp-64--a-dual-simplex-kernel-written-for-node-lps--active) | A dual simplex kernel written for node LPs | Active | Opus 5.6 (COPT-gap oracle) |
 | [LP-65](directions/lp-kernel.md#lp-65--simplex-ends-unknown-when-cleaning-up-after-unscaling--unexplored) | Simplex ends Unknown when cleaning up after unscaling | Unexplored | Opus 5.6 (presolve correctness thread), from false "Infeasible" answers on generated MIPs |
 | [LP-66](directions/lp-kernel.md#lp-66--refuse-an-lp-infeasibility-proof-that-data-errors-could-undo--landed) | Refuse an LP infeasibility proof that data errors could undo | Landed | the coordinator, from a wrong optimum on neos-3761878-oglio with a feasible start, traced by this thread |
+| [LP-67](directions/lp-kernel.md#lp-67--keep-the-basis-when-hipo-stalls-next-to-an-optimum--active) | Keep the basis when HiPO stalls next to an optimum | Active | Opus 5.6 (HiPO thread) |
+| [LP-68](directions/lp-kernel.md#lp-68--correct-hipos-directions-then-a-second-order-corrector--active) | Correct HiPO's directions, then a second-order corrector | Active | Opus 5.6 (HiPO thread) |
+| [LP-69](directions/lp-kernel.md#lp-69--plain-triangular-solves-visit-only-pivots-with-work--active) | Plain triangular solves visit only pivots with work | Active | Opus 5.6 (root LP thread) |
+| [LP-70](directions/lp-kernel.md#lp-70--triangular-crash-basis-for-the-cold-dual-simplex--killed) | Triangular crash basis for the cold dual simplex | Killed | Opus 5.6 (root LP thread) |
 
 ## Cuts
 
@@ -343,6 +348,8 @@ An entry looks like this:
 | [PRE-27](directions/presolve.md#pre-27--tighten-variable-upper-bound-coefficients-with-the-lp--killed) | Tighten variable upper bound coefficients with the LP | Killed | Fable 5.2 (tree-size oracle) |
 | [PRE-28](directions/presolve.md#pre-28--lifting-for-probing--killed) | Lifting for probing | Killed | Fable 5.2 (tree-size oracle) |
 | [PRE-29](directions/presolve.md#pre-29--raise-knapsack-weights-to-what-the-capacity-can-really-use--parked) | Raise knapsack weights to what the capacity can really use | Parked | Opus 5.6 (toy gap study) |
+| [PRE-30](directions/presolve.md#pre-30--one-work-budget-for-probing-that-grows-with-what-it-finds--active) | One work budget for probing that grows with what it finds | Active | Opus 5.6 (presolve thread) |
+| [PRE-31](directions/presolve.md#pre-31--factor-repeated-row-parts-through-a-new-column--parked) | Factor repeated row parts through a new column | Parked | Opus 5.6 (presolve thread) |
 
 ## Conflict analysis
 

@@ -101,7 +101,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A change wins across the energy files and not only on one. H2, which forces the augmented system, has since lost on four of five roots.
 - **Links:** [ledger L47](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L47), [ledger L313](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L313), [worker](https://ampcode.com/threads/T-01a27f30-3b72-73a8-b56b-759533cc47fc), [fifth wave](https://ampcode.com/threads/T-01a27ea6-72e7-7417-95fe-86812051f4bb)
 
-### LP-10 · Work budget on cold dual simplex, then HiPO, for standalone LPs · Parked
+### LP-10 · Work budget on cold dual simplex, then HiPO, for standalone LPs · Reopened
 
 - **Theme:** LP kernel
 - **Proposed by:** Fable 5.2 (sixth wave to 2x)
@@ -109,7 +109,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Mechanism:** An LP without a starting basis gets a fixed amount of dual simplex work. If that runs out, HiPO with crossover takes over. Also called: M1r, Track 1 of the sixth wave, simplex-to-HiPO hand-off, `77c3c66`. The MIP root version is a separate entry.
 - **Evidence:** 29 LPs of 5 s or more: time 0.655, worst 1.01, no LP under 5 s moved. The registered test `lp-energy-choose` reads 0.873 (0.772 to 0.976) after 4 rounds, 96 pairs, 0 failed answers. Only 7 of 24 files gain, all PyPSA (0.50 to 0.72). Counting each entry costs 4 to 9% on LPs that finish in simplex.
 - **Decision:** Not held at twice the interval width. Even with every losing file at 1.0 it reads 0.852, still not shown. Its counter also conflicts with master's `simplex_work_limit`.
-- **Reopen if:** Someone redesigns it on master's work ticks, with a cheap counter, and more than the PyPSA family gains.
+- **Reopen if:** Reopened on 2026-12-23 ([thread](https://ampcode.com/threads/T-01a2a085-b626-727e-8baf-bfa7cf65fb4b)): a budget in the simplex's own work ticks costs nothing to count, and single runs give 48 s against 272 s on pypsa-eur-elec-50 but 79 s against 29 s on trex_vopt-uc-20. Outside PyPSA only two ethos models gain. HiPO is to start beside simplex at two threads. Before: Someone redesigns it on master's work ticks, with a cheap counter, and more than the PyPSA family gains.
 - **Links:** [ledger L233](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L233), [ledger L316](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L316), [worker](https://ampcode.com/threads/T-01a28776-d925-7318-8dbf-e1af6e7e7192)
 
 ### LP-11 · Keep a stack of simplex iterates with their factors at nodes · Parked
@@ -727,3 +727,47 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Two commits, `bd482a1ba` and `3333acd9c` on `8d8370bf5`. An LP that stays Unknown keeps its node open, with the bound of the first basis where that is dual feasible. The conflict-analysis proof (`storeDualInfProof`) doesn't use the new test. `HighsSearch::branch` still declares a node infeasible, with a warning, when all integers are fixed and every retry fails; the warning appeared 0 times in the counts and the oglio runs.
 - **Reopen if:** A false "Infeasible" is found whose proof passes the test, or a model spends noticeable time in second solves.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29da6-1a6b-718e-a32c-a8ea04262e02), ledger row of 2026-12-22
+
+### LP-67 · Keep the basis when HiPO stalls next to an optimum · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (HiPO thread)
+- **Cross-examined by:** the coordinator (Opus 5.6) read the patch and found no fault; the runs are the worker's
+- **Mechanism:** HiPO can reach an optimal point and then fail to bring it within the crossover tolerance. It repeats one iterate, IPX stops with no progress, crossover never runs and simplex starts from nothing. HiPO now stops after 3 iterations that don't improve an optimal point, or 3 long steps that change nothing, and IPX crosses over from that point, also from a no-progress point within 10,000 times its tolerances. LP-56 skipped refinement that worked; this acts where it has failed.
+- **Evidence:** Three LP relaxations, single paired runs at 4 threads on a shared orb: pypsa-de-elec-uc-2-12h 0.49 of the time, pypsa-de-elec-uc-2-8h 0.55, trex_vopt-uc-10-168h 0.69, with simplex iterations from 46,616, 66,378 and 18,271 to 872, 1,268 and 82. They are the LPs it was developed on. `run hipo`: 95,147 runs, 0 failures. As MIPs all three solve their root by simplex, so it doesn't count toward the 2x milestone.
+- **Decision:** Two commits, `feca7fa0a` and `744e8dd08`, not pushed. They land if the gates pass, plain IPX included, each of the three LPs is at most 0.75 with its interval below 0.85 at 8 threads over five rounds, no LP of `lp-energy` or `lp-extra` is above 1.05 with its interval above 1, and no battery of `speedup` is "slower".
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a085-bf9c-76ca-aeff-e38ce5664ab7), LP-01, LP-53, LP-56
+
+### LP-68 · Correct HiPO's directions, then a second-order corrector · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (HiPO thread)
+- **Cross-examined by:** the coordinator (Opus 5.6) read the brief; the code and the runs were not checked
+- **Mechanism:** By the thread's reading, four faults in the augmented system, in upstream too: static regularisation swapped between primal and dual pivots, the sign of the wrong column after a pivot swap, a 1x1 pivot regularised twice with one recorded, and a wrong sign in the refinement residual. Repair them, then add Mehrotra's second-order term, with GMRES and a switch to the augmented system where a direction breaks.
+- **Evidence:** Worker's figures from a prototype, single runs at 4 threads or fewer. Five MIP roots: HiPO iterations 0.65, time 0.70. They were used in development. `lp-energy`: 1.37 in time over 15 LPs, eight faster and seven slower, OEMOF-invest not solved in 200 s against 9 HiPO iterations before. ethos-12seg: 137.3 s against 45.1 s.
+- **Decision:** Only the four repairs are to be built, as a correctness change. They land if the gates pass, HiPO iterations are at most 1.02 in geomean and no LP loses its answer. The prototype isn't timed.
+- **Reopen if:** For the corrector: a test finds the LPs on which HiPO only crawls early enough, on LPs it wasn't tuned on.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a085-bf9c-76ca-aeff-e38ce5664ab7), LP-01
+
+### LP-69 · Plain triangular solves visit only pivots with work · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (root LP thread)
+- **Cross-examined by:** the coordinator (Opus 5.6) read the patch and asked for one repair, a negative zero that the AVX2 scan keeps and the scalar scan clears; the counts are the worker's
+- **Mechanism:** At each factorisation, list the pivots of L, of row-wise L and of U that have entries or a pivot value other than one. A plain `ftranL`, `btranL` or `ftranU` loops over that list, and one scan by row then drops tiny values and collects the indices. The path stays the same. LP-31 grouped loads during the solve; this removes the visits before it. Also called: `plain-solves`, full pivots.
+- **Evidence:** Instructions over `cece0c955` on 14 LPs: 0.880 pooled, from 0.765 (OEMOF-v3) to 0.990 (pds-10). On five nodes of three MIPs 0.991 to 0.995. The path is equal on 56 LPs, on the 19 long files at one thread (aflow40b and mc7 to a node limit) and on the 15 run so far at 8 threads.
+- **Decision:** Two commits, `f49c99e6c` and `a5c6599b7`, not pushed. They land by the rule for changes on the same path if all gates pass at full length and no battery of `speedup` is "slower". The time on `lp-energy`, one thread, is a separate claim: at most 0.93.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a085-b626-727e-8baf-bfa7cf65fb4b), LP-31
+
+### LP-70 · Triangular crash basis for the cold dual simplex · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (root LP thread)
+- **Cross-examined by:** none
+- **Mechanism:** Start the dual simplex from a triangular basis of structural columns in the equality rows instead of the slack basis.
+- **Evidence:** Worker's figures, single runs on a shared orb. pypsa-eur-elec-50, seeds 0 to 2: 135, 180 and 131 s against 272, 312 and 280 s. pypsa-eur-elec-dfp-50: 203 s against 174 s. It loses time on power+ely, OEMOF-v1 and pilot, and is about even on FINE-2.
+- **Decision:** Killed. HiPO with crossover needs 27 s on the best model of the crash.
+- **Reopen if:** A cold LP must be solved by simplex, or the crash helps a family where the interior point fails.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a085-b626-727e-8baf-bfa7cf65fb4b), LP-10
