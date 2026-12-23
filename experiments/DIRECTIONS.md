@@ -57,15 +57,15 @@ An entry looks like this:
 | [Tree size](#tree-size) | 3 | 2 | 5 | 3 | 3 | 47 | 63 |
 | [Parallel search](#parallel-search) | 7 | 2 | 9 | 1 | 4 | 41 | 64 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
-| [Cuts](#cuts) | 3 | 0 | 6 | 1 | 4 | 41 | 55 |
-| [Presolve](#presolve) | 1 | 2 | 10 | 0 | 3 | 18 | 34 |
+| [Cuts](#cuts) | 2 | 0 | 7 | 1 | 4 | 41 | 55 |
+| [Presolve](#presolve) | 2 | 2 | 10 | 0 | 3 | 18 | 35 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 3 | 16 | 28 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 1 | 9 | 16 |
 | [Primal/LNS](#primallns) | 0 | 2 | 8 | 0 | 1 | 31 | 42 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 12 | 2 | 17 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 29 | 13 | 60 | 10 | 44 | 251 | 407 |
+| All | 29 | 13 | 61 | 10 | 44 | 251 | 408 |
 
 ## Tree size
 
@@ -321,7 +321,7 @@ An entry looks like this:
 | [CUT-34](directions/cuts.md#cut-34--reuse-shared-row-prefixes-in-the-mod-k-separator--killed) | Reuse shared row prefixes in the mod-k separator | Killed | Opus 5.5 (experiment backlog) |
 | [CUT-35](directions/cuts.md#cut-35--cut-rounds-inside-a-plunge--killed) | Cut rounds inside a plunge | Killed | Opus 5.6 (tree-size oracle) |
 | [CUT-36](directions/cuts.md#cut-36--faster-path-separator-with-the-same-cuts--killed) | Faster path separator with the same cuts | Killed | Opus 5.6 (coordinator), from the cost measured for CUT-09 |
-| [CUT-37](directions/cuts.md#cut-37--triangle-cuts-for-linearised-products-of-binaries--active) | Triangle cuts for linearised products of binaries | Active | Fable 5.2 (tree-size oracle) |
+| [CUT-37](directions/cuts.md#cut-37--triangle-cuts-for-linearised-products-of-binaries--parked) | Triangle cuts for linearised products of binaries | Parked | Fable 5.2 (tree-size oracle) |
 | [CUT-38](directions/cuts.md#cut-38--a-second-family-of-network-cuts--killed) | A second family of network cuts | Killed | Fable 5.2 (tree-size oracle) |
 | [CUT-39](directions/cuts.md#cut-39--single-machine-cuts-with-nested-release-dates--killed) | Single-machine cuts with nested release dates | Killed | Opus 5.6 (tree-size oracle) |
 | [CUT-40](directions/cuts.md#cut-40--zero-half-cuts-that-pay-for-slack-behind-a-root-gate--killed) | Zero-half cuts that pay for slack, behind a root gate | Killed | Fable 5.2 and Opus 5.6 (tree-size oracles) |
@@ -378,6 +378,7 @@ An entry looks like this:
 | [PRE-31](directions/presolve.md#pre-31--factor-repeated-row-parts-through-a-new-column--parked) | Factor repeated row parts through a new column | Parked | Opus 5.6 (presolve thread) |
 | [PRE-32](directions/presolve.md#pre-32--replace-x-by-y-when-y--1-makes-the-only-blocking-row-redundant--active) | Replace x by y when y = 1 makes the only blocking row redundant | Active | Opus 5.6 (essay-leads worker), from popso v0.7.0 |
 | [PRE-33](directions/presolve.md#pre-33--upstreams-knapsack-presolve--parked) | Upstream's knapsack presolve | Parked | Mark Turner (HiGHS #3807) and Franz Wesselmann (#3984), both merged upstream after 1.16.1; the coordinator (Opus 5.6) asked for the count |
+| [PRE-35](directions/presolve.md#pre-35--merge-interchangeable-columns-at-the-end-of-presolve--active) | Merge interchangeable columns at the end of presolve | Active | Opus 5.6 (catalog synthesis), from Van der Hulst's reduction by colour refinement (paper) |
 | [PRE-37](directions/presolve.md#pre-37--several-units-of-one-integer-column-against-one-unit-of-another--killed) | Several units of one integer column against one unit of another | Killed | Opus 5.6 (SCIP comparison), from Fischetti and Salvagnin 2008 (paper) |
 
 ## Conflict analysis
