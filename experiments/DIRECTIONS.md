@@ -54,18 +54,18 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 5 | 2 | 9 | 3 | 3 | 47 | 69 |
+| [Tree size](#tree-size) | 4 | 2 | 9 | 3 | 4 | 47 | 69 |
 | [Parallel search](#parallel-search) | 7 | 1 | 12 | 1 | 5 | 41 | 67 |
-| [LP kernel](#lp-kernel) | 8 | 4 | 8 | 2 | 8 | 43 | 73 |
+| [LP kernel](#lp-kernel) | 8 | 2 | 8 | 2 | 10 | 43 | 73 |
 | [Cuts](#cuts) | 2 | 0 | 11 | 1 | 6 | 42 | 62 |
-| [Presolve](#presolve) | 2 | 2 | 12 | 0 | 3 | 19 | 38 |
+| [Presolve](#presolve) | 2 | 0 | 14 | 0 | 3 | 19 | 38 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 16 | 30 |
 | [Symmetry](#symmetry) | 2 | 0 | 5 | 1 | 2 | 9 | 19 |
-| [Primal/LNS](#primallns) | 1 | 3 | 8 | 3 | 2 | 32 | 49 |
+| [Primal/LNS](#primallns) | 1 | 2 | 8 | 3 | 3 | 32 | 49 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 34 | 13 | 76 | 13 | 51 | 254 | 441 |
+| All | 33 | 8 | 78 | 13 | 55 | 254 | 441 |
 
 ## Tree size
 
@@ -129,7 +129,7 @@ An entry looks like this:
 | [TREE-56](directions/tree-size.md#tree-56--prune-a-node-whose-lp-strip-has-no-integral-point--landed) | Prune a node whose LP strip has no integral point | Landed | Opus 5.6, from the missing answers of the node-LP kernel stack |
 | [TREE-60](directions/tree-size.md#tree-60--score-branching-candidates-by-pseudocost-and-tableau-row-together--parked) | Score branching candidates by pseudocost and tableau row together | Parked | Opus 5.6 (branching worker), from TREE-47 |
 | [TREE-61](directions/tree-size.md#tree-61--test-strong-branching-candidates-best-first-and-stop-when-none-can-win--active) | Test strong-branching candidates best first and stop when none can win | Active | Opus 5.6 (branching worker) |
-| [TREE-62](directions/tree-size.md#tree-62--take-the-cutoff-of-a-start-from-the-integral-objective--active) | Take the cutoff of a start from the integral objective | Active | Opus 5.6 (tree-size diagnosis) |
+| [TREE-62](directions/tree-size.md#tree-62--take-the-cutoff-of-a-start-from-the-integral-objective--landed) | Take the cutoff of a start from the integral objective | Landed | Opus 5.6 (tree-size diagnosis) |
 | [TREE-63](directions/tree-size.md#tree-63--offer-the-integral-solution-of-a-root-separation-round--active) | Offer the integral solution of a root separation round | Active | Opus 5.6 (stack thread), from the trace of the stored wrong answer `4946151d` |
 | [TREE-64](directions/tree-size.md#tree-64--pseudocost-samples-test-only-the-side-that-lacks-them-and-count-a-branching-once--active) | Pseudocost samples: test only the side that lacks them, and count a branching once | Active | Opus 5.6 (small-win batch) |
 | [TREE-65](directions/tree-size.md#tree-65--keep-the-pseudocosts-of-a-sub-mip-that-restarts--killed) | Keep the pseudocosts of a sub-MIP that restarts | Killed | Opus 5.6 (small-win batch) |
@@ -229,9 +229,9 @@ An entry looks like this:
 | [LP-10](directions/lp-kernel.md#lp-10--work-budget-on-cold-dual-simplex-then-hipo-for-standalone-lps--reopened) | Work budget on cold dual simplex, then HiPO, for standalone LPs | Reopened | Fable 5.2 (sixth wave to 2x) |
 | [LP-11](directions/lp-kernel.md#lp-11--keep-a-stack-of-simplex-iterates-with-their-factors-at-nodes--parked) | Keep a stack of simplex iterates with their factors at nodes | Parked | Fable 5.2 (roadmap, Track 4) for factor reuse; Opus 5.5 (Track 4 worker) for the stack |
 | [LP-12](directions/lp-kernel.md#lp-12--compute-fresh-steepest-edge-weights-by-columns--parked) | Compute fresh steepest-edge weights by columns | Parked | Fable 5.2 (LP gap hunt) |
-| [LP-13](directions/lp-kernel.md#lp-13--small-identical-path-simplex-items-waiting-to-land--reopened) | Small identical-path simplex items waiting to land | Reopened | Opus 5.5 (Simplex and LP relaxation workers) |
+| [LP-13](directions/lp-kernel.md#lp-13--small-identical-path-simplex-items-waiting-to-land--landed) | Small identical-path simplex items waiting to land | Landed | Opus 5.5 (Simplex and LP relaxation workers) |
 | [LP-14](directions/lp-kernel.md#lp-14--reuse-hipo-scratch-buffers--parked) | Reuse HiPO scratch buffers | Parked | the Transition Zero list (item 9) |
-| [LP-15](directions/lp-kernel.md#lp-15--fewer-whole-lp-passes-in-each-node-re-solve--reopened) | Fewer whole-LP passes in each node re-solve | Reopened | Fable 5.2 (LP gap hunt) |
+| [LP-15](directions/lp-kernel.md#lp-15--fewer-whole-lp-passes-in-each-node-re-solve--landed) | Fewer whole-LP passes in each node re-solve | Landed | Fable 5.2 (LP gap hunt) |
 | [LP-16](directions/lp-kernel.md#lp-16--reuse-the-dual-workspace-and-pair-dense-row-pricing--landed) | Reuse the dual workspace and pair dense row pricing | Landed | not recorded |
 | [LP-17](directions/lp-kernel.md#lp-17--hipo-factorisation-stack--landed) | HiPO factorisation stack | Landed | Fable 5.2 for the solve-kernel part (Track J, fourth wave) and the third-wave tracks; other parts not recorded |
 | [LP-18](directions/lp-kernel.md#lp-18--small-wins-batches-lp-items--landed) | Small wins batches, LP items | Landed | Opus 5.5 (HiPO, LU kernels, Simplex, LP relaxation and Propagation workers) |
@@ -366,8 +366,8 @@ An entry looks like this:
 | [PRE-02](directions/presolve.md#pre-02--work-budget-for-probing-in-presolve--parked) | Work budget for probing in presolve | Parked | Opus 5.5 (Presolve worker) |
 | [PRE-03](directions/presolve.md#pre-03--lattice-reformulation-for-small-general-integer-models--parked) | Lattice reformulation for small general-integer models | Parked | Fable 5.2 (literature pick 4) |
 | [PRE-04](directions/presolve.md#pre-04--check-the-time-limit-inside-clique-merging--parked) | Check the time limit inside clique merging | Parked | not recorded |
-| [PRE-05](directions/presolve.md#pre-05--first-write-undo-log-for-probing-row-activities--reopened) | First-write undo log for probing row activities | Reopened | a profile-backed list, "Four routes to 2×" (model not recorded) |
-| [PRE-06](directions/presolve.md#pre-06--row-scaling-for-the-dependent-equation-check--reopened) | Row scaling for the dependent-equation check | Reopened | a profile-backed list, "Four routes to 2×" (model not recorded) |
+| [PRE-05](directions/presolve.md#pre-05--first-write-undo-log-for-probing-row-activities--parked) | First-write undo log for probing row activities | Parked | a profile-backed list, "Four routes to 2×" (model not recorded) |
+| [PRE-06](directions/presolve.md#pre-06--row-scaling-for-the-dependent-equation-check--parked) | Row scaling for the dependent-equation check | Parked | a profile-backed list, "Four routes to 2×" (model not recorded) |
 | [PRE-07](directions/presolve.md#pre-07--rebuild-the-clique-table-in-bulk--parked) | Rebuild the clique table in bulk | Parked | Opus 5.5 (Presolve worker) |
 | [PRE-08](directions/presolve.md#pre-08--do-not-rescan-unchanged-singleton-columns--parked) | Do not rescan unchanged singleton columns | Parked | not recorded (transition-zero list) |
 | [PRE-09](directions/presolve.md#pre-09--faster-clique-merging-and-subsumption--landed) | Faster clique merging and subsumption | Landed | Opus 5.5 (Presolve worker) |
@@ -470,7 +470,7 @@ An entry looks like this:
 | [HEUR-04](directions/primal-lns.md#heur-04--at-most-one-nested-rens-or-rins-inside-a-sub-mip--reopened) | At most one nested RENS or RINS inside a sub-MIP | Reopened | Opus 5.5 (Track 1 worker), from a trace of nexp-150-20-8-5 |
 | [HEUR-05](directions/primal-lns.md#heur-05--smaller-node-and-leaf-limits-for-sub-mips-at-depth-1--killed) | Smaller node and leaf limits for sub-MIPs at depth 1 | Killed | Opus 5.5 (Track 1 worker) |
 | [HEUR-06](directions/primal-lns.md#heur-06--track-1-primal-engine-lp-budgets-for-sub-mips-and-a-bandit-over-neighbourhoods--parked) | Track 1 primal engine: LP budgets for sub-MIPs and a bandit over neighbourhoods | Parked | Fable 5.2 (5x roadmap, track 1) |
-| [HEUR-07](directions/primal-lns.md#heur-07--faster-feasibility-jump-inner-loop-same-path--reopened) | Faster Feasibility Jump inner loop, same path | Reopened | Opus 5.5 (Profiler worker) |
+| [HEUR-07](directions/primal-lns.md#heur-07--faster-feasibility-jump-inner-loop-same-path--landed) | Faster Feasibility Jump inner loop, same path | Landed | Opus 5.5 (Profiler worker) |
 | [HEUR-08](directions/primal-lns.md#heur-08--use-restarted-roots-for-lns-jobs-and-helpers--parked) | Use restarted roots for LNS jobs and helpers | Parked | Fable 5.2 (combinations and repairs oracle) |
 | [HEUR-09](directions/primal-lns.md#heur-09--do-not-lower-the-fixing-rate-after-a-sub-mip-that-only-the-cutoff-emptied--killed) | Do not lower the fixing rate after a sub-MIP that only the cutoff emptied | Killed | Neon (Programme A gap hunt) |
 | [HEUR-10](directions/primal-lns.md#heur-10--feasibility-jump-and-the-feasibility-pump-stop-at-the-time-limit--landed) | Feasibility Jump and the feasibility pump stop at the time limit | Landed | Opus 5.5 (time-limit worker) |
