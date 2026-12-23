@@ -490,12 +490,12 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** Parallel search
 - **Proposed by:** Neon (gap hunt against COPT and Gurobi)
-- **Cross-examined by:** a diagnostic thread measured its share of CPU
+- **Cross-examined by:** a diagnostic thread measured its share of CPU; a second thread recorded the call sites on the stack with the node-LP kernel
 - **Mechanism:** Keep propagation's buffer between calls instead of allocating it each time, write the conflict-age flags only when they change, and reset worker domains in parallel. Also called: N6 Part A, `mmap` and TLB shootdowns.
-- **Evidence:** The work it would remove is 0.14% of CPU, as reported by the diagnostic thread. The proposal claimed a gain of 1.04 to 1.12 times.
-- **Decision:** Killed: too small to matter even if it cost nothing.
+- **Evidence:** The work it would remove is 0.14% of CPU, as reported by the diagnostic thread. The proposal claimed a gain of 1.04 to 1.12 times. **On the stack system time is 1.33% of the CPU time** (`0f8321664` with the same-path batch, 8 threads, seed 0, mean of 17 long files; highest 4.3% on mkc1, rule R3b). The call sites that allocate take 0.29% of the CPU time (highest 1.40% on mkc1). With every stack that perf couldn't name and every site below the end of its list the most it can be is 0.80%. Shares of system time, page faults and CPU time by site: the arrays of a cut or conflict pool grow in `HighsDynamicRowMatrix::addRow` 7.5%, 22.7%, 0.12%; `HighsNodeLp::snapshot` 2.5%, 11.5%, 0.04%; `HighsNodeLp::refactor` 2.1%, 7.6%, 0.03%; `HighsNodeLp::load` 1.3%, 4.2%, 0.02%; `HighsNodeLp::updateFactor` 1.6%, 5.3%, 0.01%; `HFactor::setupGeneral` 1.1%, 4.9%, 0.02%; stacks without a name 14.6%, 17.0%, 0.24%. Waking and locking take 0.15% of the CPU time. Two things aren't in these figures. libc takes 5.2% of the user cycles, and its callers weren't read. And a share of CPU time doesn't say what an allocation costs in the serial step, where the other workers wait: PAR-13 without its commit that keeps propagation's buffer takes 1.036 times as long on g200x740.
+- **Decision:** Killed: too small to matter even if it cost nothing. The mean on the stack stays below the 1% that would reopen it, so models of this size need no further look at system time.
 - **Reopen if:** A profile on much larger models shows allocation or cache-line contention above 1% of CPU.
-- **Links:** [measurement](https://ampcode.com/threads/T-01a299f4-4b6c-743e-a839-99b162c1bbc0), [proposal](https://ampcode.com/threads/T-01a2987f-fd4c-739a-90ea-619fc8dccb09)
+- **Links:** [measurement](https://ampcode.com/threads/T-01a299f4-4b6c-743e-a839-99b162c1bbc0), [proposal](https://ampcode.com/threads/T-01a2987f-fd4c-739a-90ea-619fc8dccb09), [call sites on the stack](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), PAR-13
 
 ### PAR-46 · Give each worker's LP the binding cut rows of the others · Parked
 
