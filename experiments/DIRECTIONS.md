@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 6 | 2 | 10 | 1 | 4 | 41 | 64 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
 | [Cuts](#cuts) | 2 | 0 | 7 | 1 | 4 | 41 | 55 |
-| [Presolve](#presolve) | 2 | 2 | 10 | 0 | 3 | 18 | 35 |
+| [Presolve](#presolve) | 2 | 2 | 11 | 0 | 3 | 18 | 36 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 3 | 16 | 28 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 1 | 9 | 16 |
 | [Primal/LNS](#primallns) | 0 | 2 | 8 | 0 | 1 | 31 | 42 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 12 | 2 | 17 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 28 | 13 | 62 | 10 | 44 | 251 | 408 |
+| All | 28 | 13 | 63 | 10 | 44 | 251 | 409 |
 
 ## Tree size
 
@@ -380,6 +380,7 @@ An entry looks like this:
 | [PRE-33](directions/presolve.md#pre-33--upstreams-knapsack-presolve--parked) | Upstream's knapsack presolve | Parked | Mark Turner (HiGHS #3807) and Franz Wesselmann (#3984), both merged upstream after 1.16.1; the coordinator (Opus 5.6) asked for the count |
 | [PRE-35](directions/presolve.md#pre-35--merge-interchangeable-columns-at-the-end-of-presolve--active) | Merge interchangeable columns at the end of presolve | Active | Opus 5.6 (catalog synthesis), from Van der Hulst's reduction by colour refinement (paper) |
 | [PRE-37](directions/presolve.md#pre-37--several-units-of-one-integer-column-against-one-unit-of-another--killed) | Several units of one integer column against one unit of another | Killed | Opus 5.6 (SCIP comparison), from Fischetti and Salvagnin 2008 (paper) |
+| [PRE-38](directions/presolve.md#pre-38--enumerate-knapsack-solutions-once-in-a-presolve-not-after-every-small-reduction--parked) | Enumerate knapsack solutions once in a presolve, not after every small reduction | Parked | Opus 5.6 (catalog synthesis) |
 
 ## Conflict analysis
 
