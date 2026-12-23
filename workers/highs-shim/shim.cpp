@@ -11,7 +11,19 @@
 // `gap_trace=<t>:<g>,...`, each time HiGHS's clock read when the gap first fell below
 // the one before. Only then is a callback installed, so other runs take the same path.
 //
+// For experiments on work (`mip-torture work` and `screen`), and in no timed run:
+// - With MT_WORK_COUNTERS a reply also has the nodes, the LP iterations and the other counts of
+//   HiGHS, and what the build under test counts itself: a function `mt_counts` that it defines
+//   may return `name=<number> other=<part>/<whole> ...`, which is passed on as `count_name=...`.
+// - With MT_TRACK_SEARCH a MIP's reply has `first_bound=<g>`, the dual bound of the first LP,
+//   `root_bound=<g>`, the one before the first node is branched on, `root_iterations=<n>`, the
+//   LP iterations until then, and `incumbents=<n>:<g>,...`, each new objective after the LP
+//   iterations it took. It is read from the callback that MT_TRACK_GAP uses.
+// - With MT_INSTRUCTIONS=<type>,... it has `instructions=<n>`, the user instructions of the solve on
+//   the processors of these perf types (0 where all are alike), if the kernel lets it count.
+//
 // Everything this process prints is unchecked input to the harness.
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -20,7 +32,16 @@
 #include <string>
 #include <vector>
 
+#ifdef __linux__
+#include <linux/perf_event.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif
+
 #include "interfaces/highs_c_api.h"
+
+// How often a change acted, as its build counts it since the process started. Most builds have none.
+extern "C" const char* mt_counts() __attribute__((weak));
 
 namespace {
 
@@ -64,6 +85,71 @@ void traceGap(int type, const char*, const HighsCallbackDataOut* out, HighsCallb
   falls.emplace_back(out->running_time, gap);
 }
 
+// The bounds of the root and the incumbents, from the same callback. HiGHS makes it at fixed points
+// of the search and never while its workers run, so all of this repeats itself with the path.
+struct SearchTrace {
+  double first_bound = NAN;
+  double root_bound = NAN;
+  int64_t root_iterations = 0;
+  std::vector<std::pair<int64_t, double>> incumbents;
+};
+
+void traceSearch(int type, const char*, const HighsCallbackDataOut* out, HighsCallbackDataIn*, void* data) {
+  if (type != kHighsCallbackMipInterrupt || out == nullptr) return;
+  auto& trace = *static_cast<SearchTrace*>(data);
+  const int64_t iterations = out->mip_total_lp_iterations;
+  // Before the first LP the bound is what the column bounds give.
+  if (out->mip_node_count == 0 && iterations > 0 && std::isfinite(out->mip_dual_bound)) {
+    if (std::isnan(trace.first_bound)) trace.first_bound = out->mip_dual_bound;
+    trace.root_bound = out->mip_dual_bound;
+    trace.root_iterations = iterations;
+  }
+  const double value = out->mip_primal_bound;
+  if (std::isfinite(value) && (trace.incumbents.empty() || trace.incumbents.back().second != value))
+    trace.incumbents.emplace_back(iterations, value);
+}
+
+// User instructions of this process and of every thread it starts later. It is opened before HiGHS
+// starts its threads. A machine with two kinds of core has a counter for each.
+class Instructions {
+ public:
+  explicit Instructions(const char* types) {
+#ifdef __linux__
+    std::istringstream list(types == nullptr ? "" : types);
+    for (std::string type; std::getline(list, type, ',');) {
+      perf_event_attr event;
+      std::memset(&event, 0, sizeof event);
+      event.size = sizeof event;
+      event.type = PERF_TYPE_HARDWARE;
+      event.config = std::strtoull(type.c_str(), nullptr, 10) << 32 | PERF_COUNT_HW_INSTRUCTIONS;
+      event.inherit = 1;
+      event.exclude_kernel = 1;
+      event.exclude_hv = 1;
+      const long file = syscall(SYS_perf_event_open, &event, 0, -1, -1, 0);
+      if (file >= 0) files_.push_back(static_cast<int>(file));
+    }
+#else
+    (void)types;
+#endif
+  }
+
+  // The count so far, or -1 without a counter.
+  int64_t count() const {
+    int64_t total = files_.empty() ? -1 : 0;
+#ifdef __linux__
+    for (int file : files_) {
+      int64_t value = 0;
+      if (read(file, &value, sizeof value) != sizeof value) return -1;
+      total += value;
+    }
+#endif
+    return total;
+  }
+
+ private:
+  std::vector<int> files_;
+};
+
 bool isMip(void* highs, HighsInt num_col) {
   for (HighsInt col = 0; col < num_col; col++) {
     HighsInt integrality = kHighsVarTypeContinuous;
@@ -74,7 +160,8 @@ bool isMip(void* highs, HighsInt num_col) {
   return false;
 }
 
-std::string solve(const std::string& path, const std::vector<std::pair<std::string, std::string>>& options) {
+std::string solve(const std::string& path, const std::vector<std::pair<std::string, std::string>>& options,
+                  const Instructions& instructions) {
   static HighsInt scheduler_threads = -1;
   void* highs = Highs_create();
   Highs_setBoolOptionValue(highs, "output_flag", 0);
@@ -98,12 +185,15 @@ std::string solve(const std::string& path, const std::vector<std::pair<std::stri
     return "status=error reason=read-model";
   }
   static const bool track = std::getenv("MT_TRACK_GAP") != nullptr;
+  static const bool search = !track && std::getenv("MT_TRACK_SEARCH") != nullptr;
   GapTrace trace;
-  if (track) {
-    Highs_setCallback(highs, traceGap, &trace);
-    Highs_startCallback(highs, kHighsCallbackMipInterrupt);
-  }
+  SearchTrace searched;
+  if (track) Highs_setCallback(highs, traceGap, &trace);
+  if (search) Highs_setCallback(highs, traceSearch, &searched);
+  if (track || search) Highs_startCallback(highs, kHighsCallbackMipInterrupt);
+  const int64_t before = instructions.count();
   const HighsInt run_status = Highs_run(highs);
+  const int64_t after = instructions.count();
   const HighsInt model_status = Highs_getModelStatus(highs);
   const HighsInt num_col = Highs_getNumCol(highs);
 
@@ -149,7 +239,12 @@ std::string solve(const std::string& path, const std::vector<std::pair<std::stri
       if (Highs_getInt64InfoValue(highs, (std::string("mip_") + name).c_str(), &count) == kHighsStatusOk && count >= 0)
         out << ' ' << name << '=' << count;
     }
+    if (mt_counts != nullptr) {
+      std::istringstream counts(mt_counts());
+      for (std::string count; counts >> count;) out << " count_" << count;
+    }
   }
+  if (before >= 0 && after >= before) out << " instructions=" << after - before;
 
   HighsInt primal_status = kHighsSolutionStatusNone;
   Highs_getIntInfoValue(highs, "primal_solution_status", &primal_status);
@@ -171,6 +266,16 @@ std::string solve(const std::string& path, const std::vector<std::pair<std::stri
       out << " gap_trace=";
       for (size_t fall = 0; fall < trace.falls.size(); fall++)
         out << (fall ? "," : "") << trace.falls[fall].first << ':' << trace.falls[fall].second;
+    }
+  }
+  if (search && isMip(highs, num_col)) {
+    if (!std::isnan(searched.first_bound))
+      out << " first_bound=" << searched.first_bound << " root_bound=" << searched.root_bound
+          << " root_iterations=" << searched.root_iterations;
+    if (!searched.incumbents.empty()) {
+      out << " incumbents=";
+      for (size_t index = 0; index < searched.incumbents.size(); index++)
+        out << (index ? "," : "") << searched.incumbents[index].first << ':' << searched.incumbents[index].second;
     }
   }
   // With "unbounded" too: a finite bound there contradicts the status, and is judged.
@@ -197,6 +302,7 @@ std::string solve(const std::string& path, const std::vector<std::pair<std::stri
 
 int main() {
   std::ios::sync_with_stdio(false);
+  const Instructions instructions(std::getenv("MT_INSTRUCTIONS"));
   std::string line;
   while (std::getline(std::cin, line)) {
     std::istringstream in(line);
@@ -212,7 +318,7 @@ int main() {
       if (eq == std::string::npos) continue;
       options.emplace_back(token.substr(0, eq), token.substr(eq + 1));
     }
-    std::cout << "done " << id << ' ' << solve(path, options) << std::endl;
+    std::cout << "done " << id << ' ' << solve(path, options, instructions) << std::endl;
   }
   return 0;
 }

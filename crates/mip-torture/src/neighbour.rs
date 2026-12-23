@@ -52,6 +52,20 @@ pub fn neighbour(case: &Case, changes: &[Change], draw: &Draw, whole: bool) -> R
     Case::certify(&case.family, instance, certificates)
 }
 
+/// The neighbour of a file that has this number: other costs, and the same ones on every machine,
+/// whatever else its corpus holds. An experiment that solves an instance many times names it so,
+/// as `<file>~<number>`.
+pub fn numbered(case: &Case, number: u64) -> Result<Case, String> {
+    if !repriced(&case.instance) {
+        return Err(format!("{} has no neighbours: fewer than {REPRICED} of its columns have a cost", case.family));
+    }
+    let mut instance = case.instance.clone();
+    let whole = instance.cols.iter().any(|col| col.integer);
+    reprice_by(&mut instance, SHARES[number as usize % SHARES.len()], spread(number, 0), whole);
+    let certificates = Certificates { point: case.certificates.point.clone(), ..Certificates::default() };
+    Case::certify(&format!("{}~{number}", case.family), instance, certificates)
+}
+
 /// A number spread evenly over `u64` for each `index`: which columns or rows a change
 /// touches follows from one drawn seed, not from a draw per column.
 pub fn spread(seed: u64, index: usize) -> u64 {
@@ -178,7 +192,13 @@ fn priced(instance: &Instance, seed: u64) -> Classes {
 /// `priced`. The feasible set is untouched; which of its points is best is not, and the value
 /// of every point that uses a chosen column is another.
 fn reprice(instance: &mut Instance, _point: Option<&[Q]>, draw: &Draw, whole: bool) {
-    let (percent, seed) = (draw.pick(&[25, 50, 100]), seed(draw));
+    reprice_by(instance, draw.pick(&SHARES), seed(draw), whole);
+}
+
+/// How many of every hundred columns get another cost.
+const SHARES: [u64; 3] = [25, 50, 100];
+
+fn reprice_by(instance: &mut Instance, percent: u64, seed: u64, whole: bool) {
     if !whole {
         return reprice_share(instance, percent, seed);
     }
@@ -356,6 +376,23 @@ pub mod tests {
         }
         // Where no two columns are alike, each is a class of its own name, and the draws are what they were.
         assert_eq!(Classes::of(&dozen().0).cols, (0..12).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn a_numbered_neighbour_is_always_the_same_one_and_is_another_file() {
+        let mut file = twice(&costed(30));
+        file.cols.iter_mut().for_each(|col| col.integer = true);
+        let case = Case::certify("corpus:two", file, Certificates::default()).unwrap();
+        let made: Vec<Case> = (1..=6).map(|number| numbered(&case, number).unwrap()).collect();
+        for (index, near) in made.iter().enumerate() {
+            assert_eq!(near.family, format!("corpus:two~{}", index + 1));
+            assert_eq!(near.instance, numbered(&case, index as u64 + 1).unwrap().instance);
+            // Another file each time, of the same rows, and with the symmetry of the first.
+            assert!(near.instance != case.instance && near.instance.rows == case.instance.rows && exchangeable(&near.instance));
+            assert!(made[..index].iter().all(|other| other.instance != near.instance));
+        }
+        let few = Case::certify("corpus:few", costed(19), Certificates::default()).unwrap();
+        assert!(numbered(&few, 1).unwrap_err().contains("corpus:few has no neighbours"));
     }
 
     #[test]

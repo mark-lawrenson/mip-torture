@@ -3,7 +3,7 @@
 #
 #   toolchain/build.sh [target...]     targets: deps highs highs-cli scip shim (default: all these),
 #                                               prebuilt, soplex, highs-old, candidate, sanitize, baseline,
-#                                               corpus, corpus-long, corpus-long-wide, candidate-hipo, baseline-hipo,
+#                                               corpus, corpus-long, corpus-long-wide, corpus-screen, candidate-hipo, baseline-hipo,
 #                                               highs-hipo, highs-hipo-ref, upstream
 #
 # MT_BUILD_PROFILE=best builds `upstream`, `candidate` and `baseline` with one flag set
@@ -18,7 +18,7 @@
 # `toolchain/build.sh corpus` fetches a starting corpus of MIPLIB files into $MT_CORPUS
 # (default ~/.local/share/mip-torture/corpus), for batteries/corpus.toml, and
 # `toolchain/build.sh corpus-long` the long models into $MT_CORPUS/long, for
-# batteries/long-bench.toml.
+# batteries/long-bench.toml. `corpus-screen` fetches the files of `mip-torture screen`.
 #
 # Everything else lands in $MT_TOOLCHAIN (default ~/.cache/mip-torture). Each target is
 # skipped when its stamp file is present, except sanitize which uses Ninja's incremental build.
@@ -344,6 +344,36 @@ uccase8 90109cdf0a8f211e7fc587bdf16d00a88ee3765141e15417bbcfcf993cbd5b00
 "
 # END long corpus
 
+# The files of batteries/screen.toml, for `mip-torture screen`: that file says how they were chosen. Each line
+# is a name and the sha256 of its archive, and they go into $MT_CORPUS/screen.
+CORPUS_SCREEN="
+aflow30a ba6520c55a5e7449dfa2f5992b855715470e778f5ec986ce19b9a0ad60b00b61
+aflow40b a02d2c9222b3de7c7c7b3416694b1cfea6646363a61fbd61b39c8ab64dbb48c3
+air03 3ad400c1afb949cf75b3da5fd7e74cff034684f3acdeb893e8e2c6e9fa934557
+blend2 f184964447dce4b84ee4ebd8a0144df767319801e99923da53d1b548472cf820
+cap6000 b70aa3265a2a258e4738fdcec71a03658d614ce779d6aea564479de376ae388f
+dcmulti 83627542fa87eb04e4eb22ce805d3bcde64e2a58f3caa3eafac7004816c470df
+drayage-25-27 4b014450fd6f753f0edfb5b1f754cb31e400e244d7132867e9645143fed2269a
+enlight8 012d661241f3ef70a7ae28d89408a030ed0b7c538ccbd1e0d820af49fd7397a3
+gus-sch f8b926956968eb9c1c9299cfeeaf36f0bfde3c571e796cb48c9d0b7d3a847ecb
+ic97_tension ef6446254400f2e61079fc0b6260c300a74d9cfaf017eddcdd126d2085ffc4d9
+mik-250-20-75-1 a22b84ba166ae37fbc8bf5069493042e7c04caf075e6eb574fe3516c712ddde0
+mod011 73ab054b046a80b84201b156884d888d08cf3d896edbf75c4121efbf883ab6c3
+n2seq36f 66cc3ffc02265cba5aec9e184e15f14f42a8f481b10668a9e0fee7bc63516b18
+neos-3045796-mogo bf2ea9db29fb1fa96a6a94d61b2d532b99129ea28db30258601fc02a5c243d24
+neos-3046601-motu 8b82e6dfda9ac48f12db9b23c3426dca95b88dc393483cb9f42736d4862fcbec
+neos-3075395-nile 2d07be5858c408f093ad542ce1fc42b79a211b64a481c933850efb6ab1759e20
+neos-585467 d98142cea4fc8bfde60127c5cd6146a262cb42297bb098893c31af8ee591424d
+neos-799716 1e4d7ea57520b5fcafc94b2d0f7e87e62afe0ff868ad4d1a71de0fc3f11d4237
+neos18 15d4d9421edddf5211906eb040f00892962991a3d01739b95e10bccd7102fac6
+neos4 7f862286076485baf6c553f1b9b27d7212a02fcbfc9f5e814f09cd7a61ecc962
+noswot f4ac4805801d06bd12e7f67204101928413f7df27fa347bfca1c918e29bca86b
+p0201 2ecd7f035c546453ffd5e4fe12cf41c111be192411c4cb7e268b3c8ba81e5335
+p500x2988c 0a0e0e5463c5da463d35f0d1fc9360b072003bba55b2e5ed3efb7c2769171f7f
+ran12x21 15ad9b8724f5ba4f6ac958e442040a68abab37943e6a0a4cdf59f8a24e03e2b6
+ran13x13 ddf6f7b055f8cc7442c39a5f3853c3813a8b1f18ae66378d752938337b9cc579
+rlp1 edd6f521c7abe8b2de7425601d1739599b44d27bc192e8c757fe9b5ba03fa2c3
+"
 
 # corpus <list> <directory under $MT_CORPUS, or nothing>
 corpus() {
@@ -565,6 +595,7 @@ for target in "$@"; do
         baseline) candidate MT_BASELINE "${BASELINE_SRC:?set BASELINE_SRC to the source tree of the baseline}" ;;
         corpus) corpus "$CORPUS" ;;
         corpus-long) corpus "$CORPUS_LONG" long ;;
+        corpus-screen) corpus "$CORPUS_SCREEN" screen ;;
         corpus-long-wide) corpus "$(grep -v '^#' "$LISTS/long-wide.txt")" long-wide ;;
         *) echo "unknown target: $target" >&2; exit 2 ;;
     esac

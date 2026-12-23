@@ -32,6 +32,7 @@ toolchain/build.sh highs-old       # eight older HiGHS releases, for the history
 toolchain/build.sh corpus          # a starting corpus of 50 MIPLIB files, into $MT_CORPUS
 toolchain/build.sh corpus-long     # 19 MIPLIB files of 20 seconds to minutes, into $MT_CORPUS/long
 toolchain/build.sh corpus-long-wide # 40 more, into $MT_CORPUS/long-wide: `speedup wide` only
+toolchain/build.sh corpus-screen   # the 26 files of `screen`, into $MT_CORPUS/screen
 ./ci                               # the harness's own checks, about six minutes
 ./ci quick                         # format, lint, tests and the faulty-solver self-tests only
 cargo test --workspace             # unit and property tests only
@@ -45,6 +46,8 @@ target/release/mip-torture speedup [fast | long | t8 | wide | <battery>...] [--s
 target/release/mip-torture replay bank/<id> [--solver NAME] [--sanitize]
 target/release/mip-torture work <experiment.toml> --rows FILE [--reuse FILE,...] [--jobs J]
                                    # LP iterations of changes over files and seeds, resumable: see HARNESS.md
+target/release/mip-torture screen <idea> --rows FILE [--options KEY=VALUE,...] [--env KEY=VALUE,...] [--threads 8] [--line NAME=SHARE]
+                                   # ten minutes on b1 or b2: "stop" or "worth a registered count", see HARNESS.md
 target/release/mip-torture judge <file.mps> [--options KEY=VALUE,...] [--bank DIR]   # one model from anywhere
 target/release/mip-torture certify <battery>      # store an exact point next to each file of its corpus
 target/release/mip-torture import <file.mps>      # a file from the wild, restated in the strict subset
@@ -104,6 +107,7 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   - `exact.rs`: an exact rational simplex and branch and bound that looks for
     certificates on cases their own certificates leave open.
   - `bench.rs` (the comparison and its interval), `import.rs` (MPS files from the wild).
+  - `work.rs` (experiments on LP iterations), `screen.rs` (the first look at an idea).
   - `faulty.rs`, `bank.rs`, `main.rs`.
 - `workers/highs-shim/shim.cpp`: the persistent HiGHS worker. It uses only
   `highs_c_api.h`, so it builds against upstream, a fork or a sanitizer build.

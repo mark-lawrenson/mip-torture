@@ -1,0 +1,44 @@
+# The files of `mip-torture screen`, which stops a dead idea in ten minutes: see "Screening an idea" in HARNESS.md.
+#
+# 26 development files, all printed by `mip-torture permitted`. Files of the corpus, the long corpus and the MIPLIB
+# collection were solved with master `c64f0a3de` against itself. These take the least work for what chance moves them
+# by, so that a screen ends in time on a server that is shared. Large files with a tree take minutes, so none is here:
+# the three of 38,000 nonzeros or more end at the root. `toolchain/build.sh corpus-screen` fetches the files.
+corpus = "{corpus}/screen"
+time_limit = 120
+# After so many seconds no further solve is started.
+seconds = 540
+# How many blocks of pairs a screen has, by the threads of a solve. No two rounds share a seed.
+blocks = { "1" = 4, "8" = 3 }
+rounds = 4
+
+# To the master of 2026-12-23 at one thread, as medians over neighbours and seeds: `nonzeros` after presolve, `nodes`
+# and `seconds`. `near` has the numbers of up to four quick neighbours; a file without any is solved as it is.
+# `times` is how many pairs a block has of it: more of a file that is quick and that chance moves far.
+[file]
+enlight8 = { nonzeros = 352, nodes = 549, seconds = 2, near = [3, 5, 6, 8], times = 6 }
+neos-3046601-motu = { nonzeros = 428, nodes = 76, seconds = 1, times = 8 }
+rlp1 = { nonzeros = 675, nodes = 134, seconds = 1, times = 8 }
+ran13x13 = { nonzeros = 676, nodes = 1275, seconds = 8, near = [1, 2, 3, 4] }
+noswot = { nonzeros = 680, nodes = 6916, seconds = 7, near = [2, 7, 8], times = 2 }
+ran12x21 = { nonzeros = 1008, nodes = 172, seconds = 4, near = [1, 2, 4] }
+ic97_tension = { nonzeros = 1133, nodes = 3400, seconds = 14, near = [1, 2, 6, 7] }
+blend2 = { nonzeros = 1172, nodes = 66, seconds = 1, near = [1, 3, 7, 8], times = 3 }
+dcmulti = { nonzeros = 1324, nodes = 10, seconds = 1, near = [3, 4, 5, 7], times = 5 }
+p0201 = { nonzeros = 1465, nodes = 28, seconds = 1, near = [2, 3, 4, 6], times = 6 }
+aflow30a = { nonzeros = 2033, nodes = 158, seconds = 4, near = [2, 3, 4, 5] }
+aflow40b = { nonzeros = 6705, nodes = 356, seconds = 10, near = [4, 5, 7] }
+mik-250-20-75-1 = { nonzeros = 7725, nodes = 323, seconds = 2, near = [1, 2, 4, 7], times = 2 }
+neos18 = { nonzeros = 8477, nodes = 225, seconds = 4, near = [1, 2, 6, 8] }
+gus-sch = { nonzeros = 8665, nodes = 12, seconds = 4, near = [1, 2, 3, 6] }
+neos4 = { nonzeros = 10746, nodes = 4, seconds = 3, near = [2, 4, 5, 8] }
+p500x2988c = { nonzeros = 11952, nodes = 1, seconds = 4, near = [2, 3, 5, 6] }
+cap6000 = { nonzeros = 13472, nodes = 599, seconds = 2, near = [4, 5, 6, 7], times = 2 }
+n2seq36f = { nonzeros = 14311, nodes = 140, seconds = 3, near = [2, 5, 7, 8], times = 5 }
+mod011 = { nonzeros = 14612, nodes = 31, seconds = 4, near = [4, 5, 7, 8] }
+drayage-25-27 = { nonzeros = 17175, nodes = 60, seconds = 4, near = [1, 3, 4, 6], times = 3 }
+neos-585467 = { nonzeros = 20866, nodes = 19, seconds = 5 }
+neos-799716 = { nonzeros = 33631, nodes = 1, seconds = 6, times = 2 }
+neos-3045796-mogo = { nonzeros = 44986, nodes = 1, seconds = 1, near = [1, 2, 3], times = 2 }
+air03 = { nonzeros = 64618, nodes = 1, seconds = 5, near = [1, 2, 3] }
+neos-3075395-nile = { nonzeros = 87336, nodes = 1, seconds = 14, near = [1, 2, 3] }

@@ -4,6 +4,7 @@
 //! mip-torture run <battery> [--seed N] [--shard K] [--jobs J] [--seconds S] [--bank DIR] [--sanitize]
 //! mip-torture bench <battery> [--seed N | --seed-from FILE] [--cases N] [--seconds S] [--jobs J] [--shift SECONDS]
 //! mip-torture work <experiment.toml> --rows FILE [--reuse FILES] [--jobs J]   (LP iterations of changes: see work.rs)
+//! mip-torture screen <idea> --rows FILE [--options K=V,...] [--env K=V,...]   (stops a dead idea in ten minutes: see screen.rs)
 //! mip-torture certify <battery> [--seconds S] [--jobs J]   (stores an exact point next to each corpus file)
 //! mip-torture import <file.mps>                     (restates a file in the strict MPS subset)
 //! mip-torture permitted < names                     (prints the models of a list that any run may use)
@@ -29,6 +30,7 @@ mod import;
 mod neighbour;
 mod pool;
 mod protocol;
+mod screen;
 mod sealed;
 mod transform;
 mod work;
@@ -49,16 +51,20 @@ const USAGE: &str =
        mip-torture speedup [fast | long | t8 | wide | <battery>...] [--seed N | --seed-from FILE] [--jobs J] [--shift SECONDS]
                            [--effect FRACTION --share FRACTION | --rounds N] [--panel]
        mip-torture work <experiment.toml> --rows FILE [--reuse FILE,...] [--jobs J]
+       mip-torture screen <idea> --rows FILE [--reuse FILE,...] [--options K=V,...] [--env K=V,...] [--base-options K=V,...]
+                          [--base-env K=V,...] [--threads N] [--line NAME=SHARE] [--round N] [--jobs J]
        mip-torture certify <battery> [--seconds S] [--jobs J]
        mip-torture import <file.mps>
        mip-torture permitted < names
        mip-torture selftest [--allow-unsandboxed]
        mip-torture judge <file.mps> [--solver NAME] [--options KEY=VALUE,...] [--bank DIR] [--allow-unsandboxed]
        mip-torture replay <bank entry> [--solver NAME] [--sanitize] [--allow-unsandboxed]
-run, bench, speedup, work, certify and judge refuse banned, holdout and long-wide models without --look \"<why>\", which is logged in experiments/looks.jsonl";
+run, bench, speedup, work, screen, certify and judge refuse banned, holdout and long-wide models without --look \"<why>\", which is logged in experiments/looks.jsonl";
 
 /// Where every use of `--look` is logged.
 const LOOKS: &str = "experiments/looks.jsonl";
+/// Where every use of `screen` is logged, so that its verdicts can be held against what came of the ideas.
+const SCREENS: &str = "experiments/screens.jsonl";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -69,7 +75,7 @@ fn main() -> ExitCode {
         Some("faulty" | "saboteur") if args.len() >= 3 => io(faulty::run(&args[1], &args[2..])),
         Some("import") if args.len() == 2 => restate(&args[1]),
         Some("permitted") if args.len() == 1 => permitted(),
-        Some("run" | "bench" | "speedup" | "work" | "certify" | "selftest" | "judge" | "replay") => command(&args),
+        Some("run" | "bench" | "speedup" | "work" | "screen" | "certify" | "selftest" | "judge" | "replay") => command(&args),
         _ => Err(USAGE.to_string()),
     };
     match result {
@@ -102,6 +108,15 @@ struct Context {
 }
 
 impl Context {
+    /// A build with other flags is faster or slower for its flags, not for its change.
+    fn one_profile(&self) -> Result<(), String> {
+        let [candidate, baseline] = &self.profiles;
+        let refused = || {
+            format!("the candidate is built with profile {candidate} and the baseline with {baseline}: build both with the same MT_BUILD_PROFILE")
+        };
+        (candidate == baseline).then_some(()).ok_or_else(refused)
+    }
+
     fn number(&self, flag: &str) -> Result<Option<u64>, String> {
         self.flags.get(flag).map(|text| text.parse().map_err(|_| format!("--{flag} needs a number"))).transpose()
     }
@@ -409,6 +424,7 @@ fn command(args: &[String]) -> Result<bool, String> {
         }
         ("speedup", batteries) => speedup(&context, batteries, looked),
         ("work", [experiment]) => count_work(&context, Path::new(experiment)),
+        ("screen", [idea]) => screen(&context, idea),
         ("certify", [battery]) => certify(&context, battery),
         ("selftest", []) => selftest(&context),
         ("judge", [file]) => judge(&context, Path::new(file)),
@@ -439,10 +455,16 @@ fn look(context: &Context, args: &[String], why: &str) -> Result<(), String> {
     };
     let line = json!({"event": "look", "unix_seconds": seconds, "why": why, "command": args,
                       "candidate": worker(&context.candidate)?, "baseline": worker(&context.baseline)?});
-    let mut log = OpenOptions::new().create(true).append(true).open(LOOKS).map_err(|error| format!("{LOOKS}: {error}"))?;
-    writeln!(log, "{line}").map_err(|error| format!("{LOOKS}: {error}"))?;
+    append(LOOKS, &line.to_string())?;
     println!("{line}");
     Ok(())
+}
+
+/// Adds text to a log of the repository. On a server without the repository the log starts there.
+fn append(path: &str, text: &str) -> Result<(), String> {
+    let folder = Path::new(path).parent().map_or(Ok(()), std::fs::create_dir_all);
+    let log = folder.and_then(|()| OpenOptions::new().create(true).append(true).open(path));
+    log.and_then(|mut log| log.write_all(format!("{text}\n").as_bytes())).map_err(|error| format!("{path}: {error}"))
 }
 
 /// The seed of one Hegel run: a pure function of the master seed, the shard, the job
@@ -908,12 +930,67 @@ fn fingerprint(path: &str) -> Result<u64, String> {
     Ok(bank::digest(bytes.into_iter()))
 }
 
-/// Runs an experiment on LP iterations: see `work`. Its instances are loaded as a battery's
-/// are, so a sealed model is refused here too.
+/// Runs an experiment on LP iterations: see `work`.
 fn count_work(context: &Context, path: &Path) -> Result<bool, String> {
     let experiment: work::Experiment = parse(path)?;
-    experiment.check().map_err(|reason| format!("{}: {reason}", path.display()))?;
-    let rows = context.flags.get("rows").ok_or("work needs --rows FILE, which keeps every solve")?;
+    let id = path.to_string_lossy();
+    let (lines, met) = in_lab(context, &experiment, &id, |cases, lab| work::run(&experiment, cases, lab, &id))?;
+    lines.iter().for_each(|line| println!("{line}"));
+    Ok(met)
+}
+
+/// `KEY=VALUE,...` of a flag.
+fn pairs(context: &Context, flag: &str) -> Result<BTreeMap<String, String>, String> {
+    let given = context.flags.get(flag).into_iter().flat_map(|pairs| pairs.split(','));
+    let pair = |text: &str| text.split_once('=').map(|(key, value)| (key.to_string(), value.to_string()));
+    given.map(|text| pair(text).ok_or_else(|| format!("--{flag} needs KEY=VALUE,..."))).collect()
+}
+
+/// Takes a first look at a change: see `screen`. The baseline is `$MT_BASELINE`, or without one the
+/// candidate itself, when the change is an option or a variable of it. `idea` is its name in the
+/// catalog, for the log.
+fn screen(context: &Context, idea: &str) -> Result<bool, String> {
+    let mut set: screen::Set = parse(Path::new("batteries/screen.toml"))?;
+    set.threads = context.flags.get("threads").unwrap_or(&set.threads).clone();
+    set.check()?;
+    let apart = std::env::var_os("MT_BASELINE").is_some();
+    if apart {
+        context.one_profile()?;
+    }
+    let solver = if apart { "baseline" } else { "candidate" };
+    let base = json!({"solver": solver, "options": pairs(context, "base-options")?, "env": pairs(context, "base-env")?});
+    let change = json!({"solver": "candidate", "options": pairs(context, "options")?, "env": pairs(context, "env")?});
+    // The change decides which pairs it gets, so that asking again gives the same answer.
+    let told = json!([change, fingerprint(&context.candidate.to_string_lossy())?]).to_string();
+    let round = context.number("round")?.unwrap_or(bank::digest(told.bytes())) % set.rounds;
+    let experiment = json!({"corpus": set.corpus, "files": set.instances(round), "seeds": set.seeds(round), "time_limit": set.time_limit,
+                            "options": {"threads": set.threads}, "held": true, "repeats": screen::REPEATS, "base": base, "arm": {"change": change}});
+    let experiment: work::Experiment = serde_json::from_value(experiment).map_err(|error| error.to_string())?;
+    let line = pairs(context, "line")?;
+    let share = |(name, least): (&String, &String)| Some((name.clone(), least.parse::<f64>().ok()?));
+    let line = line.iter().next().map(|line| share(line).ok_or("--line needs NAME=SHARE")).transpose()?;
+    let line = line.as_ref().map(|(name, least)| (name.as_str(), *least));
+    let (mut line, worth) =
+        in_lab(context, &experiment, "screen", |cases, lab| screen::run(&set, round, line, &experiment, cases, lab))?;
+    line["idea"] = json!(idea);
+    println!("{line}");
+    // The log has the readings, and the rows have what each file did.
+    line.as_object_mut().map(|line| line.remove("by_file"));
+    line["unix_seconds"] = json!(SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs()));
+    append(SCREENS, &line.to_string())?;
+    Ok(worth)
+}
+
+/// Loads the instances of an experiment as a battery's are, so that a sealed model is refused here
+/// too, takes the processors it needs, and hands both to `read`.
+fn in_lab<T>(
+    context: &Context,
+    experiment: &work::Experiment,
+    id: &str,
+    read: impl FnOnce(Vec<case::Case>, &work::Lab) -> Result<T, String>,
+) -> Result<T, String> {
+    experiment.check().map_err(|reason| format!("{id}: {reason}"))?;
+    let rows = context.flags.get("rows").ok_or("this needs --rows FILE, which keeps every solve")?;
     let source = json!({"solvers": ["candidate"], "corpus": experiment.corpus, "families": experiment.families,
                         "neighbours": [], "size": experiment.size});
     let mut battery: Battery = serde_json::from_value(source).map_err(|error| error.to_string())?;
@@ -925,17 +1002,22 @@ fn count_work(context: &Context, path: &Path) -> Result<bool, String> {
     for (name, reason) in engine.corpus().3 {
         eprintln!("mip-torture: left out {name}: {reason}");
     }
+    let jobs = context.number("jobs")?;
+    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64);
+    // The processors stay this experiment's until it ends, so that no other one is held there too.
+    let (processors, _held) = match experiment.held {
+        true => processors(jobs.unwrap_or(cores), 1)?,
+        false => Default::default(),
+    };
     let lab = work::Lab {
         sandbox: &pool::Sandbox { memory_mb: experiment.memory_mb, ..context.sandbox.clone() },
         solvers: &context.solvers,
-        jobs: context.number("jobs")?,
+        jobs,
+        processors,
         rows: Path::new(rows),
         reuse: context.flags.get("reuse").into_iter().flat_map(|files| files.split(',')).map(Path::new).collect(),
     };
-    let cases = engine.cases(experiment.draw, experiment.cases)?;
-    let (lines, met) = work::run(&experiment, cases, &lab, &path.to_string_lossy())?;
-    lines.iter().for_each(|line| println!("{line}"));
-    Ok(met)
+    read(engine.cases(experiment.draw, experiment.cases)?, &lab)
 }
 
 /// The seed of a benchmark: `--seed`, or one made of the files `--seed-from` names, or
@@ -1179,13 +1261,7 @@ fn speedup(context: &Context, names: &[&str], looked: impl Fn() -> Result<(), St
             }
         }
     }
-    // A build with other flags is faster or slower for its flags, not for its change.
-    if context.profiles[0] != context.profiles[1] {
-        return Err(format!(
-            "the candidate is built with profile {} and the baseline with {}: build both with the same MT_BUILD_PROFILE",
-            context.profiles[0], context.profiles[1]
-        ));
-    }
+    context.one_profile()?;
     let panel = context.flags.contains_key("panel").then(Panel::load).transpose()?;
     let seed = seed(context, Some(mix(0, [fingerprint(&context.candidate.to_string_lossy())?, 0, 0])))?;
     if seed == Panel::load()?.seed {

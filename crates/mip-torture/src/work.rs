@@ -24,6 +24,7 @@
 use crate::bench::{Finish, Finishes};
 use crate::case::Case;
 use crate::engine::{SolverSpec, CRASH_EXIT, CRASH_SIGNAL, HANG, NO_ANSWER};
+use crate::neighbour::numbered;
 use crate::pool::{Raw, Sandbox, Worker};
 use crate::protocol::{self, field, get, Fields};
 use mt_kernel::mps;
@@ -36,12 +37,12 @@ use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::Path;
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// Added to both counts of a ratio, so that three iterations against nine are no factor of three.
-const SHIFT: f64 = 10.0;
+pub const SHIFT: f64 = 10.0;
 /// The reply key of the LP iterations a build dropped.
-const DROPPED: &str = "discarded_lp_iterations";
+pub const DROPPED: &str = "discarded_lp_iterations";
 /// How many fresh seeds a side a flagged model is looked at again on.
 const FRESH: u64 = 10;
 /// The most factors of a design, which is what sixteen runs a file keep apart.
@@ -52,7 +53,8 @@ const FACTORS: usize = 8;
 pub struct Experiment {
     /// A directory of `.mps` files, each solved as it is; `{corpus}` is `$MT_CORPUS`.
     pub corpus: Option<String>,
-    /// The files to take, by name. Without any, all.
+    /// The files to take, by name. Without any, all. `mkc1~3` is the third neighbour of `mkc1`: the
+    /// same rows under other costs, and the same instance on every machine (`neighbour::numbered`).
     #[serde(default)]
     pub files: Vec<String>,
     /// Or `cases` instances of these families, drawn from the seed `draw` at size `size`.
@@ -78,6 +80,10 @@ pub struct Experiment {
     /// Options of every run, such as `threads`.
     #[serde(default)]
     pub options: BTreeMap<String, String>,
+    /// Hold each solve on one processor, however many threads it has. They take turns there, which
+    /// changes no path and wastes no processor on threads that wait for each other.
+    #[serde(default)]
+    pub held: bool,
     #[serde(default)]
     pub base: Side,
     /// What is compared with `base`, by name.
@@ -100,6 +106,9 @@ pub struct Side {
     pub solver: Option<String>,
     #[serde(default)]
     pub options: BTreeMap<String, String>,
+    /// Variables of its process, for a prototype that has a switch and no option yet.
+    #[serde(default)]
+    pub env: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -191,15 +200,16 @@ struct Setting {
     /// A hash of the worker, so that a row is only used for the build that made it.
     digest: String,
     options: BTreeMap<String, String>,
+    env: BTreeMap<String, String>,
 }
 
 /// One solve: a model, a setting and a random seed; `again` marks a repeat.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-struct Solve {
-    model: usize,
-    setting: usize,
-    seed: u64,
-    again: bool,
+pub struct Solve {
+    pub model: usize,
+    pub setting: usize,
+    pub seed: u64,
+    pub again: bool,
 }
 
 struct Model {
@@ -213,12 +223,14 @@ pub struct Lab<'a> {
     pub sandbox: &'a Sandbox,
     pub solvers: &'a BTreeMap<String, SolverSpec>,
     pub jobs: Option<u64>,
+    /// The processors that solves are held on, one each, if the experiment asks for that.
+    pub processors: Vec<usize>,
     /// Where rows are read from and added to, and files whose rows are only read.
     pub rows: &'a Path,
     pub reuse: Vec<&'a Path>,
 }
 
-struct Bench<'a> {
+pub struct Bench<'a> {
     experiment: &'a Experiment,
     models: Vec<Model>,
     settings: Vec<Setting>,
@@ -227,23 +239,100 @@ struct Bench<'a> {
     /// the search. Only a build with that counter says how many, so the sides of a comparison
     /// must all have it: otherwise it would be held against the build that is honest about it.
     dropped: bool,
+    /// After this no further solve is started, and those that were not are left out.
+    pub until: Option<Instant>,
     lab: &'a Lab<'a>,
 }
 
-impl Bench<'_> {
+impl<'a> Bench<'a> {
+    /// The instances of an experiment, its settings and the rows that are there already. The
+    /// baseline is setting 0, and after it come the arms, or the other runs of the design.
+    pub fn open(experiment: &'a Experiment, cases: Vec<Case>, lab: &'a Lab<'a>, id: &str) -> Result<Bench<'a>, String> {
+        let mut cases = cases;
+        for wanted in &experiment.files {
+            // A file that has such a name itself is taken as it is.
+            let known =
+                |cases: &[Case], name: &str| cases.iter().position(|case| case.family.strip_prefix("corpus:") == Some(name));
+            if let (None, Some((file, number))) = (known(&cases, wanted), wanted.rsplit_once('~')) {
+                let index = known(&cases, file).ok_or_else(|| format!("{id}: there is no model {file}"))?;
+                let number = number.parse().map_err(|_| format!("{id}: {wanted} is no neighbour of {file}"))?;
+                cases.push(numbered(&cases[index], number)?);
+            }
+        }
+        let mut models = cases
+            .into_iter()
+            .enumerate()
+            .map(|(index, case)| {
+                let text = mps::write(&case.instance)?;
+                // A family draws many models, and a file is one.
+                let name = case.family.strip_prefix("corpus:").map_or_else(|| format!("{}-{index}", case.family), str::to_string);
+                Ok(Model { name, digest: format!("{:016x}", crate::bank::digest(text.bytes())), text, case })
+            })
+            .collect::<Result<Vec<_>, String>>()?;
+        // A name that is not there is a model someone believes was measured.
+        if let Some(name) =
+            experiment.files.iter().chain(&experiment.apart).find(|name| !models.iter().any(|model| model.name == **name))
+        {
+            return Err(format!("{id}: there is no model {name}"));
+        }
+        models.retain(|model| experiment.files.is_empty() || experiment.files.contains(&model.name));
+        let counters = format!("MT_INSTRUCTIONS={}", core_types());
+        let setting = |side: &Side, more: &[&BTreeMap<String, String>]| {
+            let name = side.solver.as_deref().unwrap_or("candidate");
+            let spec = lab.solvers.get(name).ok_or_else(|| format!("unknown solver {name:?}"))?;
+            let mut options = experiment.options.clone();
+            options.extend(side.options.clone());
+            more.iter().for_each(|more| options.extend((*more).clone()));
+            // Left to HiGHS, the number of threads and with it the path would be the machine's.
+            options.entry("threads".into()).or_insert("1".into());
+            // What the row says must be all that was asked, so the limits are part of it.
+            options.insert("time_limit".into(), experiment.time_limit.to_string());
+            let mut command: Vec<String> =
+                ["/usr/bin/env", "MT_WORK_COUNTERS=1", "MT_TRACK_SEARCH=1", &counters].map(String::from).into();
+            command.extend(side.env.iter().map(|(name, value)| format!("{name}={value}")));
+            command.extend(spec.command.iter().cloned());
+            Ok::<_, String>(Setting { command, digest: identity(&spec.command)?, options, env: side.env.clone() })
+        };
+        let runs = design(experiment.factor.len());
+        let mut settings = vec![setting(&experiment.base, &[])?];
+        for side in experiment.arm.values() {
+            settings.push(setting(side, &[])?);
+        }
+        // The first run of a design has every factor off, which is the baseline again.
+        for on in runs.iter().skip(1) {
+            let chosen: Vec<_> = experiment.factor.values().zip(on).filter(|(_, on)| **on).map(|(options, _)| options).collect();
+            settings.push(setting(&experiment.base, &chosen)?);
+        }
+        let mut rows = HashMap::new();
+        for path in lab.reuse.iter().copied().chain([lab.rows]).filter(|path| path.exists()) {
+            let text = std::fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))?;
+            // A line cut off by an interruption is a solve that is run again.
+            for row in text.lines().filter_map(|line| serde_json::from_str::<Value>(line).ok()) {
+                rows.insert(json!([row["text"], row["worker"], row["options"], row["again"]]).to_string(), row);
+            }
+        }
+        Ok(Bench { experiment, models, settings, rows, dropped: false, until: None, lab })
+    }
+
     fn options(&self, solve: &Solve) -> BTreeMap<String, String> {
         let mut options = self.settings[solve.setting].options.clone();
         options.insert("seed".into(), solve.seed.to_string());
         options
     }
 
+    /// All that was asked of a solve, as its row says it: its options, and its variables as `$NAME`.
+    fn asked(&self, solve: &Solve) -> BTreeMap<String, String> {
+        let env = self.settings[solve.setting].env.iter().map(|(name, value)| (format!("${name}"), value.clone()));
+        self.options(solve).into_iter().chain(env).collect()
+    }
+
     /// What a row is a row of. Two experiments that ask for the same solve ask for the same key.
     fn key(&self, solve: &Solve) -> String {
         let setting = &self.settings[solve.setting];
-        json!([self.models[solve.model].digest, setting.digest, self.options(solve), solve.again]).to_string()
+        json!([self.models[solve.model].digest, setting.digest, self.asked(solve), solve.again]).to_string()
     }
 
-    fn row(&self, model: usize, setting: usize, seed: u64) -> Option<&Value> {
+    pub fn row(&self, model: usize, setting: usize, seed: u64) -> Option<&Value> {
         self.rows.get(&self.key(&Solve { model, setting, seed, again: false }))
     }
 
@@ -255,12 +344,12 @@ impl Bench<'_> {
     }
 
     /// Whether two rows did the same work and gave the same answer.
-    fn same(one: &Value, other: &Value) -> bool {
+    pub fn same(one: &Value, other: &Value) -> bool {
         ["status", "nodes", "lp_iterations", "answer"].iter().all(|key| one[*key] == other[*key])
     }
 
     /// Runs every solve that has no row, on as many workers at once as there are jobs.
-    fn run(&mut self, solves: Vec<Solve>) -> Result<(), String> {
+    pub fn run(&mut self, solves: Vec<Solve>) -> Result<(), String> {
         let mut seen = std::collections::HashSet::new();
         let missing: VecDeque<Solve> = solves
             .into_iter()
@@ -270,7 +359,11 @@ impl Bench<'_> {
             return Ok(());
         }
         let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64);
-        let jobs = self.lab.jobs.unwrap_or(cores / self.experiment.threads()).max(1).min(missing.len() as u64);
+        let jobs = match self.experiment.held {
+            true => self.lab.processors.len().max(1) as u64,
+            false => self.lab.jobs.unwrap_or(cores / self.experiment.threads()).max(1),
+        };
+        let jobs = jobs.min(missing.len() as u64);
         eprintln!("mip-torture: {} solves to run, {jobs} at a time", missing.len());
         if let Some(dir) = self.lab.rows.parent() {
             std::fs::create_dir_all(dir).map_err(|error| format!("{}: {error}", dir.display()))?;
@@ -279,14 +372,18 @@ impl Bench<'_> {
         let log = Mutex::new(log.map_err(|error| format!("{}: {error}", self.lab.rows.display()))?);
         let (queue, made) = (Mutex::new(missing), Mutex::new(Vec::new()));
         let bench = &*self;
-        let job = || -> Result<(), String> {
+        let job = |job: usize| -> Result<(), String> {
+            let processor = bench.lab.processors.get(job).copied();
             let mut workers: HashMap<usize, Worker> = HashMap::new();
             loop {
+                if bench.until.is_some_and(|until| Instant::now() >= until) {
+                    return Ok(());
+                }
                 let next = queue.lock().map_err(|_| "a job died")?.pop_front();
                 let Some(solve) = next else {
                     return Ok(());
                 };
-                let row = bench.solve(&solve, &mut workers).inspect_err(|_| {
+                let row = bench.solve(&solve, &mut workers, processor).inspect_err(|_| {
                     // The other jobs stop after the solve they are at.
                     let _ = queue.lock().map(|mut queue| queue.clear());
                 })?;
@@ -296,14 +393,15 @@ impl Bench<'_> {
             }
         };
         std::thread::scope(|scope| {
-            let jobs: Vec<_> = (0..jobs).map(|_| scope.spawn(job)).collect();
+            let job = &job;
+            let jobs: Vec<_> = (0..jobs as usize).map(|number| scope.spawn(move || job(number))).collect();
             jobs.into_iter().try_for_each(|job| job.join().map_err(|_| "a job died".to_string())?)
         })?;
         self.rows.extend(made.into_inner().map_err(|_| "a job died")?);
         Ok(())
     }
 
-    fn solve(&self, solve: &Solve, workers: &mut HashMap<usize, Worker>) -> Result<Value, String> {
+    fn solve(&self, solve: &Solve, workers: &mut HashMap<usize, Worker>, processor: Option<usize>) -> Result<Value, String> {
         let (model, setting) = (&self.models[solve.model], &self.settings[solve.setting]);
         let limit = self.experiment.time_limit;
         // A process of its own for every solve: what it does must not depend on what came before.
@@ -315,7 +413,9 @@ impl Bench<'_> {
                 worker
             }
             std::collections::hash_map::Entry::Vacant(entry) => {
-                entry.insert(Worker::spawn(&setting.command, self.lab.sandbox).map_err(failed)?)
+                let held = processor.map(|processor| ["/usr/bin/taskset".into(), "-c".into(), processor.to_string()]);
+                let command: Vec<String> = held.into_iter().flatten().chain(setting.command.iter().cloned()).collect();
+                entry.insert(Worker::spawn(&command, self.lab.sandbox).map_err(failed)?)
             }
         };
         let options = self.options(solve);
@@ -323,12 +423,16 @@ impl Bench<'_> {
         request.extend(options.iter().map(|(key, value)| field(key, value)));
         let raw = worker.solve(&model.text, &request, Duration::from_secs_f64(1.5 * limit + 60.0)).map_err(failed)?;
         let mut row = json!({"event": "row", "model": model.name, "text": model.digest,
-                             "worker": setting.digest, "options": options, "again": solve.again});
+                             "worker": setting.digest, "options": self.asked(solve), "again": solve.again});
         let (fields, seconds) = match raw {
             Raw::Reply { fields, seconds } => (fields, seconds),
             Raw::Hung { seconds } => {
                 (row["kinds"], row["seconds"], row["status"]) = (json!([HANG]), json!(seconds), json!("hung"));
                 return Ok(row);
+            }
+            // `env` says so when it cannot start the worker, which is no crash of a solver.
+            Raw::Died { signal: None, code: Some(126 | 127), stderr } => {
+                return Err(format!("cannot run a worker: {}", stderr.trim()));
             }
             Raw::Died { signal, code, stderr } => {
                 let kind = if signal.is_some() { CRASH_SIGNAL } else { CRASH_EXIT };
@@ -338,9 +442,15 @@ impl Bench<'_> {
             }
         };
         row["seconds"] = json!((seconds * 1000.0).round() / 1000.0);
-        for key in ["nodes", "lp_iterations", "discarded_nodes", DROPPED] {
+        for key in ["nodes", "lp_iterations", "discarded_nodes", DROPPED, "root_iterations", "instructions"] {
             row[key] = json!(get(&fields, key).and_then(|text| text.parse::<u64>().ok()));
         }
+        for key in ["objective", "first_bound", "root_bound"] {
+            row[key] = json!(get(&fields, key).and_then(|text| text.parse::<f64>().ok()));
+        }
+        row["incumbents"] = json!(get(&fields, "incumbents"));
+        let counts = fields.iter().filter_map(|(key, value)| Some((key.strip_prefix("count_")?.to_string(), counted(value)?)));
+        row["counts"] = counts.collect();
         let bytes =
             ["status", "objective", "dual_bound", "x"].into_iter().flat_map(|key| get(&fields, key).unwrap_or("-").bytes());
         row["answer"] = json!(format!("{:016x}", crate::bank::digest(bytes)));
@@ -361,6 +471,19 @@ impl Bench<'_> {
         row["kinds"] = json!(kinds);
         Ok(row)
     }
+}
+
+/// What a build counts itself: a number, or a part of a whole as `12/9968`.
+fn counted(text: &str) -> Option<Value> {
+    match text.split_once('/') {
+        Some((part, whole)) => Some(json!([part.parse::<f64>().ok()?, whole.parse::<f64>().ok()?])),
+        None => Some(json!(text.parse::<f64>().ok()?)),
+    }
+}
+
+/// Whether an answer with this finding still counts: it needed the tolerances, or there is none.
+pub fn passes(kind: &str) -> bool {
+    kind.starts_with("numerical.") || kind == NO_ANSWER
 }
 
 /// The 97.5% point of Student's t with `freedom` degrees of freedom.
@@ -391,13 +514,13 @@ fn spread(values: &[f64]) -> (f64, f64) {
 /// A mean log ratio with half the width of its 95% interval, which is infinite when there
 /// are too few values to tell.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Reading {
-    log: f64,
-    half: f64,
+pub struct Reading {
+    pub log: f64,
+    pub half: f64,
 }
 
 impl Reading {
-    fn of(logs: &[f64]) -> Option<Reading> {
+    pub fn of(logs: &[f64]) -> Option<Reading> {
         if logs.is_empty() {
             return None;
         }
@@ -409,7 +532,7 @@ impl Reading {
         (self.log + self.half).exp()
     }
 
-    fn json(&self) -> Value {
+    pub fn json(&self) -> Value {
         let round = |value: f64| if value.is_finite() { json!((value * 10_000.0).round() / 10_000.0) } else { Value::Null };
         json!({"ratio": round(self.log.exp()), "low": round((self.log - self.half).exp()), "high": round(self.high())})
     }
@@ -568,23 +691,28 @@ impl Bench<'_> {
 
     /// What is wrong with the rows of the experiment: answers that failed, and models whose
     /// conclusions or optima do not agree between solves.
-    fn faults(&self, solves: &[Solve]) -> Value {
+    pub fn faults(&self, solves: &[Solve]) -> Value {
         let mut failed = Vec::new();
         let mut optima: BTreeMap<usize, Vec<f64>> = BTreeMap::new();
-        let mut concluded: BTreeMap<usize, BTreeSet<&str>> = BTreeMap::new();
+        // What the answers leave possible: an optimum (1), no point (2) or points without end (4).
+        let mut possible: BTreeMap<usize, u8> = BTreeMap::new();
         for solve in solves {
             let Some(row) = self.rows.get(&self.key(solve)) else {
                 continue;
             };
-            let passed = |kind: &Value| kind.as_str().is_some_and(|kind| kind.starts_with("numerical.") || kind == NO_ANSWER);
+            let passed = |kind: &Value| kind.as_str().is_some_and(passes);
             if !row["kinds"].as_array().is_some_and(|kinds| kinds.iter().all(passed)) {
                 failed.push(
                     json!({"model": row["model"], "options": row["options"], "worker": row["worker"], "kinds": row["kinds"]}),
                 );
             }
-            if let Some(status @ ("optimal" | "infeasible" | "unbounded")) = row["status"].as_str() {
-                concluded.entry(solve.model).or_default().insert(status);
-            }
+            *possible.entry(solve.model).or_insert(7) &= match row["status"].as_str() {
+                Some("optimal") => 1,
+                Some("infeasible") => 2,
+                Some("unbounded") => 4,
+                Some("infeasible_or_unbounded") => 6,
+                _ => 7,
+            };
             if let Some(value) = Finish::read(&row["finish"]).map(|finish| finish.value) {
                 optima.entry(solve.model).or_default().push(value);
             }
@@ -595,13 +723,13 @@ impl Bench<'_> {
                 (bound(values.iter().min_by(|a, b| a.total_cmp(b))), bound(values.iter().max_by(|a, b| a.total_cmp(b))));
             matches!((least, most), (Some(least), Some(most)) if exceeds(&most, &least))
         };
-        let apart = |model: &usize| concluded[model].len() > 1 || optima.get(model).is_some_and(differ);
-        let disagree: Vec<String> = concluded.keys().filter(|model| apart(model)).map(|model| self.name(*model)).collect();
+        let apart = |(model, left): &(&usize, &u8)| **left == 0 || optima.get(*model).is_some_and(differ);
+        let disagree: Vec<String> = possible.iter().filter(apart).map(|(model, _)| self.name(*model)).collect();
         json!({"failed": failed, "disagree": disagree})
     }
 
     /// The solves to repeat on every side: the models that took the baseline the least time.
-    fn repeats(&self) -> Vec<Solve> {
+    pub fn repeats(&self) -> Vec<Solve> {
         let seed = self.experiment.seeds[0];
         let time = |model: &usize| self.row(*model, 0, seed).and_then(|row| row["seconds"].as_f64()).unwrap_or(f64::INFINITY);
         // A model without a tree or an LP would repeat itself whatever the solver did.
@@ -611,6 +739,27 @@ impl Bench<'_> {
         models.truncate(self.experiment.repeats);
         let sides = 0..self.settings.len();
         sides.flat_map(|setting| models.iter().map(move |model| Solve { model: *model, setting, seed, again: true })).collect()
+    }
+}
+
+impl Bench<'_> {
+    /// How many of these repeats did the work of the first solve again.
+    pub fn steady(&self, repeats: &[Solve]) -> usize {
+        let same = |again: &&Solve| {
+            let first = self.row(again.model, again.setting, again.seed);
+            matches!((first, self.rows.get(&self.key(again))), (Some(one), Some(other)) if Bench::same(one, other))
+        };
+        repeats.iter().filter(same).count()
+    }
+
+    /// The number of the instance of this name.
+    pub fn index(&self, name: &str) -> Option<usize> {
+        self.models.iter().position(|model| model.name == name)
+    }
+
+    /// What each side is: its worker, its options and its variables.
+    pub fn sides(&self) -> Value {
+        self.settings.iter().map(|side| json!({"worker": side.digest, "options": side.options, "env": side.env})).collect()
     }
 }
 
@@ -627,60 +776,23 @@ fn identity(command: &[String]) -> Result<String, String> {
     Ok(format!("{:016x}", crate::bank::digest(parts.join("\0").into_bytes().into_iter())))
 }
 
+/// The perf types of this machine's kinds of core, for the worker's count of its instructions.
+fn core_types() -> String {
+    let of = |kind: &&str| std::fs::read_to_string(format!("/sys/bus/event_source/devices/{kind}/type")).ok();
+    let types: Vec<String> = ["cpu_core", "cpu_atom"].iter().filter_map(of).map(|text| text.trim().to_string()).collect();
+    if types.is_empty() {
+        "0".into()
+    } else {
+        types.join(",")
+    }
+}
+
 /// Runs what is missing of an experiment and reads it. Returns the lines to print and whether
 /// its line was met, or, without a line, whether the rows can be trusted and nothing is looser.
 pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Result<(Vec<Value>, bool), String> {
-    let mut models = cases
-        .into_iter()
-        .enumerate()
-        .map(|(index, case)| {
-            let text = mps::write(&case.instance)?;
-            // A family draws many models, and a file is one.
-            let name = case.family.strip_prefix("corpus:").map_or_else(|| format!("{}-{index}", case.family), str::to_string);
-            Ok(Model { name, digest: format!("{:016x}", crate::bank::digest(text.bytes())), text, case })
-        })
-        .collect::<Result<Vec<_>, String>>()?;
-    // A name that is not there is a model someone believes was measured.
-    if let Some(name) =
-        experiment.files.iter().chain(&experiment.apart).find(|name| !models.iter().any(|model| model.name == **name))
-    {
-        return Err(format!("{id}: there is no model {name}"));
-    }
-    models.retain(|model| experiment.files.is_empty() || experiment.files.contains(&model.name));
-    let setting = |side: &Side, more: &[&BTreeMap<String, String>]| {
-        let name = side.solver.as_deref().unwrap_or("candidate");
-        let spec = lab.solvers.get(name).ok_or_else(|| format!("unknown solver {name:?}"))?;
-        let mut options = experiment.options.clone();
-        options.extend(side.options.clone());
-        more.iter().for_each(|more| options.extend((*more).clone()));
-        // Left to HiGHS, the number of threads and with it the path would be the machine's.
-        options.entry("threads".into()).or_insert("1".into());
-        // What the row says must be all that was asked, so the limits are part of it.
-        options.insert("time_limit".into(), experiment.time_limit.to_string());
-        let mut command = vec!["/usr/bin/env".to_string(), "MT_WORK_COUNTERS=1".to_string()];
-        command.extend(spec.command.iter().cloned());
-        Ok::<_, String>(Setting { command, digest: identity(&spec.command)?, options })
-    };
     let factors: Vec<&String> = experiment.factor.keys().collect();
     let runs = design(factors.len());
-    let mut settings = vec![setting(&experiment.base, &[])?];
-    for side in experiment.arm.values() {
-        settings.push(setting(side, &[])?);
-    }
-    // The first run of a design has every factor off, which is the baseline again.
-    for on in runs.iter().skip(1) {
-        let chosen: Vec<_> = experiment.factor.values().zip(on).filter(|(_, on)| **on).map(|(options, _)| options).collect();
-        settings.push(setting(&experiment.base, &chosen)?);
-    }
-    let mut rows = HashMap::new();
-    for path in lab.reuse.iter().copied().chain([lab.rows]).filter(|path| path.exists()) {
-        let text = std::fs::read_to_string(path).map_err(|error| format!("{}: {error}", path.display()))?;
-        // A line cut off by an interruption is a solve that is run again.
-        for row in text.lines().filter_map(|line| serde_json::from_str::<Value>(line).ok()) {
-            rows.insert(json!([row["text"], row["worker"], row["options"], row["again"]]).to_string(), row);
-        }
-    }
-    let mut bench = Bench { experiment, models, settings, rows, dropped: false, lab };
+    let mut bench = Bench::open(experiment, cases, lab, id)?;
     let (count, sides) = (bench.models.len(), bench.settings.len());
     let every: Vec<usize> = (0..count).collect();
     let mut base: Vec<u64> = experiment.seeds.iter().chain(&experiment.base_seeds).copied().collect();
@@ -704,11 +816,7 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
     bench.dropped = rows().filter(|row| row["lp_iterations"].is_u64()).all(|row| row[DROPPED].is_u64());
     let repeats = bench.repeats();
     bench.run(repeats.clone())?;
-    let repeated = repeats.iter().filter(|again| {
-        let first = bench.row(again.model, again.setting, again.seed);
-        matches!((first, bench.rows.get(&bench.key(again))), (Some(one), Some(other)) if Bench::same(one, other))
-    });
-    let repeated = repeated.count();
+    let repeated = bench.steady(&repeats);
 
     let limit = experiment.line.map_or(Line::flagged(), |line| line.flag);
     let (mut lines, mut met) = (Vec::new(), true);
@@ -899,6 +1007,7 @@ mod tests {
     /// of the seed, times what the options ask for; `drift` adds a number that is never the same.
     const WORKER: &str = r#"while read verb id path options; do
         seed=0 work=1000 drift=0 nodes=5 counts= status=optimal bound=1
+        if [ "$TENTH" = on ]; then work=900; fi
         for option in $options; do case $option in
             seed=*) seed=${option#*=};;
             half=on) work=$((work / 2));;
@@ -921,18 +1030,22 @@ mod tests {
     }
 
     fn trial_of(models: &[&str], experiment: &str, file: &Path) -> (Vec<Value>, bool) {
+        attempt(models, experiment, file).unwrap()
+    }
+
+    fn attempt(models: &[&str], experiment: &str, file: &Path) -> Result<(Vec<Value>, bool), String> {
         let experiment: Experiment = toml::from_str(experiment).unwrap();
         experiment.check().unwrap();
         let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 1024, sanitized: None };
-        let spec = json!({"candidate": {"command": ["bash", "-c", WORKER]}});
+        let spec = json!({"candidate": {"command": ["bash", "-c", WORKER]}, "gone": {"command": ["/no/such/worker"]}});
         let solvers = serde_json::from_value(spec).unwrap();
         let case = |name: &str| {
             let text =
                 format!("NAME {name}\nROWS\n N cost\n L row\nCOLUMNS\n x{name} cost 1\n x{name} row 1\nRHS\n r row 1\nENDATA\n");
             Case::certify(&format!("corpus:{name}"), mps::parse(&text).unwrap(), Default::default()).unwrap()
         };
-        let lab = Lab { sandbox: &sandbox, solvers: &solvers, jobs: Some(2), rows: file, reuse: Vec::new() };
-        run(&experiment, models.iter().map(|name| case(name)).collect(), &lab, "trial").unwrap()
+        let lab = Lab { sandbox: &sandbox, solvers: &solvers, jobs: Some(2), processors: vec![], rows: file, reuse: vec![] };
+        run(&experiment, models.iter().map(|name| case(name)).collect(), &lab, "trial")
     }
 
     #[test]
@@ -960,6 +1073,12 @@ mod tests {
         // So does one that is flagged and that the fresh seeds cannot clear, since it stops on them.
         let (lines, met) = trial(&format!("{easy}[arm.late.options]\nworse = 'on'\nstops = 'late'\n"), &rows("late"));
         assert_eq!((&lines[0]["flagged_again"]["failed"], met), (&json!(["hard"]), false));
+        // A change can be a variable of the process as well as an option.
+        let (lines, _) = trial(&format!("{arms}[arm.tenth.env]\nTENTH = 'on'\n"), &rows("env"));
+        assert!(lines[0]["ratio"].as_f64().is_some_and(|ratio| (0.90..0.91).contains(&ratio)), "{lines:?}");
+        // A worker that cannot be started is no solver that crashes.
+        let gone = attempt(&["easy"], &format!("{arms}[arm.gone]\nsolver = 'gone'\n"), &rows("gone"));
+        assert!(gone.unwrap_err().contains("cannot run a worker"));
         // Another number of nodes is another path, although the LP iterations are the same.
         let (lines, _) = trial(&format!("{arms}[arm.nodes.options]\nnodes = 'on'\n"), &rows("nodes"));
         assert_eq!((&lines[0]["ratio"], &lines[0]["unmoved"]), (&json!(1.0), &json!(0)));
@@ -1017,6 +1136,30 @@ mod tests {
         let (lines, met) = trial(&format!("{factors}[arm.drift.options]\ndrift = 'on'\n"), &rows("drift"));
         assert_eq!((&lines[1]["repeats"], &lines[1]["sound"], met), (&json!({"run": 4, "same": 2}), &json!(false), false));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_neighbour_is_solved_under_its_number_and_must_be_one_of_a_file_that_is_there() {
+        let columns: String = (0..20).map(|col| format!(" x{col} cost {}\n x{col} row 1\n", col + 1)).collect();
+        let text = format!("NAME wide\nROWS\n N cost\n L row\nCOLUMNS\n{columns}RHS\n r row 1\nENDATA\n");
+        let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 1024, sanitized: None };
+        let solvers = serde_json::from_value(json!({"candidate": {"command": ["bash"]}})).unwrap();
+        let lab =
+            Lab { sandbox: &sandbox, solvers: &solvers, jobs: None, processors: vec![], rows: Path::new(""), reuse: vec![] };
+        let open = |files: &str| {
+            let experiment = format!("corpus = 'x'\ntime_limit = 5\nseeds = [1]\nfiles = {files}\n[arm.same]\n");
+            let experiment: Experiment = toml::from_str(&experiment).unwrap();
+            let case = Case::certify("corpus:wide", mps::parse(&text).unwrap(), Default::default()).unwrap();
+            let bench = Bench::open(&experiment, vec![case], &lab, "trial")?;
+            Ok::<_, String>(bench.models.iter().map(|model| (model.name.clone(), model.digest.clone())).collect::<Vec<_>>())
+        };
+        let made = open("['wide', 'wide~1', 'wide~2']").unwrap();
+        assert_eq!(made.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>(), ["wide", "wide~1", "wide~2"]);
+        assert!(made[0].1 != made[1].1 && made[1].1 != made[2].1 && made[0].1 != made[2].1, "{made:?}");
+        assert_eq!(open("['wide~2']").unwrap(), made[2..]);
+        for (files, why) in [("['other~1']", "there is no model other"), ("['wide~x']", "wide~x is no neighbour of wide")] {
+            assert!(open(files).unwrap_err().contains(why));
+        }
     }
 
     #[test]
