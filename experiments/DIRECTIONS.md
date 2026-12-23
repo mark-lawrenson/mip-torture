@@ -60,12 +60,12 @@ An entry looks like this:
 | [Cuts](#cuts) | 2 | 0 | 11 | 1 | 6 | 42 | 62 |
 | [Presolve](#presolve) | 2 | 2 | 12 | 0 | 3 | 19 | 38 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 16 | 30 |
-| [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 2 | 9 | 17 |
+| [Symmetry](#symmetry) | 2 | 0 | 5 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 1 | 2 | 8 | 3 | 2 | 33 | 49 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 34 | 12 | 70 | 13 | 51 | 259 | 439 |
+| All | 34 | 12 | 72 | 13 | 51 | 259 | 441 |
 
 ## Tree size
 
@@ -457,6 +457,8 @@ An entry looks like this:
 | [SYM-15](directions/symmetry.md#sym-15--copies-of-learned-conflicts-under-symmetry--killed) | Copies of learned conflicts under symmetry | Killed | Opus 5.6 (symmetry study) |
 | [SYM-16](directions/symmetry.md#sym-16--round-the-fractional-column-not-the-branching-column-of-the-orbitope--landed) | Round the fractional column, not the branching column of the orbitope | Landed | upstream's fix; found missing in the fork by T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46 (#3873) |
 | [SYM-17](directions/symmetry.md#sym-17--replace-symmetric-continuous-columns-by-one--unexplored) | Replace symmetric continuous columns by one | Unexplored | Opus 5.6 (SCIP comparison) |
+| [SYM-18](directions/symmetry.md#sym-18--record-a-symmetry-as-soon-as-it-is-known--parked) | Record a symmetry as soon as it is known | Parked | Opus 5.6 (catalog synthesis) |
+| [SYM-19](directions/symmetry.md#sym-19--refine-a-cell-by-its-touched-vertices-alone--parked) | Refine a cell by its touched vertices alone | Parked | Opus 5.6 (catalog synthesis) |
 
 ## Primal/LNS
 
