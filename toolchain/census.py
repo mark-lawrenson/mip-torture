@@ -49,7 +49,7 @@ def presolve(highs, path, out):
     """The status of presolve. The presolved model, if there is one, is written to `out`."""
     out.unlink(missing_ok=True)
     options = out.with_suffix(".options")
-    options.write_text(f"write_presolved_model_file = {out}\n")
+    options.write_text(f"write_presolved_model_file = {out}\nlog_file = {out.parent / 'Highs.log'}\n")
     run = subprocess.run([highs, "--options_file", options, "--time_limit", "300", path], capture_output=True, text=True)
     options.unlink()
     said = re.search(r"^Presolve status: *(.*)$", run.stdout, re.M) or re.search(r"^ERROR: *(.*)$", run.stdout, re.M)
