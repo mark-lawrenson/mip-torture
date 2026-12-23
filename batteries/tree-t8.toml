@@ -1,0 +1,18 @@
+# `tree` at eight threads: the gate of the parallel search on models that branch. Against
+# upstream at eight threads, whose known bugs it skips as `tree` does. Two jobs, so that
+# the threads of a run are not starved into the time limit, and so ten minutes.
+solvers = ["candidate-t8"]
+baseline = "highs-t8"
+# How often each of the two gives no answer, side by side in the summary.
+compare_answers = true
+jobs = 2
+families = ["big-m", "multi-knapsack"]
+size = 30
+runs = [2, 3]
+seconds = 600
+cases_per_round = 50
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

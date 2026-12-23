@@ -1,0 +1,26 @@
+# The tree gate: models that branch, about two minutes on all cores.
+#
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run tree
+#
+# On 2026-12-22 the share of solves with more than one node was 0.02% in `light`, 0.06%
+# in `wide` and 0.38% in `gate`, so they say little about a change to node LPs, node
+# selection, restarts or pruning. Here it is about 20%. `big-m` grows deep trees, but
+# almost only with presolve off; `multi-knapsack` branches with presolve on as well.
+#
+# Neither family proves its optimum. A wrong "optimal" fails when another rewrite of the
+# case finds a better point that is exact; one that every rewrite shares is not seen.
+solvers = ["candidate-fast"]
+# Upstream, which is asked about a finding of a kind that skips.toml lists.
+baseline = "highs-fast"
+# How often each of the two gives no answer, side by side in the summary.
+compare_answers = true
+families = ["big-m", "multi-knapsack"]
+size = 30
+runs = [2, 3]
+seconds = 120
+cases_per_round = 50
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

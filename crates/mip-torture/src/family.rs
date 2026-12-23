@@ -101,13 +101,15 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
 /// rows apart, which the gates need for every other family.
 /// `one-machine` is hard at a dozen jobs: drawn with the rest, it left `gate` a sixth of its cases.
 /// `variable-bounds` is for one presolve rule; drawn with the rest it would move every seed of every gate.
-pub const NAMED_FAMILIES: [(&str, Family); 6] = [
+/// `multi-knapsack` branches, and is for the tree batteries: the others keep their mix.
+pub const NAMED_FAMILIES: [(&str, Family); 7] = [
     ("fine-scales", fine_scales),
     ("tolerance-edge", tolerance_edge),
     ("close-costs", close_costs),
     ("repeated-blocks", repeated_blocks),
     ("one-machine", one_machine),
     ("variable-bounds", variable_bounds),
+    ("multi-knapsack", multi_knapsack),
 ];
 
 fn fin(value: Q) -> Ext {
@@ -691,6 +693,33 @@ fn knapsack(draw: &Draw) -> Result<Case, String> {
     let nothing = vec![Q::zero(); count];
     let instance = instance(Sense::Max, q(0), cols, rows);
     Case::certify("knapsack", instance, Certificates { point: Some(nothing), ..Certificates::default() })
+}
+
+/// Binary columns under several knapsack rows that each hold about half of their weights.
+/// A single row falls to cover cuts and presolve; several at once leave a gap that only
+/// branching closes, with presolve or without. Every column is an integer, so the point
+/// of any run is exact and proves a worse "optimal" of another run wrong.
+fn multi_knapsack(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(1, 2);
+    let cols = (0..count)
+        .map(|index| Col {
+            name: format!("x{index}"),
+            lower: fin(q(0)),
+            upper: fin(q(1)),
+            integer: true,
+            cost: q(draw.int(10, 60)),
+        })
+        .collect();
+    let rows = (0..draw.int(1, 6) as usize)
+        .map(|index| {
+            let weights: Vec<i64> = (0..count).map(|_| draw.int(5, 60)).collect();
+            let capacity = weights.iter().sum::<i64>() * draw.int(40, 60) / 100;
+            row(index, Ext::NegInf, fin(q(capacity)), weights.into_iter().map(q).enumerate().collect())
+        })
+        .collect();
+    let nothing = vec![Q::zero(); count];
+    let instance = instance(Sense::Max, q(0), cols, rows);
+    Case::certify("multi-knapsack", instance, Certificates { point: Some(nothing), ..Certificates::default() })
 }
 
 /// Set covering: choose the cheapest columns so that every row is covered. Choosing
@@ -1409,9 +1438,8 @@ mod tests {
             }
             "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
-            "planted-witness" | "knapsack" | "big-m" | "set-cover" | "close-costs" | "repeated-blocks" | "one-machine" => {
-                assert!(upper.finite().is_some())
-            }
+            "planted-witness" | "knapsack" | "multi-knapsack" | "big-m" | "set-cover" | "close-costs" | "repeated-blocks"
+            | "one-machine" => assert!(upper.finite().is_some()),
             "variable-bounds" => {
                 assert!(upper.finite().is_some() && (lower == upper || case.instance.cols.iter().any(|col| !col.integer)))
             }

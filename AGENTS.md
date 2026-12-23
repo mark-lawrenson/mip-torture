@@ -132,6 +132,8 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   every copy left alike, which `flip-signs` and `scale-rows` undo, and upstream fails them;
   `variable-bounds` draws columns that a binary switches between two values, for a change to
   the presolve rule that puts the binary in their place;
+  `tree` and `tree-t8` draw models that branch, for a change to node LPs, node selection,
+  restarts or pruning, at one and eight threads;
   `selftest-corpus/` is the one-file corpus of two trials.
 - `bank/<id>/`: one stored failure: `instance.mps`, `verdict.json`, `repro.sh`.
   `replay` gives the reference, the search and the baseline the limits of the battery
