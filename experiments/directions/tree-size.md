@@ -79,16 +79,16 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** TREE-05's test at 8 threads shows the prize on files outside the long ones, and an early lead there predicts the better setting. TREE-05 met its line on the long files, but the race above did not find the arm.
 - **Links:** [oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
 
-### TREE-08 · Reliability threshold driven by measured LP work · Unexplored
+### TREE-08 · Reliability threshold driven by measured LP work · Active
 
 - **Theme:** Tree size
 - **Proposed by:** Neon (gap hunt against COPT and Gurobi)
 - **Cross-examined by:** none recorded
 - **Mechanism:** Scale `minreliable`, the number of observations before a pseudocost is trusted, by the LP work seen so far. It is one part of a deterministic telemetry controller that also throttles node separation and sizes conflict pools. Also called: N3 telemetry controller, Phase-1 telemetry, `rel`.
-- **Evidence:** No measurement found. The brief expected 1.10 to 1.18x (speedup) for the whole controller.
-- **Decision:** The N1-N3 screen lists this arm as not queued. Only the conflict pool part is being screened (CON-03).
-- **Reopen if:** A screen of this arm alone is registered. The failures of other strong-branching budgets (TREE-13) should be read first.
-- **Links:** [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [N1-N3 screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d)
+- **Evidence:** No measurement found. The brief expected 1.10 to 1.18x (speedup) for the whole controller. A lower threshold tests fewer candidates, as TREE-13's smaller budgets did. Those cost nodes: a quarter of the budget read 1.12 in nodes, 0.96 in LP iterations and 1.04 in time, and half of it broke its guard on qiu and g200x740.
+- **Decision:** The N1-N3 screen lists this arm as not queued. Only the conflict pool part is being screened (CON-03). First step now: one fixed lower threshold, `mip_pscost_minreliable` 8 to 4, as a switch in the experiment of MEAS-17 at 8 threads. Line, set before the runs: the whole 95% interval below 1.00 for LP iterations and for the counted critical path, no file flagged, and the same again on fresh seeds. A screen by model class at one thread has the value 2 as an arm.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba), [N1-N3 screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d)
 
 ### TREE-09 · Backdoor branching priorities · Unexplored
 
@@ -130,7 +130,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** the small-wins integrator reran identity and gates
 - **Mechanism:** Twelve fixed MIP constants for cut rounds, node rounds and restarts become options, and `simplex_update_limit` reaches the LP relaxation, so that settings can be screened without a rebuild. Also called: batch 13, Tuning options.
 - **Evidence:** Every default equals the old constant. Identity 66 of 66 at defaults and 192 of 192 on 32 Netlib LPs. Instructions 1.00004 against batch 12, the cost of reading options.
-- **Decision:** Landed with no speed claim. No result of a screen that varies these options was found.
+- **Decision:** Landed with no speed claim. CUT-01 has since screened `mip_root_sepa_stall_rounds` at 6 and 20 and `mip_root_sepa_rounds_factor` at 4 and 1000, and closed both to other settings. A screen by model class at one thread has both in two of its arms ([thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede)). `mip_node_sepa_progress_factor` is tested as CUT-56. No screen of the other nine options is recorded.
 - **Reopen if:** Not needed; landed.
 - **Links:** [ledger L129](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L129), [`854fd295b`](https://github.com/mark-lawrenson/HiGHS/commit/854fd295ba7fa53ec6da41d14258ee0c3ce29123), [thread](https://ampcode.com/threads/T-01a2932d-20b4-7065-a60e-c159c655c670)
 
@@ -617,3 +617,25 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Landed as `cece0c955` after its lines and gates. It is a repair and claims no speedup. Long calls remain on one `wide` model at 1 thread: 3.0 and 4.6 s, against 11.1 and 7.2 s without it. The model of the unit test still loops at 2 threads, with about 47,000 closings in one call against 66,540; an earlier build was traced there, and its closing LPs stopped at the objective bound and left no usable proof.
 - **Reopen if:** A call of `branch()` with over 100 closings takes more than 10 s, a strip needs three or more open columns or coefficients above 1000, the closing LPs stop at the objective bound and so leave no proof, or a wrong answer is traced to a pruned strip. The guard charges `epsilon` once for all dropped terms; counting them would close that.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29d75-fdc2-7026-887e-5d8b82dbafc9), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f)
+
+### TREE-64 · Pseudocost samples: test only the side that lacks them, and count a branching once · Active
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (small-win batch)
+- **Cross-examined by:** a reviewer of the same thread found that (a) needs the change that samples a free rounding once at a node, so the two are one switch
+- **Mechanism:** (a) Strong branching tests both directions of a column as long as one of them has too few samples, also the one that has enough. Test only the other one. With it, a column that several LPs of a node round for free gets one sample of zero, not one from each. (b) A node that is evaluated again, because its own LP fixed a column, adds the same branching to the pseudocosts a second time. Count it once. Also called: one side with repeat, again.
+- **Evidence:** Counts, no gains, on 17 long files (8 threads, one seed): (a) 4.3% of the LP iterations test such a direction, and 2.2% of the samples are repeats; (b) 25% of the samples are second ones.
+- **Decision:** (a) `2ed3ca284` on `9f283100e` and (b) `9e91d2188` met their count lines (1% and 3%) and are two switches in the experiment of MEAS-17: LP iterations below 1.00 with no file flagged. The repeats alone missed their line of 5%.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), TREE-08, TREE-13, best-first strong branching ([thread](https://ampcode.com/threads/T-01a2a037-9725-754d-a1e5-557020b6583c))
+
+### TREE-65 · Keep the pseudocosts of a sub-MIP that restarts · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (small-win batch)
+- **Cross-examined by:** a reviewer of the same thread (Opus 5.6) read the code and found no wrong answer, no race and no dependence on timing
+- **Mechanism:** A restart caps the samples of each pseudocost at `mip_pscost_minreliable`. Sub-MIPs run with 0 there, so a sub-MIP that restarts sets all its counts to 0, which means unknown.
+- **Evidence:** On 17 long files (8 threads, one seed) 0.1% of the LP iterations in sub-MIPs come after such a restart, all of them on g200x740.
+- **Decision:** Killed at the count: the line was 5%. `6f512b02c` is one line and works.
+- **Reopen if:** Sub-MIPs restart more often.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), TREE-50

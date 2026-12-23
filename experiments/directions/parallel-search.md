@@ -628,3 +628,47 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Passes its lines: wall at most 0.97 with the whole interval below 1, LP iterations at most 1.03, no file flagged, set before the build. It joins the stack head that follows the repair of MEAS-01's crashes, is rebased there and gated again, with tree-t8 among the gates, since the others hardly reach the round end. It lands on `master` with the stack. The timing says nothing about `master` or upstream.
 - **Reopen if:** Not applicable while active. After a change to the node-LP kernel, propagation or separation the weights may fit seconds less well; that costs waiting, never repeatability.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a085-d6d0-709e-9874-e09952660634), PAR-01, PAR-17, PAR-51, PAR-53, PAR-55
+
+### PAR-58 · Let a worker separate global cuts that only other workers' LPs hold · Active
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (small-win batch), from commit `b097cdb71` of upstream HiGHS (#3986) by Mark Turner; T-01a2a1cf-d1ba found it in the code on its own
+- **Cross-examined by:** a hunter of the same thread wrote the repair a second time, with the same pool states in 700 of 700 mocked runs; a reviewer found that the unit test no longer compiled, and it does now
+- **Mechanism:** While the workers run, the global pool skips every cut with the age -1, "in some LP at the last sync". A worker so can't get a violated cut that its own LP lacks as long as another worker's LP holds it, and the duplicate check refuses a copy that it finds itself. Skip only the rows of the worker's own LP. Upstream's other half gives each worker its own conflict scores and isn't taken. Also called: held cuts, hidden cuts.
+- **Evidence:** A count, no gain: on 17 long files (8 threads, one seed) 69% of the separations of the global pool leave out such a cut. Upstream's author reports 5% on his own test set.
+- **Decision:** `593fb7637`. Its count line (5%) is met. It is a switch in the experiment of MEAS-17: LP iterations below 1.00 with no file flagged.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), PAR-56, PAR-62
+
+### PAR-59 · Keep the pseudocosts of the last round at a tree restart · Parked
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found it in the code on its own
+- **Cross-examined by:** two hunters of the same thread found it without knowing of it; a reviewer of the same thread (Opus 5.6) read the code and found no wrong answer, no race and no dependence on timing
+- **Mechanism:** The global pseudocosts take over what the workers learnt at the start of each round. A tree restart comes at the end of a round and copies the global ones for the new root, so the samples, inferences and conflict scores of the last round of all workers are lost. Sync them first.
+- **Evidence:** The tree restarts on 3 of 17 long files and on 1 of the 12 files of `corpus` with at least 500 nodes, once each (8 threads, one seed). Such a restart loses 558 to 868 samples, 1.3% to 2.5% of those of the whole run.
+- **Decision:** Parked. `8b2c50d6a` is built and reviewed, but four files are too few to read a gain or a loss.
+- **Reopen if:** A rule that restarts the tree more often is taken up, or at least ten permitted files restart in the tree.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CON-23
+
+### PAR-62 · Four repairs of what a worker doesn't see during a round · Active
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found (a) and (b) in the code on its own
+- **Cross-examined by:** a reviewer of the same thread (Opus 5.6) read the code and found no wrong answer, no race and no dependence on timing
+- **Mechanism:** (a) Slack bounds: a worker's domain knows no least activity for a cut that isn't propagated, so the separators lack a bound for its slack. (b) Node counts: before a round each worker takes up to eight nodes out of the queue, and the counts of open nodes per column that rank reasons, covers and ties lack them. (c) Unlink: a sync adds cuts before it brings the ages up to date, so cuts in use lose their propagation. (d) One choice: the cuts that a worker takes from its own pool shut out better cuts of the global pool.
+- **Evidence:** Counts, no gains, on 17 long files (8 threads, one seed): (a) 38% of the slack bounds asked for are missing, (b) a round takes 75% of the open nodes, (c) 13 files unlink cuts at a sync, 15% of them in use, (d) in 63% of the separations of the global pool a better cut loses.
+- **Decision:** All four met their count lines. `5240a185c`, `3463b5ab9`, `686fb9477` and `a583e454d` are four switches in the experiment of MEAS-17, and each is read and chosen by itself.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), PAR-58, PAR-63, CUT-29
+
+### PAR-63 · Sync proofs of infeasibility as proofs, and reset ages in a worker's own pool at once · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found both in the code on its own
+- **Cross-examined by:** a reviewer of the same thread (Opus 5.6) read the code and found no wrong answer, no race and no dependence on timing
+- **Mechanism:** (a) The sync copies a worker's long proofs of infeasibility into the global pool as ordinary cuts, which are too long to propagate. (b) In a worker's own pool the reset of a cut's age waits for the sync, though nobody else uses that pool, so a cut can be deleted soon after it propagated.
+- **Evidence:** On 17 long files (8 threads, one seed): (a) 1.0% of the cuts that a sync copies are such proofs, at most 11.5% (mine-90-10); (b) 0.2% of the cuts that these pools delete had propagated and have no global copy.
+- **Decision:** Killed at the count. Both lines were 5%. `cba76f763` and `e860356bb` work and take the path of their switches.
+- **Reopen if:** (a) Proofs become a larger share, for example because more nodes are pruned by an infeasible LP. (b) A smaller pool limit makes the pools delete younger cuts.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), PAR-62, the fix for reused cut slots ([thread](https://ampcode.com/threads/T-01a2a1b3-dd37-77ab-8335-4158964d542c))

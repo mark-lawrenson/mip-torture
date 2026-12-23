@@ -562,3 +562,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked on the coordinator's rule: two files.
 - **Reopen if:** Another permitted file keeps free integer columns after presolve, or CUT-41 is taken up. tokyometro has not been solved.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a037-a0cf-73f0-b254-a2fb82295ede)
+
+### CUT-56 · Stop cut rounds at a node that gain little · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (small-win batch), from the options of TREE-12
+- **Cross-examined by:** the coordinator (Opus 5.6) took it from a list of five settings and closed the other three
+- **Mechanism:** At a node HiGHS separates another round as long as the last one raised the distance of the LP bound from the first root LP by more than 1%. Ask for 10%: `mip_node_sepa_progress_factor` 1.01 to 1.1. Fewer rounds make a node cheaper and its bound weaker. Also called: node progress factor.
+- **Evidence:** None yet. Node separation off everywhere reads 1.227 over 35 models, and the better mode for each model in hindsight 0.880 (CUT-14). Nobody has tried fewer rounds for all models.
+- **Decision:** A switch in the experiment of MEAS-17 at 8 threads. Line, set before the runs: the whole 95% interval below 1.00 for LP iterations and for the counted critical path, no file flagged, and the same again on fresh seeds.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CUT-07, CUT-14, TREE-12

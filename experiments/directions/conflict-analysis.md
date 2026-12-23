@@ -265,3 +265,36 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked: none shows a gain, and no line was set before the runs. The intervals of (c) and (d) are too wide to rule one out.
 - **Reopen if:** A count on fresh seeds, with a line set first, puts one of them at 0.95 or less.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a0ed-5659-7256-b428-2af62b6f1a25)
+
+### CON-25 · Count the workers' conflicts of a round as equally recent · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found it in the code on its own
+- **Cross-examined by:** a reviewer of the same thread (Opus 5.6) read the code and found no wrong answer, no race and no dependence on timing
+- **Mechanism:** The sync adds each worker's conflict scores to the global ones, one worker after the other, and lets all scores decay by that worker's conflicts first. So it decays the workers before it too. At 1.02 a conflict, 100 conflicts of the last worker leave 14% of the scores of the one before. Let the global scores decay by the conflicts of all workers, then add each worker's scores at full weight. Also called: equal recency.
+- **Evidence:** On 17 long files (8 threads, one seed) the new scores come in effect from 0.633 times as many workers as with equal recency, from 0.34 (noswot) to 1.00 (air04).
+- **Decision:** Killed at the count: the line, set before the runs, was at most 0.6. `e9bef0aa4` works and takes the path of its switch.
+- **Reopen if:** The same count reads 0.6 or less on a stack with longer rounds or more conflicts a round.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CON-04, PAR-50
+
+### CON-28 · Learn a conflict when repropagation prunes a node · Active
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.6 (small-win batch)
+- **Cross-examined by:** a reviewer of the same thread found that it meets reused cut slots more often than the base does, so it needs the fix for reused cut slots ([thread](https://ampcode.com/threads/T-01a2a1b3-dd37-77ab-8335-4158964d542c))
+- **Mechanism:** When the search backtracks, it propagates the parent again, because conflicts learnt since may make it infeasible. Such a prune wasn't analysed for a conflict. Analyse it.
+- **Evidence:** A count, no gain: 5.2% of the leaves on 17 long files (8 threads, one seed), most on neos-3703351-marne (36%).
+- **Decision:** `428987913`. Its count line (3%) is met. It is a switch in the experiment of MEAS-17: LP iterations below 1.00 with no file flagged.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CON-22
+
+### CON-29 · Propagate the objective again when the cutoff improves · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** two hunters of Opus 5.6 (small-win batch), each on its own
+- **Cross-examined by:** a reviewer of the same thread (Opus 5.6) read the code and found no wrong answer, no race and no dependence on timing
+- **Mechanism:** The objective counts as propagated until a bound changes. A better cutoff changes no bound, so it isn't propagated through the objective before something else happens.
+- **Evidence:** On none of 17 long files (8 threads, one seed) would propagating the objective have tightened a bound of the global domain after an improving solution: the reduced costs of the root had done it already.
+- **Decision:** Killed at the count: the line was 3 of the 17 files.
+- **Reopen if:** Root reduced-cost fixing is weakened or taken out, or models without a root LP bound matter.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46)

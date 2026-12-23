@@ -54,18 +54,18 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 0 | 2 | 4 | 4 | 3 | 43 | 56 |
-| [Parallel search](#parallel-search) | 5 | 2 | 8 | 1 | 3 | 38 | 57 |
+| [Tree size](#tree-size) | 2 | 2 | 4 | 3 | 3 | 44 | 58 |
+| [Parallel search](#parallel-search) | 7 | 2 | 9 | 1 | 3 | 39 | 61 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
-| [Cuts](#cuts) | 3 | 0 | 7 | 0 | 4 | 37 | 51 |
+| [Cuts](#cuts) | 4 | 0 | 7 | 0 | 4 | 37 | 52 |
 | [Presolve](#presolve) | 1 | 2 | 9 | 0 | 3 | 17 | 32 |
-| [Conflict analysis](#conflict-analysis) | 1 | 1 | 5 | 1 | 3 | 13 | 24 |
+| [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 3 | 15 | 27 |
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 0 | 1 | 9 | 15 |
 | [Primal/LNS](#primallns) | 0 | 2 | 7 | 0 | 1 | 30 | 40 |
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
-| [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
+| [Measurement](#measurement) | 2 | 0 | 1 | 0 | 11 | 2 | 16 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 22 | 13 | 56 | 9 | 42 | 235 | 377 |
+| All | 29 | 13 | 57 | 8 | 42 | 239 | 388 |
 
 ## Tree size
 
@@ -78,7 +78,7 @@ An entry looks like this:
 | [TREE-05](directions/tree-size.md#tree-05--size-of-the-per-model-settings-prize-four-arms--reopened) | Size of the per-model settings prize (four arms) | Reopened | Opus 5.5 (Track 3 worker) |
 | [TREE-06](directions/tree-size.md#tree-06--probe-fractional-binaries-against-the-incumbent-before-queueing--parked) | Probe fractional binaries against the incumbent before queueing | Parked | Astra 6.3 (big swings oracle) |
 | [TREE-07](directions/tree-size.md#tree-07--trial-trees-on-idle-root-cores-to-choose-settings--unexplored) | Trial trees on idle root cores to choose settings | Unexplored | Fable 5.2 (literature pick 5) |
-| [TREE-08](directions/tree-size.md#tree-08--reliability-threshold-driven-by-measured-lp-work--unexplored) | Reliability threshold driven by measured LP work | Unexplored | Neon (gap hunt against COPT and Gurobi) |
+| [TREE-08](directions/tree-size.md#tree-08--reliability-threshold-driven-by-measured-lp-work--active) | Reliability threshold driven by measured LP work | Active | Neon (gap hunt against COPT and Gurobi) |
 | [TREE-09](directions/tree-size.md#tree-09--backdoor-branching-priorities--unexplored) | Backdoor branching priorities | Unexplored | considered by Fable 5.2 (literature oracle) |
 | [TREE-10](directions/tree-size.md#tree-10--restart-when-a-tree-size-estimate-says-so--unexplored) | Restart when a tree-size estimate says so | Unexplored | considered by Fable 5.2 (literature oracle) |
 | [TREE-11](directions/tree-size.md#tree-11--faster-branching-candidate-and-pseudocost-scoring--landed) | Faster branching candidate and pseudocost scoring | Landed | Opus 5.5 (Search worker) |
@@ -127,6 +127,8 @@ An entry looks like this:
 | [TREE-54](directions/tree-size.md#tree-54--always-restart-at-the-end-of-the-first-root--killed) | Always restart at the end of the first root | Killed | Fable 5.2 (tree-size oracle) |
 | [TREE-55](directions/tree-size.md#tree-55--stop-a-plunge-at-a-node-with-a-poor-bound--killed) | Stop a plunge at a node with a poor bound | Killed | Opus 5.6 (oracle), from the split of the extra parallel work in PAR-47 |
 | [TREE-56](directions/tree-size.md#tree-56--prune-a-node-whose-lp-strip-has-no-integral-point--landed) | Prune a node whose LP strip has no integral point | Landed | Opus 5.6, from the missing answers of the node-LP kernel stack |
+| [TREE-64](directions/tree-size.md#tree-64--pseudocost-samples-test-only-the-side-that-lacks-them-and-count-a-branching-once--active) | Pseudocost samples: test only the side that lacks them, and count a branching once | Active | Opus 5.6 (small-win batch) |
+| [TREE-65](directions/tree-size.md#tree-65--keep-the-pseudocosts-of-a-sub-mip-that-restarts--killed) | Keep the pseudocosts of a sub-MIP that restarts | Killed | Opus 5.6 (small-win batch) |
 
 ## Parallel search
 
@@ -189,6 +191,10 @@ An entry looks like this:
 | [PAR-55](directions/parallel-search.md#par-55--idle-cores-do-a-busy-workers-strong-branching-and-separator-rows--killed) | Idle cores do a busy worker's strong branching and separator rows | Killed | Opus 5.6 (parallel-search oracle), as the combined design asked for by the coordinator |
 | [PAR-56](directions/parallel-search.md#par-56--release-a-workers-own-cuts-when-they-leave-its-lp--active) | Release a worker's own cuts when they leave its LP | Active | Opus 5.6 (PAR-50's thread), from its last ablation |
 | [PAR-57](directions/parallel-search.md#par-57--a-round-end-clock-of-counted-work--active) | A round-end clock of counted work | Active | Opus 5.6 (parallel redesign thread); PAR-53 is the earlier form |
+| [PAR-58](directions/parallel-search.md#par-58--let-a-worker-separate-global-cuts-that-only-other-workers-lps-hold--active) | Let a worker separate global cuts that only other workers' LPs hold | Active | Opus 5.6 (small-win batch), from commit `b097cdb71` of upstream HiGHS (#3986) by Mark Turner; T-01a2a1cf-d1ba found it in the code on its own |
+| [PAR-59](directions/parallel-search.md#par-59--keep-the-pseudocosts-of-the-last-round-at-a-tree-restart--parked) | Keep the pseudocosts of the last round at a tree restart | Parked | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found it in the code on its own |
+| [PAR-62](directions/parallel-search.md#par-62--four-repairs-of-what-a-worker-doesnt-see-during-a-round--active) | Four repairs of what a worker doesn't see during a round | Active | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found (a) and (b) in the code on its own |
+| [PAR-63](directions/parallel-search.md#par-63--sync-proofs-of-infeasibility-as-proofs-and-reset-ages-in-a-workers-own-pool-at-once--killed) | Sync proofs of infeasibility as proofs, and reset ages in a worker's own pool at once | Killed | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found both in the code on its own |
 
 ## LP kernel
 
@@ -322,6 +328,7 @@ An entry looks like this:
 | [CUT-51](directions/cuts.md#cut-51--relax-a-cut-for-the-tiny-coefficients-that-are-dropped--landed) | Relax a cut for the tiny coefficients that are dropped | Landed | Opus 5.6 (the stack thread), from a wrong optimum that `edge` found on the frozen stack `d2e00b7b6` |
 | [CUT-52](directions/cuts.md#cut-52--second-pass-for-gomory-rows-that-every-filter-rejects--killed) | Second pass for Gomory rows that every filter rejects | Killed | Opus 5.6 (root tuning), from a SCIP 10.1.0 root-bound census (reopens CUT-21, then CUT-32) |
 | [CUT-53](directions/cuts.md#cut-53--cuts-from-rows-with-a-free-integer-column--parked) | Cuts from rows with a free integer column | Parked | Opus 5.6 (root tuning), tracing why neos-3594536-henty gets no cuts |
+| [CUT-56](directions/cuts.md#cut-56--stop-cut-rounds-at-a-node-that-gain-little--active) | Stop cut rounds at a node that gain little | Active | Opus 5.6 (small-win batch), from the options of TREE-12 |
 
 ## Presolve
 
@@ -388,6 +395,9 @@ An entry looks like this:
 | [CON-22](directions/conflict-analysis.md#con-22--keep-the-dual-proof-as-the-reason-for-reduced-cost-fixings--killed) | Keep the dual proof as the reason for reduced-cost fixings | Killed | Opus 5.6 (conflict, propagation and clique audit) |
 | [CON-23](directions/conflict-analysis.md#con-23--keep-conflicts-through-a-restart--parked) | Keep conflicts through a restart | Parked | Opus 5.6 (conflict, propagation and clique audit) |
 | [CON-24](directions/conflict-analysis.md#con-24--four-small-policies-for-conflicts-and-propagation--parked) | Four small policies for conflicts and propagation | Parked | Opus 5.6 (conflict, propagation and clique audit) |
+| [CON-25](directions/conflict-analysis.md#con-25--count-the-workers-conflicts-of-a-round-as-equally-recent--killed) | Count the workers' conflicts of a round as equally recent | Killed | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found it in the code on its own |
+| [CON-28](directions/conflict-analysis.md#con-28--learn-a-conflict-when-repropagation-prunes-a-node--active) | Learn a conflict when repropagation prunes a node | Active | Opus 5.6 (small-win batch) |
+| [CON-29](directions/conflict-analysis.md#con-29--propagate-the-objective-again-when-the-cutoff-improves--killed) | Propagate the objective again when the cutoff improves | Killed | two hunters of Opus 5.6 (small-win batch), each on its own |
 
 ## Symmetry
 
@@ -487,6 +497,7 @@ An entry looks like this:
 | [MEAS-13](directions/measurement.md#meas-13--census-of-model-structures-in-the-permitted-miplib-files--landed) | Census of model structures in the permitted MIPLIB files | Landed | Opus 5.6 (coordinator), after the owner asked to collect gains on single structures |
 | [MEAS-14](directions/measurement.md#meas-14--solvers-that-finish-less-and-what-a-gate-reaches--landed) | Solvers that finish less, and what a gate reaches | Landed | Opus 5.6 (harness audit), asked for by the owner |
 | [MEAS-15](directions/measurement.md#meas-15--clang-with-pgo-as-the-best-build--killed) | clang++ with PGO as the best build | Killed | the owner, through the HiGHS Research Space, after a replay of recorded factor solves |
+| [MEAS-17](directions/measurement.md#meas-17--many-small-changes-in-one-factorial-experiment--active) | Many small changes in one factorial experiment | Active | Opus 5.6 (small-win batch) |
 
 ## Rust port
 
