@@ -421,6 +421,106 @@ a gain of 5% is shown in 61% of experiments and one of 8% in 92%; with 20 seeds 
 baseline, 77% and 98%. The 19 long files are fewer and noisier. With the noise of the harder
 half of these models, five seeds show 8% in 43%. Use both sets.
 
+### Screening an idea in ten minutes (`mip-torture screen`)
+
+Most ideas save nothing, and a count on long files takes hours to show it. `screen` solves 26 quick
+files with and without a change, on eight processors in ten minutes, and says "stop" or
+"worth a registered count". It never says that a change is good.
+
+```sh
+toolchain/build.sh corpus-screen                                             # once: its files, into $MT_CORPUS/screen
+eval "$(CANDIDATE_SRC=~/src/highs-idea toolchain/build.sh candidate)"        # the change
+eval "$(BASELINE_SRC=~/src/highs-main toolchain/build.sh baseline)"          # the build without it
+target/release/mip-torture screen TREE-99 --rows tree99.jsonl --jobs 8
+target/release/mip-torture screen TREE-99 --rows tree99.jsonl --jobs 8 --options mip_new_option=true   # an option of one build
+```
+
+The first word is the idea's name in the catalog. Without `MT_BASELINE` the baseline is the
+candidate itself, for a change that is an option (`--options`) or a variable of the process
+(`--env`); `--base-options` and `--base-env` set those of the baseline. Run it on b1 or b2, in a
+queue: orbs count no instructions, and there LP iterations decide alone. `--reuse FILE,...` takes the
+solves of a baseline from an earlier screen of the same build, which saves half of the time.
+
+A pair is a neighbour of a file, the same rows under other costs, solved by both sides at one random
+seed and one thread. A block has 67 pairs, more of the files that are quick and that chance moves
+far, and there are four blocks. `batteries/screen.toml` lists the files. All are development files that `permitted`
+prints. Which neighbours and seeds a change gets follows from its bytes and options, so asking again
+gives the same answer. There are four rounds that share no seed, and no seed is one that a count
+would use. No solve is started after nine minutes: on a server that is busy a screen is read with the pairs it
+has, and the same command again goes on from there. Each use adds a line to `experiments/screens.jsonl`: commit it
+with the ledger row.
+
+**Don't screen a setting or build that switches or limits node cuts by model until TREE-05's confirmation has
+run.** 14 of the files are kept for it. The help text says so too, and both sentences go when it has run.
+
+What it prints is a mean over files, each of which counts once:
+
+| Reading | What it is |
+| --- | --- |
+| path | on how many pairs the change took another path |
+| lp iterations, nodes | the count of the change over that of the baseline |
+| instructions | user instructions of the whole solve, where the machine counts them |
+| per iteration | instructions for each LP iteration |
+| root gap closed | how much of the gap between the first LP and the optimum is closed before the first branching |
+| primal integral | the gap of the best point to the optimum, as a mean over the LP iterations of the longer side |
+| large files | instructions on the three files of 38,000 nonzeros and more after presolve |
+| unfinished, tolerances | solves that hit the limit, and answers that needed the tolerances |
+| count | what the build counts itself |
+
+`by_file` in the JSON line has each file's own ratios, and the rows have every solve.
+
+**The answer.** A change is stopped at once if an answer of it is wrong, disagrees with the
+baseline, or stops sooner inside the tolerances. Otherwise it goes on when one of these holds:
+
+- Every pair takes the same path, and the instructions are at most 0.995 of the baseline's with the
+  whole interval below 1. Nothing here is chance: one thread repeats its instructions to 1 in 100,000.
+- LP iterations are at most 0.95, or instructions are at most 0.95 once 0.75 of the 95% half-width is
+  taken off. After each block but the last, the whole half-width is taken off both, and a change that
+  fails is stopped there.
+- An LP iteration surely takes less than 0.99 of the instructions, all of them read less than before, and
+  there aren't surely more iterations.
+
+With `--line NAME=SHARE` the build's own count decides instead, and nothing else does. A build counts by
+defining `extern "C" const char* mt_counts()`, which returns `NAME=<part>/<whole>`, such as how often a
+rule fires out of its chances. That needs no luck and no saving yet, so ask for it first where you can.
+
+**What the answers are worth.** On 23 December 2026 one thread screened 21 changes of known effect, with every line
+set before the first run ([MEAS-18](experiments/directions/measurement.md)). It met all three:
+
+| In the ledger | Goes on | Is stopped | Line |
+| --- | --- | --- | --- |
+| 7 gains | small-wins batches 5, 6 and 8, HEUR-07, LP-64, `master` over upstream 1.16.1 | LP-02 | at most 1 is stopped |
+| 3 losses | none | TREE-55, HEUR-16, CUT-01 with both options | none goes on |
+| 11 without an effect | HEUR-04, CUT-01 with one option | 9 others, 4 of them idle changes | at most 4 go on |
+
+Another round doesn't change an answer: each of the three that disagree with the ledger came out the same on all four,
+which share no seed. Look at what the change does instead:
+
+- LP-02 changes how nodes from the queue start. On the same files its gain shows at eight threads, 0.953 (0.919 to
+  0.989) in LP iterations, and not at one.
+- HEUR-04 takes 0.94 to 0.95 of the instructions on these quick files. The ledger has no gain on long ones.
+- CUT-01 with one option goes on for a single file, enlight8. Read `by_file` before you believe a mean.
+
+Four of the six gains that went on keep the path, and the other two make an LP iteration cheaper. The test holds no
+gain that saves LP iterations at one thread. For such a change only simulated rates stand, from the seed noise of
+`master`: a gain of 5% on every file is stopped once in 13 times, one of 5% on half of the files more often than not,
+and a change that takes another path and saves nothing goes on once in five times.
+
+**What it can't judge.**
+
+- A gain that comes from the parallel search. With `--threads 8` each pair is solved by eight threads that share a
+  processor, which takes the path of a real run at eight threads. Read by LP iterations there, the screen stopped both
+  gains it was tested on (PAR-56, and CON-01 with CON-04) on all four rounds. The ledger had read them on older bases, so
+  it isn't known whether the screen missed them or the stack doesn't have them. Until it is, eight threads need `--line`.
+  Without a count of the build's own, use `work` on `corpus/long`.
+- Time saved by waiting less or by touching less memory, since no count shows it. Use `speedup t8`.
+- A gain under 5% on another path. Take it to a batch (the third exception in [AGENTS.md](AGENTS.md)).
+- A change for one structure. `path` says on how many files it acted: if on few, count it with `work` on
+  files that hold the structure.
+- What happens only in a large tree. The three large files here end at the root. Those with a tree take from
+  20 seconds to more than 15 minutes a solve, and none is in the set yet. A change that is worth a count must
+  still prove itself on `corpus/long` and on large files.
+
 ### LP and HiPO workflows
 
 `run lp` tests primal/dual simplex and `run hipo` tests interior point and
@@ -465,9 +565,9 @@ model in Mittelmann's MILP and LP tables, and the holdouts;
 `batteries/holdout-stems.txt` adds whole holdout families by prefix.
 `toolchain/build.sh` refuses to list one and moves any it finds to `retired/`.
 `batteries/long-wide.txt` lists the 40 `long-wide` models, which may be installed
-but stay unseen until a frozen stack is judged on them. `run`, `bench`, `speedup`
-and `certify` exit `2` on a corpus that holds any of these. `speedup wide` gives its
-own reason; a frozen finalist or the run on the benchmark set needs one:
+but stay unseen until a frozen stack is judged on them. `run`, `bench`, `speedup`,
+`certify`, `work` and `screen` exit `2` on a corpus that holds any of these. `speedup
+wide` gives its own reason; a frozen finalist or the run on the benchmark set needs one:
 
 ```sh
 target/release/mip-torture speedup lp-holdout --look "frozen build 1a2b3c4, final check"

@@ -63,9 +63,9 @@ An entry looks like this:
 | [Symmetry](#symmetry) | 2 | 0 | 3 | 1 | 1 | 9 | 16 |
 | [Primal/LNS](#primallns) | 0 | 2 | 8 | 0 | 1 | 31 | 42 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
-| [Measurement](#measurement) | 2 | 0 | 1 | 0 | 11 | 2 | 16 |
+| [Measurement](#measurement) | 2 | 0 | 1 | 0 | 12 | 2 | 17 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 29 | 13 | 60 | 10 | 43 | 251 | 406 |
+| All | 29 | 13 | 60 | 10 | 44 | 251 | 407 |
 
 ## Tree size
 
@@ -516,6 +516,7 @@ An entry looks like this:
 | [MEAS-14](directions/measurement.md#meas-14--solvers-that-finish-less-and-what-a-gate-reaches--landed) | Solvers that finish less, and what a gate reaches | Landed | Opus 5.6 (harness audit), asked for by the owner |
 | [MEAS-15](directions/measurement.md#meas-15--clang-with-pgo-as-the-best-build--killed) | clang++ with PGO as the best build | Killed | the owner, through the HiGHS Research Space, after a replay of recorded factor solves |
 | [MEAS-17](directions/measurement.md#meas-17--many-small-changes-in-one-factorial-experiment--active) | Many small changes in one factorial experiment | Active | Opus 5.6 (small-win batch) |
+| [MEAS-18](directions/measurement.md#meas-18--ten-minute-screen-that-stops-dead-ideas--landed) | Ten-minute screen that stops dead ideas | Landed | the owner, through the HiGHS Research Space |
 
 ## Rust port
 

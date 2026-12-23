@@ -135,6 +135,7 @@ cargo build --release -p mip-torture
 toolchain/build.sh corpus                # 50 small non-benchmark MIPLIB models
 toolchain/build.sh corpus-long           # 19 MIPLIB models (20 s to 5 min)
 toolchain/build.sh corpus-long-wide      # 40 more, acceptance verdicts only
+toolchain/build.sh corpus-screen         # 26 quick MIPLIB models, for `mip-torture screen`
 target/release/mip-torture certify corpus
 
 eval "$(CANDIDATE_SRC=~/src/HiGHS toolchain/build.sh candidate)"
