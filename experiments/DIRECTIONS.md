@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 0 | 2 | 4 | 5 | 3 | 42 | 56 |
-| [Parallel search](#parallel-search) | 6 | 2 | 7 | 2 | 3 | 37 | 57 |
+| [Parallel search](#parallel-search) | 5 | 3 | 7 | 1 | 3 | 38 | 57 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 42 | 71 |
 | [Cuts](#cuts) | 3 | 0 | 6 | 0 | 3 | 36 | 48 |
 | [Presolve](#presolve) | 1 | 3 | 8 | 0 | 3 | 17 | 32 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 2 | 1 | 2 | 2 | 9 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 11 | 2 | 15 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 23 | 14 | 50 | 11 | 41 | 229 | 368 |
+| All | 22 | 15 | 50 | 10 | 41 | 230 | 368 |
 
 ## Tree size
 
@@ -144,7 +144,7 @@ An entry looks like this:
 | [PAR-10](directions/parallel-search.md#par-10--four-search-threads-plus-helpers-against-eight--parked) | Four search threads plus helpers against eight | Parked | Fable 5.2 (results analyst), as brief 28 |
 | [PAR-11](directions/parallel-search.md#par-11--remove-the-single-worker-penalty-of-the-multi-worker-path--unexplored) | Remove the single-worker penalty of the multi-worker path | Unexplored | Fable 5.2 (work-inflation oracle), as swing 3 |
 | [PAR-12](directions/parallel-search.md#par-12--start-all-eight-workers-sooner-in-ramp-up--killed) | Start all eight workers sooner in ramp-up | Killed | Opus 5.5 (idle-core analysis), as item I3 |
-| [PAR-13](directions/parallel-search.md#par-13--shorten-or-overlap-the-serial-sync-between-rounds--unexplored) | Shorten or overlap the serial sync between rounds | Unexplored | Opus 5.5 (idle-core analysis), as item I4 |
+| [PAR-13](directions/parallel-search.md#par-13--shorten-or-overlap-the-serial-sync-between-rounds--reopened) | Shorten or overlap the serial sync between rounds | Reopened | Opus 5.5 (idle-core analysis), as item I4 |
 | [PAR-14](directions/parallel-search.md#par-14--hand-open-nodes-out-of-plunges-when-the-queue-is-starved--killed) | Hand open nodes out of plunges when the queue is starved | Killed | Opus 5.5 (idle-core analysis), as item I5 |
 | [PAR-15](directions/parallel-search.md#par-15--opportunistic-parallel-search-mip_opportunistic_search--landed) | Opportunistic parallel search, `mip_opportunistic_search` | Landed | Opus 5.5 (parallel MIP scaling worker) |
 | [PAR-16](directions/parallel-search.md#par-16--scheduler-no-longer-strands-a-task--landed) | Scheduler no longer strands a task | Landed | Opus 5.5 (parallel worker P, which hit the hang) |
@@ -186,7 +186,7 @@ An entry looks like this:
 | [PAR-52](directions/parallel-search.md#par-52--split-the-tree-between-workers-in-a-better-way--killed) | Split the tree between workers in a better way | Killed | the owner asked for a change of structure; Opus 5.6 (research coordination) wrote the brief |
 | [PAR-53](directions/parallel-search.md#par-53--a-round-end-clock-that-follows-time-better-than-lp-iterations--parked) | A round-end clock that follows time better than LP iterations | Parked | Opus 5.6 (parallel-search oracle) |
 | [PAR-54](directions/parallel-search.md#par-54--where-the-wall-goes-at-8-workers--landed) | Where the wall goes at 8 workers | Landed | Opus 5.6 (parallel-search oracle) |
-| [PAR-55](directions/parallel-search.md#par-55--idle-cores-do-a-busy-workers-strong-branching-and-separator-rows--active) | Idle cores do a busy worker's strong branching and separator rows | Active | Opus 5.6 (parallel-search oracle), as the combined design asked for by the coordinator |
+| [PAR-55](directions/parallel-search.md#par-55--idle-cores-do-a-busy-workers-strong-branching-and-separator-rows--killed) | Idle cores do a busy worker's strong branching and separator rows | Killed | Opus 5.6 (parallel-search oracle), as the combined design asked for by the coordinator |
 | [PAR-56](directions/parallel-search.md#par-56--release-a-workers-own-cuts-when-they-leave-its-lp--active) | Release a worker's own cuts when they leave its LP | Active | Opus 5.6 (PAR-50's thread), from its last ablation |
 | [PAR-57](directions/parallel-search.md#par-57--a-round-end-clock-of-counted-work--active) | A round-end clock of counted work | Active | Opus 5.6 (parallel redesign thread); PAR-53 is the earlier form |
 
