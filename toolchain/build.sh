@@ -23,6 +23,9 @@
 # Everything else lands in $MT_TOOLCHAIN (default ~/.cache/mip-torture). Each target is
 # skipped when its stamp file is present, except sanitize which uses Ninja's incremental build.
 set -euo pipefail
+# Bash turns -e off inside $(...), where `worker=$(candidate ...)` builds: without this it went on
+# after a download with the wrong checksum, and stamped a failed build as built.
+shopt -s inherit_errexit
 
 ROOT=${MT_TOOLCHAIN:-$HOME/.cache/mip-torture}
 JOBS=${JOBS:-$(nproc)}
