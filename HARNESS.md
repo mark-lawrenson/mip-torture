@@ -483,6 +483,20 @@ not sealed, one a line. Every download goes through it:
 curl -s https://miplib.zib.de/downloads/collection-v1.test | target/release/mip-torture permitted
 ```
 
+### Counting a structure before building for it (`toolchain/census.py`)
+
+A change that acts on one structure needs files that hold it after presolve. This
+command presolves each permitted file of the MIPLIB collection of up to 1.5 MB packed
+(`--most`), gives the result to a detector of yours, and prints one JSON line a file:
+
+```sh
+toolchain/census.py /tmp/census --highs <build>/bin/highs -- ./my-detector > found.jsonl
+```
+
+The detector is any command that takes the path of an MPS file and prints JSON or text.
+Nothing is solved, so the files found stay unseen for a later trial. A file that is
+skipped, or on which the detector fails, gets a line that says so.
+
 ## Reproducing the CLI solution-export bug
 
 On [this 8-column model](bank/cli/wrong-infeasible-point-233e5862/instance.mps),
