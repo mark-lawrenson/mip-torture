@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 2 | 5 | 3 | 3 | 47 | 63 |
-| [Parallel search](#parallel-search) | 7 | 2 | 9 | 1 | 4 | 41 | 64 |
+| [Parallel search](#parallel-search) | 6 | 2 | 10 | 1 | 4 | 41 | 64 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
 | [Cuts](#cuts) | 2 | 0 | 7 | 1 | 4 | 41 | 55 |
 | [Presolve](#presolve) | 2 | 2 | 10 | 0 | 3 | 18 | 35 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 12 | 2 | 17 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 29 | 13 | 61 | 10 | 44 | 251 | 408 |
+| All | 28 | 13 | 62 | 10 | 44 | 251 | 408 |
 
 ## Tree size
 
@@ -194,7 +194,7 @@ An entry looks like this:
 | [PAR-53](directions/parallel-search.md#par-53--a-round-end-clock-that-follows-time-better-than-lp-iterations--parked) | A round-end clock that follows time better than LP iterations | Parked | Opus 5.6 (parallel-search oracle) |
 | [PAR-54](directions/parallel-search.md#par-54--where-the-wall-goes-at-8-workers--landed) | Where the wall goes at 8 workers | Landed | Opus 5.6 (parallel-search oracle) |
 | [PAR-55](directions/parallel-search.md#par-55--idle-cores-do-a-busy-workers-strong-branching-and-separator-rows--killed) | Idle cores do a busy worker's strong branching and separator rows | Killed | Opus 5.6 (parallel-search oracle), as the combined design asked for by the coordinator |
-| [PAR-56](directions/parallel-search.md#par-56--release-a-workers-own-cuts-when-they-leave-its-lp--active) | Release a worker's own cuts when they leave its LP | Active | Opus 5.6 (PAR-50's thread), from its last ablation |
+| [PAR-56](directions/parallel-search.md#par-56--release-a-workers-own-cuts-when-they-leave-its-lp--parked) | Release a worker's own cuts when they leave its LP | Parked | Opus 5.6 (PAR-50's thread), from its last ablation |
 | [PAR-57](directions/parallel-search.md#par-57--a-round-end-clock-of-counted-work--active) | A round-end clock of counted work | Active | Opus 5.6 (parallel redesign thread); PAR-53 is the earlier form |
 | [PAR-58](directions/parallel-search.md#par-58--let-a-worker-separate-global-cuts-that-only-other-workers-lps-hold--active) | Let a worker separate global cuts that only other workers' LPs hold | Active | Opus 5.6 (small-win batch), from commit `b097cdb71` of upstream HiGHS (#3986) by Mark Turner; T-01a2a1cf-d1ba found it in the code on its own |
 | [PAR-59](directions/parallel-search.md#par-59--keep-the-pseudocosts-of-the-last-round-at-a-tree-restart--parked) | Keep the pseudocosts of the last round at a tree restart | Parked | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found it in the code on its own |

@@ -510,8 +510,9 @@ and a change that takes another path and saves nothing goes on once in five time
 
 - A gain that comes from the parallel search. With `--threads 8` each pair is solved by eight threads that share a
   processor, which takes the path of a real run at eight threads. Read by LP iterations there, the screen stopped both
-  gains it was tested on (PAR-56, and CON-01 with CON-04) on all four rounds. The ledger had read them on older bases, so
-  it isn't known whether the screen missed them or the stack doesn't have them. Until it is, eight threads need `--line`.
+  gains it was tested on (PAR-56, and CON-01 with CON-04) on all four rounds. The ledger had read them on older bases.
+  PAR-56 has since shown no gain on the stack over the long files either; CON-01 with CON-04 hasn't been read there. One case is
+  no test, so eight threads need `--line`.
   Without a count of the build's own, use `work` on `corpus/long`.
 - Time saved by waiting less or by touching less memory, since no count shows it. Use `speedup t8`.
 - A gain under 5% on another path. Take it to a batch (the third exception in [AGENTS.md](AGENTS.md)).
