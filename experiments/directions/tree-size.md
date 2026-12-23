@@ -154,7 +154,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Evidence:** Offline replay: a ceiling of 2.70% of solve on average for a lookahead of 8. A lookahead of 4 reads 3.84% on paper, mostly root strong branching on 5 models. The earlier live trial did not hold up against upstream; its ratio was not recovered.
 - **Decision:** Stopped by its own rule, a ceiling under 3% of the solve, before any timing.
 - **Reopen if:** Strong branching becomes a much larger share of the solve, for example after node LPs get cheaper.
-- **Links:** [ledger L50](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L50), [replay](https://ampcode.com/threads/T-01a27d3f-6857-76c7-ac23-4abd4193978f), [first trial](https://ampcode.com/threads/T-01a25ef2-75e4-755e-b6c2-42b91fc64372)
+- **Links:** [ledger L50](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L50), [replay](https://ampcode.com/threads/T-01a27d3f-6857-76c7-ac23-4abd4193978f), [first trial](https://ampcode.com/threads/T-01a25ef2-75e4-755e-b6c2-42b91fc64372), TREE-61 (the same order, stopped by expected gains and not by a count of tests)
 
 ### TREE-15 · Early changes to branching and heuristic budgets · Killed
 
@@ -517,7 +517,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Evidence:** Headroom only, on the 1,257 choices kept from TREE-46, 8 threads: a perfect choice would give 1.526 times the balanced child gain of today's rule at the median, or 1.560 without neos-885086, mc7 and qiu. A better choice exists in 631 of the 1,257. The ranking recovered half of the available gain on 5 of 9 models (6 needed), and on 5 of 7 without neos-885086, mc7 and qiu (5 needed). It changed 545 choices: 403 better, 136 worse, 6 tied. Two models lost over 5%: mc7 at -6.7% and ran13x13 at -18.3%, where one choice cost more than all the better ones gained.
 - **Decision:** Killed by its frozen line: half of the available gain on two thirds of the models, and no model losing over 5%. It is a miss on two clauses, not a fault in the estimate, and it was not tuned afterwards. CPU cost, a second seed and trees were not measured, so the mechanism is not closed. The ceiling in TREE-01 is why no whole-solve test is funded.
 - **Reopen if:** A new rule, fixed before scoring and tested on fresh seeds, keeps the gain and avoids the rare large losses.
-- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1)
+- **Links:** [thread](https://ampcode.com/threads/T-01a29ae6-73f6-70b6-9b05-76fe3aa5f3c1), TREE-60 (the same row cost combined with the pseudocost, on whole trees)
 
 ### TREE-48 · Stop workers testing the same branching column twice in a round · Killed
 
@@ -547,10 +547,10 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Fable 5.2 (tree and LP oracle, round two)
 - **Cross-examined by:** the coordinator (Opus 5.6) confirmed that both copy-back lines are commented out in `HighsPrimalHeuristics.cpp`
 - **Mechanism:** These dives branch with a private copy of the pseudocosts and then drop it. Adopt their observations for directions the tree has never branched on.
-- **Evidence:** Counted on the stack head `c61db4b3b` with counters only, 19 long files, seeds 0 to 2, 8 threads, 57 runs, all Optimal, read by the worker and rescored by the coordinator from the raw logs. Strong branching LPs on directions that a dive had filled before take 0.10% of all LP iterations as a mean over files. The largest file is qiu at 1.75%, and no other is above 0.03%. Counting every direction that a dive took new samples of, seen by the tree or not, gives 0.12%. The dives filled 1,025 unseen directions in 57 runs, 869 of them on mkc1, and the tree later tested 67 of the 1,025.
+- **Evidence:** Counted on the stack head `c61db4b3b` with counters only, 19 long files, seeds 0 to 2, 8 threads, 57 runs, all Optimal, read by the worker and rescored by the coordinator from the raw logs. Strong branching LPs on directions that a dive had filled before take 0.10% of all LP iterations as a mean over files. The largest file is qiu at 1.75%, and no other is above 0.03%. Counting every direction that a dive took new samples of, seen by the tree or not, gives 0.12%. The dives filled 1,025 unseen directions in 57 runs, 869 of them on mkc1, and the tree later tested 67 of the 1,025. Separately, a probe on the stack trial `7366ac873` that adopts the means seen by RENS and RINS dives and by sub-MIPs (KEEP3, `BP_KEEP=3`), 8 threads, 22 development files, seeds 1-2: LP iterations 0.973 (0.883 to 1.073), 0.995 without ran13x13, against a line of 0.95 to go on to fresh seeds.
 - **Decision:** Killed at the count, without a build. The line was at least 5% of all LP iterations on at least 4 of the 19 files, and no file reaches it on any reading. RENS and RINS run about 9 times a run, and the tree seldom tests what they fill. The count covers LP iterations of strong branching, not whether better branching choices would make a smaller tree.
 - **Reopen if:** RENS and RINS dives come to fill many more directions that the tree later tests, for example because many more of them run, and a new count meets the same line.
-- **Links:** [proposal](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [count](https://ampcode.com/threads/T-01a2a037-8d97-7235-80e7-a3e2ab647a25), TREE-01, TREE-13
+- **Links:** [proposal](https://ampcode.com/threads/T-01a29ae6-da1b-72fa-a650-85fd55a72aba), [count](https://ampcode.com/threads/T-01a2a037-8d97-7235-80e7-a3e2ab647a25), TREE-01, TREE-13, [probe](https://ampcode.com/threads/T-01a2a037-9725-754d-a1e5-557020b6583c)
 
 ### TREE-51 · Plunge length · Killed
 
@@ -618,6 +618,28 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A call of `branch()` with over 100 closings takes more than 10 s, a strip needs three or more open columns or coefficients above 1000, the closing LPs stop at the objective bound and so leave no proof, or a wrong answer is traced to a pruned strip. The guard charges `epsilon` once for all dropped terms; counting them would close that.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29d75-fdc2-7026-887e-5d8b82dbafc9), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f)
 
+### TREE-60 · Score branching candidates by pseudocost and tableau row together · Parked
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (branching worker), from TREE-47
+- **Cross-examined by:** the coordinator (Opus 5.6) read the result and set the status; the runs were not repeated
+- **Mechanism:** The expected gain of a side is the geometric mean of its pseudocost gain and the least cost of repairing the candidate's row of the simplex tableau, the row part capped at the open gap. It is used for reliable columns, for the order of the strong-branching tests and for the pick. Tests go best first and stop as in TREE-61. Unlike TREE-47 it keeps the pseudocost, ranks every candidate and was counted on whole trees. Also called: R1S1, `BP_ROW=1`, row score; L8 and L16 with rows for the best 8 or 16 candidates only.
+- **Evidence:** Probe on the stack trial `7366ac873`, 8 threads, zero gaps, all Optimal with equal optima. Offline, 27 files, seed 1: the pick gets 0.475 of the best child gain, today's 0.325. Whole trees on fresh seeds 11-15, 27 files: **LP iterations 0.900 (0.836 to 0.969), but 0.995 (0.926 to 1.069) with the rows charged by CPU**, process CPU 1.015 (0.943 to 1.093), nodes 0.894 (0.709 to 1.128), strong branching 0.722; g200x740 1.309 (1.013 to 1.691). The price was changed from wall to CPU after 8 development files had been read, which favours it: by wall it reads 1.170. Rows computed and ignored need 1.110 times the CPU over 27 files, 1.38 on air04 and 1.53 on neos-3703351-marne. A cheaper row needs 1.24 and 1.43 on those two; on the second the triangular solves alone take 16% of the base's CPU. Rows for the best 16 candidates: 0.931 (0.837 to 1.036), 0.959 charged, seeds 1-2.
+- **Decision:** Parked. The line was a charged ratio of at most 0.93 with the upper end below 1.00, and it was missed. The score saves LP work and its rows cost as much. The cheaper row missed its line of 1.15 a file, and the short lists missed 0.95 on seeds 1-2.
+- **Reopen if:** A row becomes much cheaper: computed and ignored, rows need at most 1.04 of the CPU over the files above 3 s and at most 1.15 on each. Then fresh seeds, not 0-2 or 11-15. `btran` of the node-LP kernel updates `densB`, which picks its dense or sparse solve, so an extra row solve changes the path unless `densB` is restored. Do not prune with the row cost: it exceeded the true gain on 3 of 124,624 logged sides, unexplained.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a037-9725-754d-a1e5-557020b6583c), TREE-47, TREE-61
+
+### TREE-61 · Test strong-branching candidates best first and stop when none can win · Active
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (branching worker)
+- **Cross-examined by:** the coordinator (Opus 5.6) set the lines of the second test after the first had missed
+- **Mechanism:** Strong branching tests the candidate with the best expected gain first. It stops when no untested candidate would beat the best tested one, even at (1 + 1/sqrt(n + 1)) times its pseudocost gain, n being its samples on that side. TREE-14 stopped after 8 tests without a better one, whatever the others could still give. Option `mip_best_first_strong_branching`, off by default. Also called: S1, SKIP1, `BP_ORD=1 BP_SKIP=1`.
+- **Evidence:** First reading, probe on the stack trial `7366ac873`, 8 threads, zero gaps, seeds 31-35, 26 files, 130 pairs, all Optimal with equal optima: LP iterations 0.955 (97.5% interval 0.884 to 1.032), 0.978 without qiu, strong branching 0.773 (0.674 to 0.887), nodes 0.985 (0.807 to 1.203), process CPU 0.960 (0.890 to 1.035). It missed the line for a build (at most 0.93, upper end below 1.00) and its author's line for a batch part (upper end below 1.00). Seeds 1-2, which chose it, read 0.931 (0.858 to 1.011). The second reading is registered and not run.
+- **Decision:** A second test as a batch part, `bf138c4eb` on the stack head `c61db4b3b`, with looser lines set before its seeds, because a batch part needs less: means of LP iterations and process CPU below 1.00 on seeds 41-50. The first miss stands.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a037-9725-754d-a1e5-557020b6583c), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), TREE-14, TREE-52, TREE-64, MEAS-17. PAR-55, which also changed strong branching, is killed, and the two were never run together
+
 ### TREE-63 · Offer the integral solution of a root separation round · Active
 
 - **Theme:** Tree size
@@ -638,7 +660,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Evidence:** Counts, no gains, on 17 long files (8 threads, one seed): (a) 4.3% of the LP iterations test such a direction, and 2.2% of the samples are repeats; (b) 25% of the samples are second ones. Counted again without the repeats, by another thread that built (a) on its own (`2cdb9ea01` on par57 `8f304c60c`, option `mip_pscost_reliable_by_side`, not pushed; worker's figures), 17 long files, 8 threads: such tests are 0.049 and 0.046 of all LP iterations on seeds 0-1 and 2-3, and 0.019 and 0.021 without neos-3703351-marne, where they are 0.39, 0.68, 0.71 and 0.17 at seeds 0 to 3 and one side of one column is tested up to 366 times. What the rule saves for certain on seeds 2-3 is 0.013 without marne and 0.44 of marne. In 118 discovery solves (1 thread, 30 s) it is at least 0.05 in marne's family and two others, against a line of three others. With the option on, marne reads 0.844 and 0.325 in LP iterations at seeds 0 and 1 with the same optimum, and noswot at 1 thread, seed 0, 1.026. No other file was run with it on.
 - **Decision:** (a) `2ed3ca284` on `9f283100e` and (b) `9e91d2188` met their count lines (1% and 3%) and are two switches in the experiment of MEAS-17: LP iterations below 1.00 with no file flagged. The repeats alone missed their line of 5%. The second build gets no run of its own, because `2ed3ca284` holds the same condition.
 - **Reopen if:** Not applicable while active.
-- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), TREE-08, TREE-13, best-first strong branching ([thread](https://ampcode.com/threads/T-01a2a037-9725-754d-a1e5-557020b6583c)), [node selection thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4)
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), TREE-08, TREE-13, TREE-61, [node selection thread](https://ampcode.com/threads/T-01a2a1b3-fb70-7086-88dc-ac83375e7da4)
 
 ### TREE-65 · Keep the pseudocosts of a sub-MIP that restarts · Killed
 

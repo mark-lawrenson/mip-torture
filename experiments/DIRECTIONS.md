@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 3 | 2 | 5 | 3 | 3 | 48 | 64 |
+| [Tree size](#tree-size) | 4 | 2 | 6 | 3 | 3 | 48 | 66 |
 | [Parallel search](#parallel-search) | 7 | 1 | 10 | 1 | 5 | 41 | 65 |
 | [LP kernel](#lp-kernel) | 7 | 4 | 8 | 2 | 8 | 43 | 72 |
 | [Cuts](#cuts) | 2 | 0 | 7 | 1 | 6 | 41 | 57 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 2 | 0 | 1 | 0 | 12 | 2 | 17 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 29 | 13 | 62 | 10 | 50 | 253 | 417 |
+| All | 30 | 13 | 63 | 10 | 50 | 253 | 419 |
 
 ## Tree size
 
@@ -127,6 +127,8 @@ An entry looks like this:
 | [TREE-54](directions/tree-size.md#tree-54--always-restart-at-the-end-of-the-first-root--killed) | Always restart at the end of the first root | Killed | Fable 5.2 (tree-size oracle) |
 | [TREE-55](directions/tree-size.md#tree-55--stop-a-plunge-at-a-node-with-a-poor-bound--killed) | Stop a plunge at a node with a poor bound | Killed | Opus 5.6 (oracle), from the split of the extra parallel work in PAR-47 |
 | [TREE-56](directions/tree-size.md#tree-56--prune-a-node-whose-lp-strip-has-no-integral-point--landed) | Prune a node whose LP strip has no integral point | Landed | Opus 5.6, from the missing answers of the node-LP kernel stack |
+| [TREE-60](directions/tree-size.md#tree-60--score-branching-candidates-by-pseudocost-and-tableau-row-together--parked) | Score branching candidates by pseudocost and tableau row together | Parked | Opus 5.6 (branching worker), from TREE-47 |
+| [TREE-61](directions/tree-size.md#tree-61--test-strong-branching-candidates-best-first-and-stop-when-none-can-win--active) | Test strong-branching candidates best first and stop when none can win | Active | Opus 5.6 (branching worker) |
 | [TREE-63](directions/tree-size.md#tree-63--offer-the-integral-solution-of-a-root-separation-round--active) | Offer the integral solution of a root separation round | Active | Opus 5.6 (stack thread), from the trace of the stored wrong answer `4946151d` |
 | [TREE-64](directions/tree-size.md#tree-64--pseudocost-samples-test-only-the-side-that-lacks-them-and-count-a-branching-once--active) | Pseudocost samples: test only the side that lacks them, and count a branching once | Active | Opus 5.6 (small-win batch) |
 | [TREE-65](directions/tree-size.md#tree-65--keep-the-pseudocosts-of-a-sub-mip-that-restarts--killed) | Keep the pseudocosts of a sub-MIP that restarts | Killed | Opus 5.6 (small-win batch) |
