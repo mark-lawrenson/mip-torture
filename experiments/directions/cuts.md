@@ -317,7 +317,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** the same thread repeated it on fresh seeds
 - **Mechanism:** At 8 threads, a cut that leaves a worker's LP is lost to that worker. Give it back to the worker's own pool. Also called: T2, G5, stranded cuts.
 - **Evidence:** LP iterations (count) at 8 threads: 0.975 on seeds 0-2, 1.030 on seeds 3-5, and 1.002 (0.961 to 1.045) on all six.
-- **Decision:** Killed on fresh seeds; the first three seeds were noise. Two neighbours in the same hunt fell too: G4, cut-pool aging, at 1.036 with one worker, and G6, syncing cuts already dropped, at 1.006 against G5.
+- **Decision:** Killed on fresh seeds; the first three seeds were noise. Two neighbours in the same hunt fell too: G4, cut-pool aging, at 1.036 with one worker, and G6, syncing cuts already dropped, at 1.006 against G5. The same change was built again on 2026-12-23 as PAR-56, on a newer base, and is read there.
 - **Reopen if:** Cut sharing changes so that many more cuts are stranded.
 - **Links:** [gap hunt](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3)
 
