@@ -661,8 +661,11 @@ and fill in the fix when it lands. Count only shipped changes, not trials.
 | 7a697918 | LP, no answer | fork HiPO, not bisected | 2026-12-18 | `18689e8` |
 | bc6728fd | LP, no answer | fork HiPO, not bisected | 2026-12-18 | `1c93b7c` |
 | bdf89afb | LP, no answer | fork HiPO normal equations, not bisected | 2026-12-17 | stored in `bank/lp`, replays clean |
+| unit case `test-clique-loses-all-members` | MIP, crash | `ccf0ad9` (clique merging) | 2026-12-24 | `cdb210c` |
+| unit case `infeasibility-proof-perturbed-costs` | LP, no answer without presolve | `bd482a1` (infeasibility proofs) | 2026-12-24 | `fb6cefc` |
 
-All ten are in HiPO, the interior point LP solver. None is in MIP, and none is open. Four of the
-five bisected regressions came from HiPO changes in the same three days, and one of those changes
-was itself a fix. No accepted MIP change has a recorded regression. Upstream bugs that the fork fixed are
+Ten are in HiPO, the interior point LP solver, one is in the clique table of the MIP solver and one
+in primal simplex. None is open. Six of them go back to four HiPO changes in the same three days, and
+one of those changes was itself a fix. The clique table row is the only recorded regression of an
+accepted MIP change. Upstream bugs that the fork fixed are
 skips with `fixed` in `batteries/skips.toml`, not rows here.
