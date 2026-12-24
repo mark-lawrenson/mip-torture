@@ -54,18 +54,18 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 5 | 1 | 10 | 3 | 4 | 47 | 70 |
+| [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 47 | 70 |
 | [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 42 | 69 |
-| [LP kernel](#lp-kernel) | 8 | 2 | 8 | 2 | 10 | 45 | 75 |
+| [LP kernel](#lp-kernel) | 8 | 2 | 8 | 1 | 11 | 45 | 75 |
 | [Cuts](#cuts) | 4 | 0 | 11 | 1 | 6 | 43 | 65 |
-| [Presolve](#presolve) | 4 | 0 | 15 | 0 | 3 | 19 | 41 |
+| [Presolve](#presolve) | 4 | 0 | 16 | 0 | 3 | 19 | 42 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 2 | 1 | 9 | 3 | 3 | 32 | 50 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 41 | 6 | 80 | 13 | 55 | 259 | 454 |
+| All | 40 | 6 | 81 | 12 | 57 | 259 | 455 |
 
 ## Tree size
 
@@ -140,7 +140,7 @@ An entry looks like this:
 | [TREE-70](directions/tree-size.md#tree-70--return-to-the-cut-loop-after-root-strong-branching-fixes-a-column--unexplored) | Return to the cut loop after root strong branching fixes a column | Unexplored | Opus 5.6 (SCIP comparison), from SCIP's `solve.c` |
 | [TREE-72](directions/tree-size.md#tree-72--putting-back-the-open-nodes-of-a-deep-dive-ignores-the-time-limit--parked) | Putting back the open nodes of a deep dive ignores the time limit | Parked | Opus 5.6 (dual-bound thread), found as a run that did not stop |
 | [TREE-73](directions/tree-size.md#tree-73--propagate-the-dual-bound-through-the-objective-row--killed) | Propagate the dual bound through the objective row | Killed | Opus 5.6 (tree-size diagnosis), from SCIP's `prop_pseudoobj.c` |
-| [TREE-74](directions/tree-size.md#tree-74--a-rejected-solution-makes-an-infeasible-mip-end-as-optimal--active) | A rejected solution makes an infeasible MIP end as optimal | Active | the coordinator (Opus 5.6), after `edge` failed on a repair set; Opus 5.6 (tree-size diagnosis) traced and repaired it |
+| [TREE-74](directions/tree-size.md#tree-74--a-rejected-solution-makes-an-infeasible-mip-end-as-optimal--landed) | A rejected solution makes an infeasible MIP end as optimal | Landed | the coordinator (Opus 5.6), after `edge` failed on a repair set; Opus 5.6 (tree-size diagnosis) traced and repaired it |
 
 ## Parallel search
 
@@ -284,7 +284,7 @@ An entry looks like this:
 | [LP-62](directions/lp-kernel.md#lp-62--hipo-stops-without-an-answer-on-a-five-column-lp--unexplored) | HiPO stops without an answer on a five-column LP | Unexplored | the Track 5 thread (Opus 5.6), from a gate failure |
 | [LP-63](directions/lp-kernel.md#lp-63--refactorise-more-or-less-often--killed) | Refactorise more or less often | Killed | the LP kernel thread (Opus 5.6) |
 | [LP-64](directions/lp-kernel.md#lp-64--a-dual-simplex-kernel-written-for-node-lps--active) | A dual simplex kernel written for node LPs | Active | Opus 5.6 (COPT-gap oracle) |
-| [LP-65](directions/lp-kernel.md#lp-65--simplex-ends-unknown-when-cleaning-up-after-unscaling--unexplored) | Simplex ends Unknown when cleaning up after unscaling | Unexplored | Opus 5.6 (presolve correctness thread), from false "Infeasible" answers on generated MIPs |
+| [LP-65](directions/lp-kernel.md#lp-65--simplex-ends-unknown-when-cleaning-up-after-unscaling--landed) | Simplex ends Unknown when cleaning up after unscaling | Landed | Opus 5.6 (presolve correctness thread), from false "Infeasible" answers on generated MIPs |
 | [LP-66](directions/lp-kernel.md#lp-66--refuse-an-lp-infeasibility-proof-that-data-errors-could-undo--landed) | Refuse an LP infeasibility proof that data errors could undo | Landed | the coordinator, from a wrong optimum on neos-3761878-oglio with a feasible start, traced by this thread |
 | [LP-67](directions/lp-kernel.md#lp-67--keep-the-basis-when-hipo-stalls-next-to-an-optimum--active) | Keep the basis when HiPO stalls next to an optimum | Active | Opus 5.6 (HiPO thread) |
 | [LP-68](directions/lp-kernel.md#lp-68--correct-hipos-directions-then-a-second-order-corrector--active) | Correct HiPO's directions, then a second-order corrector | Active | Opus 5.6 (HiPO thread) |
@@ -404,6 +404,7 @@ An entry looks like this:
 | [PRE-32](directions/presolve.md#pre-32--replace-x-by-y-when-y--1-makes-the-only-blocking-row-redundant--active) | Replace x by y when y = 1 makes the only blocking row redundant | Active | Opus 5.6 (essay-leads worker), from popso v0.7.0 |
 | [PRE-33](directions/presolve.md#pre-33--upstreams-knapsack-presolve--parked) | Upstream's knapsack presolve | Parked | Mark Turner (HiGHS #3807) and Franz Wesselmann (#3984), both merged upstream after 1.16.1; the coordinator (Opus 5.6) asked for the count |
 | [PRE-35](directions/presolve.md#pre-35--merge-interchangeable-columns-at-the-end-of-presolve--active) | Merge interchangeable columns at the end of presolve | Active | Opus 5.6 (catalog synthesis), from Van der Hulst's reduction by colour refinement (paper) |
+| [PRE-36](directions/presolve.md#pre-36--keep-the-larger-of-two-parallel-rows--parked) | Keep the larger of two parallel rows | Parked | Opus 5.6 (small-value and solve-error thread), from the trace of f2002042739 |
 | [PRE-37](directions/presolve.md#pre-37--several-units-of-one-integer-column-against-one-unit-of-another--killed) | Several units of one integer column against one unit of another | Killed | Opus 5.6 (SCIP comparison), from Fischetti and Salvagnin 2008 (paper) |
 | [PRE-38](directions/presolve.md#pre-38--enumerate-knapsack-solutions-once-in-a-presolve-not-after-every-small-reduction--parked) | Enumerate knapsack solutions once in a presolve, not after every small reduction | Parked | Opus 5.6 (catalog synthesis) |
 | [PRE-39](directions/presolve.md#pre-39--a-horizon-and-integer-times-for-scheduling-models--parked) | A horizon and integer times for scheduling models | Parked | Opus 5.6 (dual-bound thread) |
