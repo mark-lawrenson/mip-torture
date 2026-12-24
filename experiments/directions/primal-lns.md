@@ -580,15 +580,15 @@ A run at seed 2026122391 was stopped before it finished and is not counted. It h
 - **Reopen if:** A batch of small heuristic changes has a free switch, or the ceiling repeats on fresh seeds at 0.95 or below.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-e728-74a7-9ae1-6a39291bb40b), [root-to-proof thread](https://ampcode.com/threads/T-01a2a480-4bd0-74c6-a109-7fdfcd5d7a40), HEUR-12, HEUR-26, HEUR-29, HEUR-37, HEUR-38, HEUR-44, CON-31, MEAS-16
 
-### HEUR-51 · Lanes that take fresh LP points after a stall · Active
+### HEUR-51 · Lanes that take fresh LP points after a stall · Killed
 
 - **Theme:** Primal/LNS
 - **Proposed by:** Opus 5.6 (thread on primal heuristics beyond HEUR-37)
-- **Cross-examined by:** nobody yet
+- **Cross-examined by:** the coordinator (Opus 5.6), which accepted the lines, the files and the stop before any figure was read
 - **Mechanism:** The lanes of HEUR-37 copy the workers' LP points, the bounds and the branching costs when the incumbent changes, and sleep after 100 boxes without a gain. In a long wait they work with old copies or sleep. With the change all lanes begin again at the incumbent with new copies once a set number of boxes has ended since the last copy. Counted boxes decide, so runs should repeat. Also called: refresh, stale inputs, `LN_REFRESH`.
-- **Evidence:** No test of the change yet. What suggests it is one count without lines: 80 permitted files, seed 1, 8 threads, 120 s, `c299d50cc` with a log. On files of 5 s or more, lanes sleep 0.184 of the time before the last improvement. On 39 files the best LP point flags 0.80 of the columns that change in the next better point, at a size of 0.31 of the free columns, and on 14 of them the lanes had a single LP point in the longest wait.
-- **Decision:** Open, and next. HEUR-53 has ended, so the base is today's lanes with their boxes as they are. By count 1, a refresh after 200 boxes can happen on 44 of the files that finish, and before the final point on 32 of them; the others keep their path.
-- **Reopen if:** Open.
+- **Evidence:** What suggested it is one count without lines: 80 permitted files, seed 1, 8 threads, 120 s, `c299d50cc` with a log. On files of 5 s or more, lanes sleep 0.184 of the time before the last improvement. On 39 files the best LP point flags 0.80 of the columns that change in the next better point, at a size of 0.31 of the free columns, and on 14 of them the lanes had a single LP point in the longest wait. *The look*, `LOOK-refresh.md`, sha256 `59dfd781…`, a development look with its lines set beforehand: a refresh after 200 boxes, one build with a switch on `c299d50cc`, the 44 finishing files of that count that a refresh can reach, seeds 1 and 2, 8 threads, zero gaps. Lines on the counted critical path: below 0.97 goes on to fresh seeds, 1.00 or more ends it. **It reads 1.013 (0.990 to 1.045), and 1.017 without the best file.** LP iterations read 1.007 (0.952 to 1.068), and 1.004 (0.946 to 1.065) with discarded ones. neos-935769 gains most, 0.864; neos-555424 and neos-555343 lose most, 1.503 and 1.495. *Why:* lanes took fresh points in 82 of the 88 runs, and in 63 of these the search ended on the same path as without them.
+- **Decision:** Killed. On these files fresher LP points rarely lead a stalled lane to a better solution. It is the third change to what a lane does that ends without a shorter solve: HEUR-52 found nothing better than today's lanes on saved states, and HEUR-53 missed its line.
+- **Reopen if:** A count shows that a refresh brings better points on most of the files where the search waits longest.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a6ed-cc72-71a4-bb24-512734e34ec5), HEUR-37, HEUR-52, HEUR-53
 
 ### HEUR-52 · Lanes that move sideways, and other kinds of boxes · Killed
