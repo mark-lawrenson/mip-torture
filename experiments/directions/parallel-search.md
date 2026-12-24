@@ -815,3 +815,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed by its stop for futility, which the rule counts as a miss (`RULE-slot.md`, sha256 `1706698d…`, with `AMENDMENT-slot-1.md`, `f2f6a7fc…`). None of its four lines was read. *Read after the stop, describes, decides nothing:* fewer LP iterations didn't shorten the path, because a call keeps a thread from the rounds until its result is taken. On the six files named above the calls had lengthened today's rounds by 2% to 8% of the path, and the missing thread costs 2% to 7%, more than the calls had on the three files that rose. The replay had charged the thread only for as long as a call computes. In the count it is away for 1.4 to 2.7 times the call's counted work.
 - **Reopen if:** A later sub-MIP can run on a thread that has no node anyway, so that no round loses a worker for it.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a528-d80b-7147-ac03-73c78a720d29), HEUR-11, HEUR-37, PAR-40, PAR-72, PAR-74, PRE-45
+
+### PAR-76 · Search on beside a sub-MIP as if it finds nothing, and throw that work away if it does · Killed
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24
+- **Cross-examined by:** the coordinator (Opus 5.6) read the brief and set the status
+- **Mechanism:** While a sub-MIP runs, the threads beside it go on with the root or the tree as if it will find nothing. If it does find nothing, that work is kept and the path is today's; otherwise it is thrown away. Unlike PAR-74 and PAR-75 it never changes the path. Also called: speculation beside sub-MIPs, exact-path betting.
+- **Evidence:** No code, no replay; figures of two other threads. With T-01a2a316's measurements, main-level sub-MIPs take about 0.03 of the wall at the root and 0.087 in a tree's first round, those that find something included. At the root 16 of 22 passes improve the incumbent, and in the first round 15 of 34 calls do. In later rounds seven or eight workers often start a sub-MIP at once, so no thread is free beside them.
+- **Decision:** Killed on paper. Only calls that find nothing can save time, and they are a part of the 0.087 in the first round and of the 0.03 at the root.
+- **Reopen if:** Sub-MIPs that find nothing hold at least 0.10 of the counted critical path while threads are free beside them.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), [sub-MIP shares](https://ampcode.com/threads/T-01a2a316-f7e2-771a-887a-a206c29e0776), [later rounds](https://ampcode.com/threads/T-01a2a528-d80b-7147-ac03-73c78a720d29), PAR-08, PAR-09, PAR-74, PAR-75, STR-04

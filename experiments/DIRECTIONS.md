@@ -54,18 +54,18 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 50 | 73 |
-| [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 45 | 74 |
+| [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 51 | 74 |
+| [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 46 | 75 |
 | [LP kernel](#lp-kernel) | 9 | 1 | 10 | 1 | 12 | 57 | 90 |
 | [Cuts](#cuts) | 3 | 0 | 13 | 1 | 6 | 45 | 68 |
-| [Presolve](#presolve) | 4 | 0 | 17 | 1 | 3 | 21 | 46 |
+| [Presolve](#presolve) | 6 | 0 | 17 | 1 | 3 | 21 | 48 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
-| [Primal/LNS](#primallns) | 2 | 1 | 9 | 3 | 3 | 35 | 53 |
+| [Primal/LNS](#primallns) | 3 | 1 | 9 | 3 | 3 | 35 | 54 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 3 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 41 | 5 | 88 | 13 | 59 | 286 | 492 |
+| All | 44 | 5 | 88 | 13 | 59 | 288 | 497 |
 
 ## Tree size
 
@@ -144,6 +144,7 @@ An entry looks like this:
 | [TREE-75](directions/tree-size.md#tree-75--restart-the-root-less-often-or-more-often--parked) | Restart the root less often, or more often | Parked | Opus 5.6 (root-to-proof thread) |
 | [TREE-77](directions/tree-size.md#tree-77--close-a-node-with-one-split-over-several-columns--killed) | Close a node with one split over several columns | Killed | Opus 5.6 (thread on multi-column splits), for the HiGHS Research Space |
 | [TREE-76](directions/tree-size.md#tree-76--start-the-tree-again-from-its-root-with-all-it-has-learnt--killed) | Start the tree again from its root with all it has learnt | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
+| [TREE-78](directions/tree-size.md#tree-78--prune-a-node-when-other-values-of-its-fixed-columns-are-cheaper-and-use-no-more-of-any-row--killed) | Prune a node when other values of its fixed columns are cheaper and use no more of any row | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
 
 ## Parallel search
 
@@ -223,6 +224,7 @@ An entry looks like this:
 | [PAR-73](directions/parallel-search.md#par-73--idle-cores-race-each-node-lp-with-other-pivot-rules--parked) | Idle cores race each node LP with other pivot rules | Parked | Opus 5.6 (structural LP-engine thread) |
 | [PAR-74](directions/parallel-search.md#par-74--run-a-trees-first-sub-mip-beside-the-tree-and-hand-its-solution-over-later--killed) | Run a tree's first sub-MIP beside the tree and hand its solution over later | Killed | Opus 5.6 (solo-worker wall thread) |
 | [PAR-75](directions/parallel-search.md#par-75--run-a-trees-later-sub-mips-one-at-a-time-on-a-thread-of-their-own--killed) | Run a tree's later sub-MIPs one at a time on a thread of their own | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
+| [PAR-76](directions/parallel-search.md#par-76--search-on-beside-a-sub-mip-as-if-it-finds-nothing-and-throw-that-work-away-if-it-does--killed) | Search on beside a sub-MIP as if it finds nothing, and throw that work away if it does | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
 
 ## LP kernel
 
@@ -442,6 +444,8 @@ An entry looks like this:
 | [PRE-45](directions/presolve.md#pre-45--clique-merging-forks-and-joins-all-threads-for-every-few-candidates--unexplored) | Clique merging forks and joins all threads for every few candidates | Unexplored | Opus 5.6 (8-thread coordinator thread), an observation from the count of PAR-75 |
 | [PRE-46](directions/presolve.md#pre-46--probe-a-few-nonbasic-columns-with-lps-at-tree-nodes-picked-by-reduced-cost--killed) | Probe a few nonbasic columns with LPs at tree nodes, picked by reduced cost | Killed | the coordinator (Opus 5.6) asked for a few probes a node picked by one signal; Opus 5.6 (thread on multi-column splits) chose the signal |
 | [PRE-47](directions/presolve.md#pre-47--independent-parts-below-the-root-counted-with-scips-components-handler--killed) | Independent parts below the root, counted with SCIP's components handler | Killed | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |
+| [PRE-48](directions/presolve.md#pre-48--row-propagation-in-presolve-that-uses-what-a-binary-implies-for-the-other-columns--active) | Row propagation in presolve that uses what a binary implies for the other columns | Active | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
+| [PRE-49](directions/presolve.md#pre-49--clique-probing-set-each-member-of-a-clique-to-1-in-turn-and-keep-what-all-cases-imply--active) | Clique probing: set each member of a clique to 1 in turn and keep what all cases imply | Active | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
 
 ## Conflict analysis
 
@@ -561,6 +565,7 @@ An entry looks like this:
 | [HEUR-51](directions/primal-lns.md#heur-51--lanes-that-take-fresh-lp-points-after-a-stall--killed) | Lanes that take fresh LP points after a stall | Killed | Opus 5.6 (thread on primal heuristics beyond HEUR-37) |
 | [HEUR-52](directions/primal-lns.md#heur-52--lanes-that-move-sideways-and-other-kinds-of-boxes--killed) | Lanes that move sideways, and other kinds of boxes | Killed | Opus 5.6 (thread on primal heuristics beyond HEUR-37) |
 | [HEUR-53](directions/primal-lns.md#heur-53--cheaper-boxes-for-the-lanes-idle-row-scans-and-singular-bases--killed) | Cheaper boxes for the lanes: idle row scans and singular bases | Killed | Opus 5.6 (thread on primal heuristics beyond HEUR-37) |
+| [HEUR-55](directions/primal-lns.md#heur-55--let-a-sub-mip-start-its-own-sub-mips-after-an-improving-point-if-60-of-the-columns-are-fixed--active) | Let a sub-MIP start its own sub-MIPs after an improving point if 60% of the columns are fixed | Active | ERGO-Code/HiGHS #3970; brought here by Opus 5.6 (thread on ideas outside the node LP kernel) |
 
 ## Structural
 

@@ -507,3 +507,25 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed by its line: it fires on one file or none, with at least 75 below the root. Predicted: 1 to 3 files. That kills SCIP's handler as shipped as a way to find such files. It doesn't show that models never fall apart in the tree: the second toy falls apart once one column is fixed, and the handler didn't see it. Beside PRE-20, where 17 of 19 long files are one component at the root, it is the second sign that the reach is small.
 - **Reopen if:** A count on the model's graph, without a solver, finds permitted files in which taking out at most 1% of the columns leaves two parts of at least a tenth of the columns each. The number of files needed is set before that count; the coordinator suggests at least 5 of the 150.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a6ed-d545-77c5-b6e1-35c00491dc56), PRE-20, PRE-17, MEAS-13, CUT-62, CUT-63
+
+### PRE-48 · Row propagation in presolve that uses what a binary implies for the other columns · Active
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24
+- **Cross-examined by:** the coordinator (Opus 5.6) changed the line and accepted the definitions before any run
+- **Mechanism:** A row's least activity takes each column at its best bound. If x = 1 implies tighter bounds on other columns, through variable bounds, cliques or earlier probing, the least activity with x = 1 is higher, and when it is above the row's side x must be 0. The same works for a column that isn't binary, cut into intervals at the bounds where a binary is fixed. Rows also prove new implications. PRE-21 used cliques only. Source: arXiv 2607.04313, sections 4.2 and 4.5. Also called: VI-aware propagation, implied activity, `rows_derive`.
+- **Evidence:** None yet on real files. PRE-21, the form with cliques alone, had tightened 12 bounds on 19 files.
+- **Decision:** The count is set, and nothing has run. A program outside the solver works on the model that presolve leaves, so the path can't change. It goes on if at least 10% of the files that need a tree (54 permitted files, median above 100 nodes) each get one more fixed column, or tighter bounds on at least 1% of their integer columns, beyond what today's presolve and probing leave. New implications are reported and don't count. A pass allows a build under the small-gains rule and claims nothing.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), [brief](https://ampcode.com/artifacts/ideas-outside-the-kernel-8fb9d0a5-435d-4af9-b277-53d55e0224e4), PRE-21, PRE-18, TREE-34, TREE-73, PRE-49
+
+### PRE-49 · Clique probing: set each member of a clique to 1 in turn and keep what all cases imply · Active
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24
+- **Cross-examined by:** the coordinator (Opus 5.6) changed the line and accepted the definitions before any run
+- **Mechanism:** Probing sets one binary to 0 and to 1 and keeps the bounds that both cases imply. In a clique at most one member is 1, so the cases are each member at 1 with the others at 0, and all at 0 if the clique allows it. They are stronger than the two cases of one binary, and share the clique's propagation. Source: arXiv 2512.17551. Also called: `cliques_stop`, `cliques_limits`.
+- **Evidence:** None yet on real files.
+- **Decision:** The count is set, and nothing has run. It starts where single probing of every binary finds nothing more. It goes on if at least 10% of the files with a clique of three or more, and at least five of them, pass the test of PRE-48, with counted work of at most 20% of today's single probing over these files.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), [brief](https://ampcode.com/artifacts/ideas-outside-the-kernel-8fb9d0a5-435d-4af9-b277-53d55e0224e4), PRE-48, PRE-16, PRE-30, PRE-42, TREE-33

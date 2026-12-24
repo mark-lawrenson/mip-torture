@@ -813,3 +813,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed. The line was 0.93 of the path. A cheaper first tree was the way that the rule left open, and PAR-70 has counted one: 0.911, killed. No other node count was run. The switch must not go into any build.
 - **Reopen if:** Symmetry is detected again before the second tree, so that the answers above come out right, and either the first tree costs at most a tenth of the path or files with symmetry read at most 0.90 on fresh seeds.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a528-d80b-7147-ac03-73c78a720d29), PAR-02, PAR-12, PAR-26, PAR-70, TREE-10, TREE-54
+
+### TREE-78 · Prune a node when other values of its fixed columns are cheaper and use no more of any row · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24
+- **Cross-examined by:** the coordinator (Opus 5.6) read the brief and set the status; it hasn't read the probe's raw output
+- **Mechanism:** Solve a small MIP over the columns that are fixed at a node, for values that cost strictly less and leave every row at least as much room. If there are any, no optimal solution lies below the node. A row that the free columns can't break is passed over. A second form also breaks ties, by one random order. Also called: dominated nodes, pruning moves, node dominance, Fischetti and Salvagnin, `dominance.py`.
+- **Evidence:** No HiGHS code and no corpus file. A plain branch and bound on small generated models, with the optimum given and without cuts. The strict form leaves **0.993 of the nodes** as the mean of six families, over 32 trees of 20 nodes or more; the lowest family reads 0.922. With ties broken and larger loading and assignment models it leaves 0.970 over 23 trees, and 0.672 on the best tree, of 61 nodes. The test agrees with enumeration on 1,000 models in its last form.
+- **Decision:** Killed before a count on real files, by a probe that wasn't registered. The models were small, generated and without cuts, so this says little about large models. It says that the effect isn't common enough to build for on what we have.
+- **Reopen if:** The PRE-46 trees, solved again with their saved binary to get the node boxes back, leave at most 0.90 of the LP iterations with the test free of charge, on at least three files from different contributors.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), PRE-37, PRE-46, TREE-36, TREE-37, TREE-38, HEUR-19
