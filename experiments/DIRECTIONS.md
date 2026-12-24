@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 47 | 70 |
-| [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 42 | 69 |
+| [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 43 | 70 |
 | [LP kernel](#lp-kernel) | 8 | 1 | 9 | 1 | 11 | 45 | 75 |
 | [Cuts](#cuts) | 4 | 0 | 11 | 1 | 6 | 43 | 65 |
 | [Presolve](#presolve) | 4 | 0 | 16 | 0 | 3 | 19 | 42 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 40 | 5 | 82 | 12 | 57 | 259 | 455 |
+| All | 40 | 5 | 82 | 12 | 57 | 260 | 456 |
 
 ## Tree size
 
@@ -215,6 +215,7 @@ An entry looks like this:
 | [PAR-68](directions/parallel-search.md#par-68--even-prices-for-the-work-of-the-roots-cut-rounds--killed) | Even prices for the work of the root's cut rounds | Killed | Opus 5.6 (portfolio and primal-first thread), after PAR-67 had failed on uneven clocks |
 | [PAR-69](directions/parallel-search.md#par-69--idle-threads-take-the-separator-rows-on-todays-exact-path--parked) | Idle threads take the separator rows on today's exact path | Parked | Opus 5.6 (solo-worker wall thread), for the Space's request of 2026-12-23 |
 | [PAR-70](directions/parallel-search.md#par-70--open-the-tree-on-idle-threads-while-the-root-still-cuts--killed) | Open the tree on idle threads while the root still cuts | Killed | Opus 5.6 (solo-worker wall thread), for the Space's request of 2026-12-23 |
+| [PAR-71](directions/parallel-search.md#par-71--rolling-epochs-without-a-round-barrier-with-live-plunges--killed) | Rolling epochs without a round barrier, with live plunges | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 
 ## LP kernel
 
