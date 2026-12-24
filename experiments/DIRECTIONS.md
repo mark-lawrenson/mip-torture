@@ -56,7 +56,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 4 | 1 | 11 | 3 | 5 | 49 | 73 |
 | [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 44 | 73 |
-| [LP kernel](#lp-kernel) | 10 | 1 | 9 | 1 | 11 | 56 | 88 |
+| [LP kernel](#lp-kernel) | 9 | 1 | 9 | 1 | 11 | 57 | 88 |
 | [Cuts](#cuts) | 4 | 0 | 12 | 1 | 6 | 45 | 68 |
 | [Presolve](#presolve) | 4 | 0 | 17 | 0 | 3 | 19 | 43 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 13 | 2 | 19 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 43 | 5 | 86 | 12 | 58 | 280 | 484 |
+| All | 42 | 5 | 86 | 12 | 58 | 281 | 484 |
 
 ## Tree size
 
@@ -302,7 +302,7 @@ An entry looks like this:
 | [LP-73](directions/lp-kernel.md#lp-73--skip-zero-values-when-a-node-lps-point-is-checked-and-priced--active) | Skip zero values when a node LP's point is checked and priced | Active | Opus 5.6 (small-win batch), from a hunt through the code around the node LPs |
 | [LP-74](directions/lp-kernel.md#lp-74--carry-the-work-around-a-nodes-lp-over-from-the-last-node--killed) | Carry the work around a node's LP over from the last node | Killed | the coordinator (Opus 5.6), after a profile of the wall outside the node LP by T-01a2a480-4221 |
 | [LP-75](directions/lp-kernel.md#lp-75--take-the-error-of-a-product-from-a-fused-multiply-add--active) | Take the error of a product from a fused multiply-add | Active | Opus 5.6 (thread on the time outside the node LP), which wrote the change |
-| [LP-77](directions/lp-kernel.md#lp-77--break-ties-of-the-ratio-test-by-the-length-of-the-column--active) | Break ties of the ratio test by the length of the column | Active | Opus 5.6 (structural LP-engine thread) |
+| [LP-77](directions/lp-kernel.md#lp-77--break-ties-of-the-ratio-test-by-the-length-of-the-column--killed) | Break ties of the ratio test by the length of the column | Killed | Opus 5.6 (structural LP-engine thread) |
 | [LP-78](directions/lp-kernel.md#lp-78--keep-the-kernels-scales-weights-and-factor-when-cut-rows-come-and-go--killed) | Keep the kernel's scales, weights and factor when cut rows come and go | Killed | Opus 5.6 (structural LP-engine thread, Brief A) |
 | [LP-79](directions/lp-kernel.md#lp-79--leave-far-slack-rows-asleep-in-a-node-lp--killed) | Leave far slack rows asleep in a node LP | Killed | Opus 5.6 (structural LP-engine thread) |
 | [LP-80](directions/lp-kernel.md#lp-80--choose-the-leaving-row-of-a-node-lp-by-its-real-gain--killed) | Choose the leaving row of a node LP by its real gain | Killed | Opus 5.6 (structural LP-engine thread) |
