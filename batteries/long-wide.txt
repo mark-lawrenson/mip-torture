@@ -3,11 +3,14 @@
 # best unseen set there is, and are worth that only while nobody counts, profiles or times
 # on them. Files from the same seeded screen of the collection as the long refills (seed
 # 20261220, 1 thread, upstream 1.16.1 solves it in 20 s to 480 s) that are not in corpus-long.
-# Each line is a name and the sha256 of its archive. `toolchain/build.sh corpus-long-wide`
-# puts them into $MT_CORPUS/long-wide.
+# Each line is a name and the sha256 of its archive, and the address it is fetched from where that
+# isn't MIPLIB 2017's. `toolchain/build.sh corpus-long-wide` puts them into $MT_CORPUS/long-wide.
 # Five were replaced on 2026-12-22, after a thread solved them with a filter that compared whole
 # lines of this list: the first word of a line is the name. The new ones are the first five in draw
 # order of the screen's ten spare files that no thread is known to have solved since the screen.
+# One more was replaced on 2026-12-24, after it had been opened to find out whether its timeouts are a
+# bug (experiments/sealed-timeout/RULE.md). The new one, which has an address, is the first in the band
+# of the same screen on files of MIPLIB 2010 that aren't in the 2017 collection (seed 20261224).
 ab51-40-100 c555a0d7bbe1f1dbaf2ffe434e45730b00b5ee14330342f543b4ace1d13a1634
 ab69-40-100 a4dc08584ef4c4e38ebc71687ea1563a55250300fd1227ed9e30f9340c6a460d
 ab72-40-100 b6fbab3537fd72e3e0351e0f94b761c53cbb756df8b07a882b21e072747eb237
@@ -25,7 +28,6 @@ neos-1396125 2153dfd217e64331906490c60c83a016693417fae4bf2cbdc6ee15942d73eeaa
 neos-1445738 d7ed23fc58455dbccea79da65dc1c0840cf29ae0ec31cce8e1df901784a7e6dc
 neos-1445743 927afe9a581613d5ee7a0679751e609be3118a3b50611fa271bd88c2410e770e
 neos-2624317-amur c1df25ace56e52214232b3897218775a6a14831a1c1611d51b9a301285acb844
-neos-3530903-gauja 02c50a888153953bb269b48b736ce4b68942d30d34dbf881094d5f05faee01fc
 neos-3530905-gaula 3663989aa4ed84ded03684ce40070d6495f30a227dd4f8d2ae61fc2988a787a8
 neos-3699377-maori 46e93422cd630d6e67e2ed003a4ef772a436ee2669ad078a8164717ef60e80a0
 neos-4333596-skien 55b3949d4666c8e6a7a318d0471f94093021ae85075901b2661b87fba25e4fed
@@ -37,6 +39,7 @@ neos-738098 25792818952cbab6eb7fae8dc8fa7a1ec991facda64ca584b5107f49d6462c66
 neos-820879 f4af2dd30c150c15aade4992415389fcc4c95d34a7a5c77f2555177590a35225
 neos-829552 9684ea84dc7d168614609483b5044c625b29247c9daaed4558eafd21a2f4052d
 neos-831188 343e44353eba115752232f95545e49529ea267e234fc85996208cb7b7ff9d536
+neos15 13ab9ba81d07b44c5dbb85483f3b65d1482a13967c9dd6a919c66321c70173b8 https://miplib2010.zib.de/download
 neos6 35f1d401e5d833982f888190998727d2c819f1de016f9be9df5eab83d6768e6c
 nu4-pr9 3f172a828092439c3e09a867116a9b618baa8edc8a54c1addae985a6f899fd7c
 nursesched-sprint-hidden09 ff8c1ee83580d66427e000325ff25fdf83fbb7372eaa0eeb6757b1c6d39b7061

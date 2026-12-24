@@ -378,18 +378,19 @@ ran13x13 ddf6f7b055f8cc7442c39a5f3853c3813a8b1f18ae66378d752938337b9cc579
 rlp1 edd6f521c7abe8b2de7425601d1739599b44d27bc192e8c757fe9b5ba03fa2c3
 "
 
-# corpus <list> <directory under $MT_CORPUS, or nothing>
+# corpus <list> <directory under $MT_CORPUS, or nothing>. A line of the list is a name, the sha256 of its
+# archive and, for a file that isn't in the MIPLIB 2017 collection, the address it is fetched from.
 corpus() {
-    local dir=${MT_CORPUS:-$HOME/.local/share/mip-torture/corpus}${2:+/$2} name sha
+    local dir=${MT_CORPUS:-$HOME/.local/share/mip-torture/corpus}${2:+/$2} name sha from
     mkdir -p "$dir"
-    while read -r name sha; do
+    while read -r name sha from; do
         [ -n "$name" ] || continue
         if banned "$name"; then
             echo "$name is in batteries/banned.txt or of a holdout family: no corpus may list it" >&2
             exit 2
         fi
         [ -e "$dir/$name.mps" ] && continue
-        curl -sSfL --retry 3 -o "$dir/$name.mps.gz" "https://miplib.zib.de/WebData/instances/$name.mps.gz"
+        curl -sSfL --retry 3 -o "$dir/$name.mps.gz" "${from:-https://miplib.zib.de/WebData/instances}/$name.mps.gz"
         echo "$sha  $dir/$name.mps.gz" | sha256sum --check --quiet
         gunzip "$dir/$name.mps.gz"
     done <<<"$1"

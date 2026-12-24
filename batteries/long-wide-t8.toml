@@ -14,7 +14,8 @@
 #
 # The files are a seeded random draw from the MIPLIB 2017 collection (seed 20261220),
 # screened at one thread: upstream 1.16.1 solves the file in 20 s to 480 s, pinned to one
-# processor (see `long-wide.txt`). Those in corpus-long are not here.
+# processor (see `long-wide.txt`). Those in corpus-long are not here. One file is from the same
+# screen of MIPLIB 2010 instead (seed 20261224).
 # None is a MIPLIB 2017 benchmark file (Mittelmann's MILP and MIPFEAS benchmarks),
 # none is named in his pathological or infeasibility tables, none is in the holdout or its
 # families, and none is already in corpus, corpus-long or the expanded sets. Siblings of
