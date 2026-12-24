@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 47 | 76 |
 | [LP kernel](#lp-kernel) | 7 | 1 | 10 | 1 | 14 | 57 | 90 |
 | [Cuts](#cuts) | 3 | 0 | 14 | 1 | 6 | 45 | 69 |
-| [Presolve](#presolve) | 6 | 0 | 17 | 1 | 3 | 21 | 48 |
+| [Presolve](#presolve) | 5 | 0 | 17 | 1 | 4 | 21 | 48 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 3 | 1 | 9 | 3 | 3 | 35 | 54 |
 | [Structural](#structural) | 3 | 0 | 3 | 1 | 2 | 2 | 11 |
 | [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 3 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 43 | 5 | 89 | 13 | 61 | 289 | 500 |
+| All | 42 | 5 | 89 | 13 | 62 | 289 | 500 |
 
 ## Tree size
 
@@ -433,7 +433,7 @@ An entry looks like this:
 | [PRE-31](directions/presolve.md#pre-31--factor-repeated-row-parts-through-a-new-column--parked) | Factor repeated row parts through a new column | Parked | Opus 5.6 (presolve thread) |
 | [PRE-32](directions/presolve.md#pre-32--replace-x-by-y-when-y--1-makes-the-only-blocking-row-redundant--active) | Replace x by y when y = 1 makes the only blocking row redundant | Active | Opus 5.6 (essay-leads worker), from popso v0.7.0 |
 | [PRE-33](directions/presolve.md#pre-33--upstreams-knapsack-presolve--parked) | Upstream's knapsack presolve | Parked | Mark Turner (HiGHS #3807) and Franz Wesselmann (#3984), both merged upstream after 1.16.1; the coordinator (Opus 5.6) asked for the count |
-| [PRE-35](directions/presolve.md#pre-35--merge-interchangeable-columns-at-the-end-of-presolve--active) | Merge interchangeable columns at the end of presolve | Active | Opus 5.6 (catalog synthesis), from Van der Hulst's reduction by colour refinement (paper) |
+| [PRE-35](directions/presolve.md#pre-35--merge-interchangeable-columns-at-the-end-of-presolve--landed) | Merge interchangeable columns at the end of presolve | Landed | Opus 5.6 (catalog synthesis), from Van der Hulst's reduction by colour refinement (paper) |
 | [PRE-36](directions/presolve.md#pre-36--keep-the-larger-of-two-parallel-rows--parked) | Keep the larger of two parallel rows | Parked | Opus 5.6 (small-value and solve-error thread), from the trace of f2002042739 |
 | [PRE-37](directions/presolve.md#pre-37--several-units-of-one-integer-column-against-one-unit-of-another--killed) | Several units of one integer column against one unit of another | Killed | Opus 5.6 (SCIP comparison), from Fischetti and Salvagnin 2008 (paper) |
 | [PRE-38](directions/presolve.md#pre-38--enumerate-knapsack-solutions-once-in-a-presolve-not-after-every-small-reduction--parked) | Enumerate knapsack solutions once in a presolve, not after every small reduction | Parked | Opus 5.6 (catalog synthesis) |
