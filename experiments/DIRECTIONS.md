@@ -54,18 +54,18 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 4 | 1 | 11 | 3 | 5 | 48 | 72 |
+| [Tree size](#tree-size) | 4 | 1 | 11 | 3 | 5 | 49 | 73 |
 | [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 43 | 70 |
 | [LP kernel](#lp-kernel) | 8 | 1 | 9 | 1 | 11 | 45 | 75 |
-| [Cuts](#cuts) | 4 | 0 | 12 | 1 | 6 | 43 | 66 |
+| [Cuts](#cuts) | 4 | 0 | 12 | 1 | 6 | 44 | 67 |
 | [Presolve](#presolve) | 4 | 0 | 17 | 0 | 3 | 19 | 43 |
-| [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
+| [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 2 | 1 | 9 | 3 | 3 | 32 | 50 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
-| [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
+| [Measurement](#measurement) | 3 | 0 | 1 | 0 | 13 | 2 | 19 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 40 | 5 | 85 | 12 | 57 | 261 | 460 |
+| All | 40 | 5 | 85 | 12 | 58 | 264 | 464 |
 
 ## Tree size
 
@@ -143,6 +143,7 @@ An entry looks like this:
 | [TREE-74](directions/tree-size.md#tree-74--a-rejected-solution-makes-an-infeasible-mip-end-as-optimal--landed) | A rejected solution makes an infeasible MIP end as optimal | Landed | the coordinator (Opus 5.6), after `edge` failed on a repair set; Opus 5.6 (tree-size diagnosis) traced and repaired it |
 | [TREE-75](directions/tree-size.md#tree-75--restart-the-root-less-often-or-more-often--parked) | Restart the root less often, or more often | Parked | Opus 5.6 (root-to-proof thread) |
 | [TREE-77](directions/tree-size.md#tree-77--close-a-node-with-one-split-over-several-columns--killed) | Close a node with one split over several columns | Killed | Opus 5.6 (thread on multi-column splits), for the HiGHS Research Space |
+| [TREE-76](directions/tree-size.md#tree-76--start-the-tree-again-from-its-root-with-all-it-has-learnt--killed) | Start the tree again from its root with all it has learnt | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 
 ## Parallel search
 
@@ -369,6 +370,7 @@ An entry looks like this:
 | [CUT-66](directions/cuts.md#cut-66--the-best-cuts-from-splits-on-one-binary-given-for-free-at-the-root--killed) | The best cuts from splits on one binary, given for free at the root | Killed | Opus 5.6 (dual-side root-gap thread) |
 | [CUT-67](directions/cuts.md#cut-67--take-the-hash-of-a-coefficient-from-its-bits--active) | Take the hash of a coefficient from its bits | Active | Opus 5.6 (thread on the time outside the node LP), which wrote the change |
 | [CUT-69](directions/cuts.md#cut-69--stop-the-root-cut-loop-earlier--parked) | Stop the root cut loop earlier | Parked | Opus 5.6 (root-to-proof thread) |
+| [CUT-68](directions/cuts.md#cut-68--no-new-cut-rounds-at-a-node-that-a-rounds-end-cut-out-of-its-plunge--killed) | No new cut rounds at a node that a round's end cut out of its plunge | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 
 ## Presolve
 
@@ -453,6 +455,7 @@ An entry looks like this:
 | [CON-29](directions/conflict-analysis.md#con-29--propagate-the-objective-again-when-the-cutoff-improves--killed) | Propagate the objective again when the cutoff improves | Killed | two hunters of Opus 5.6 (small-win batch), each on its own |
 | [CON-30](directions/conflict-analysis.md#con-30--resolve-conflict-literals-that-can-never-fire--killed) | Resolve conflict literals that can never fire | Killed | Opus 5.6 (SCIP comparison), from SCIP's `isBoundchgUseless` |
 | [CON-31](directions/conflict-analysis.md#con-31--a-clause-learning-search-without-lps-beside-the-root--killed) | A clause-learning search without LPs beside the root | Killed | Opus 5.6 (root-to-proof thread) |
+| [CON-32](directions/conflict-analysis.md#con-32--let-each-worker-branch-by-its-own-conflict-scores--killed) | Let each worker branch by its own conflict scores | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 
 ## Symmetry
 
@@ -570,6 +573,7 @@ An entry looks like this:
 | [MEAS-16](directions/measurement.md#meas-16--a-start-gets-a-cutoff-one-step-too-high-when-the-objective-is-integral--active) | A start gets a cutoff one step too high when the objective is integral | Active | Opus 5.6 (tree-size diagnosis), from a review of its cut prototype and, apart from that, from the rows of a study |
 | [MEAS-17](directions/measurement.md#meas-17--many-small-changes-in-one-factorial-experiment--active) | Many small changes in one factorial experiment | Active | Opus 5.6 (small-win batch) |
 | [MEAS-18](directions/measurement.md#meas-18--ten-minute-screen-that-stops-dead-ideas--landed) | Ten-minute screen that stops dead ideas | Landed | the owner, through the HiGHS Research Space |
+| [MEAS-19](directions/measurement.md#meas-19--where-8-threads-lose-their-time-on-the-2x-head--landed) | Where 8 threads lose their time on the 2x head | Landed | the HiGHS Research Space, in its request of 2026-12-24 |
 
 ## Rust port
 

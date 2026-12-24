@@ -272,10 +272,10 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found it in the code on its own
 - **Cross-examined by:** a reviewer of the same thread (Opus 5.6) read the code and found no wrong answer, no race and no dependence on timing
 - **Mechanism:** The sync adds each worker's conflict scores to the global ones, one worker after the other, and lets all scores decay by that worker's conflicts first. So it decays the workers before it too. At 1.02 a conflict, 100 conflicts of the last worker leave 14% of the scores of the one before. Let the global scores decay by the conflicts of all workers, then add each worker's scores at full weight. Also called: equal recency.
-- **Evidence:** On 17 long files (8 threads, one seed) the new scores come in effect from 0.633 times as many workers as with equal recency, from 0.34 (noswot) to 1.00 (air04).
-- **Decision:** Killed at the count: the line, set before the runs, was at most 0.6. `e9bef0aa4` works and takes the path of its switch.
-- **Reopen if:** The same count reads 0.6 or less on a stack with longer rounds or more conflicts a round.
-- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CON-04, PAR-50
+- **Evidence:** On 17 long files (8 threads, one seed) the new scores come in effect from 0.633 times as many workers as with equal recency, from 0.34 (noswot) to 1.00 (air04). On the 2x head `8295a31e6`, with more conflicts a round, the same count reads 0.54 with the true conflicts of each worker (16 long files, seeds 5901 to 5903), which met the old "Reopen if" of 0.6. **The change was then built there and run (`db4253191`, `CSCORE=1`): LP iterations 0.984 (0.956 to 1.013), counted critical path 0.994 (0.972 to 1.016).** supportcase34, whose tree work is 3.39 times that of one thread, does 1.09 times as much with it.
+- **Decision:** Killed twice. At the first count the line, set before the runs, was at most 0.6. `e9bef0aa4` works and takes the path of its switch. On the 2x head the lines, written after the switch was built and before its first run, were 0.96 for LP iterations and 0.97 for the path. Uneven recency is real and doesn't make the tree larger.
+- **Reopen if:** Something shows that branching itself follows these scores wrongly at 8 threads, not only that they are uneven.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), [second count](https://ampcode.com/threads/T-01a2a528-d80b-7147-ac03-73c78a720d29), CON-04, CON-32, PAR-50
 
 ### CON-26 · Limit the depth of the recursion through implications · Landed
 
@@ -342,3 +342,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed. The line was at most 0.97, and at least three files from two model families at half the path or less, on both triples of seeds. The better triple has two such files and the worse has one.
 - **Reopen if:** Three permitted files from two sources turn up that take the fork more than 100 nodes and that a search without LPs closes in a few seconds, with settings chosen on other files. chromaticindex32-8, enlight8, railway_8_1_0 and neos18 don't count, because they chose the settings here.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a480-4bd0-74c6-a109-7fdfcd5d7a40), [diagnosis](https://ampcode.com/artifacts/root-to-proof-diagnosis-43b4ddde-a468-4fd7-8aa1-1c43cce551b5), CON-07, CON-17, PAR-67
+
+### CON-32 · Let each worker branch by its own conflict scores · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24
+- **Cross-examined by:** nobody outside the thread yet
+- **Mechanism:** At each sync a worker gets the conflict scores of all workers in place of its own. One thread always branches by its own last conflicts. Let a worker keep its scores through a sync. Pseudocosts, inferences and cutoffs are shared as today. Also called: own scores, `CSCORE=2`, `db4253191`.
+- **Evidence:** 8 threads on `8295a31e6`, zero gaps, 16 long files, seeds 5901 to 5903: **LP iterations 0.993 (0.944 to 1.045), counted critical path 0.996 (0.958 to 1.035).** Files lie between 0.79 (mine-90-10) and 1.12 (neos-1430701) in LP iterations. supportcase34, whose tree work is 3.39 times that of one thread, does 1.15 times as much with it.
+- **Decision:** Killed at its count. The lines, written after the switch was built and before its first run, were 0.96 for LP iterations and 0.97 for the path.
+- **Reopen if:** Workers keep subtrees of their own for many rounds, so that their conflicts really differ.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a528-d80b-7147-ac03-73c78a720d29), CON-25, PAR-50
