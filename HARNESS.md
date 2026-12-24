@@ -469,10 +469,6 @@ would use. No solve is started after nine minutes: on a server that is busy a sc
 has, and the same command again goes on from there. Each use adds a line to `experiments/screens.jsonl`: commit it
 with the ledger row.
 
-**Don't screen a setting or build that switches or limits node cuts by model until TREE-05's confirmation has
-run.** 14 of the files are kept for it. The help text and `~/screen/README.md` on b1 and b2 say so too, and all of it
-goes when it has run.
-
 What it prints is a mean over files, each of which counts once:
 
 | Reading | What it is |
