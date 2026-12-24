@@ -601,6 +601,23 @@ not sealed, one a line. Every download goes through it:
 curl -s https://miplib.zib.de/downloads/collection-v1.test | target/release/mip-torture permitted
 ```
 
+### Before a job starts (`toolchain/preflight.sh`)
+
+The harness can't refuse a run of the HiGHS binary itself. A job that calls one, or that belongs to a
+registered experiment, starts with this line, and stops at the first fault in what it is about to run:
+
+```sh
+~/mip-torture/toolchain/preflight.sh --sums SHA256SUMS --models files.txt --reserved reserved.txt --blas bin/highs || exit 9
+```
+
+- `--sums` takes a manifest made with `sha256sum` when the experiment was registered. Put the rule, scripts,
+  builds and lists of files in it.
+- `--models` takes a list of names or a directory of `.mps` files. Each has to pass `permitted`, and an empty
+  list is a fault. `--reserved` names files that are kept for another experiment.
+- `--blas` is for builds with HiPO: the BLAS they link has to be safe to call from several threads.
+
+It solves nothing and logs no look. Only names are checked, as everywhere here.
+
 ### Counting a structure before building for it (`toolchain/census.py`)
 
 A change that acts on one structure needs files that hold it after presolve. This

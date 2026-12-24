@@ -172,6 +172,26 @@ step "distributed correctness"
     jq -e 'select(.event == "replay") | .reproduced' "$d/report"
     expect 2 target/release/mip-torture judge batteries/selftest-banned/satellites-fixed-charge.mps
 
+    step "a job's preflight stops at a changed file, a sealed or reserved model and an empty list"
+    cp experiments/looks.jsonl "$d/looks"
+    preflight=(toolchain/preflight.sh --sums "$d/SHA256SUMS" --models "$d/names" --models batteries/selftest-corpus)
+    printf 'qiu.mps.gz\nair04\n' >"$d/names"
+    (cd "$d" && sha256sum names >SHA256SUMS)
+    echo QIU >"$d/reserved"
+    expect 0 "${preflight[@]}"
+    expect 2 "${preflight[@]}" --reserved "$d/reserved"
+    grep -q "qiu is reserved" "$d/errors"
+    # What a filter by whole lines leaves of the long-wide list, where a hash follows each name: all of it.
+    grep -v '^#' batteries/long-wide.txt | cut -d' ' -f1 | grep . | grep -vxFf batteries/long-wide.txt >"$d/names"
+    expect 2 "${preflight[@]}"
+    grep -q "SHA256SUMS: names: FAILED" "$d/errors"
+    test "$(grep -c "no run may use" "$d/errors")" = 40
+    : >"$d/names"
+    expect 2 "${preflight[@]}" --models batteries/selftest-banned
+    grep -q "names no model" "$d/errors"
+    grep -q "no run may use satellites-fixed-charge" "$d/errors"
+    cmp experiments/looks.jsonl "$d/looks"
+
     step "worker input isolation"
     mkdir "$d/base" "$d/base/bank"
     cat >"$d/candidate" <<'EOF'
@@ -199,14 +219,10 @@ step "every HiPO worker links a thread-safe OpenBLAS, and repeats itself at 8 th
 # HiPO's parallel tree calls BLAS from several tasks at once. Debian's serial OpenBLAS
 # does not lock, and its buffer pool races: corrupt factors and nondeterminism at 8
 # threads. A threaded build locks and says so in openblas_get_parallel(), which is what
-# HiGHS checks before it runs the parallel tree.
-blas_parallel() {
-    python3 -I -c 'import ctypes, sys
-print(ctypes.CDLL(sys.argv[1]).openblas_get_parallel())' "$1"
-}
+# HiGHS checks before it runs the parallel tree, and toolchain/preflight.sh too.
 # The check tells the two apart: Debian's serial build, which raced, reports 0.
 debian=/usr/lib/$(gcc -print-multiarch)/openblas-serial/libopenblas.so.0
-if [ -e "$debian" ] && [ "$(blas_parallel "$debian")" != 0 ]; then
+if [ -e "$debian" ] && toolchain/preflight.sh --blas "$debian" 2>/dev/null; then
     echo "the BLAS check passes Debian's openblas-serial, which does not lock" >&2
     exit 1
 fi
@@ -214,12 +230,8 @@ tc=${MT_TOOLCHAIN:-$HOME/.cache/mip-torture}
 checked=0
 for worker in "$tc"/shim-hipo/highs-shim "$tc"/hipo-openblas-*/*/highs-shim ${MT_CANDIDATE:-} ${MT_BASELINE:-}; do
     [ -x "$worker" ] || continue
-    lib=$(ldd "$worker" | awk '/libopenblas/ {print $3}')
-    [ -n "$lib" ] || continue
-    if [ "$(blas_parallel "$lib")" != 1 ]; then
-        echo "$worker links $lib, which is not thread-safe: rebuild it with toolchain/build.sh" >&2
-        exit 1
-    fi
+    ldd "$worker" | grep -q libopenblas || continue
+    toolchain/preflight.sh --blas "$worker"
     checked=$((checked + 1))
 done
 if [ "$checked" = 0 ]; then
