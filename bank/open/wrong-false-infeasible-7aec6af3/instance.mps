@@ -1,0 +1,71 @@
+NAME chain45596
+OBJSENSE
+    MIN
+ROWS
+ N obj
+ E r0
+ E r1
+ E r2
+ G r3
+ L r4
+ G r5
+ L r6
+ G r7
+COLUMNS
+ MARKER 'MARKER' 'INTORG'
+ x0 obj 16
+ x0 r0 -730
+ x0 r2 6.826
+ x0 r5 -6
+ x0 r6 -200
+ x1 obj 20
+ x1 r0 0.37
+ x1 r1 0.85
+ x1 r2 0.72
+ MARKER 'MARKER' 'INTEND'
+ x2 obj -8
+ x2 r0 0.003
+ x2 r1 -8.201
+ x2 r5 -10
+ x2 r7 -10
+ x3 obj -5
+ x3 r1 0.25
+ x3 r2 -5.776
+ x3 r4 -740
+ x3 r6 -12
+ x3 r7 190
+ x4 obj -6
+ x4 r2 5
+ x4 r3 260
+ x4 r4 -4
+ x4 r6 -0.96
+ x4 r7 4
+ MARKER 'MARKER' 'INTORG'
+ x5 obj -8
+ x5 r3 1.689
+ x5 r4 -9
+ x5 r6 9
+ MARKER 'MARKER' 'INTEND'
+RHS
+ RHS r0 -30659.724
+ RHS r1 -739.242
+ RHS r2 2005.356
+ RHS r3 107705.512
+ RHS r4 -46868.8
+ RHS r5 -1172.33
+ RHS r6 -9456.972
+ RHS r7 12326.8
+BOUNDS
+ LO BND x0 0
+ UP BND x0 100
+ LO BND x1 0
+ UP BND x1 1
+ LO BND x2 0
+ UP BND x2 100
+ LO BND x3 0
+ UP BND x3 100
+ LO BND x4 0
+ UP BND x4 1000
+ LO BND x5 0
+ UP BND x5 10
+ENDATA

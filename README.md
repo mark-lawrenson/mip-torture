@@ -220,7 +220,7 @@ excused and every fork build must pass it.
 All **49** recorded failing MIP cases of upstream 1.16.1 in `batteries/skips.toml`
 (covering wrong optima, false infeasibility, inconsistent dual bounds, solve
 errors, and an endless cover loop) are fixed on `master`, leaving **0 open**
-there. `bank/open/` holds 4 more wrong answers whose causes are not repaired yet.
+there. `bank/open/` holds 6 more wrong answers whose causes are not repaired yet.
 Early representative cases:
 
 | Case | Cols | HiGHS 1.16.1 says | Proven fact | Status in fork |
