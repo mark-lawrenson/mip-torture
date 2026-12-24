@@ -57,7 +57,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 5 | 1 | 10 | 3 | 4 | 47 | 70 |
 | [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 42 | 69 |
 | [LP kernel](#lp-kernel) | 7 | 2 | 8 | 2 | 10 | 45 | 74 |
-| [Cuts](#cuts) | 3 | 0 | 11 | 1 | 6 | 42 | 63 |
+| [Cuts](#cuts) | 3 | 0 | 11 | 1 | 6 | 43 | 64 |
 | [Presolve](#presolve) | 3 | 0 | 15 | 0 | 3 | 19 | 40 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
 | [Symmetry](#symmetry) | 2 | 0 | 5 | 1 | 2 | 9 | 19 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 35 | 7 | 82 | 13 | 55 | 258 | 450 |
+| All | 35 | 7 | 82 | 13 | 55 | 259 | 451 |
 
 ## Tree size
 
@@ -362,6 +362,7 @@ An entry looks like this:
 | [CUT-63](directions/cuts.md#cut-63--one-row-a-block-from-the-dantzig-wolfe-bound-for-blocks-of-any-kind--parked) | One row a block from the Dantzig-Wolfe bound, for blocks of any kind | Parked | Opus 5.6 (dual-bound thread). A known idea, with the literature of CUT-62. |
 | [CUT-64](directions/cuts.md#cut-64--order-a-pools-propagated-cuts-by-birth-instead-of-age--killed) | Order a pool's propagated cuts by birth instead of age | Killed | Opus 5.6 (small-win batch), from a hunt through the cut pool |
 | [CUT-65](directions/cuts.md#cut-65--skip-rows-of-the-path-separator-that-no-cut-can-come-from--active) | Skip rows of the path separator that no cut can come from | Active | Opus 5.6 (thread on the time outside the node LP), from the "Reopen if" of CUT-36 |
+| [CUT-66](directions/cuts.md#cut-66--the-best-cuts-from-splits-on-one-binary-given-for-free-at-the-root--killed) | The best cuts from splits on one binary, given for free at the root | Killed | Opus 5.6 (dual-side root-gap thread) |
 
 ## Presolve
 
