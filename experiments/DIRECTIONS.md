@@ -55,17 +55,17 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 5 | 2 | 9 | 3 | 4 | 47 | 70 |
-| [Parallel search](#parallel-search) | 7 | 1 | 12 | 1 | 5 | 41 | 67 |
+| [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 41 | 68 |
 | [LP kernel](#lp-kernel) | 8 | 2 | 8 | 2 | 10 | 43 | 73 |
 | [Cuts](#cuts) | 2 | 0 | 11 | 1 | 6 | 42 | 62 |
-| [Presolve](#presolve) | 2 | 0 | 14 | 0 | 3 | 19 | 38 |
+| [Presolve](#presolve) | 2 | 0 | 15 | 0 | 3 | 19 | 39 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
 | [Symmetry](#symmetry) | 2 | 0 | 5 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 1 | 2 | 8 | 3 | 3 | 32 | 49 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 34 | 8 | 78 | 13 | 55 | 255 | 443 |
+| All | 34 | 8 | 80 | 13 | 55 | 255 | 445 |
 
 ## Tree size
 
@@ -213,6 +213,7 @@ An entry looks like this:
 | [PAR-66](directions/parallel-search.md#par-66--a-worker-that-has-used-its-nodes-works-on-until-the-round-is-over--killed) | A worker that has used its nodes works on until the round is over | Killed | Opus 5.6 (dispatch audit) |
 | [PAR-67](directions/parallel-search.md#par-67--whole-solves-with-other-settings-beside-the-root--killed) | Whole solves with other settings beside the root | Killed | Opus 5.6 (portfolio and primal-first thread), for the Space's request of 2026-12-23 |
 | [PAR-68](directions/parallel-search.md#par-68--even-prices-for-the-work-of-the-roots-cut-rounds--killed) | Even prices for the work of the root's cut rounds | Killed | Opus 5.6 (portfolio and primal-first thread), after PAR-67 had failed on uneven clocks |
+| [PAR-69](directions/parallel-search.md#par-69--idle-threads-take-the-separator-rows-on-todays-exact-path--parked) | Idle threads take the separator rows on today's exact path | Parked | Opus 5.6 (solo-worker wall thread), for the Space's request of 2026-12-23 |
 
 ## LP kernel
 
@@ -401,6 +402,7 @@ An entry looks like this:
 | [PRE-38](directions/presolve.md#pre-38--enumerate-knapsack-solutions-once-in-a-presolve-not-after-every-small-reduction--parked) | Enumerate knapsack solutions once in a presolve, not after every small reduction | Parked | Opus 5.6 (catalog synthesis) |
 | [PRE-39](directions/presolve.md#pre-39--a-horizon-and-integer-times-for-scheduling-models--parked) | A horizon and integer times for scheduling models | Parked | Opus 5.6 (dual-bound thread) |
 | [PRE-40](directions/presolve.md#pre-40--upper-bounds-of-flows-from-the-absence-of-cycles--killed) | Upper bounds of flows from the absence of cycles | Killed | Opus 5.6 (dual-bound thread) |
+| [PRE-42](directions/presolve.md#pre-42--probe-both-sides-of-every-integer-column-with-an-lp-at-the-root--parked) | Probe both sides of every integer column with an LP at the root | Parked | Opus 5.6 (root-to-proof thread) |
 
 ## Conflict analysis
 

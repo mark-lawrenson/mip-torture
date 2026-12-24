@@ -419,3 +419,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed by its line: at least 0.05 on at most one file. A full count needed 0.10 on three files from two families.
 - **Reopen if:** A separator that needs a finite flow bound is added and shows gains with these bounds on two families.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a317-02fa-7364-8192-72beef1a01f9)
+
+### PRE-42 · Probe both sides of every integer column with an LP at the root · Parked
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (root-to-proof thread)
+- **Cross-examined by:** the coordinator (Opus 5.6) set the line and asked, before the job started, for a second reading without supportcase17, and scored the rows again with the same figures
+- **Mechanism:** When the root's cut rounds end, push each integer column to either side of its LP value and solve the LP against the cutoff. Fix what becomes infeasible, keep the bounds that both sides share, cut again and repeat. The threads that idle in the root would do the probing. Also called: `RP_CASCADE`, root cascade, arms `c8` and `c9`.
+- **Evidence:** 54 hard permitted files (more than 100 nodes, or unsolved), 8 threads, seeds 0 to 2, counted critical path, the published optimum given to both arms, up to 500,000 LP iterations of probing. **If seven cores share the probing perfectly and it runs only on the files where it pays, the path reads 0.948, and 0.970 without supportcase17, which alone reads 0.28.** On the 36 files that both arms finish on two seeds of three, probing everywhere reads 1.189 when seven cores share it, 2.333 on one thread and 0.884 if it were free. It finds no bound on 12 of the 42 files probed. It brings three files under 100 nodes that the optimum alone doesn't: neos-555884, mik-250-20-75-1 and n2seq36f.
+- **Decision:** No brief. The line was 0.95 or less, with supportcase17 and without it. The direction isn't closed by its rule either, because that needed both readings above 0.95 and they are 0.948 and 0.947. All of this is a ceiling: no solver has the optimum at the root.
+- **Reopen if:** Two more permitted files gain the way supportcase17 does, or a signal known at the end of the root picks the files where probing pays.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a480-4bd0-74c6-a109-7fdfcd5d7a40), [diagnosis](https://ampcode.com/artifacts/root-to-proof-diagnosis-43b4ddde-a468-4fd7-8aa1-1c43cce551b5), PRE-25, PRE-28, TREE-06, TREE-35, TREE-70
