@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 43 | 70 |
 | [LP kernel](#lp-kernel) | 8 | 1 | 9 | 1 | 11 | 45 | 75 |
 | [Cuts](#cuts) | 4 | 0 | 11 | 1 | 6 | 43 | 65 |
-| [Presolve](#presolve) | 4 | 0 | 16 | 0 | 3 | 19 | 42 |
+| [Presolve](#presolve) | 4 | 0 | 17 | 0 | 3 | 19 | 43 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 2 | 1 | 9 | 3 | 3 | 32 | 50 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 40 | 5 | 82 | 12 | 57 | 260 | 456 |
+| All | 40 | 5 | 83 | 12 | 57 | 260 | 457 |
 
 ## Tree size
 
@@ -413,6 +413,7 @@ An entry looks like this:
 | [PRE-41](directions/presolve.md#pre-41--pass-over-the-row-entries-that-fit-in-their-row--active) | Pass over the row entries that fit in their row | Active | Opus 5.6 (catalog synthesis) |
 | [PRE-42](directions/presolve.md#pre-42--probe-both-sides-of-every-integer-column-with-an-lp-at-the-root--parked) | Probe both sides of every integer column with an LP at the root | Parked | Opus 5.6 (root-to-proof thread) |
 | [PRE-43](directions/presolve.md#pre-43--read-less-for-each-row-of-a-changed-bound--active) | Read less for each row of a changed bound | Active | Opus 5.6 (thread on the time outside the node LP), from its profile of propagation |
+| [PRE-44](directions/presolve.md#pre-44--keep-a-literals-clique-neighbours-between-queries--parked) | Keep a literal's clique neighbours between queries | Parked | Opus 5.6 (thread on the time outside the node LP), from its profile of clique merging |
 
 ## Conflict analysis
 

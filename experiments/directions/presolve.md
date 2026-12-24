@@ -463,3 +463,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** All lines set before the runs are met. It joins the next set of same-path changes. No gate has run, and no time is claimed. On the 2x stack it stands as `054e0c61f`, after the clique repairs; that build has to keep the path once more.
 - **Reopen if:** Not applicable while active.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a480-4221-75a4-9819-68514c05c3ca), PRE-24, LP-73, CUT-65
+
+### PRE-44 · Keep a literal's clique neighbours between queries · Parked
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (thread on the time outside the node LP), from its profile of clique merging
+- **Cross-examined by:** the coordinator (Opus 5.6) read the whole diff and found no fault; it asked for a run of the random caller on a faulty prototype, which found the fault
+- **Mechanism:** Clique merging and separation ask `queryNeighbourhood` which candidates share a clique with a literal, again and again for the same literals. For almost every candidate that intersects two hash trees. Each thread keeps the neighbours of a literal as a row of bits. It collects them once the queries for the literal have cost about as much, and gives them up when the literal gains or loses a neighbour. Candidates, their order and the count of queries stay the same. A thread holds at most 64 MB of rows, and the calling thread keeps them after the solve. Also called: kept neighbours, kept rows, `nodecost-rows`, `RULE-rows.md`, job `480-70`.
+- **Evidence:** `d2016bf75` on `c299d50cc`, seed 0, 1 thread. Same path in 94 of 94 pairs, and no different answer in 11.8 million checked ones. ab67-40-100 takes 0.8325 of the instructions and 0.8367 on three rewritten texts. neos-578379 takes 0.8383, but 0.9455 on its rewritten texts, against a line of 0.90. The other 68 allowed files read 0.9996. With 8 threads the function takes 1.42% of the wall on the 19 long files and 1.15% on 33 others, and 0.47% and 0.44% without these two files.
+- **Decision:** Parked by its rule, which one missed line fails. The lookups are repaired on the rewritten texts too, but two of the three solves take about four times as many instructions in all, with 13 and 32 times the LP iterations. No text takes more instructions than before, so the loss of PRE-12 doesn't come back. The runs at 8 threads were stopped, and no gate has run.
+- **Reopen if:** `queryNeighbourhood` takes at least 5% of the wall at 8 threads on three permitted files from two families, on rewritten texts as well. The commit, its checking build and the random caller are kept. A new base needs its paths at 1 and 8 threads, and the checked runs at 8 threads that this one lacks.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a480-4221-75a4-9819-68514c05c3ca), PRE-12, PRE-15, PRE-43
