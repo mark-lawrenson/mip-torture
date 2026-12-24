@@ -57,7 +57,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 4 | 1 | 11 | 3 | 5 | 49 | 73 |
 | [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 44 | 73 |
 | [LP kernel](#lp-kernel) | 10 | 1 | 9 | 1 | 11 | 56 | 88 |
-| [Cuts](#cuts) | 4 | 0 | 12 | 1 | 6 | 44 | 67 |
+| [Cuts](#cuts) | 4 | 0 | 12 | 1 | 6 | 45 | 68 |
 | [Presolve](#presolve) | 4 | 0 | 17 | 0 | 3 | 19 | 43 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 13 | 2 | 19 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 44 | 5 | 86 | 12 | 58 | 278 | 483 |
+| All | 44 | 5 | 86 | 12 | 58 | 279 | 484 |
 
 ## Tree size
 
@@ -387,6 +387,7 @@ An entry looks like this:
 | [CUT-67](directions/cuts.md#cut-67--take-the-hash-of-a-coefficient-from-its-bits--active) | Take the hash of a coefficient from its bits | Active | Opus 5.6 (thread on the time outside the node LP), which wrote the change |
 | [CUT-69](directions/cuts.md#cut-69--stop-the-root-cut-loop-earlier--parked) | Stop the root cut loop earlier | Parked | Opus 5.6 (root-to-proof thread) |
 | [CUT-68](directions/cuts.md#cut-68--no-new-cut-rounds-at-a-node-that-a-rounds-end-cut-out-of-its-plunge--killed) | No new cut rounds at a node that a round's end cut out of its plunge | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
+| [CUT-70](directions/cuts.md#cut-70--substitute-a-variable-bound-whose-controlling-column-is-a-general-integer--killed) | Substitute a variable bound whose controlling column is a general integer | Killed | Opus 5.6 (thread on multi-column splits), from a reading of the separators |
 
 ## Presolve
 

@@ -773,3 +773,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed before any build. What CUT-65 and CUT-56 leave of the saving is about as large as the expected growth of the tree. No rule was registered and nothing was built.
 - **Reopen if:** CUT-56 is killed for another reason than a larger tree, and a switch on the head that carries CUT-65 leaves at most 0.93 of the counted critical path with a free tree on g200x740, aflow40b, ran12x21 and ran13x13, the files that need their node cuts most.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a528-d80b-7147-ac03-73c78a720d29), CUT-14, CUT-56, CUT-57, CUT-65, PAR-23, TREE-51
+
+### CUT-70 · Substitute a variable bound whose controlling column is a general integer · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (thread on multi-column splits), from a reading of the separators
+- **Cross-examined by:** the coordinator (Opus 5.6) read the rule and the scan before it ran, and asked what the 59 errors were
+- **Mechanism:** Before it rounds a row, HiGHS replaces a continuous column x by its distance to a variable bound x ≤ u y, but keeps such bounds only where y is binary. With y a general integer, as in lots, trucks or batches, the same step could give rounding cuts for capacities in modules. Also called: scan D, `reach_d.py`, `rows3`, job `610-2`, general-integer variable bounds.
+- **Evidence:** A scan, nothing solved or built. `50d4ff859` presolves each of the 685 permitted and unreserved pool files. **One file, neos4, has a row that holds three such columns or more, apart from the bounds themselves (2 rows).** Its 36 controlling columns are continuous in the file and become integers in presolve. 12 more files have such bounds, 10 to 9,020 of them, but never three in a row: splan1, four `snp`, two `shs`, neos-4335793-snake, neos-4306827-ravan, neos-4260495-otere, neos-4724674-aorere and rout. 59 files gave an error. HiGHS can't read 48 of them, and the other 11 ran into the time limits of the scan (ledger).
+- **Decision:** Killed for lack of reach by its rule: fewer than five files, or fewer than three families. The scan takes the whole model after presolve. Where presolve stopped at its limit of 60 s, it takes the model as far as presolve had got, and it doesn't record which files those are.
+- **Reopen if:** Permitted files turn up, from three families or more, in which several continuous columns with such bounds share a row, as in network design with modules of capacity. `reach_d.py` finds them.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a6ed-c372-76e3-aec1-6bf124b2a946), CUT-53, CUT-54, TREE-77
