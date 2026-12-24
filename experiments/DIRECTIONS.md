@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 42 | 69 |
 | [LP kernel](#lp-kernel) | 7 | 2 | 8 | 2 | 10 | 45 | 74 |
 | [Cuts](#cuts) | 3 | 0 | 11 | 1 | 6 | 43 | 64 |
-| [Presolve](#presolve) | 3 | 0 | 15 | 0 | 3 | 19 | 40 |
+| [Presolve](#presolve) | 4 | 0 | 15 | 0 | 3 | 19 | 41 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
-| [Symmetry](#symmetry) | 2 | 0 | 5 | 1 | 2 | 9 | 19 |
-| [Primal/LNS](#primallns) | 1 | 2 | 9 | 3 | 3 | 32 | 50 |
+| [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
+| [Primal/LNS](#primallns) | 2 | 1 | 9 | 3 | 3 | 32 | 50 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 35 | 7 | 82 | 13 | 55 | 259 | 451 |
+| All | 39 | 6 | 80 | 13 | 55 | 259 | 452 |
 
 ## Tree size
 
@@ -406,6 +406,7 @@ An entry looks like this:
 | [PRE-38](directions/presolve.md#pre-38--enumerate-knapsack-solutions-once-in-a-presolve-not-after-every-small-reduction--parked) | Enumerate knapsack solutions once in a presolve, not after every small reduction | Parked | Opus 5.6 (catalog synthesis) |
 | [PRE-39](directions/presolve.md#pre-39--a-horizon-and-integer-times-for-scheduling-models--parked) | A horizon and integer times for scheduling models | Parked | Opus 5.6 (dual-bound thread) |
 | [PRE-40](directions/presolve.md#pre-40--upper-bounds-of-flows-from-the-absence-of-cycles--killed) | Upper bounds of flows from the absence of cycles | Killed | Opus 5.6 (dual-bound thread) |
+| [PRE-41](directions/presolve.md#pre-41--pass-over-the-row-entries-that-fit-in-their-row--active) | Pass over the row entries that fit in their row | Active | Opus 5.6 (catalog synthesis) |
 | [PRE-42](directions/presolve.md#pre-42--probe-both-sides-of-every-integer-column-with-an-lp-at-the-root--parked) | Probe both sides of every integer column with an LP at the root | Parked | Opus 5.6 (root-to-proof thread) |
 | [PRE-43](directions/presolve.md#pre-43--read-less-for-each-row-of-a-changed-bound--active) | Read less for each row of a changed bound | Active | Opus 5.6 (thread on the time outside the node LP), from its profile of propagation |
 
@@ -466,8 +467,8 @@ An entry looks like this:
 | [SYM-15](directions/symmetry.md#sym-15--copies-of-learned-conflicts-under-symmetry--killed) | Copies of learned conflicts under symmetry | Killed | Opus 5.6 (symmetry study) |
 | [SYM-16](directions/symmetry.md#sym-16--round-the-fractional-column-not-the-branching-column-of-the-orbitope--landed) | Round the fractional column, not the branching column of the orbitope | Landed | upstream's fix; found missing in the fork by T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46 (#3873) |
 | [SYM-17](directions/symmetry.md#sym-17--replace-symmetric-continuous-columns-by-one--unexplored) | Replace symmetric continuous columns by one | Unexplored | Opus 5.6 (SCIP comparison) |
-| [SYM-18](directions/symmetry.md#sym-18--record-a-symmetry-as-soon-as-it-is-known--parked) | Record a symmetry as soon as it is known | Parked | Opus 5.6 (catalog synthesis) |
-| [SYM-19](directions/symmetry.md#sym-19--refine-a-cell-by-its-touched-vertices-alone--parked) | Refine a cell by its touched vertices alone | Parked | Opus 5.6 (catalog synthesis) |
+| [SYM-18](directions/symmetry.md#sym-18--record-a-symmetry-as-soon-as-it-is-known--active) | Record a symmetry as soon as it is known | Active | Opus 5.6 (catalog synthesis) |
+| [SYM-19](directions/symmetry.md#sym-19--refine-a-cell-by-its-touched-vertices-alone--active) | Refine a cell by its touched vertices alone | Active | Opus 5.6 (catalog synthesis) |
 
 ## Primal/LNS
 
@@ -515,7 +516,7 @@ An entry looks like this:
 | [HEUR-40](directions/primal-lns.md#heur-40--keep-an-exact-solution-over-one-that-gains-only-the-cutoff-step--parked) | Keep an exact solution over one that gains only the cutoff step | Parked | Opus 5.6, from its trace of the count `missed` in the `light` gate; all figures here are its own |
 | [HEUR-41](directions/primal-lns.md#heur-41--put-the-cost-signs-of-the-feasibility-pump-right--parked) | Put the cost signs of the feasibility pump right | Parked | Opus 5.6 (tree-size diagnosis) and, apart from it, the audit of the lanes thread |
 | [HEUR-42](directions/primal-lns.md#heur-42--scips-rounding-heuristics-in-every-root-cut-round--killed) | SCIP's rounding heuristics in every root cut round | Killed | Opus 5.6 (SCIP comparison) and the tree-gap thread, which found iskar's optimum by SCIP's shifting |
-| [HEUR-43](directions/primal-lns.md#heur-43--a-work-limit-for-line-search-rounding--reopened) | A work limit for line-search rounding | Reopened | the earlier primal work, which noticed that `linesearchRounding` has no work limit |
+| [HEUR-43](directions/primal-lns.md#heur-43--a-work-limit-for-line-search-rounding--active) | A work limit for line-search rounding | Active | the earlier primal work, which noticed that `linesearchRounding` has no work limit |
 | [HEUR-44](directions/primal-lns.md#heur-44--what-an-earlier-solution-could-give-at-most--landed) | What an earlier solution could give at most | Landed | Opus 5.6 (portfolio and primal-first thread), for the Space's request of 2026-12-23 |
 | [HEUR-45](directions/primal-lns.md#heur-45--conflict-dives-round-a-column-to-the-side-that-learned-conflicts-call-risky--parked) | Conflict dives: round a column to the side that learned conflicts call risky | Parked | Opus 5.6 (lanes and diving thread), from the conflict diving of Witzig and Gleixner in SCIP |
 | [HEUR-46](directions/primal-lns.md#heur-46--dives-from-the-incumbent-steered-by-the-proofs-of-dead-leaves--unexplored) | Dives from the incumbent, steered by the proofs of dead leaves | Unexplored | Opus 5.6 (subagent of the lanes and diving thread) |

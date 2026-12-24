@@ -262,9 +262,9 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** none recorded
 - **Mechanism:** Split each row into blocks of 16 entries and skip a block when a cheap bound shows that no entry in it can be tightened. Also called: M30, propagation block skipping.
 - **Evidence:** 14 models: 35.45% of visited entries could be skipped, but the net whole-solve CPU is 0.09104% against a line of 10%. No family reaches 5%.
-- **Decision:** Killed at the shadow screen, with no replay.
+- **Decision:** Killed at the shadow screen, with no replay. Its "Reopen if" was met on 2026-12-24 at single roots: propagation takes 88% of the CPU at the root of neos-5045105-creuse and 72% at that of biella1. PRE-41 answers it with a test of each entry, which needs no blocks and no bounds that are kept up to date. The blocks stay closed.
 - **Reopen if:** Propagation over long rows becomes a large share of CPU on a new model set.
-- **Links:** [screen](https://ampcode.com/threads/T-01a278cd-713b-774d-bb7f-fd61b865561b)
+- **Links:** [screen](https://ampcode.com/threads/T-01a278cd-713b-774d-bb7f-fd61b865561b), PRE-41
 
 ### PRE-25 · Tighten continuous and general-integer bounds with LPs (OBBT) · Killed
 
@@ -419,6 +419,17 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed by its line: at least 0.05 on at most one file. A full count needed 0.10 on three files from two families.
 - **Reopen if:** A separator that needs a finite flow bound is added and shows gains with these bounds on two families.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a317-02fa-7364-8192-72beef1a01f9)
+
+### PRE-41 · Pass over the row entries that fit in their row · Active
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (catalog synthesis)
+- **Cross-examined by:** the coordinator (Opus 5.6) read the diff in full and found no fault
+- **Mechanism:** Propagation takes every entry of a row through double-double arithmetic with a division, to see whether it tightens the bound of its column. An entry can only do so when |a| (ub - lb) is larger than the room that the row leaves. One product and one comparison in doubles show that most entries fit, and they are passed over. The room is taken a factor 1 - 1e-14 too small, so a doubtful entry still goes through the exact arithmetic. PRE-24 skipped blocks of 16 entries with bounds that had to be kept up to date; this test keeps nothing between two calls, so neither a sync that holds changes of the conflict pool back (`HighsConflictPool::Deferral`) nor the lanes of HEUR-37 can make it stale. Also called: `fitsInRow`, `roomInRow`, R.
+- **Evidence:** Lines in `RULE.md`, sha256 `4794b7b3…`, before any whole solve on a server; the base is HEUR-43's repair on `1c1f8708c`. **Every path is the same:** 70 files, seed 0, at 1 thread against the base with the repair, and at 8 threads with both changes against `1c1f8708c`. It is also the same on `5c549f9d2`, the next 2x stack as it stood without them: 70 files at 8 threads with both changes. **Instructions at 1 thread are 0.994 pooled over the 19 long files.** Of all 70 files the highest is 1.0001 (neos-913984) and the lowest are 0.875 (square23), 0.949 (gt2), 0.950 (enlight8) and 0.952 (pigeon-10). *Generated rows:* 1,000,000 models with sides put where an entry just fits or just doesn't, no difference; all four planted faults were caught. *Whole solves with the check behind every entry:* 18 of the 19 long files at 8 threads for up to 60 s, and ab67-40-100 at 1 thread, no difference. *Roots alone, no line:* 215 permitted files drawn at random, 200 s, both changes against `1c1f8708c`. 149 roots end in both builds and read 0.967 (0.951 to 0.981) of the instructions. 148 of them are on the same path. On the other, neos-4703857-ahuroa, the limit cut the base's last heuristic, and with 900 s both builds take the same path. The coordinator scored these rows again too. 11 are at 0.9 or less, and five of these owe it to this change alone: neos-3592146-hawea 0.585, ger50_17_trans 0.736, neos-585467 0.759, gen-ip016 0.885 and gen-ip021 0.896. *Seconds, for information (worker's own reading, not rescored):* both changes against the base in turns at 8 threads, four runs of each on a busy server, read 1.00 on rmatr100-p5, 0.92 on mine-90-10 and 1.02 on g200x740. *Where it was found:* neos-5045105-creuse and biella1, whose roots spend 88% and 72% of the CPU in propagation. Their root takes 0.231 and 0.333 of the CPU seconds. They were picked for that, so they say nothing about reach. *Share before the change, a profile and no speedup* (worker's figures, [per-node cost thread](https://ampcode.com/threads/T-01a2a480-4221-75a4-9819-68514c05c3ca), `2daea6905` on `8295a31e6`, 8 threads, one seed, up to 45 s a file): these loops take 1.9% of the wall on the 19 long files and 5.1% on 35 other permitted files. The most is 49% on neos-5051588-culgoa, 36% on neos-5045105-creuse, 23% on neos-585192 and 11% on neos-3703351-marne.
+- **Decision:** Lines 1 to 3 are met. The coordinator scored the raw rows with its own script, those on the stack too, and got the same paths and ratios. The change is on the next 2x stack as `03addbab4`, on top of HEUR-43's repair; the gates run once for the whole stack. It answers the "Reopen if" of PRE-24. No speedup is claimed.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-d1ba-7435-b2bb-e8a992b5645a), PRE-24, PRE-43, HEUR-43
 
 ### PRE-42 · Probe both sides of every integer column with an LP at the root · Parked
 
