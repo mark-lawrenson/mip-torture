@@ -6,12 +6,12 @@
     "ray": null,
     "relaxed": null
   },
-  "columns": 9,
-  "detail": "the solver reported an error: model-status-4-run--1",
-  "family": "judge:eq-on-100215-2623",
+  "columns": 8,
+  "detail": "claims z* >= 29, but a proven feasible point has objective 25",
+  "family": "judge:eq-on-100210-1774",
   "harness": "0.1.0",
-  "id": "crash-error-status-fda89325",
-  "kind": "crash.error-status",
+  "id": "wrong-false-optimal-bf315900",
+  "kind": "wrong.false-optimal",
   "options": {
     "abs_gap": "0",
     "presolve": "on",
@@ -20,7 +20,7 @@
     "threads": "1",
     "time_limit": "60"
   },
-  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/crash-error-status-fda89325",
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-false-optimal-bf315900",
   "rows": 4,
   "solver": "highs",
   "tolerances": {

@@ -6,12 +6,12 @@
     "ray": null,
     "relaxed": null
   },
-  "columns": 9,
-  "detail": "claims z* >= 4.149996279999256, but a proven feasible point has objective 3.74999639999928",
-  "family": "judge:mix-on-100218-1768",
+  "columns": 6,
+  "detail": "the solver reported an error: model-status-4-run--1",
+  "family": "judge:eq-on-100211-3366",
   "harness": "0.1.0",
-  "id": "wrong-false-optimal-5b06c8a1",
-  "kind": "wrong.false-optimal",
+  "id": "crash-error-status-91bdd769",
+  "kind": "crash.error-status",
   "options": {
     "abs_gap": "0",
     "presolve": "on",
@@ -20,7 +20,7 @@
     "threads": "1",
     "time_limit": "60"
   },
-  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-optimal-5b06c8a1",
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/crash-error-status-91bdd769",
   "rows": 2,
   "solver": "highs",
   "tolerances": {

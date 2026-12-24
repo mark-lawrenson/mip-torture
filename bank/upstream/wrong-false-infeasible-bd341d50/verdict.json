@@ -6,12 +6,12 @@
     "ray": null,
     "relaxed": null
   },
-  "columns": 8,
-  "detail": "claims z* >= 29, but a proven feasible point has objective 25",
-  "family": "judge:eq-on-100210-1774",
+  "columns": 9,
+  "detail": "claims z* >= +inf, but a proven feasible point has objective 17",
+  "family": "judge:eq-on-100219-3208",
   "harness": "0.1.0",
-  "id": "wrong-false-optimal-bf315900",
-  "kind": "wrong.false-optimal",
+  "id": "wrong-false-infeasible-bd341d50",
+  "kind": "wrong.false-infeasible",
   "options": {
     "abs_gap": "0",
     "presolve": "on",
@@ -20,8 +20,8 @@
     "threads": "1",
     "time_limit": "60"
   },
-  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-optimal-bf315900",
-  "rows": 4,
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-false-infeasible-bd341d50",
+  "rows": 3,
   "solver": "highs",
   "tolerances": {
     "feasibility": "1e-6",

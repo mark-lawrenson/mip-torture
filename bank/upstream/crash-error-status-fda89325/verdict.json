@@ -7,11 +7,11 @@
     "relaxed": null
   },
   "columns": 9,
-  "detail": "claims z* >= +inf, but a proven feasible point has objective 17",
-  "family": "judge:eq-on-100219-3208",
+  "detail": "the solver reported an error: model-status-4-run--1",
+  "family": "judge:eq-on-100215-2623",
   "harness": "0.1.0",
-  "id": "wrong-false-infeasible-bd341d50",
-  "kind": "wrong.false-infeasible",
+  "id": "crash-error-status-fda89325",
+  "kind": "crash.error-status",
   "options": {
     "abs_gap": "0",
     "presolve": "on",
@@ -20,8 +20,8 @@
     "threads": "1",
     "time_limit": "60"
   },
-  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-infeasible-bd341d50",
-  "rows": 3,
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/crash-error-status-fda89325",
+  "rows": 4,
   "solver": "highs",
   "tolerances": {
     "feasibility": "1e-6",

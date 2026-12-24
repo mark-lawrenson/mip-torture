@@ -130,13 +130,13 @@ fixed = "1ee20d15c"
 kind = "wrong.self-inconsistent"
 upstream = "1.16.1"
 entry = "wrong-self-inconsistent-e9a96b83"
+fixed = "e3ebc291e1d7f294fdf47b520c5626158d8fdb85"
 about = """
 4 columns, 2 rows, tolerance-edge, a maximisation. "Optimal" at -28, which is the optimum, with a
 bound of -21.000007. Presolve and feasibility jump off, one thread. -21.000007 is the LP bound of
 a point whose integer column is 1e-6 off, and rounding it misses a row by 8e-6. 1.16.1, the fork
-at ba6844b28 and the 2x head 8295a31e6 say so on 24 of 24 runs, at one and eight threads. The next
-repairs, at e7fac2d21, give -28 on 12 of 12. Added on 2026-12-23, after `run edge` failed on it for
-8295a31e6."""
+at ba6844b28 and the 2x head 8295a31e6 say so on 24 of 24 runs, at one and eight threads. With the
+repair the bound is -28 too. Added on 2026-12-23, after `run edge` failed on it for 8295a31e6."""
 
 [[skip]]
 kind = "wrong.false-optimal"
@@ -444,6 +444,56 @@ seeds. getCurrentAggregation drops a coefficient whose term is at most 1e-9 and 
 the aggregated row at 0. Found by a search that climbed on the size of that error, not by a battery.
 The search ended at three models that differ in a few numbers, so they are related and say nothing
 about how often this happens. This is the smallest."""
+
+[[skip]]
+kind = "crash.error-status"
+upstream = "1.16.1"
+entry = "crash-error-status-91bdd769"
+fixed = "8097611a64bcbd1916450e2bea7b9c2de888f288"
+about = """
+6 columns, 2 rows, with an equation. "Solve error" where 11 is the optimum, presolve on, one thread, at
+10 of 10 seeds. Presolve reduces the model to nothing, and the solution that comes back misses a row
+by 3e-6. The fork drops it too, and then solves the MIP again without presolve."""
+
+[[skip]]
+kind = "crash.error-status"
+upstream = "1.16.1"
+entry = "crash-error-status-fda89325"
+fixed = "8097611a64bcbd1916450e2bea7b9c2de888f288"
+about = """
+9 columns, 4 rows, with equations. "Solve error" where 35 is the optimum, presolve on, one thread, at
+10 of 10 seeds. The cause and the repair are those of 91bdd769: the solution of the empty reduced
+model has the value 16 and misses a row by 3e-6."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-5b06c8a1"
+fixed = "8097611a64bcbd1916450e2bea7b9c2de888f288"
+about = """
+9 columns, 2 rows. "Optimal" at 4.15 with a bound of 1.75, where a point of 3.75 is proven. Presolve
+on, one thread, at 10 of 10 seeds. A solution of value 1.75 misses a row by 2e-6. HiGHS drops it, and
+at a restart presolve takes it for the optimum. The fork ends such a restart as a solve error
+(48c20aa6a) and solves the MIP again without presolve."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-bd341d50"
+fixed = "3df2e2d105746718aea77bf252aed39c0c44266c"
+about = """
+9 columns, 3 rows, with an equation. "Infeasible" where 17 is the optimum, presolve on, one thread, at
+10 of 10 seeds. The fork is right from the commit on that no longer drops a term of at most 1e-9 from an
+equation of a MIP unless it is a rounding error. An equation has no slack for what is dropped."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-bf315900"
+fixed = "3df2e2d105746718aea77bf252aed39c0c44266c"
+about = """
+8 columns, 4 rows, with an equation. "Optimal" at 29 where a point of 25 is proven, presolve on, one
+thread, at 10 of 10 seeds. The repair is that of bd341d50."""
 
 [[skip]]
 kind = "crash.error-status"
