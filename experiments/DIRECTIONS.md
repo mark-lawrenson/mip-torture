@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 42 | 69 |
 | [LP kernel](#lp-kernel) | 7 | 2 | 8 | 2 | 10 | 45 | 74 |
 | [Cuts](#cuts) | 3 | 0 | 11 | 1 | 6 | 42 | 63 |
-| [Presolve](#presolve) | 2 | 0 | 15 | 0 | 3 | 19 | 39 |
+| [Presolve](#presolve) | 3 | 0 | 15 | 0 | 3 | 19 | 40 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
 | [Symmetry](#symmetry) | 2 | 0 | 5 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 1 | 2 | 9 | 3 | 3 | 32 | 50 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 34 | 7 | 82 | 13 | 55 | 258 | 449 |
+| All | 35 | 7 | 82 | 13 | 55 | 258 | 450 |
 
 ## Tree size
 
@@ -406,6 +406,7 @@ An entry looks like this:
 | [PRE-39](directions/presolve.md#pre-39--a-horizon-and-integer-times-for-scheduling-models--parked) | A horizon and integer times for scheduling models | Parked | Opus 5.6 (dual-bound thread) |
 | [PRE-40](directions/presolve.md#pre-40--upper-bounds-of-flows-from-the-absence-of-cycles--killed) | Upper bounds of flows from the absence of cycles | Killed | Opus 5.6 (dual-bound thread) |
 | [PRE-42](directions/presolve.md#pre-42--probe-both-sides-of-every-integer-column-with-an-lp-at-the-root--parked) | Probe both sides of every integer column with an LP at the root | Parked | Opus 5.6 (root-to-proof thread) |
+| [PRE-43](directions/presolve.md#pre-43--read-less-for-each-row-of-a-changed-bound--active) | Read less for each row of a changed bound | Active | Opus 5.6 (thread on the time outside the node LP), from its profile of propagation |
 
 ## Conflict analysis
 

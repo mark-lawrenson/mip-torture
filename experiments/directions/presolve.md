@@ -430,3 +430,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** No brief. The line was 0.95 or less, with supportcase17 and without it. The direction isn't closed by its rule either, because that needed both readings above 0.95 and they are 0.948 and 0.947. All of this is a ceiling: no solver has the optimum at the root.
 - **Reopen if:** Two more permitted files gain the way supportcase17 does, or a signal known at the end of the root picks the files where probing pays.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a480-4bd0-74c6-a109-7fdfcd5d7a40), [diagnosis](https://ampcode.com/artifacts/root-to-proof-diagnosis-43b4ddde-a468-4fd7-8aa1-1c43cce551b5), PRE-25, PRE-28, TREE-06, TREE-35, TREE-70
+
+### PRE-43 · Read less for each row of a changed bound · Active
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (thread on the time outside the node LP), from its profile of propagation
+- **Cross-examined by:** none yet; the coordinator (Opus 5.6) set the lines and has not read the diff
+- **Mechanism:** When a bound changes, HiGHS goes through all rows of the column, moves their activities and marks the rows that may now propagate. This took 4% of the wall on the 19 long files at 8 threads, 39% on ab67-40-100. For each row the code looked up its arrays again, asked again whether the bound is infinite, and worked out whether a side of the row is redundant before it asked whether the row is near enough to propagate. One function now does the pass for both bounds. It reads what the loop doesn't change once, gives a released bound a short loop, and asks about redundancy last. Every result stays the same to the bit. Also called: row pass, `updateRowActivities`, `nodecost-activity`, `RULE-act.md`, jobs `480-60` to `480-63`.
+- **Evidence:** `8ea4b294c` on `03addbab4`, 69 allowed files, seed 0: the same path at 1 and 8 threads, and at 1 thread 0.9913 of the instructions (geometric mean; pooled 0.9927), with 1.0000 at most. Lowest air03 0.828, ab67-40-100 0.919 and supportcase16 0.933. A build that makes every pass both ways finds no difference in 738 runs and in 1,250 more on models with infinite bounds and with lifting on.
+- **Decision:** All lines set before the runs are met. It joins the next set of same-path changes. No gate has run, and no time is claimed. A build of the full stack has to keep the path once more.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a480-4221-75a4-9819-68514c05c3ca), PRE-24, LP-73, CUT-65
