@@ -56,7 +56,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 47 | 70 |
 | [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 42 | 69 |
-| [LP kernel](#lp-kernel) | 8 | 2 | 8 | 1 | 11 | 45 | 75 |
+| [LP kernel](#lp-kernel) | 8 | 1 | 9 | 1 | 11 | 45 | 75 |
 | [Cuts](#cuts) | 4 | 0 | 11 | 1 | 6 | 43 | 65 |
 | [Presolve](#presolve) | 4 | 0 | 16 | 0 | 3 | 19 | 42 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 40 | 6 | 81 | 12 | 57 | 259 | 455 |
+| All | 40 | 5 | 82 | 12 | 57 | 259 | 455 |
 
 ## Tree size
 
@@ -229,7 +229,7 @@ An entry looks like this:
 | [LP-07](directions/lp-kernel.md#lp-07--highss-parallel-dual-simplex-for-stuck-energy-roots--parked) | HiGHS's parallel dual simplex for stuck energy roots | Parked | Fable 5.2 (combinations and repairs oracle, brief 9) |
 | [LP-08](directions/lp-kernel.md#lp-08--choose-primal-or-devex-simplex-for-the-clean-up-after-crossover--parked) | Choose primal or Devex simplex for the clean-up after crossover | Parked | Opus 5.5 (HiPO and Simplex workers) |
 | [LP-09](directions/lp-kernel.md#lp-09--hipo-system-choice-by-cost-with-a-fresh-ipx-restart--parked) | HiPO system choice by cost, with a fresh IPX restart | Parked | Fable 5.2 (fifth wave to 2x) |
-| [LP-10](directions/lp-kernel.md#lp-10--work-budget-on-cold-dual-simplex-then-hipo-for-standalone-lps--reopened) | Work budget on cold dual simplex, then HiPO, for standalone LPs | Reopened | Fable 5.2 (sixth wave to 2x) |
+| [LP-10](directions/lp-kernel.md#lp-10--work-budget-on-cold-dual-simplex-then-hipo-for-standalone-lps--parked) | Work budget on cold dual simplex, then HiPO, for standalone LPs | Parked | Fable 5.2 (sixth wave to 2x) |
 | [LP-11](directions/lp-kernel.md#lp-11--keep-a-stack-of-simplex-iterates-with-their-factors-at-nodes--parked) | Keep a stack of simplex iterates with their factors at nodes | Parked | Fable 5.2 (roadmap, Track 4) for factor reuse; Opus 5.5 (Track 4 worker) for the stack |
 | [LP-12](directions/lp-kernel.md#lp-12--compute-fresh-steepest-edge-weights-by-columns--parked) | Compute fresh steepest-edge weights by columns | Parked | Fable 5.2 (LP gap hunt) |
 | [LP-13](directions/lp-kernel.md#lp-13--small-identical-path-simplex-items-waiting-to-land--landed) | Small identical-path simplex items waiting to land | Landed | Opus 5.5 (Simplex and LP relaxation workers) |
