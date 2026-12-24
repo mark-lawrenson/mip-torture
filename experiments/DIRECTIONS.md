@@ -63,9 +63,9 @@ An entry looks like this:
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 2 | 1 | 9 | 3 | 3 | 35 | 53 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
-| [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 2 | 20 |
+| [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 3 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 42 | 5 | 87 | 13 | 58 | 284 | 489 |
+| All | 42 | 5 | 87 | 13 | 58 | 285 | 490 |
 
 ## Tree size
 
@@ -599,6 +599,7 @@ An entry looks like this:
 | [MEAS-18](directions/measurement.md#meas-18--ten-minute-screen-that-stops-dead-ideas--landed) | Ten-minute screen that stops dead ideas | Landed | the owner, through the HiGHS Research Space |
 | [MEAS-19](directions/measurement.md#meas-19--where-8-threads-lose-their-time-on-the-2x-head--landed) | Where 8 threads lose their time on the 2x head | Landed | the HiGHS Research Space, in its request of 2026-12-24 |
 | [MEAS-20](directions/measurement.md#meas-20--what-eight-real-threads-pay-in-cycles-for-the-work-of-eight-simulated-workers--parked) | What eight real threads pay in cycles for the work of eight simulated workers | Parked | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |
+| [MEAS-21](directions/measurement.md#meas-21--does-a-tree-node-get-dearer-through-a-run-on-hard-files--killed) | Does a tree node get dearer through a run on hard files | Killed | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |
 
 ## Rust port
 
