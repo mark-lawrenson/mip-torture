@@ -720,11 +720,14 @@ upstream = "1.16.1"
 entry = "incomplete-no-answer-631bc8e9"
 bank = "bank/lp"
 solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "b8c0c3296241faa90bd5a6f159cc743fa700f152"
 about = """
 3 columns, 23 rows, lp-optimum, a maximisation. HiPO solves the presolved LP, and after
 postsolve HiGHS finds the point violates its tolerances by 5.5e4 relative and changes
 "optimal" to "unknown". Any system, presolve choose, crossover off; presolve off or crossover
-on solves it. Found on the fork at 706f70a0d, which gives the same answer, as 9487c0d57 does."""
+on solves it. Found on the fork at 706f70a0d, which gives the same answer, as 9487c0d57 does.
+The fork at b8c0c3296 solves it and its parent doesn't: presolve no longer lets the implied bounds
+on a row dual cross. 442ef5fb7 solves it on reference BLAS at 32 and 64 bits too."""
 
 [[skip]]
 kind = "incomplete.no-answer"
@@ -732,11 +735,14 @@ upstream = "1.16.1"
 entry = "incomplete-no-answer-92479e61"
 bank = "bank/lp"
 solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "b8c0c3296241faa90bd5a6f159cc743fa700f152"
 about = """
 5 columns, 20 rows, lp-optimum. As 631bc8e9: after postsolve the point violates the
 tolerances by 5e6 relative and "optimal" becomes "unknown". Any system, presolve choose,
 crossover off; presolve off or crossover on solves it. The fork at 706f70a0d and 9487c0d57
-gives the same answer."""
+gives the same answer.
+The fork at b8c0c3296 solves it and its parent doesn't: presolve no longer lets the implied bounds
+on a row dual cross. 442ef5fb7 solves it on reference BLAS at 32 and 64 bits too."""
 
 [[skip]]
 kind = "wrong.infeasible-point"
@@ -871,7 +877,10 @@ about = """
 crossover, and crossover then runs to the time limit of 5 seconds, at 32 and 64 bits.
 System choose or normaleq with crossover on; the augmented system, or crossover off,
 solves it. Presolve off. Upstream on OpenBLAS solves it. The fork at 9487c0d57 on
-reference BLAS gives the same answer."""
+reference BLAS gives the same answer.
+The fork at 442ef5fb7 solves it at 32 and 64 bits, but the fault is open: since 2e2ca480d HiPO ends
+at another point. From the old one IPX makes no progress and doesn't stop, 152,445 iterations in
+5 seconds on the fork at 0161a0e89, and its code is the same at 442ef5fb7."""
 
 [[skip]]
 kind = "incomplete.no-answer"
@@ -946,12 +955,15 @@ upstream = "1.16.1"
 entry = "incomplete-no-answer-b23073d3"
 bank = "bank/lp"
 solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "b8c0c3296241faa90bd5a6f159cc743fa700f152"
 about = """
 4 columns, 20 rows, lp-optimum. Presolve reduces the LP to empty, so HiPO never runs, and
 the postsolved point has a dual infeasibility of 10 (0.256 relative): "optimal" becomes
 "unknown". Any system, presolve choose, crossover off; presolve off or crossover on solves
 it. IPX ends the same way, simplex does not. Found by the Rust port's check of the fork at
-9487c0d57, which gives the same answer."""
+9487c0d57, which gives the same answer.
+The fork at b8c0c3296 solves it and its parent doesn't: presolve no longer lets the implied bounds
+on a row dual cross. 442ef5fb7 solves it on reference BLAS at 32 and 64 bits too."""
 
 [[skip]]
 kind = "wrong.infeasible-point"
