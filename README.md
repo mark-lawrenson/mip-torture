@@ -41,10 +41,11 @@ its 95% interval (below `1` is faster):
   ([`cc9d0efb8`](https://github.com/mark-lawrenson/HiGHS/commit/cc9d0efb85c87e27c0a5db005bcdaf3b7f62ebfb):
   presolve, LU/vector kernels, LP-relaxation reuse, scheduler, time-limit, and
   HiPO stall fixes), gated on correctness, path identity, and instruction counts.
-- The first run for a 2x milestone, on 23 December 2026, missed. An experimental stack
-  that is not on `master` measured 0.589 (0.412–0.860) at 8 threads on 40 MIPLIB files
-  kept out of development, against a target of 0.50. It crashed on 5 timed answers, and the
-  benchmark counts each crash as ten time limits. The cause is still being traced.
+- An experimental stack that is not on `master` met the programme's 2x milestone on
+  24 December 2026. At 8 threads on 40 MIPLIB files kept out of development it measured
+  0.336 (0.251–0.448) of upstream 1.16.1's time, about 3.0× as fast, against a target of
+  0.50, with no failed answer. It is no result on a public benchmark. The first attempt, a
+  day earlier, missed: 0.589 (0.412–0.860), with 5 crashes that have since been repaired.
 - Ideas that failed to hold: a faster clique lookup matched unmodified MIPLIB
   files yet ran 1.4–1.7× slower on rewritten neighbours; branching, heuristic
   budget, and deterministic work-clock tweaks failed to beat random-seed noise.
