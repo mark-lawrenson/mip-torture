@@ -55,8 +55,8 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 4 | 1 | 11 | 3 | 5 | 49 | 73 |
-| [Parallel search](#parallel-search) | 8 | 1 | 13 | 1 | 5 | 44 | 72 |
-| [LP kernel](#lp-kernel) | 8 | 1 | 9 | 1 | 11 | 45 | 75 |
+| [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 44 | 73 |
+| [LP kernel](#lp-kernel) | 10 | 1 | 9 | 1 | 11 | 56 | 88 |
 | [Cuts](#cuts) | 4 | 0 | 12 | 1 | 6 | 44 | 67 |
 | [Presolve](#presolve) | 4 | 0 | 17 | 0 | 3 | 19 | 43 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 13 | 2 | 19 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 43 | 5 | 85 | 12 | 58 | 266 | 469 |
+| All | 45 | 5 | 86 | 12 | 58 | 277 | 483 |
 
 ## Tree size
 
@@ -220,6 +220,7 @@ An entry looks like this:
 | [PAR-70](directions/parallel-search.md#par-70--open-the-tree-on-idle-threads-while-the-root-still-cuts--killed) | Open the tree on idle threads while the root still cuts | Killed | Opus 5.6 (solo-worker wall thread), for the Space's request of 2026-12-23 |
 | [PAR-71](directions/parallel-search.md#par-71--rolling-epochs-without-a-round-barrier-with-live-plunges--killed) | Rolling epochs without a round barrier, with live plunges | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 | [PAR-72](directions/parallel-search.md#par-72--idle-cores-solve-the-next-strong-branching-trials-from-one-fixed-start--active) | Idle cores solve the next strong-branching trials from one fixed start | Active | Opus 5.6 (structural LP-engine thread, Brief B), as the repaired strong-branching half of PAR-55 |
+| [PAR-73](directions/parallel-search.md#par-73--idle-cores-race-each-node-lp-with-other-pivot-rules--parked) | Idle cores race each node LP with other pivot rules | Parked | Opus 5.6 (structural LP-engine thread) |
 | [PAR-74](directions/parallel-search.md#par-74--run-a-trees-first-sub-mip-beside-the-tree-and-hand-its-solution-over-later--killed) | Run a tree's first sub-MIP beside the tree and hand its solution over later | Killed | Opus 5.6 (solo-worker wall thread) |
 
 ## LP kernel
@@ -301,6 +302,19 @@ An entry looks like this:
 | [LP-73](directions/lp-kernel.md#lp-73--skip-zero-values-when-a-node-lps-point-is-checked-and-priced--active) | Skip zero values when a node LP's point is checked and priced | Active | Opus 5.6 (small-win batch), from a hunt through the code around the node LPs |
 | [LP-74](directions/lp-kernel.md#lp-74--carry-the-work-around-a-nodes-lp-over-from-the-last-node--killed) | Carry the work around a node's LP over from the last node | Killed | the coordinator (Opus 5.6), after a profile of the wall outside the node LP by T-01a2a480-4221 |
 | [LP-75](directions/lp-kernel.md#lp-75--take-the-error-of-a-product-from-a-fused-multiply-add--active) | Take the error of a product from a fused multiply-add | Active | Opus 5.6 (thread on the time outside the node LP), which wrote the change |
+| [LP-77](directions/lp-kernel.md#lp-77--break-ties-of-the-ratio-test-by-the-length-of-the-column--active) | Break ties of the ratio test by the length of the column | Active | Opus 5.6 (structural LP-engine thread) |
+| [LP-78](directions/lp-kernel.md#lp-78--keep-the-kernels-scales-weights-and-factor-when-cut-rows-come-and-go--killed) | Keep the kernel's scales, weights and factor when cut rows come and go | Killed | Opus 5.6 (structural LP-engine thread, Brief A) |
+| [LP-79](directions/lp-kernel.md#lp-79--leave-far-slack-rows-asleep-in-a-node-lp--killed) | Leave far slack rows asleep in a node LP | Killed | Opus 5.6 (structural LP-engine thread) |
+| [LP-80](directions/lp-kernel.md#lp-80--choose-the-leaving-row-of-a-node-lp-by-its-real-gain--killed) | Choose the leaving row of a node LP by its real gain | Killed | Opus 5.6 (structural LP-engine thread) |
+| [LP-81](directions/lp-kernel.md#lp-81--several-pivots-of-a-node-lp-share-one-pass-through-the-factor--killed) | Several pivots of a node LP share one pass through the factor | Killed | Opus 5.6 (structural LP-engine thread), after the suboptimization of parallel dual simplex codes |
+| [LP-82](directions/lp-kernel.md#lp-82--a-second-core-works-inside-every-node-lp--killed) | A second core works inside every node LP | Killed | Opus 5.6 (structural LP-engine thread) |
+| [LP-83](directions/lp-kernel.md#lp-83--scale-each-row-over-the-columns-that-can-move--killed) | Scale each row over the columns that can move | Killed | Opus 5.6 (structural LP-engine thread) |
+| [LP-84](directions/lp-kernel.md#lp-84--let-columns-that-cant-enter-a-node-lp-sleep--killed) | Let columns that can't enter a node LP sleep | Killed | Opus 5.6 (structural LP-engine thread) |
+| [LP-85](directions/lp-kernel.md#lp-85--stop-a-node-lp-before-its-optimum-and-let-the-next-lp-go-on-from-there--killed) | Stop a node LP before its optimum and let the next LP go on from there | Killed | Opus 5.6 (structural LP-engine thread) |
+| [LP-86](directions/lp-kernel.md#lp-86--store-the-matrix-of-a-node-lp-in-half-the-space--killed) | Store the matrix of a node LP in half the space | Killed | Opus 5.6 (structural LP-engine thread), for the Space's request of 2026-12-24 |
+| [LP-87](directions/lp-kernel.md#lp-87--follow-the-steepest-edge-weights-with-random-projections--killed) | Follow the steepest-edge weights with random projections | Killed | Opus 5.6 (structural LP-engine thread) |
+| [LP-88](directions/lp-kernel.md#lp-88--put-the-solvers-memory-in-2-mb-pages--killed) | Put the solver's memory in 2 MB pages | Killed | Opus 5.6 (structural LP-engine thread) |
+| [LP-89](directions/lp-kernel.md#lp-89--give-up-a-tableau-row-of-the-degenerate-duals-before-it-is-formed--active) | Give up a tableau row of the degenerate duals before it is formed | Active | Opus 5.6 (structural LP-engine thread) |
 
 ## Cuts
 

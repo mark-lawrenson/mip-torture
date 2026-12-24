@@ -783,6 +783,17 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Not applicable while active.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a528-d01a-7113-92e6-6b02f7941490), [briefs](https://ampcode.com/artifacts/lp-engine-briefs-19847ad1-60cf-4daa-add0-c9fbb343da0c), PAR-07, PAR-33, PAR-55, PAR-65, PAR-74
 
+### PAR-73 · Idle cores race each node LP with other pivot rules · Parked
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (structural LP-engine thread)
+- **Cross-examined by:** none recorded
+- **Mechanism:** The same LP from the same start takes very different numbers of pivots under rules that are equally good on average. While fewer than eight workers have a node, idle threads solve each LP of a worker with another scaling rule each, and the search goes on from the one that needs the least counted work. It would also shorten LPs that nobody can solve ahead: children, cut rounds and nodes from the queue. PAR-35 and PAR-67 raced whole solves, LP-52 different solvers. Also called: LP race.
+- **Evidence:** Replay on `5c549f9d2`, 1 thread, seed 0, LPs of 17 long files solved from the same basis under 12 scaling rules. The best of four rules takes 0.820 of today's pivots, of eight 0.795, with the rules for a file picked on other files. Three threads are idle for 32% to 100% of a file's LP time on the critical path (57 solves, 8 threads). That makes 4.0% of the 8-thread wall for four rules, and 2.2% without the trials and second children that PAR-72 solves ahead. Nothing is charged for copying the state to the helpers and the winner's state back, or for the wait until no other rule can win. PAR-67 failed on that wait, because the work clock ticked unevenly.
+- **Decision:** Parked behind PAR-72, which wants the same idle threads and saves more with them.
+- **Reopen if:** PAR-72 lands with its helpers, and the kernel's counted work follows its time within about 10% for each LP.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a528-d01a-7113-92e6-6b02f7941490), LP-52, LP-77, LP-83, PAR-35, PAR-67, PAR-72
+
 ### PAR-74 · Run a tree's first sub-MIP beside the tree and hand its solution over later · Killed
 
 - **Theme:** Parallel search
