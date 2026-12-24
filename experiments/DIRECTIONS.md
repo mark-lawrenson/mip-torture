@@ -61,11 +61,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 2 | 0 | 15 | 0 | 3 | 19 | 39 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
 | [Symmetry](#symmetry) | 2 | 0 | 5 | 1 | 2 | 9 | 19 |
-| [Primal/LNS](#primallns) | 1 | 2 | 8 | 3 | 3 | 32 | 49 |
+| [Primal/LNS](#primallns) | 1 | 2 | 9 | 3 | 3 | 32 | 50 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 34 | 8 | 80 | 13 | 55 | 257 | 447 |
+| All | 34 | 8 | 81 | 13 | 55 | 257 | 448 |
 
 ## Tree size
 
@@ -519,6 +519,7 @@ An entry looks like this:
 | [HEUR-47](directions/primal-lns.md#heur-47--dives-from-the-incumbent-by-propagation-alone--unexplored) | Dives from the incumbent by propagation alone | Unexplored | Opus 5.6 (subagent of the lanes and diving thread) |
 | [HEUR-48](directions/primal-lns.md#heur-48--start-some-plunges-at-the-open-nodes-nearest-to-a-new-incumbent--unexplored) | Start some plunges at the open nodes nearest to a new incumbent | Unexplored | Opus 5.6 (subagent of the lanes and diving thread) |
 | [HEUR-49](directions/primal-lns.md#heur-49--dive-rules-of-other-solvers-inside-the-lanes-boxes--killed) | Dive rules of other solvers inside the lanes' boxes | Killed | Opus 5.6 (lanes and diving thread), for the request of 2026-12-23 to hold HiGHS's dives against those of commercial solvers |
+| [HEUR-50](directions/primal-lns.md#heur-50--lanes-before-the-first-solution-charge-for-broken-rows--parked) | Lanes before the first solution: charge for broken rows | Parked | Opus 5.6 (lanes and diving thread), for a question of the root-to-proof thread |
 
 ## Structural
 
