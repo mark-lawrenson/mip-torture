@@ -17,22 +17,25 @@ failure without slowing the solver down.
 
 ## Results so far
 
-### Experimental 8-thread stack (~3× faster on unseen MIPLIB models)
+### Experimental 8-thread stack (about 3 times as fast on unseen MIPLIB models)
 
 An experimental 8-thread build (`8295a31e6`, not yet merged to `master`) cuts
-deterministic solve time to **0.3364×** of upstream **HiGHS 1.16.1** (about
-**3.0× faster**, 95% CI `0.2512–0.4477`):
+deterministic solve time to **0.3364×** of upstream **HiGHS 1.16.1** (**about 3
+times as fast**, 95% CI `0.2512–0.4477`), beating our goal of half of upstream's
+time:
 
-- Tested on **40 MIPLIB models** kept out of development (`speedup wide`, 4 rounds,
-  8 deterministic threads, 300 s limit, dedicated Ryzen 7 7700, same PGO/LTO build
-  profile on both builds).
-- **57 wins, 4 losses** across 66 qualifying pairs on 29 models, with **0 crashes**
-  and **0 wrong answers**.
+- Tested on **40 public MIPLIB models** kept out of development (`speedup wide`,
+  4 rounds, 8 deterministic threads, 300 s limit, dedicated Ryzen 7 7700, same
+  PGO/LTO build profile on both builds).
+- **57 wins, 4 losses** across 66 pairs that reached the 20 s time floor across
+  29 models, with **0 crashes** and **no timed answer failing the checks** (on
+  these files the harness checks answers mainly against upstream's, not against
+  an exact proof).
 - Faster on the smaller suites too: `0.974×` on generated models (`bench-t8`),
   `0.649×` on small MIPLIB models (`corpus-bench-t8`), and `0.178×` on the 19
   development long models (`long-bench-t8`, 7 pairs).
-- Caveats: this stack is not on `master` yet (it still carries known open issues
-  tracked in the ledger, and its components are being landed individually), and
+- Caveats: this stack is not on `master` yet (it still carries known open faults
+  recorded in the ledger, and its components are being landed individually), and
   the 40 held-out models are not a public benchmark.
 
 **In progress:** a single run of this exact build against HiGHS 1.16.1 on 30
@@ -43,12 +46,13 @@ toward larger structural speedups.
 
 ### Landed on HiGHS `master`
 
-`master` is separate from the experimental stack above. Verified head-to-head
-`speedup` runs on `master` against **HiGHS 1.16.1** measure **23–24% lower solve
-time** on long MIPLIB models in deterministic mode, and **37.6% lower solve
-time** with opt-in opportunistic 8-thread search. Each ratio is fork time
-divided by HiGHS 1.16.1 time on identical models, with its 95% interval (below
-`1` is faster):
+`master` is separate from the experimental stack above. Earlier verified
+head-to-head `speedup` runs against **HiGHS 1.16.1** measured **23–24% lower
+solve time** on long MIPLIB models in deterministic mode (`e6a8d86` at 1 thread,
+`cecf8de` at 8 threads), and **37.6% lower solve time** with opt-in
+opportunistic 8-thread search (`77c3c66`). Each ratio is fork time divided by
+HiGHS 1.16.1 time on identical models, with its 95% interval (below `1` is
+faster):
 
 | Mode | Fork commit | Generated | Small MIPLIB | Long MIPLIB |
 | --- | --- | --- | --- | --- |
@@ -56,22 +60,26 @@ divided by HiGHS 1.16.1 time on identical models, with its 95% interval (below
 | 8 threads, deterministic | [`cecf8de`](https://github.com/mark-lawrenson/HiGHS/commit/cecf8de0f59826efcb78ad04bf18027cd3310948) (20 Dec 2026) | 1.0015 (0.9987–1.0040) | **0.9262** (0.8950–0.9645) | **0.7616** (0.6641–0.8383) |
 | 8 threads, `mip_opportunistic_search` on | [`77c3c66`](https://github.com/mark-lawrenson/HiGHS/commit/77c3c668ee950023f7b4effb04fd7877c5c84acc) (19 Dec 2026) | not run | not run | **0.624** (0.524–0.727) |
 
-- Deterministic 8-thread `cecf8de` won 16 of 20 bracketed long pairs and lost 0.
+- Deterministic 8-thread `cecf8de` won 16 of 20 qualifying long pairs (20 s or
+  longer) and lost 0.
 - `mip_opportunistic_search` (off by default) ends a parallel round once
   `max(4, n/2)` workers finish, so node counts vary between runs. Against 1.16.1
   it won all 15 decided long pairs and solved 18 of 18 models within 300 s
   (upstream solved 14); against the prior fork build (`d1febfb`) it passed all
   three batteries twice (`0.891` and `0.8361` on long models).
 - Since `cecf8de`, `master` (now at [`d6e716fa3`](https://github.com/mark-lawrenson/HiGHS/commit/d6e716fa32ee7653358c5ec88b7416080081ddec))
-  has landed instruction-level speedups, a `HighsTreeSearch` refactor, root LP
-  hand-off to HiPO/IPX, and extensive presolve, simplex, clique-table, and
-  restart correctness fixes through [`b483842cd`](https://github.com/mark-lawrenson/HiGHS/commit/b483842cd9602fda1ce99aba60f9fca38168ad32)
-  and `d6e716fa3`. All **40** upstream HiGHS 1.16.1 MIP bugs tracked in
-  `batteries/skips.toml` are now fixed on `master`.
+  has landed a set of repairs and small savings ([`50d4ff859`](https://github.com/mark-lawrenson/HiGHS/commit/50d4ff85903bffda6489dcd9dfaa0e3cd9795142)),
+  a `HighsTreeSearch` refactor, root LP hand-off to HiPO/IPX, and extensive
+  presolve, simplex, clique-table, and restart correctness fixes through
+  [`b483842cd`](https://github.com/mark-lawrenson/HiGHS/commit/b483842cd9602fda1ce99aba60f9fca38168ad32)
+  and `d6e716fa3`. All **40** recorded failing MIP cases of upstream HiGHS 1.16.1
+  in `batteries/skips.toml` are now fixed on `master`.
 - Twelve regressions from accepted fork changes have been recorded in total (ten
   in HiPO, one MIP clique-table crash fixed in [`cdb210c`](https://github.com/mark-lawrenson/HiGHS/commit/cdb210c74c7ffca692918d8b277544e4224df220),
   and one primal-simplex issue fixed in [`fb6cefc`](https://github.com/mark-lawrenson/HiGHS/commit/fb6cefc41c6dba1e19ec77e13d1454831352fc5a));
-  all twelve are fixed.
+  all twelve are fixed. `master` still has known open faults: two HiPO cases that
+  end without a proper answer, and a generated 18-row model that crashes at some
+  seeds and can end at a wrong optimum.
 - Ideas that failed to hold: a faster clique lookup matched unmodified MIPLIB
   files yet ran 1.4–1.7× slower on rewritten neighbours; branching, heuristic
   budget, and deterministic work-clock tweaks failed to beat random-seed noise.
@@ -109,7 +117,7 @@ three upstream IPX skips, remain open.
 ### The Rust port on the full MIPLIB 2017 benchmark
 
 The safe Rust port (`rust` branch, currently parked at C++ `0fe00a0` parity while
-C++ tracks run) forbids `unsafe` code on every target and matches C++ byte for
+C++ work continues) forbids `unsafe` code on every target and matches C++ byte for
 byte on reference BLAS across all 41 Netlib LPs and the LP bank. On 18 December
 2026 we ran it once on all **240 MIPLIB 2017 benchmark models** (600 s, 1 thread,
 1 solve per physical core) to check stability; we never tune on this set.
@@ -177,7 +185,7 @@ target/release/mip-torture run gate      # 30 min full reference gate
 
 target/release/mip-torture speedup       # 1-thread verdict (long faster, fast not slower)
 target/release/mip-torture speedup t8    # 8-thread verdict for development
-target/release/mip-torture speedup wide --rounds 11  # stack or milestone: 40 sealed models
+target/release/mip-torture speedup wide --rounds 11  # full stack check: 40 held-out models
 ```
 
 Without `MT_CANDIDATE`, the harness tests upstream HiGHS 1.16.1 itself.
@@ -193,8 +201,8 @@ Without `MT_CANDIDATE`, the harness tests upstream HiGHS 1.16.1 itself.
   rejects memorised-model cheats, and `speedup-noise` accepted a no-faster solver
   once in 1,000 runs (vs 40 under a plain 95% interval).
 - The harness caught real bugs nobody planted: two presolve bugs in HiGHS 1.16.0
-  (fixed in 1.16.1), **40 upstream MIP failures** in HiGHS 1.16.1 (all fixed on
-  `master`), a CLI export bug, and dozens of LP and HiPO bugs.
+  (fixed in 1.16.1), **40 recorded failing MIP cases** in HiGHS 1.16.1 (all fixed
+  on `master`), a CLI export bug, and dozens of LP and HiPO bugs.
 
 ### Known bugs of upstream HiGHS 1.16.1
 
@@ -203,9 +211,10 @@ Proven 1.16.1 failures are listed as narrow skips in `batteries/skips.toml`
 finding on the exact same model and options. Once fixed, only upstream stays
 excused and every fork build must pass it.
 
-All **40** upstream MIP skips in `batteries/skips.toml` (covering wrong optima,
-false infeasibility, inconsistent dual bounds, solve errors, and an endless cover
-loop) are fixed on `master`, leaving **0 open**. Early representative cases:
+All **40** recorded failing MIP cases of upstream 1.16.1 in `batteries/skips.toml`
+(covering wrong optima, false infeasibility, inconsistent dual bounds, solve
+errors, and an endless cover loop) are fixed on `master`, leaving **0 open**.
+Early representative cases:
 
 | Case | Cols | HiGHS 1.16.1 says | Proven fact | Status in fork |
 | --- | ---: | --- | --- | --- |
@@ -227,11 +236,11 @@ is fixed in [`50f7188`](https://github.com/mark-lawrenson/HiGHS/commit/50f718821
 - Passing proves correctness only on the models tested: up to 70 columns (`light`,
   `gate`), 260 (`wide`), 1,200 (`cycles`), and MIPLIB models under 20 seconds.
 - On MIPLIB models, a feasible point is proven while the global optimum is not.
-- Long-model timing perturbs 19 public files in development (`corpus-long`). A stack
-  or a milestone is judged on 40 others that nobody develops on (`corpus-long-wide`),
-  with the 19 as a "not slower" guard that catches only large slowdowns: one of 30%
-  29% to 80% of the time, depending on the noise. A speedup of 8% needs 10 rounds or
-  more to beat search-path noise.
+- Long-model timing perturbs 19 public files in development (`corpus-long`). A full
+  stack check runs on 40 other public files kept out of development
+  (`corpus-long-wide`), with the 19 checked first for large slowdowns: one of 30%
+  is caught 29% to 80% of the time, depending on the noise. A speedup of 8% needs
+  10 rounds or more to beat search-path noise.
 - While an upstream skip stays open, a change that triggers that bug more often
   is not failed (watch `skipped` in run summaries).
 - Exact SCIP 10.1.0 is trusted rather than proven and cannot certify unbounded
