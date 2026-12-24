@@ -1,0 +1,1276 @@
+NAME m
+OBJSENSE
+    MIN
+ROWS
+ N obj
+ L r0
+ G r1
+ G r2
+ G r3
+ G r4
+ G r5
+ E r6
+ L r7
+ E r8
+ E r9
+ E r10
+ E r11
+ L r12
+ L r13
+ E r14
+ L r15
+ G r16
+ E r17
+ E r18
+ E r19
+ E r20
+ E r21
+ L r22
+ E r23
+ E r24
+ E r25
+ E r26
+ G r27
+ G r28
+ E r29
+ G r30
+ E r31
+ E r32
+ G r33
+ G r34
+ G r35
+ L r36
+ G r37
+ G r38
+ G r39
+ G r40
+ L r41
+ E r42
+ G r43
+ L r44
+ E r45
+ L r46
+ G r47
+ E r48
+ L r49
+ L r50
+ E r51
+ G r52
+ L r53
+ E r54
+ E r55
+ E r56
+ E r57
+ E r58
+ G r59
+ G r60
+ E r61
+ E r62
+ E r63
+ E r64
+ G r65
+ E r66
+ E r67
+ E r68
+ G r69
+ L r70
+ G r71
+ L r72
+ L r73
+ E r74
+ E r75
+ E r76
+ L r77
+ G r78
+ E r79
+ G r80
+ E r81
+ G r82
+ E r83
+ G r84
+ E r85
+ E r86
+ E r87
+ L r88
+ E r89
+ E r90
+ E r91
+ E r92
+ E r93
+ E r94
+ E r95
+ G r96
+ G r97
+ E r98
+ E r99
+ G r100
+ E r101
+ G r102
+ G r103
+ G r104
+ E r105
+ G r106
+ E r107
+ L r108
+ L r109
+ G r110
+ G r111
+ E r112
+ E r113
+ E r114
+ E r115
+ L r116
+ E r117
+ L r118
+ E r119
+ E r120
+ E r121
+ L r122
+ G r123
+ L r124
+ L r125
+COLUMNS
+ c0 obj 4
+ c0 r19 8
+ c0 r45 -3.849
+ c0 r46 -1
+ c0 r60 12
+ c0 r84 1
+ c0 r110 12
+ c0 r113 8.4
+ MARKER 'MARKER' 'INTORG'
+ c1 obj 7
+ c1 r10 1
+ c1 r15 2
+ c1 r45 -5
+ c1 r92 4
+ MARKER 'MARKER' 'INTEND'
+ c2 obj -2
+ c2 r40 5
+ c2 r43 -4.065
+ c2 r71 1
+ c2 r76 11
+ c2 r103 3000
+ c3 obj 5
+ c3 r36 5
+ c3 r49 3
+ c3 r66 6
+ c3 r71 -10
+ c3 r77 3
+ MARKER 'MARKER' 'INTORG'
+ c4 obj -9
+ c4 r8 0.458
+ c4 r38 4.219
+ c4 r41 50
+ c4 r43 1
+ c4 r112 -7
+ c4 r116 600
+ c5 obj 10
+ c5 r49 4.997
+ c5 r56 0.001
+ c5 r64 -200
+ c5 r80 4
+ c5 r97 1
+ c5 r102 -3
+ c5 r123 1
+ c6 obj 20
+ c6 r36 4
+ c6 r38 -12
+ c6 r84 0.07
+ c7 obj -9
+ c7 r2 -0.008
+ c7 r7 5
+ c7 r26 -4.527
+ c7 r41 2.537
+ c7 r69 -5.863
+ c7 r78 -9
+ c7 r102 4.249
+ c8 obj 11
+ c8 r12 0.9
+ c8 r16 8.324
+ c8 r39 -11
+ c8 r100 -1
+ c8 r102 8
+ c8 r109 -10
+ c9 obj 8
+ c9 r0 6
+ c9 r3 -8
+ c9 r42 -3.107
+ c9 r47 -7.985
+ c9 r58 -164.764
+ c9 r95 35
+ c9 r109 7
+ c9 r121 -8.112
+ c10 obj -5
+ c10 r3 -7.307
+ c10 r48 10
+ c10 r49 5000
+ c10 r50 8
+ c10 r79 -2.397
+ c10 r88 100
+ c10 r106 1
+ c11 obj 5
+ c11 r22 5000
+ c11 r41 -7
+ c11 r84 -5
+ c11 r108 4
+ c11 r111 -4.472
+ c11 r121 97.344
+ c11 r123 2
+ c12 obj 8
+ c12 r7 -4
+ c12 r30 9
+ c12 r57 7.495
+ c12 r70 9
+ c12 r92 -11
+ c12 r102 4
+ c12 r105 -58.58
+ c12 r108 9
+ c12 r122 11
+ c12 r125 2000
+ c13 obj 16
+ c13 r41 -6
+ c13 r50 5
+ c13 r66 11
+ c13 r82 -5.792
+ c14 obj -8
+ c14 r19 -4.171
+ c14 r33 -0.789
+ c14 r69 3
+ c14 r82 1
+ c14 r99 76
+ c14 r110 4.587
+ c14 r114 153.527
+ c15 obj 19
+ c15 r3 5
+ c15 r53 12
+ c15 r56 40
+ c15 r80 4
+ c16 obj -8
+ c16 r7 6
+ c16 r22 -5
+ c16 r49 -3.21
+ c16 r78 -11
+ c16 r96 9
+ c16 r124 -10
+ c17 obj -2
+ c17 r13 100
+ c17 r21 11
+ c17 r24 5
+ c17 r100 5.456
+ c18 obj -8
+ c18 r0 10
+ c18 r45 8.03
+ c18 r96 3000
+ c18 r109 -10
+ c18 r110 6
+ c19 obj 13
+ c19 r6 8
+ c19 r30 -2
+ c19 r36 1
+ c19 r44 9
+ c19 r69 100
+ c19 r77 2
+ MARKER 'MARKER' 'INTEND'
+ c20 obj -9
+ c20 r15 9
+ c20 r48 12
+ c20 r123 6
+ MARKER 'MARKER' 'INTORG'
+ c21 obj 7
+ c21 r7 -4
+ c21 r38 0.02
+ c21 r76 -0.08
+ c22 obj -3
+ c22 r12 9
+ c22 r25 70
+ c22 r122 -2
+ c23 obj 7
+ c23 r52 -70
+ c23 r105 -2.929
+ c23 r108 800
+ c24 obj -3
+ c24 r24 300
+ c24 r72 -5.653
+ c24 r104 8
+ c24 r111 -0.8
+ c25 obj 16
+ c25 r4 2.706
+ c25 r30 5
+ c25 r39 8.987
+ c25 r45 -6
+ c25 r97 -6
+ MARKER 'MARKER' 'INTEND'
+ c26 obj 1
+ c26 r8 -8
+ c26 r24 -0.002
+ c26 r39 8
+ c26 r62 12
+ c26 r111 -3
+ c27 obj -9
+ c27 r0 4
+ c27 r8 5.583
+ c27 r10 4
+ c27 r12 8.823
+ c27 r27 -7
+ c27 r33 -90
+ c27 r67 241.8
+ c27 r97 -2
+ c27 r107 80
+ c27 r120 -7
+ MARKER 'MARKER' 'INTORG'
+ c28 obj 10
+ c28 r50 12
+ c28 r52 -2
+ c28 r77 -3
+ c29 obj 5
+ c29 r12 -4
+ c29 r14 0.08
+ c29 r42 -7.104
+ c29 r50 3.913
+ c29 r74 7
+ c30 obj 14
+ c30 r3 -8
+ c30 r54 1
+ c30 r79 -4.771
+ c30 r83 -7.804
+ c30 r104 10
+ c31 obj -4
+ c31 r33 200
+ c31 r36 -2
+ c31 r65 -6.554
+ c31 r86 7
+ c31 r94 75
+ c31 r97 2.267
+ c31 r98 -40
+ c31 r115 1
+ c32 obj 11
+ c32 r28 12
+ c32 r36 -1.817
+ c32 r41 7.309
+ c32 r92 3
+ c32 r106 -1.103
+ c32 r124 -3
+ c33 obj 9
+ c33 r2 -6
+ c33 r37 6
+ c33 r69 3
+ c33 r77 9.59
+ c33 r88 7.267
+ c33 r107 -50
+ c33 r119 -5
+ c34 obj 10
+ c34 r53 3
+ c34 r107 -8
+ c34 r108 -10
+ c34 r110 3
+ c34 r119 10
+ MARKER 'MARKER' 'INTEND'
+ c35 obj 15
+ c35 r13 5
+ c35 r64 -6400
+ c35 r95 1
+ c35 r109 6
+ c36 obj 14
+ c36 r28 8
+ c36 r87 4
+ c36 r96 -5
+ c36 r101 204.594
+ c37 obj 13
+ c37 r31 11
+ c37 r83 -117.06
+ c37 r103 4
+ c37 r113 0.3
+ c38 obj 7
+ c38 r7 10
+ c38 r23 -324
+ c38 r31 10
+ c38 r46 -0.2
+ c38 r49 1
+ c38 r55 360
+ c38 r60 12
+ c38 r66 -6.462
+ c38 r106 -1
+ c38 r118 11
+ c39 obj 10
+ c39 r10 3
+ c39 r13 9.62
+ c39 r17 0.838
+ c39 r51 198
+ c39 r62 -348
+ c39 r77 3.65
+ c39 r107 -9000
+ c39 r123 -6
+ MARKER 'MARKER' 'INTORG'
+ c40 obj 8
+ c40 r0 -0.5
+ c40 r13 -8
+ c40 r22 -2
+ c40 r73 4
+ c40 r108 -6
+ c40 r118 9
+ c41 obj 12
+ c41 r45 -0.46
+ c41 r55 10
+ c41 r73 2.925
+ c41 r93 -6
+ c41 r120 0.006
+ c42 obj 14
+ c42 r7 9
+ c42 r18 -9
+ c42 r47 -4.551
+ c42 r70 2.378
+ c42 r84 8
+ c42 r87 4
+ c42 r90 1
+ c42 r116 -12
+ c42 r123 -11
+ c43 obj 15
+ c43 r8 4.761
+ c43 r42 12
+ c43 r52 6
+ c43 r124 -2
+ c44 obj 12
+ c44 r38 -12
+ c44 r41 5
+ c44 r53 5
+ c44 r75 -0.4
+ c44 r109 3
+ MARKER 'MARKER' 'INTEND'
+ c45 obj 9
+ c45 r10 500
+ c45 r36 2
+ c45 r45 2.15
+ c45 r110 -5
+ c45 r125 8
+ MARKER 'MARKER' 'INTORG'
+ c46 obj 14
+ c46 r35 5
+ c46 r88 4
+ c47 obj 20
+ c47 r1 12
+ c47 r35 8.084
+ c47 r42 -5
+ c47 r50 1.906
+ c47 r76 -10
+ c47 r107 5
+ c47 r108 700
+ MARKER 'MARKER' 'INTEND'
+ c48 obj 6
+ c48 r44 4
+ c48 r76 2.809
+ c48 r110 8
+ c48 r125 -10
+ MARKER 'MARKER' 'INTORG'
+ c49 obj 19
+ c49 r15 -11
+ c49 r18 -0.09
+ c49 r38 10
+ c49 r41 4.07
+ c49 r45 7
+ c49 r52 3.597
+ c50 obj 15
+ c50 r6 -1000
+ c50 r33 -10
+ c51 obj -6
+ c51 r3 7
+ c51 r63 -4
+ c51 r92 -4
+ c51 r116 -1
+ c52 obj 14
+ c52 r39 -11
+ c53 obj -1
+ c53 r9 4
+ c53 r42 -10
+ c53 r66 -2
+ c53 r71 6
+ c53 r97 6.933
+ c53 r111 1
+ c54 obj 19
+ c54 r21 -0.003
+ c55 obj -2
+ c55 r2 1
+ c55 r32 3.994
+ c55 r71 6
+ c55 r85 -3
+ c56 obj 11
+ c56 r0 7
+ c56 r10 6
+ c56 r18 6000
+ c56 r38 -1
+ c56 r46 9
+ c56 r52 -9.654
+ c56 r56 11
+ c56 r58 -9.692
+ c56 r91 0.624
+ c57 obj 5
+ c57 r12 4.258
+ c57 r96 20
+ c58 obj 10
+ c58 r6 -11
+ c58 r12 -9.952
+ c58 r36 0.007
+ c58 r40 7
+ c58 r60 6
+ c58 r86 -6.086
+ c59 r27 4
+ c59 r41 7.154
+ c59 r56 -2
+ c59 r60 -0.8
+ c59 r79 -4
+ c59 r82 8
+ MARKER 'MARKER' 'INTEND'
+ c60 obj 1
+ c60 r10 12
+ c60 r38 3
+ c60 r69 -7
+ c60 r70 -3
+ c60 r76 3
+ MARKER 'MARKER' 'INTORG'
+ c61 obj 1
+ c61 r8 9
+ c61 r15 1.778
+ c61 r22 0.7
+ c61 r33 8
+ c61 r45 -9
+ c61 r60 3
+ c61 r69 10
+ c61 r71 12
+ c61 r124 90
+ c62 obj -6
+ c62 r11 164.988
+ c62 r19 -12
+ c62 r52 4.816
+ c62 r89 -0.003
+ c62 r111 -0.03
+ c62 r124 11
+ MARKER 'MARKER' 'INTEND'
+ c63 obj 2
+ c63 r21 3
+ c63 r39 -0.8
+ c63 r81 -7
+ c63 r93 1
+ c63 r94 -5
+ c63 r96 -7000
+ c63 r100 -7
+ c63 r103 12
+ c63 r118 -12
+ c63 r125 9
+ MARKER 'MARKER' 'INTORG'
+ c64 obj 7
+ c64 r19 11
+ c64 r31 -6.303
+ c64 r36 8
+ MARKER 'MARKER' 'INTEND'
+ c65 obj 18
+ c65 r6 -11
+ c65 r17 -1000
+ c65 r23 12
+ c65 r26 1.451
+ c65 r54 1
+ c65 r76 4
+ MARKER 'MARKER' 'INTORG'
+ c66 obj -7
+ c66 r21 -3
+ c66 r31 6
+ c66 r34 -2
+ c66 r37 -11
+ c66 r82 -10
+ c66 r91 -9
+ c66 r103 2
+ c66 r122 10
+ c67 obj 14
+ c67 r0 9
+ c67 r18 -1
+ c67 r24 -8
+ c67 r49 -0.003
+ c67 r60 0.09
+ c67 r72 6
+ c67 r78 6
+ c68 obj 20
+ c68 r8 10
+ c68 r13 -5
+ c68 r52 1
+ c68 r89 8
+ c68 r102 -7
+ c69 obj 13
+ c69 r18 8
+ c69 r45 8.088
+ c69 r61 9
+ c69 r70 4.647
+ c69 r78 4
+ c70 obj 14
+ c70 r18 2
+ c70 r31 8
+ c70 r42 -1
+ c70 r77 12
+ c70 r88 10
+ c71 obj 9
+ c71 r19 7.236
+ c71 r26 11
+ c71 r30 -7
+ c71 r107 10
+ c71 r108 -5
+ c71 r117 3
+ c72 obj 7
+ c72 r2 7
+ c72 r30 -1.666
+ c72 r31 -4
+ c72 r41 0.09
+ c72 r50 10
+ c72 r97 12
+ c72 r111 0.1
+ c73 obj 9
+ c73 r12 -12
+ c73 r18 -2
+ c73 r50 11
+ c73 r88 9
+ c73 r107 -11
+ c73 r122 7
+ c74 obj 5
+ c74 r2 -8
+ c74 r5 -8
+ c74 r18 -3
+ c74 r39 6.461
+ c74 r60 0.003
+ c74 r107 0.02
+ c75 obj 16
+ c75 r15 -1
+ c75 r30 6000
+ c75 r122 -5000
+ c76 obj -6
+ c76 r19 -2.397
+ c77 obj 20
+ c77 r32 7
+ c77 r42 9
+ c77 r52 6
+ c77 r74 -0.04
+ c78 obj 13
+ c78 r19 -7
+ c78 r22 0.007
+ c78 r52 40
+ c78 r107 -9.742
+ c78 r109 -11
+ c78 r111 12
+ MARKER 'MARKER' 'INTEND'
+ c79 obj 7
+ c79 r6 -12
+ c79 r67 6.2
+ c79 r84 9
+ c79 r91 90
+ MARKER 'MARKER' 'INTORG'
+ c80 obj 19
+ c80 r31 8.848
+ c80 r40 0.391
+ c80 r45 9
+ c80 r76 -3
+ c80 r78 -0.04
+ c81 obj -7
+ c81 r22 4
+ c81 r37 3
+ c81 r91 -10
+ c82 obj 19
+ c82 r5 11
+ c82 r7 2
+ c82 r31 10
+ c82 r60 6
+ c82 r96 0.06
+ c82 r100 5
+ c82 r110 -5.222
+ c83 obj 8
+ c83 r2 3
+ c83 r15 1
+ c83 r50 2
+ c83 r56 7
+ c83 r117 -12
+ c83 r122 -11
+ MARKER 'MARKER' 'INTEND'
+ c84 obj 14
+ c84 r72 1.247
+ c84 r84 5
+ c84 r124 -8
+ MARKER 'MARKER' 'INTORG'
+ c85 obj 4
+ c85 r0 2.498
+ c85 r1 -2
+ c85 r18 4.482
+ c85 r19 5
+ c85 r75 400
+ c85 r108 7.611
+ MARKER 'MARKER' 'INTEND'
+ c86 obj 7
+ c86 r11 9.166
+ c86 r70 1
+ c86 r109 4
+ MARKER 'MARKER' 'INTORG'
+ c87 obj 16
+ c87 r2 0.03
+ c87 r21 10
+ c87 r29 1.929
+ c87 r110 -2
+ c88 obj 13
+ c88 r4 8000
+ c88 r50 0.001
+ c88 r79 -10
+ c88 r100 0.3
+ MARKER 'MARKER' 'INTEND'
+ c89 obj 7
+ c89 r3 2
+ c89 r27 0.2
+ c89 r36 1.971
+ c89 r53 -4
+ c89 r103 1
+ MARKER 'MARKER' 'INTORG'
+ c90 obj 7
+ c90 r19 4
+ c90 r49 11
+ c90 r56 -10
+ c90 r63 -156
+ c90 r68 0.5
+ c90 r91 -2
+ c90 r97 -2
+ c90 r99 4
+ MARKER 'MARKER' 'INTEND'
+ c91 obj -7
+ c91 r14 -6.452
+ c91 r28 -9
+ c91 r45 0.006
+ c91 r69 3
+ c91 r110 9.392
+ c91 r118 8
+ c91 r122 7
+ MARKER 'MARKER' 'INTORG'
+ c92 obj 13
+ c92 r15 -9
+ c92 r31 4.199
+ c92 r37 5
+ c92 r43 -12
+ c92 r71 4.684
+ c92 r85 51
+ c92 r100 6
+ MARKER 'MARKER' 'INTEND'
+ c93 obj 11
+ c93 r8 0.05
+ c93 r19 -3
+ c93 r27 -1.47
+ c93 r61 18
+ c93 r97 -0.393
+ c93 r108 11
+ MARKER 'MARKER' 'INTORG'
+ c94 obj 14
+ c94 r22 -9.306
+ c94 r27 -0.001
+ c94 r31 7
+ c94 r46 2.482
+ c94 r56 20
+ c94 r91 1.04
+ c94 r125 -3.689
+ c95 obj -1
+ c95 r7 7.498
+ c95 r12 7
+ c95 r15 0.446
+ c95 r24 -2
+ c95 r118 0.07
+ c96 obj -3
+ c96 r15 1
+ c96 r20 156
+ c96 r24 11
+ c96 r30 -4
+ c96 r39 1
+ c96 r41 -4.648
+ c96 r53 1
+ c96 r71 0.02
+ c96 r88 10
+ c96 r96 2.676
+ c96 r102 -4
+ c97 obj 3
+ c97 r42 7
+ c97 r45 0.5
+ c97 r81 11
+ c97 r98 -1
+ c98 obj -9
+ c98 r12 -10
+ c98 r25 7
+ c98 r53 7.595
+ c98 r59 -4
+ c98 r77 -10
+ c98 r112 203
+ c99 obj 7
+ c99 r0 11
+ c99 r6 -4
+ c99 r8 -4
+ c99 r26 -6
+ c99 r52 -10
+ c99 r104 12
+ c99 r109 0.006
+ c99 r111 0.06
+ c100 obj 15
+ c100 r77 -5
+ c101 obj 13
+ c101 r118 -1
+ c101 r123 -9
+ c102 obj 9
+ c102 r6 -4
+ c102 r10 2
+ c102 r12 5.176
+ c102 r33 -6
+ c102 r69 0.001
+ c102 r123 1
+ c103 obj 4
+ c103 r6 12
+ c103 r10 9
+ c103 r16 6
+ c103 r24 -9
+ c103 r59 -3
+ c103 r73 -7.149
+ c103 r76 9
+ c103 r108 7.757
+ c103 r111 12
+ c104 obj 4
+ c104 r7 -1
+ c104 r18 -5
+ c104 r46 -8000
+ c105 obj -3
+ c105 r6 4.084
+ c105 r21 10
+ c105 r39 6
+ c105 r76 6
+ c105 r110 5
+ c105 r115 1.566
+ MARKER 'MARKER' 'INTEND'
+ c106 obj -1
+ c106 r9 -92
+ c106 r12 40
+ c106 r15 1000
+ c106 r27 -8
+ c106 r34 9.356
+ c106 r60 -8
+ c106 r68 -1
+ c106 r97 6
+ c106 r114 -9.031
+ c106 r125 6
+ c107 obj 20
+ c107 r5 4
+ c107 r51 6
+ c107 r91 2
+ MARKER 'MARKER' 'INTORG'
+ c108 obj -8
+ c108 r18 4
+ c108 r19 9.042
+ c108 r38 6
+ c108 r56 -7
+ c108 r71 8
+ c108 r104 2
+ MARKER 'MARKER' 'INTEND'
+ c109 obj 6
+ c109 r10 -2
+ c109 r20 6
+ c109 r21 -0.04
+ c109 r69 7000
+ c109 r76 7
+ c109 r108 4
+ MARKER 'MARKER' 'INTORG'
+ c110 obj 14
+ c110 r6 2
+ c110 r7 -0.07
+ c110 r57 8000
+ c110 r65 12
+ c110 r91 9
+ c110 r97 5
+ c110 r110 4.71
+ c110 r124 -3.624
+ c111 obj 9
+ c111 r38 8
+ c111 r101 -5.246
+ c111 r104 -4
+ c112 obj 17
+ c112 r31 -90
+ c112 r46 4.762
+ c112 r49 -0.04
+ c113 obj -8
+ c113 r2 -12
+ c113 r8 9.785
+ c113 r29 -7
+ c113 r72 8
+ c113 r90 0.2
+ c113 r91 4
+ c113 r100 5.343
+ c113 r123 -0.05
+ MARKER 'MARKER' 'INTEND'
+ c114 obj 12
+ c114 r0 3
+ c114 r10 0.001
+ c114 r26 0.6
+ c114 r71 11
+ c114 r100 -3.931
+ MARKER 'MARKER' 'INTORG'
+ c115 obj 7
+ c115 r2 -6
+ c115 r5 -6
+ c115 r33 -3
+ c115 r77 -5.76
+ c115 r78 0.007
+ c116 obj -6
+ c116 r26 -7
+ MARKER 'MARKER' 'INTEND'
+ c117 obj 11
+ c117 r19 2
+ c117 r26 5.942
+ c117 r33 -1
+ c117 r46 -3
+ c117 r52 4
+ c117 r60 -5
+ c117 r124 1.196
+ MARKER 'MARKER' 'INTORG'
+ c118 obj 8
+ c118 r6 -3
+ c118 r42 4
+ c118 r96 8
+ MARKER 'MARKER' 'INTEND'
+RHS
+ RHS r0 5224.498
+ RHS r1 -15.5
+ RHS r2 2414.47
+ RHS r3 1373
+ RHS r4 696021.148
+ RHS r5 81.5
+ RHS r6 -8921
+ RHS r7 1488.428
+ RHS r8 -3237.151
+ RHS r9 -2476
+ RHS r10 18417.012
+ RHS r11 2502.318
+ RHS r12 5646.428
+ RHS r13 -87.68
+ RHS r14 -683.912
+ RHS r15 30801.17
+ RHS r16 2704.5
+ RHS r17 -340948.882
+ RHS r18 5875.122
+ RHS r19 3532.617
+ RHS r20 4062
+ RHS r21 2634.157
+ RHS r22 16682.1
+ RHS r23 -43536
+ RHS r24 -4110.57
+ RHS r25 7
+ RHS r26 516.991
+ RHS r27 -4194.27
+ RHS r28 1673
+ RHS r29 376.871
+ RHS r30 6.168
+ RHS r31 7830.701
+ RHS r32 806.83
+ RHS r33 -47129.445
+ RHS r34 244.112
+ RHS r35 -3.084
+ RHS r36 2156.677
+ RHS r37 1348.5
+ RHS r38 1216.06
+ RHS r39 6176.957
+ RHS r40 259
+ RHS r41 41.077
+ RHS r42 64
+ RHS r43 -236.38
+ RHS r44 1097
+ RHS r45 -387.253
+ RHS r46 -8591.4
+ RHS r47 -15.153
+ RHS r48 4128
+ RHS r49 623.233
+ RHS r50 1574.681
+ RHS r51 12222
+ RHS r52 62.314
+ RHS r53 -2585.405
+ RHS r54 342
+ RHS r55 52920
+ RHS r56 5405.001
+ RHS r57 8007.495
+ RHS r58 -9.692
+ RHS r59 -1358.5
+ RHS r60 8425.823
+ RHS r61 5778
+ RHS r62 -11808
+ RHS r63 -12
+ RHS r64 -217800
+ RHS r65 11.5
+ RHS r66 -11.914
+ RHS r67 131136.2
+ RHS r68 -27
+ RHS r69 3644433.001
+ RHS r70 -1078.866
+ RHS r71 -98.512
+ RHS r72 654.135
+ RHS r73 -2903.699
+ RHS r74 -0.16
+ RHS r75 400
+ RHS r76 11699.426
+ RHS r77 704.98
+ RHS r78 527.007
+ RHS r79 -902.771
+ RHS r80 24
+ RHS r81 -1598
+ RHS r82 21
+ RHS r83 -67200.244
+ RHS r84 7529.63
+ RHS r85 -483
+ RHS r86 0
+ RHS r87 1308
+ RHS r88 136.767
+ RHS r89 7.985
+ RHS r90 3.2
+ RHS r91 59785.624
+ RHS r92 -10
+ RHS r93 233
+ RHS r94 -1165
+ RHS r95 34
+ RHS r96 -933603.944
+ RHS r97 -1017.787
+ RHS r98 -3
+ RHS r99 380
+ RHS r100 -1645.641
+ RHS r101 66283.21
+ RHS r102 -31.5
+ RHS r103 161767
+ RHS r104 21.5
+ RHS r105 -58.58
+ RHS r106 -150.809
+ RHS r107 -507201.98
+ RHS r108 7912.018
+ RHS r109 -1394
+ RHS r110 10999.197
+ RHS r111 3043.534
+ RHS r112 203
+ RHS r113 4968.6
+ RHS r114 523.798
+ RHS r115 0
+ RHS r116 -37.5
+ RHS r117 -8922
+ RHS r118 389.07
+ RHS r119 35
+ RHS r120 -3668
+ RHS r121 292.032
+ RHS r122 -7355.5
+ RHS r123 1662.95
+ RHS r124 -64.624
+ RHS r125 1647
+BOUNDS
+ FX BND c0 571
+ LO BND c1 0
+ UP BND c1 3
+ LO BND c2 0
+ UP BND c2 61
+ LO BND c3 0
+ UP BND c3 233
+ LO BND c4 -1
+ UP BND c4 0
+ LO BND c5 0
+ UP BND c5 1
+ LO BND c6 0
+ UP BND c6 10
+ LO BND c7 0
+ UP BND c7 1
+ LO BND c8 -2
+ UP BND c8 1
+ LO BND c9 0
+ UP BND c9 1
+ LO BND c10 0
+ UP BND c10 1
+ LO BND c11 3
+ UP BND c11 5
+ LO BND c12 0
+ UP BND c12 1
+ LO BND c13 0
+ UP BND c13 8
+ FX BND c14 5
+ FX BND c15 5
+ FX BND c16 0
+ LO BND c17 -2
+ UP BND c17 -1
+ LO BND c18 0
+ UP BND c18 269
+ LO BND c19 0
+ UP BND c19 1
+ FX BND c20 344
+ LO BND c21 -2
+ UP BND c21 4
+ FX BND c22 0
+ LO BND c23 0
+ UP BND c23 1
+ LO BND c24 0
+ UP BND c24 3
+ LO BND c25 0
+ UP BND c25 9
+ LO BND c26 1
+ UP BND c26 853
+ LO BND c27 0
+ UP BND c27 567
+ LO BND c28 0
+ UP BND c28 1
+ LO BND c29 0
+ UP BND c29 1
+ FX BND c30 1
+ LO BND c31 0
+ UP BND c31 1
+ LO BND c32 0
+ UP BND c32 9
+ LO BND c33 0
+ UP BND c33 1
+ LO BND c34 3
+ UP BND c34 4
+ LO BND c35 0
+ UP BND c35 828
+ LO BND c36 0
+ UP BND c36 758
+ LO BND c37 2
+ UP BND c37 814
+ LO BND c38 0
+ UP BND c38 768
+ LO BND c39 0
+ UP BND c39 261
+ LO BND c40 2
+ UP BND c40 1000
+ LO BND c41 0
+ UP BND c41 1
+ LO BND c42 0
+ UP BND c42 9
+ LO BND c43 2
+ UP BND c43 3
+ FX BND c44 0
+ LO BND c45 0
+ UP BND c45 59
+ LO BND c46 0
+ UP BND c46 1
+ LO BND c47 -1
+ UP BND c47 0
+ LO BND c48 0
+ UP BND c48 666
+ LO BND c49 0
+ UP BND c49 7
+ FX BND c50 2
+ FX BND c51 3
+ LO BND c52 0
+ UP BND c52 1
+ LO BND c53 0
+ UP BND c53 3
+ LO BND c54 0
+ UP BND c54 7
+ LO BND c55 3
+ UP BND c55 388
+ LO BND c56 0
+ UP BND c56 1
+ LO BND c57 0
+ UP BND c57 1
+ LO BND c58 0
+ UP BND c58 1
+ FX BND c59 7
+ LO BND c60 0
+ UP BND c60 503
+ LO BND c61 0
+ UP BND c61 8
+ LO BND c62 0
+ UP BND c62 9
+ LO BND c63 0
+ UP BND c63 700
+ LO BND c64 -2
+ UP BND c64 -1
+ LO BND c65 0
+ UP BND c65 896
+ LO BND c66 0
+ UP BND c66 4
+ LO BND c67 0
+ UP BND c67 229
+ LO BND c68 0
+ UP BND c68 1
+ FX BND c69 0
+ LO BND c70 0
+ UP BND c70 3
+ FX BND c71 2
+ FX BND c72 2
+ LO BND c73 0
+ UP BND c73 9
+ LO BND c74 0
+ UP BND c74 1
+ FX BND c75 0
+ LO BND c76 0
+ UP BND c76 1
+ LO BND c77 -2
+ UP BND c77 7
+ LO BND c78 0
+ UP BND c78 1
+ LO BND c79 0
+ UP BND c79 797
+ LO BND c80 0
+ UP BND c80 1
+ LO BND c81 0
+ UP BND c81 492
+ LO BND c82 0
+ UP BND c82 1
+ LO BND c83 0
+ UP BND c83 984
+ LO BND c84 0
+ UP BND c84 264
+ FX BND c85 1
+ LO BND c86 0
+ UP BND c86 309
+ LO BND c87 0
+ UP BND c87 461
+ LO BND c88 -2
+ UP BND c88 730
+ LO BND c89 0
+ UP BND c89 738
+ LO BND c90 0
+ UP BND c90 1
+ LO BND c91 1
+ UP BND c91 154
+ FX BND c92 2
+ LO BND c93 3
+ UP BND c93 424
+ LO BND c94 0
+ UP BND c94 1
+ FX BND c95 1
+ LO BND c96 2
+ UP BND c96 106
+ LO BND c97 1
+ UP BND c97 6
+ LO BND c98 0
+ UP BND c98 1
+ LO BND c99 0
+ UP BND c99 1
+ FX BND c100 1
+ LO BND c101 0
+ UP BND c101 1
+ LO BND c102 0
+ UP BND c102 1
+ LO BND c103 0
+ UP BND c103 721
+ LO BND c104 0
+ UP BND c104 1
+ LO BND c105 0
+ UP BND c105 10
+ LO BND c106 0
+ UP BND c106 446
+ LO BND c107 0
+ UP BND c107 24
+ FX BND c108 0
+ LO BND c109 0
+ UP BND c109 976
+ LO BND c110 0
+ UP BND c110 1
+ LO BND c111 0
+ UP BND c111 1
+ LO BND c112 0
+ UP BND c112 1
+ LO BND c113 0
+ UP BND c113 1
+ LO BND c114 0
+ UP BND c114 938
+ LO BND c115 0
+ UP BND c115 1
+ LO BND c116 0
+ UP BND c116 1
+ LO BND c117 0
+ UP BND c117 34
+ LO BND c118 0
+ UP BND c118 7
+ENDATA
