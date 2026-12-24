@@ -438,7 +438,29 @@ There are two routes, each with its lines registered before the run.
   timed again on the same seeds. The claim belongs to the batch, and no entry of a part
   repeats it.
 
-Both rules cover lines registered after they were written. A result that was already
+A change to a heuristic, to a sub-MIP or to their budgets also gets a tail check (the
+owner's direction, 2026-12-24). A mean over files can read faster while one file that used
+to finish now stops at the limit. The check asks only about that and is no evidence of a gain.
+
+- Files: a fixed list of permitted hard files, each at 60 seconds or more or unsolved at 8
+  threads. It is chosen and hashed without looking at the change, and no change is tuned on it.
+- Runs: the build with the change and the one without it, 8 threads deterministic, 300
+  seconds, the same five seeds. They may run on any server that solves two at a time, since
+  a limit is far from a small difference in time.
+- A solve is bad if it stops at the limit while the file is one that either build finishes,
+  if it ends without a feasible point, or if its point is more than 1% worse than the best
+  one known. Each of the three is counted alone.
+- A file is flagged when the change has at least three more bad solves of five than the
+  build without it. It runs again on ten fresh seeds a side, and fails the change if it has
+  at least five more there. Read alone, those ten decide.
+- The entry lists every flagged file and both counts, also when the change passes. A change
+  that fails is Parked with the file named; a repair of it is a new idea with its own lines.
+- If the builds are equal, one of these counts fails a file at most once in 880 times. Over
+  forty files and three counts that is a false failure in at most 13% of checks, and in far
+  fewer when most files are bad always or never. A file that goes from 10% bad solves to 90%
+  is caught 92% of the time, one that goes from 20% to 80% in 55%.
+
+These rules cover lines registered after they were written. A result that was already
 seen is not read again under them.
 
 - The baseline is the `baseline` entry of `solvers.toml`: the worker `$MT_BASELINE`
