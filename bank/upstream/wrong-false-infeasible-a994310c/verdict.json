@@ -61,7 +61,7 @@
     "threads": "1",
     "time_limit": "60"
   },
-  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-infeasible-a994310c",
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-false-infeasible-a994310c",
   "rows": 11,
   "solver": "highs",
   "tolerances": {

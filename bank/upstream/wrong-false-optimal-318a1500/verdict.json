@@ -213,7 +213,7 @@
     "threads": "1",
     "time_limit": "60"
   },
-  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-optimal-318a1500",
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-false-optimal-318a1500",
   "rows": 171,
   "solver": "candidate",
   "tolerances": {

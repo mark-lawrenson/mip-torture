@@ -163,7 +163,7 @@
     "threads": "1",
     "time_limit": "60"
   },
-  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-infeasible-419e66f5",
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-false-infeasible-419e66f5",
   "rows": 184,
   "solver": "candidate",
   "tolerances": {

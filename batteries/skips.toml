@@ -496,6 +496,79 @@ about = """
 presolve on, one thread, at 10 of 10 seeds. One equation has terms of 9e10, and no double meets it
 within 1e-6. So the check of a solution dropped the optimum. The fork allows for rounding errors."""
 
+# Rounding errors in propagation, presolve and cuts. The first four share one fault.
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-825cf1b5"
+fixed = "fbd2cbf7605f14e4359ca8183e8a54922cec0447"
+about = """
+10 columns, 18 rows, a small model around a planted point. "Infeasible" where a point of 12881.98 is
+proven, presolve off, one thread, at 10 of 10 seeds. A row with terms of 8e7 gives a continuous column
+a bound that is 3.4e-10 past the point, and the next row multiplies that error. The fork widens such a
+bound by the rounding error of its row."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-419e66f5"
+fixed = "fbd2cbf7605f14e4359ca8183e8a54922cec0447"
+about = """
+142 columns, 184 rows, a generated model with ordinary numbers. "Infeasible" where a point of
+78898.50 is proven, presolve off, one thread, at 10 of 10 seeds. The fault of
+`wrong-false-infeasible-825cf1b5`: without its repair the fork is wrong here too."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-318a1500"
+fixed = "fbd2cbf7605f14e4359ca8183e8a54922cec0447"
+about = """
+192 columns, 171 rows, a generated model with ordinary numbers. "Optimal" at 83355.13 where a point
+of 83350.17 is proven, presolve off, one thread, at 10 of 10 seeds. The fault of
+`wrong-false-infeasible-825cf1b5`: without its repair the fork is wrong here too."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-edddd0df"
+fixed = "fbd2cbf7605f14e4359ca8183e8a54922cec0447"
+about = """
+119 columns, 126 rows, a generated model with ordinary numbers. "Optimal" at 47038.95 where a point
+of 47031.96 is proven, presolve off, one thread, at 10 of 10 seeds. The fault of
+`wrong-false-infeasible-825cf1b5`: without its repair the fork is wrong here too."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-7e1978a3"
+fixed = "1c3703fe5ac7031f0dde161c8764a898bac49a84"
+about = """
+8 columns, 5 rows, shrunk from a small model around a planted point. "Infeasible" where a point is
+proven, presolve on, one thread, at 10 of 10 seeds. Sparsify subtracts a multiple of an equation with
+a side of 1e12 from another row, whose side then loses digits. The fork leaves such a row alone."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-a994310c"
+fixed = "a4c26e36ee173f533b3738d5410bf7243406f059"
+about = """
+40 columns, 11 rows, a small model around a planted point. "Infeasible" where a point of -3803.90 is
+proven, presolve off, seed 1, one thread. At seeds 0 to 9 it is infeasible seven times and three times
+"Optimal" at a worse value. A cut of the path separator comes from rows with terms far larger than its
+own, and the rounding error of its side cuts off the optimum. The fork gives such a cut room."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-51f22cc7"
+fixed = "a4c26e36ee173f533b3738d5410bf7243406f059"
+about = """
+7 columns, 6 rows, shrunk from a generated model with ordinary numbers. "Optimal" at 379.995 where a
+point of 340 is proven, presolve off, one thread, at 10 of 10 seeds. Cured by the repair of
+`wrong-false-infeasible-a994310c`."""
+
 [[skip]]
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"

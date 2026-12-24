@@ -75,8 +75,8 @@ faster):
   presolve, simplex, clique-table, and restart correctness fixes through
   [`b483842cd`](https://github.com/mark-lawrenson/HiGHS/commit/b483842cd9602fda1ce99aba60f9fca38168ad32)
   and [`d6e716fa3`](https://github.com/mark-lawrenson/HiGHS/commit/d6e716fa32ee7653358c5ec88b7416080081ddec),
-  the stack above with its kernel off, four HiPO repairs, and 16 commits that
-  repair wrong answers, crashes and searches without end. All **42** recorded
+  the stack above with its kernel off, four HiPO repairs, and 19 commits that
+  repair wrong answers, crashes and searches without end. All **49** recorded
   failing MIP cases of upstream HiGHS 1.16.1 in `batteries/skips.toml` are now
   fixed on `master`.
 - Twelve regressions from accepted fork changes have been recorded in total (ten
@@ -207,7 +207,7 @@ Without `MT_CANDIDATE`, the harness tests upstream HiGHS 1.16.1 itself.
   rejects memorised-model cheats, and `speedup-noise` accepted a no-faster solver
   once in 1,000 runs (vs 40 under a plain 95% interval).
 - The harness caught real bugs nobody planted: two presolve bugs in HiGHS 1.16.0
-  (fixed in 1.16.1), **42 recorded failing MIP cases** in HiGHS 1.16.1 (all fixed
+  (fixed in 1.16.1), **49 recorded failing MIP cases** in HiGHS 1.16.1 (all fixed
   on `master`), a CLI export bug, and dozens of LP and HiPO bugs.
 
 ### Known bugs of upstream HiGHS 1.16.1
@@ -217,10 +217,10 @@ Proven 1.16.1 failures are listed as narrow skips in `batteries/skips.toml`
 finding on the exact same model and options. Once fixed, only upstream stays
 excused and every fork build must pass it.
 
-All **42** recorded failing MIP cases of upstream 1.16.1 in `batteries/skips.toml`
+All **49** recorded failing MIP cases of upstream 1.16.1 in `batteries/skips.toml`
 (covering wrong optima, false infeasibility, inconsistent dual bounds, solve
 errors, and an endless cover loop) are fixed on `master`, leaving **0 open**
-there. `bank/open/` holds 12 more wrong answers whose causes are not repaired yet.
+there. `bank/open/` holds 4 more wrong answers whose causes are not repaired yet.
 Early representative cases:
 
 | Case | Cols | HiGHS 1.16.1 says | Proven fact | Status in fork |
