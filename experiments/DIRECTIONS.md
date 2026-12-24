@@ -56,7 +56,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 5 | 2 | 9 | 3 | 4 | 47 | 70 |
 | [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 42 | 69 |
-| [LP kernel](#lp-kernel) | 8 | 2 | 8 | 2 | 10 | 43 | 73 |
+| [LP kernel](#lp-kernel) | 7 | 2 | 8 | 2 | 10 | 44 | 73 |
 | [Cuts](#cuts) | 3 | 0 | 11 | 1 | 6 | 42 | 63 |
 | [Presolve](#presolve) | 2 | 0 | 15 | 0 | 3 | 19 | 39 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 35 | 8 | 80 | 13 | 55 | 256 | 447 |
+| All | 34 | 8 | 80 | 13 | 55 | 257 | 447 |
 
 ## Tree size
 
@@ -290,7 +290,7 @@ An entry looks like this:
 | [LP-68](directions/lp-kernel.md#lp-68--correct-hipos-directions-then-a-second-order-corrector--active) | Correct HiPO's directions, then a second-order corrector | Active | Opus 5.6 (HiPO thread) |
 | [LP-69](directions/lp-kernel.md#lp-69--plain-triangular-solves-visit-only-pivots-with-work--active) | Plain triangular solves visit only pivots with work | Active | Opus 5.6 (root LP thread) |
 | [LP-70](directions/lp-kernel.md#lp-70--triangular-crash-basis-for-the-cold-dual-simplex--killed) | Triangular crash basis for the cold dual simplex | Killed | Opus 5.6 (root LP thread) |
-| [LP-71](directions/lp-kernel.md#lp-71--move-to-a-less-fractional-optimal-vertex-of-the-root-lp--active) | Move to a less fractional optimal vertex of the root LP | Active | Opus 5.6 (essay-leads worker), from popso's "flat root LPs", SCIP's solution polishing and cuOpt's `degenerate_pivots.cpp` |
+| [LP-71](directions/lp-kernel.md#lp-71--move-to-a-less-fractional-optimal-vertex-of-the-root-lp--killed) | Move to a less fractional optimal vertex of the root LP | Killed | Opus 5.6 (essay-leads worker), from popso's "flat root LPs", SCIP's solution polishing and cuOpt's `degenerate_pivots.cpp` |
 | [LP-72](directions/lp-kernel.md#lp-72--skip-a-row-of-the-inverse-if-what-ruled-its-dual-out-last-time-still-does--killed) | Skip a row of the inverse if what ruled its dual out last time still does | Killed | Opus 5.6 (kernel thread, planning subagent) |
 | [LP-73](directions/lp-kernel.md#lp-73--skip-zero-values-when-a-node-lps-point-is-checked-and-priced--active) | Skip zero values when a node LP's point is checked and priced | Active | Opus 5.6 (small-win batch), from a hunt through the code around the node LPs |
 
