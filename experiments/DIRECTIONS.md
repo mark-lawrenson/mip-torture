@@ -56,7 +56,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 4 | 1 | 11 | 3 | 5 | 49 | 73 |
 | [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 45 | 74 |
-| [LP kernel](#lp-kernel) | 9 | 1 | 10 | 1 | 11 | 57 | 89 |
+| [LP kernel](#lp-kernel) | 9 | 1 | 10 | 1 | 12 | 57 | 90 |
 | [Cuts](#cuts) | 4 | 0 | 12 | 1 | 6 | 45 | 68 |
 | [Presolve](#presolve) | 4 | 0 | 17 | 1 | 3 | 21 | 46 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 3 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 42 | 5 | 88 | 13 | 58 | 285 | 491 |
+| All | 42 | 5 | 88 | 13 | 59 | 285 | 492 |
 
 ## Tree size
 
@@ -317,6 +317,7 @@ An entry looks like this:
 | [LP-88](directions/lp-kernel.md#lp-88--put-the-solvers-memory-in-2-mb-pages--killed) | Put the solver's memory in 2 MB pages | Killed | Opus 5.6 (structural LP-engine thread) |
 | [LP-89](directions/lp-kernel.md#lp-89--give-up-a-tableau-row-of-the-degenerate-duals-before-it-is-formed--active) | Give up a tableau row of the degenerate duals before it is formed | Active | Opus 5.6 (structural LP-engine thread) |
 | [LP-91](directions/lp-kernel.md#lp-91--let-hipo-go-on-while-short-steps-still-improve-its-best-iterate--parked) | Let HiPO go on while short steps still improve its best iterate | Parked | Opus 5.6 (HiPO thread), from LP-68's slow LP |
+| [LP-92](directions/lp-kernel.md#lp-92--relax-dual-proofs-for-every-small-term-they-drop--landed) | Relax dual proofs for every small term they drop | Landed | Opus 5.6 (audit of the node LP kernel's hand-over), from the first false step of a wrong optimum |
 
 ## Cuts
 
