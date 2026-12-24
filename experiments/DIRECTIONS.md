@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 47 | 70 |
+| [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 48 | 71 |
 | [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 43 | 70 |
 | [LP kernel](#lp-kernel) | 8 | 1 | 9 | 1 | 11 | 45 | 75 |
 | [Cuts](#cuts) | 4 | 0 | 11 | 1 | 6 | 43 | 65 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 40 | 5 | 83 | 12 | 57 | 260 | 457 |
+| All | 40 | 5 | 83 | 12 | 57 | 261 | 458 |
 
 ## Tree size
 
@@ -141,6 +141,7 @@ An entry looks like this:
 | [TREE-72](directions/tree-size.md#tree-72--putting-back-the-open-nodes-of-a-deep-dive-ignores-the-time-limit--parked) | Putting back the open nodes of a deep dive ignores the time limit | Parked | Opus 5.6 (dual-bound thread), found as a run that did not stop |
 | [TREE-73](directions/tree-size.md#tree-73--propagate-the-dual-bound-through-the-objective-row--killed) | Propagate the dual bound through the objective row | Killed | Opus 5.6 (tree-size diagnosis), from SCIP's `prop_pseudoobj.c` |
 | [TREE-74](directions/tree-size.md#tree-74--a-rejected-solution-makes-an-infeasible-mip-end-as-optimal--landed) | A rejected solution makes an infeasible MIP end as optimal | Landed | the coordinator (Opus 5.6), after `edge` failed on a repair set; Opus 5.6 (tree-size diagnosis) traced and repaired it |
+| [TREE-77](directions/tree-size.md#tree-77--close-a-node-with-one-split-over-several-columns--killed) | Close a node with one split over several columns | Killed | Opus 5.6 (thread on multi-column splits), for the HiGHS Research Space |
 
 ## Parallel search
 
