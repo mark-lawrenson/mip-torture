@@ -1,0 +1,21 @@
+# The one-off check on a sample of Mittelmann's files: see RULE.md. Whole files, with fresh
+# names and a fresh order of rows and columns, the same text for both builds.
+solvers = ["baseline-t8", "candidate-t8"]
+processors = 8
+memory_mb = 49152
+reference = "scip-exact"
+corpus = "{corpus}/mini-one"
+neighbours = []
+transforms = []
+time_limit = 3600
+reference_time_limit = 60
+reference_audit = 0
+search = 0
+shrink_seconds = 0
+seconds = 86400
+cases_per_round = 1
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"
+"reference.unavailable" = "record"
