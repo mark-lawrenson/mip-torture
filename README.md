@@ -19,7 +19,7 @@ failure without slowing the solver down.
 
 ### Experimental 8-thread stack (about 3 times as fast on unseen MIPLIB models)
 
-An experimental 8-thread build (`8295a31e6`, not yet merged to `master`) cuts
+An experimental 8-thread build (`8295a31e6`) cuts
 deterministic solve time to **0.3364×** of upstream **HiGHS 1.16.1** (**about 3
 times as fast**, 95% CI `0.2512–0.4477`), beating our goal of half of upstream's
 time:
@@ -34,9 +34,11 @@ time:
 - Faster on the smaller suites too: `0.974×` on generated models (`bench-t8`),
   `0.649×` on small MIPLIB models (`corpus-bench-t8`), and `0.178×` on the 19
   development long models (`long-bench-t8`, 7 pairs).
-- Caveats: this stack is not on `master` yet (it still carries known open faults
-  recorded in the ledger, and its components are being landed individually), and
-  the 40 held-out models are not a public benchmark.
+- Caveats: the figure belongs to that build only. Later tests found wrong answers
+  from its new LP kernel on generated models. `master` has had the rest of the stack
+  since 24 December 2026 (`34f328930`) with the kernel off by default, and that
+  build has not been timed against upstream yet. The 40 held-out models are not a
+  public benchmark.
 
 **In progress:** a single run of this exact build against HiGHS 1.16.1 on 30
 MIPLIB 2017 benchmark models (8 threads, 3,600 s limit;
