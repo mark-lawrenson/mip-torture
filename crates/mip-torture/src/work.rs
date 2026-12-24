@@ -18,8 +18,8 @@
 //! - Every answer is judged as in a gate, and the conclusions and optima of one model must agree.
 //! - A solver that stops inside the tolerances of the kernel saves iterations and is no better:
 //!   no line is met by one that finishes less, by the rule of `speedup` (`bench::Finishes`).
-//! - Kept and discarded iterations are reported apart. A line is read with both, and `kept`
-//!   says what the ratio is without those that depend on timing.
+//! - How many iterations are discarded depends on timing, so a line has to hold with them and
+//!   without them. `kept` is the reading without them.
 //! - Some runs are repeated. If a repeat has another status, bound, point, number of nodes or of
 //!   kept iterations, or another serial clock, the counts mean nothing and the reading says so.
 //!
@@ -581,10 +581,13 @@ impl Tally {
         Reading::of(&self.logs(None))
     }
 
-    /// The mean and the models that lose, for a reading that decides nothing.
-    fn brief(&self, limit: f64) -> Value {
+    /// The mean and the models that lose, for the reading without what was dropped. Beside `all`, the
+    /// reading that flags a model, it names those that it alone would flag.
+    fn brief(&self, limit: f64, all: &Tally) -> Value {
         let mut line = self.reading().map_or(json!({}), |reading| reading.json());
-        line["flagged"] = json!(self.flagged(limit));
+        let (flagged, known) = (self.flagged(limit), all.flagged(limit));
+        line["flagged_alone"] = flagged.iter().filter(|name| !known.contains(name)).cloned().collect();
+        line["flagged"] = json!(flagged);
         line
     }
 
@@ -855,15 +858,17 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
     let limit = experiment.line.map_or(Line::flagged(), |line| line.flag);
     let (mut lines, mut met) = (Vec::new(), true);
     let mut looser: Vec<Value> = Vec::new();
-    let met_line = |tally: &Tally, losers: &[String]| {
+    // How much is dropped depends on timing, so a line has to hold without it too.
+    let met_line = |tally: &Tally, kept: &Option<Tally>, losers: &[String]| {
         experiment.line.map(|line| {
-            losers.is_empty()
-                && tally.reading().is_some_and(|reading| reading.log.exp() <= line.ratio && reading.high() < line.below)
+            let holds = |reading: Reading| reading.log.exp() <= line.ratio && reading.high() < line.below;
+            losers.is_empty() && std::iter::once(tally).chain(kept).all(|tally| tally.reading().is_some_and(holds))
         })
     };
     for (index, name) in experiment.arm.keys().enumerate() {
         let setting = index + 1;
         let (tally, unsolved) = bench.compare(setting, &every, &experiment.seeds, &base, bench.dropped);
+        let kept = bench.dropped.then(|| bench.compare(setting, &every, &experiment.seeds, &base, false).0);
         // A model is flagged by chance one time in three, over nineteen of them, so each is
         // looked at again on fresh seeds alone.
         let flagged: Vec<usize> =
@@ -886,7 +891,7 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
         let finish = bench.finishes(&[[0, setting]]);
         let less = Finishes::looser(&finish);
         let mut line = tally.json(limit);
-        let held = met_line(&tally, &losers)
+        let held = met_line(&tally, &kept, &losers)
             .map(|held| held && less.is_empty() && unsolved["candidate"].as_array().is_some_and(Vec::is_empty));
         met &= held.unwrap_or(true);
         // Equal counts are not yet the same path: nodes, bounds, status and point must agree too.
@@ -898,8 +903,8 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
         line["arm"] = json!(name);
         line["unsolved"] = unsolved;
         line["flagged_again"] = json!({"seeds": FRESH, "by_model": again, "unsolved": unread, "failed": losers});
-        if bench.dropped {
-            line["kept"] = bench.compare(setting, &every, &experiment.seeds, &base, false).0.brief(limit);
+        if let Some(kept) = kept {
+            line["kept"] = kept.brief(limit, &tally);
             line["iterations"] = json!({"baseline": bench.apart(&[0]), "candidate": bench.apart(&[setting])});
         }
         line["finish"] = finish;
@@ -925,17 +930,18 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
     let mut together = 0.0;
     for (factor, name) in factors.iter().enumerate() {
         let tally = bench.contrast(&signs(factor), bench.dropped);
+        let kept = bench.dropped.then(|| bench.contrast(&signs(factor), false));
         together += tally.reading().map_or(0.0, |reading| reading.log);
         let mut line = tally.json(limit);
         let finish = bench.finishes(&partners(&runs, factor));
         let less = Finishes::looser(&finish);
-        let held = met_line(&tally, &tally.flagged(limit)).map(|held| held && less.is_empty() && lost.is_empty());
+        let held = met_line(&tally, &kept, &tally.flagged(limit)).map(|held| held && less.is_empty() && lost.is_empty());
         met &= held.unwrap_or(true);
         line["event"] = json!("factor");
         line["factor"] = json!(name);
-        if bench.dropped {
+        if let Some(kept) = kept {
             let side = |sign: bool| (0..runs.len()).filter(|run| runs[*run][factor] == sign).collect::<Vec<usize>>();
-            line["kept"] = bench.contrast(&signs(factor), false).brief(limit);
+            line["kept"] = kept.brief(limit, &tally);
             line["iterations"] = json!({"without": bench.apart(&side(false)), "with": bench.apart(&side(true))});
         }
         line["dropped"] = dropped.clone();
@@ -972,7 +978,7 @@ pub fn run(experiment: &Experiment, cases: Vec<Case>, lab: &Lab, id: &str) -> Re
         let (tally, unsolved) = stack(bench.dropped);
         let mut line = tally.json(limit);
         if bench.dropped {
-            line["kept"] = stack(false).0.brief(limit);
+            line["kept"] = stack(false).0.brief(limit, &tally);
             line["iterations"] = json!({"baseline": bench.apart(&[0]), "candidate": bench.apart(&[runs.len() - 1])});
         }
         line["event"] = json!("stack");
@@ -1067,6 +1073,7 @@ mod tests {
             early=on) bound=0.999995;;
             status=*) status=${option#*=};;
             counts=on) counts=discarded_lp_iterations=1000;;
+            counts=none) counts=discarded_lp_iterations=0;;
             counts=vary) counts=discarded_lp_iterations=$(date +%N | sed 's/^0*//');;
             serial=on) counts=serial_work=7;;
             serial=vary) counts=serial_work=$(date +%N | sed 's/^0*//');;
@@ -1203,6 +1210,40 @@ mod tests {
             (&half("serial = 'on'").0[1]["repeats"], &half("serial = 'vary'").0[1]["repeats"]),
             (&repeats(4), &repeats(0))
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_line_has_to_hold_with_what_was_dropped_and_without_it() {
+        let dir = std::env::temp_dir().join(format!("mip-torture-kept-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        // Every solve of the baseline keeps 1010 iterations and drops 1000.
+        let read = |seeds: &str, line: &str, change: &str| {
+            let head = "families = ['x']\ncases = 1\ntime_limit = 5\noptions = {counts = 'on'}\n";
+            trial(&format!("{head}seeds = {seeds}\nline = {{{line}}}\n{change}"), &dir.join("rows"))
+        };
+        for side in ["[arm.change]\noptions = ", "[factor]\nchange = "] {
+            let met = |line: &str, change: &str| {
+                let (lines, met) = read("[1]", line, &format!("{side}{change}\n"));
+                assert_eq!(lines[0]["met"], met, "{lines:?}");
+                met
+            };
+            // Keeping half reads 0.75 with what was dropped and 0.51 without it, dropping nothing 0.50 and 1.
+            assert!(met("ratio = 0.8", "{half = 'on'}"));
+            assert!(!met("ratio = 0.6", "{half = 'on'}"), "it holds without what was dropped alone");
+            assert!(!met("ratio = 0.8", "{counts = 'none'}"), "it holds with what was dropped alone");
+            // With one model at 1 the intervals end at 1.013 and 1.031.
+            let mixed = |below: &str| met(&format!("ratio = 0.9, below = {below}"), "{half = 'on', worse = 'on'}");
+            assert!(mixed("1.04") && !mixed("1.02"), "the upper end counts in both readings");
+        }
+        // Models are flagged with what was dropped: the hard one reads 1.5 with it and 2 without it.
+        let worse = |flag: &str| {
+            let line = format!("ratio = 10, below = 1e9, flag = {flag}");
+            let (lines, met) = read("[1, 2, 3]", &line, "[arm.worse]\noptions = {worse = 'on'}\n");
+            (lines[0]["flagged"].clone(), lines[0]["kept"]["flagged_alone"].clone(), met)
+        };
+        assert_eq!(worse("1.6"), (json!([]), json!(["hard"]), true));
+        assert_eq!(worse("1.25"), (json!(["hard"]), json!([]), false));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -388,8 +388,11 @@ Iterations that a build discards when one worker ends the search count in the li
 every side reports them. How many there are depends on timing, so two runs of one solve can
 differ in them and in nothing else: `repeats.discarded_differs` in the last line names such
 solves. Each line therefore has the same reading without them as `kept`, and under
-`iterations` what each side kept and discarded and in how many of its solves. Where `kept`
-falls on the other side of a line than the reading itself, the result rests on timing.
+`iterations` what each side kept and discarded and in how many of its solves. An arm or factor
+meets a line only if its ratio and the upper end of its interval do in both readings. Models
+are flagged by the reading with them, and `kept.flagged_alone` names those that only the other
+one would flag. Lines registered before 24 December 2026 were judged by the first reading, and
+those verdicts stand.
 
 Iterations saved by stopping sooner inside the tolerances are not saved. No arm or factor
 meets a line while its `finish` calls it `looser`, by the rule of `speedup`
