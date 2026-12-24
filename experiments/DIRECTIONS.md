@@ -56,8 +56,8 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 5 | 1 | 10 | 3 | 4 | 47 | 70 |
 | [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 42 | 69 |
-| [LP kernel](#lp-kernel) | 7 | 2 | 8 | 2 | 10 | 45 | 74 |
-| [Cuts](#cuts) | 3 | 0 | 11 | 1 | 6 | 43 | 64 |
+| [LP kernel](#lp-kernel) | 8 | 2 | 8 | 2 | 10 | 45 | 75 |
+| [Cuts](#cuts) | 4 | 0 | 11 | 1 | 6 | 43 | 65 |
 | [Presolve](#presolve) | 4 | 0 | 15 | 0 | 3 | 19 | 41 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 39 | 6 | 80 | 13 | 55 | 259 | 452 |
+| All | 41 | 6 | 80 | 13 | 55 | 259 | 454 |
 
 ## Tree size
 
@@ -294,6 +294,7 @@ An entry looks like this:
 | [LP-72](directions/lp-kernel.md#lp-72--skip-a-row-of-the-inverse-if-what-ruled-its-dual-out-last-time-still-does--killed) | Skip a row of the inverse if what ruled its dual out last time still does | Killed | Opus 5.6 (kernel thread, planning subagent) |
 | [LP-73](directions/lp-kernel.md#lp-73--skip-zero-values-when-a-node-lps-point-is-checked-and-priced--active) | Skip zero values when a node LP's point is checked and priced | Active | Opus 5.6 (small-win batch), from a hunt through the code around the node LPs |
 | [LP-74](directions/lp-kernel.md#lp-74--carry-the-work-around-a-nodes-lp-over-from-the-last-node--killed) | Carry the work around a node's LP over from the last node | Killed | the coordinator (Opus 5.6), after a profile of the wall outside the node LP by T-01a2a480-4221 |
+| [LP-75](directions/lp-kernel.md#lp-75--take-the-error-of-a-product-from-a-fused-multiply-add--active) | Take the error of a product from a fused multiply-add | Active | Opus 5.6 (thread on the time outside the node LP), which wrote the change |
 
 ## Cuts
 
@@ -363,6 +364,7 @@ An entry looks like this:
 | [CUT-64](directions/cuts.md#cut-64--order-a-pools-propagated-cuts-by-birth-instead-of-age--killed) | Order a pool's propagated cuts by birth instead of age | Killed | Opus 5.6 (small-win batch), from a hunt through the cut pool |
 | [CUT-65](directions/cuts.md#cut-65--skip-rows-of-the-path-separator-that-no-cut-can-come-from--active) | Skip rows of the path separator that no cut can come from | Active | Opus 5.6 (thread on the time outside the node LP), from the "Reopen if" of CUT-36 |
 | [CUT-66](directions/cuts.md#cut-66--the-best-cuts-from-splits-on-one-binary-given-for-free-at-the-root--killed) | The best cuts from splits on one binary, given for free at the root | Killed | Opus 5.6 (dual-side root-gap thread) |
+| [CUT-67](directions/cuts.md#cut-67--take-the-hash-of-a-coefficient-from-its-bits--active) | Take the hash of a coefficient from its bits | Active | Opus 5.6 (thread on the time outside the node LP), which wrote the change |
 
 ## Presolve
 

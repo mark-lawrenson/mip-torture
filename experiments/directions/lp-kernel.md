@@ -815,3 +815,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed at its count, by the line set before the build existed: below 3.0% on both sets. No build.
 - **Reopen if:** The target files spend much of their wall at two or three LP iterations a node, as neos-1112782 does, or the node LP itself gets so cheap that the two layers pass 10% of the wall.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a480-4221-75a4-9819-68514c05c3ca), LP-72, LP-73
+
+### LP-75 · Take the error of a product from a fused multiply-add · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (thread on the time outside the node LP), which wrote the change
+- **Cross-examined by:** the small-win batch (Opus 5.6) checked the arithmetic, set the lines and counted; the coordinator (Opus 5.6) read the commit, found no fault and scored the logs and counter files with its own scripts: the same figures
+- **Mechanism:** `HighsCDouble` keeps a number as the sum of two doubles. Activities, reduced costs, dual proofs and cuts are added up in it. The error of a product took 17 operations, and one fused multiply-add gives the same number. The class uses it only where the compiler says that the target has the instruction (`FP_FAST_FMA`), because elsewhere it is a slow library call. Also called: `fma`, patch B, rule R11.
+- **Evidence:** `c252d83bc` on `5c549f9d2`, 19 long files, seed 0, 1 thread: 0.9862 of the instructions in a build for x86-64-v3 (geometric mean; pooled 0.9886), and 0.9867 (0.9889) in a `best` build. At most 0.9991, on ab67-40-100. Lowest neos-3703351-marne 0.975, noswot 0.977 and mkc1 0.978. **The portable build gains nothing:** plain x86-64 has no such instruction, so its program stays the same byte for byte. The path is the same on 19 files at 1 thread in both of the other builds, and on 17 at 8 threads for v3. Together with CUT-67 on `03addbab4` it is the same on all 69 allowed files at 1 and 8 threads. 146 million random operations of the class give the same bits.
+- **Decision:** It meets its lines, set before the runs, and joins the 2x stack with CUT-67: `fc81099bb` on `fdc6c6807`, the same patch, not built yet. The gates have to run on a `best` build as well, because the portable one doesn't have the change. The gain is there only on processors with a fused multiply-add, in a build that may use it. No time is claimed.
+- **Reopen if:** Not applicable while active.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), [first version](https://ampcode.com/threads/T-01a2a480-4221-75a4-9819-68514c05c3ca), CUT-67, LP-73, LP-74
