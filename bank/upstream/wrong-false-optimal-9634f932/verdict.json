@@ -33,7 +33,7 @@
     "threads": "1",
     "time_limit": "60"
   },
-  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-optimal-9634f932",
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/upstream/wrong-false-optimal-9634f932",
   "rows": 8,
   "solver": "candidate",
   "tolerances": {

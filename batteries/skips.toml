@@ -477,6 +477,26 @@ at a restart presolve takes it for the optimum. The fork ends such a restart as 
 (48c20aa6a) and solves the MIP again without presolve."""
 
 [[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-4946151d"
+fixed = "92a261e1e51d2ffd568465d307927a4dfde0bd26"
+about = """
+10 columns, 4 rows, with equations. "Optimal" at 28 where a point of 27 is proven, presolve off, one
+thread, at 4 of 10 seeds. The objective is integral, and two nearly parallel rows have large duals, so
+rounding errors lift the LP bound above 27 by more than 1e-6. The fork allows for them."""
+
+[[skip]]
+kind = "wrong.false-optimal"
+upstream = "1.16.1"
+entry = "wrong-false-optimal-9634f932"
+fixed = "6354bd8145ec19d8923448d47ecfe8a88f65b406"
+about = """
+12 columns, 8 rows, with equations. "Optimal" at 154441186 where a point of 40360443 is proven,
+presolve on, one thread, at 10 of 10 seeds. One equation has terms of 9e10, and no double meets it
+within 1e-6. So the check of a solution dropped the optimum. The fork allows for rounding errors."""
+
+[[skip]]
 kind = "wrong.false-infeasible"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-bd341d50"

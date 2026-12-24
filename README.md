@@ -69,14 +69,14 @@ faster):
   it won all 15 decided long pairs and solved 18 of 18 models within 300 s
   (upstream solved 14); against the prior fork build (`d1febfb`) it passed all
   three batteries twice (`0.891` and `0.8361` on long models).
-- Since `cecf8de`, `master` (now at [`045bc0f87`](https://github.com/mark-lawrenson/HiGHS/commit/045bc0f878f9c97d174cd7dccd5932b757325d2a))
+- Since `cecf8de`, `master` (now at [`424fe7dce`](https://github.com/mark-lawrenson/HiGHS/commit/424fe7dcec559bb478714188bf1eda8f33694e02))
   has landed a set of repairs and small savings ([`50d4ff859`](https://github.com/mark-lawrenson/HiGHS/commit/50d4ff85903bffda6489dcd9dfaa0e3cd9795142)),
   a `HighsTreeSearch` refactor, root LP hand-off to HiPO/IPX, and extensive
   presolve, simplex, clique-table, and restart correctness fixes through
   [`b483842cd`](https://github.com/mark-lawrenson/HiGHS/commit/b483842cd9602fda1ce99aba60f9fca38168ad32)
   and [`d6e716fa3`](https://github.com/mark-lawrenson/HiGHS/commit/d6e716fa32ee7653358c5ec88b7416080081ddec),
-  the stack above with its kernel off, four HiPO repairs, and 15 commits that
-  repair wrong answers, crashes and searches without end. All **40** recorded
+  the stack above with its kernel off, four HiPO repairs, and 16 commits that
+  repair wrong answers, crashes and searches without end. All **42** recorded
   failing MIP cases of upstream HiGHS 1.16.1 in `batteries/skips.toml` are now
   fixed on `master`.
 - Twelve regressions from accepted fork changes have been recorded in total (ten
@@ -207,7 +207,7 @@ Without `MT_CANDIDATE`, the harness tests upstream HiGHS 1.16.1 itself.
   rejects memorised-model cheats, and `speedup-noise` accepted a no-faster solver
   once in 1,000 runs (vs 40 under a plain 95% interval).
 - The harness caught real bugs nobody planted: two presolve bugs in HiGHS 1.16.0
-  (fixed in 1.16.1), **40 recorded failing MIP cases** in HiGHS 1.16.1 (all fixed
+  (fixed in 1.16.1), **42 recorded failing MIP cases** in HiGHS 1.16.1 (all fixed
   on `master`), a CLI export bug, and dozens of LP and HiPO bugs.
 
 ### Known bugs of upstream HiGHS 1.16.1
@@ -217,9 +217,10 @@ Proven 1.16.1 failures are listed as narrow skips in `batteries/skips.toml`
 finding on the exact same model and options. Once fixed, only upstream stays
 excused and every fork build must pass it.
 
-All **40** recorded failing MIP cases of upstream 1.16.1 in `batteries/skips.toml`
+All **42** recorded failing MIP cases of upstream 1.16.1 in `batteries/skips.toml`
 (covering wrong optima, false infeasibility, inconsistent dual bounds, solve
-errors, and an endless cover loop) are fixed on `master`, leaving **0 open**.
+errors, and an endless cover loop) are fixed on `master`, leaving **0 open**
+there. `bank/open/` holds 12 more wrong answers whose causes are not repaired yet.
 Early representative cases:
 
 | Case | Cols | HiGHS 1.16.1 says | Proven fact | Status in fork |
