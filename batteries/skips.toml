@@ -1063,3 +1063,16 @@ about = """
 IPX stops "imprecise" at a relative gap of 1.3e-5, and HiGHS changes "Unknown" to "Optimal".
 IPX, presolve off, crossover off; with either on, or by simplex, the answer is right. The fork
 at 43b7b8e45 gives the same answer. Found by `run ipx` on the fork."""
+
+[[skip]]
+kind = "wrong.false-infeasible"
+upstream = "1.16.1"
+entry = "wrong-false-infeasible-c1924aea"
+bank = "bank/lp"
+solver = ["highs-simplex", "highs-hipo", "highs-ipx"]
+about = """
+47 columns, 18 rows, lp-optimum: 326 is proven by an exact point and multipliers. Presolve says
+"infeasible" before any iteration, so simplex, HiPO and IPX give the same answer. With presolve
+off, or without any one of the rules free column substitution (8), aggregator (12) and dual
+fixing (17), the answer is 326. The fork at 045bc0f87 gives the same answer. Not tried on
+highs-hipo-ref and highs-hipo-ref64, which are not named here. Found by `run lp` on the fork."""
