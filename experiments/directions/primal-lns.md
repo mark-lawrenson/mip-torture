@@ -579,3 +579,36 @@ A run at seed 2026122391 was stopped before it finished and is not counted. It h
 - **Decision:** Parked by the coordinator. The count meets both lines, 0.95 with the interval below 1 and 0.97 without the best file. With the seconds of the earlier runs it misses both, and a build would get less than this ceiling. `speedup` can't show so small a gain. Nothing was built into the solver.
 - **Reopen if:** A batch of small heuristic changes has a free switch, or the ceiling repeats on fresh seeds at 0.95 or below.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-e728-74a7-9ae1-6a39291bb40b), [root-to-proof thread](https://ampcode.com/threads/T-01a2a480-4bd0-74c6-a109-7fdfcd5d7a40), HEUR-12, HEUR-26, HEUR-29, HEUR-37, HEUR-38, HEUR-44, CON-31, MEAS-16
+
+### HEUR-51 · Lanes that take fresh LP points after a stall · Active
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (thread on primal heuristics beyond HEUR-37)
+- **Cross-examined by:** nobody yet
+- **Mechanism:** The lanes of HEUR-37 copy the workers' LP points, the bounds and the branching costs when the incumbent changes, and sleep after 100 boxes without a gain. In a long wait they work with old copies or sleep. With the change all lanes begin again at the incumbent with new copies once a set number of boxes has ended since the last copy. Counted boxes decide, so runs should repeat. Also called: refresh, stale inputs, `LN_REFRESH`.
+- **Evidence:** No test of the change yet. What suggests it is one count without lines: 80 permitted files, seed 1, 8 threads, 120 s, `c299d50cc` with a log. On files of 5 s or more, lanes sleep 0.184 of the time before the last improvement. On 39 files the best LP point flags 0.80 of the columns that change in the next better point, at a size of 0.31 of the free columns, and on 14 of them the lanes had a single LP point in the longest wait.
+- **Decision:** Waits for HEUR-53, because the lanes' boxes had two defects that change how long a lane stalls.
+- **Reopen if:** Open. It goes on when HEUR-53 has its verdict.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a6ed-cc72-71a4-bb24-512734e34ec5), HEUR-37, HEUR-52, HEUR-53
+
+### HEUR-52 · Lanes that move sideways, and other kinds of boxes · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (thread on primal heuristics beyond HEUR-37)
+- **Cross-examined by:** nobody outside the thread
+- **Mechanism:** The lanes of HEUR-37 take strictly better points only and draw four kinds of boxes with equal chance. Six changes, one at a time: after 20 boxes without a gain a lane goes to another point of the same cost, found under noise on the costs of the box (plateau), or to one that costs up to 0.1 or 0.5 of the gap more (slack1, slack5); boxes made of whole rows; balls that start at a column which is paid for; and drawing the kinds by what they have gained (bandit). A seventh lets lanes go on after 100 boxes without a gain. Also called: walks, annealing, `LN_WALK`, `LN_SLACK`, `LN_ARMS`, `LN_BANDIT`, `lanebench`.
+- **Evidence:** A look without lines set beforehand. Saved states of 40 permitted files, mostly the one whose incumbent the search kept longest, from `c299d50cc` at seed 1; seven lanes, 1 counted second each, two draws. The measure is the gap to the best point of that solve, as a share of the gap at the start and as a mean over that time. Today's lanes read 0.609. Over them: plateau +0.026 (-0.015 to 0.076), slack1 +0.031 (-0.019 to 0.087), slack5 +0.042 (0.000 to 0.094), rows +0.010 (-0.049 to 0.068), paid +0.008 (-0.021 to 0.038), bandit -0.014 (-0.074 to 0.044), no sleep -0.014 (-0.035 to 0.001). The lanes do move: on neos-555343 829 times in 1,452 boxes, without a gain.
+- **Decision:** No change beats today's lanes, and the walks lean the wrong way. One counted second is short: on the longest waits a lane has 2 to 20. The boxes had the two defects that HEUR-53 repairs, in every arm alike.
+- **Reopen if:** One of them leads by at least 0.05 with its whole interval below 0, on states of files that were not used here.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a6ed-cc72-71a4-bb24-512734e34ec5), HEUR-18, HEUR-33, HEUR-37, HEUR-49, HEUR-51
+
+### HEUR-53 · Cheaper boxes for the lanes: idle row scans and singular bases · Active
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (thread on primal heuristics beyond HEUR-37)
+- **Cross-examined by:** nobody yet
+- **Mechanism:** Two defects in the boxes of HEUR-37, repaired in separate commits. *Scans:* a box fixes thousands of columns one by one, and a row was scanned after nearly every fixing if it holds a continuous column, although a bound that takes less than 0.3 of a continuous range is refused. The box now has the rule of `HighsDomain`, and a scanned row no longer queues itself again with its old limits. *Basis:* the first LP of a box starts from its part of the root's basis, which is almost always singular, so that the kernel started from the slacks. The part is now made triangular. Also called: `LN_SKIP`, `LN_BASIS`, `triangulate`, capacity, idle scans.
+- **Evidence:** Development on 43 saved states of 40 permitted files, seed 1, seven lanes, 1 counted second, two draws; no lines. The measure is the gap left, as a share of the gap at the start and as a mean over that time. The stack reads 0.639. The scans alone read -0.062 (-0.120 to -0.016) over it. With a repaired basis, there also carried over from earlier boxes, they read -0.081 (-0.152 to -0.013). On 63 other states of 37 of the files, which nothing was tuned on, both repairs without the carrying read -0.049 (-0.104 to 0.000). A cap that starts only after the first LP adds -0.025 (-0.074 to 0.011) there and is dropped by the condition set for it. On uccase8 seven lanes made 14 boxes in 3 counted seconds and make 1,095. On most small files the scans change nothing. *Answers:* in 860 boxes no integer bound and no refused fixing differs; in 1,695 boxes the first LP ends at the same optimum as from the slacks, or both find none below the cutoff, with 0.59 times the pivots. *In the solver*, seed 1, 8 threads, 20 permitted files, no line for a gain: the counted critical path over the stack reads 1.014 (0.982 to 1.049) for the scans, 1.023 (0.988 to 1.062) for the bases and 1.013 (0.969 to 1.062) for both, and LP iterations 1.011, 1.008 and 1.052 (0.954 to 1.175). With both, the final solution comes sooner on 7 files and later on 4.
+- **Decision:** Open, with no gain in the solver so far. `RULE-boxes.md` asks for fresh seeds: 29 larger files first, and 50 files that finish only if those meet their line. It waits for the coordinator.
+- **Reopen if:** Open.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a6ed-cc72-71a4-bb24-512734e34ec5), `794d433cc`, `f678cfbc5`, HEUR-37, HEUR-49, HEUR-51, HEUR-52

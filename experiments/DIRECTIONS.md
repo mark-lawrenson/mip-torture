@@ -61,11 +61,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 4 | 0 | 17 | 0 | 3 | 19 | 43 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
-| [Primal/LNS](#primallns) | 2 | 1 | 9 | 3 | 3 | 32 | 50 |
+| [Primal/LNS](#primallns) | 4 | 1 | 9 | 3 | 3 | 33 | 53 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 13 | 2 | 19 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 40 | 5 | 85 | 12 | 58 | 264 | 464 |
+| All | 42 | 5 | 85 | 12 | 58 | 265 | 467 |
 
 ## Tree size
 
@@ -535,6 +535,9 @@ An entry looks like this:
 | [HEUR-48](directions/primal-lns.md#heur-48--start-some-plunges-at-the-open-nodes-nearest-to-a-new-incumbent--unexplored) | Start some plunges at the open nodes nearest to a new incumbent | Unexplored | Opus 5.6 (subagent of the lanes and diving thread) |
 | [HEUR-49](directions/primal-lns.md#heur-49--dive-rules-of-other-solvers-inside-the-lanes-boxes--killed) | Dive rules of other solvers inside the lanes' boxes | Killed | Opus 5.6 (lanes and diving thread), for the request of 2026-12-23 to hold HiGHS's dives against those of commercial solvers |
 | [HEUR-50](directions/primal-lns.md#heur-50--lanes-before-the-first-solution-charge-for-broken-rows--parked) | Lanes before the first solution: charge for broken rows | Parked | Opus 5.6 (lanes and diving thread), for a question of the root-to-proof thread |
+| [HEUR-51](directions/primal-lns.md#heur-51--lanes-that-take-fresh-lp-points-after-a-stall--active) | Lanes that take fresh LP points after a stall | Active | Opus 5.6 (thread on primal heuristics beyond HEUR-37) |
+| [HEUR-52](directions/primal-lns.md#heur-52--lanes-that-move-sideways-and-other-kinds-of-boxes--killed) | Lanes that move sideways, and other kinds of boxes | Killed | Opus 5.6 (thread on primal heuristics beyond HEUR-37) |
+| [HEUR-53](directions/primal-lns.md#heur-53--cheaper-boxes-for-the-lanes-idle-row-scans-and-singular-bases--active) | Cheaper boxes for the lanes: idle row scans and singular bases | Active | Opus 5.6 (thread on primal heuristics beyond HEUR-37) |
 
 ## Structural
 
