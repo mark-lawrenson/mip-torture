@@ -306,7 +306,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Cross-examined by:** a reviewer of the same thread found that it meets reused cut slots more often than the base does, so it needs the fix for reused cut slots ([thread](https://ampcode.com/threads/T-01a2a1b3-dd37-77ab-8335-4158964d542c))
 - **Mechanism:** When the search backtracks, it propagates the parent again, because conflicts learnt since may make it infeasible. Such a prune wasn't analysed for a conflict. Analyse it.
 - **Evidence:** A count: 5.2% of the leaves on 17 long files (8 threads, one seed), most on neos-3703351-marne (36%). **On 27 files with 32 runs each at 8 threads, LP iterations read 0.984 (0.954 to 1.016) and the counted critical path 0.984 (0.965 to 1.002), no file flagged (rules R7 and R7d).** **Six repairs and TREE-61 together read 0.917 (0.832 to 1.010) in LP iterations on 29 files and seeds that none of them had seen, no file flagged (rule R9).**
-- **Decision:** `428987913`, and `bcacd0c47` on the next 2x stack. It met its count line (3%), its line in R7 and, with the others, the line of R9. The set joins that stack if its LP iterations are below 1.00 there too, on 19 long files and seeds 1301 to 1320 (rule R10, see CUT-56).
+- **Decision:** `428987913`, and `bcacd0c47` on the next 2x stack. It met its count line (3%), its line in R7 and, with the others, the line of R9. **On that stack the set reads 0.881 (0.816 to 0.951) in LP iterations, on 19 long files and seeds 1301 to 1320, no file flagged (rule R10, see CUT-56). So it joins the next 2x stack.** No speedup of the set is claimed.
 - **Reopen if:** Not applicable while active.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), CON-22
 
