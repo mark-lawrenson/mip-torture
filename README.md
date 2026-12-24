@@ -69,21 +69,23 @@ faster):
   it won all 15 decided long pairs and solved 18 of 18 models within 300 s
   (upstream solved 14); against the prior fork build (`d1febfb`) it passed all
   three batteries twice (`0.891` and `0.8361` on long models).
-- Since `cecf8de`, `master` (now at [`442ef5fb7`](https://github.com/mark-lawrenson/HiGHS/commit/442ef5fb794cd13fc77baac288e7b7e230d10540))
+- Since `cecf8de`, `master` (now at [`045bc0f87`](https://github.com/mark-lawrenson/HiGHS/commit/045bc0f878f9c97d174cd7dccd5932b757325d2a))
   has landed a set of repairs and small savings ([`50d4ff859`](https://github.com/mark-lawrenson/HiGHS/commit/50d4ff85903bffda6489dcd9dfaa0e3cd9795142)),
   a `HighsTreeSearch` refactor, root LP hand-off to HiPO/IPX, and extensive
   presolve, simplex, clique-table, and restart correctness fixes through
   [`b483842cd`](https://github.com/mark-lawrenson/HiGHS/commit/b483842cd9602fda1ce99aba60f9fca38168ad32)
   and [`d6e716fa3`](https://github.com/mark-lawrenson/HiGHS/commit/d6e716fa32ee7653358c5ec88b7416080081ddec),
-  the stack above with its kernel off, and four HiPO repairs. All **40** recorded
+  the stack above with its kernel off, four HiPO repairs, and 15 commits that
+  repair wrong answers, crashes and searches without end. All **40** recorded
   failing MIP cases of upstream HiGHS 1.16.1 in `batteries/skips.toml` are now
   fixed on `master`.
 - Twelve regressions from accepted fork changes have been recorded in total (ten
   in HiPO, one MIP clique-table crash fixed in [`cdb210c`](https://github.com/mark-lawrenson/HiGHS/commit/cdb210c74c7ffca692918d8b277544e4224df220),
   and one primal-simplex issue fixed in [`fb6cefc`](https://github.com/mark-lawrenson/HiGHS/commit/fb6cefc41c6dba1e19ec77e13d1454831352fc5a));
-  all twelve are fixed. `master` still has known open faults, among them a generated
-  18-row model that crashes at some seeds and can end at a wrong optimum, and a
-  point from which IPX, which does HiPO's crossover, runs on to the time limit.
+  all twelve are fixed. `master` still has known open faults, among them false
+  "infeasible" answers on some generated models with terms of 1e9 or more, the
+  failures in `bank/open/`, and a point from which IPX, which does HiPO's
+  crossover, runs on to the time limit.
 - Ideas that failed to hold: a faster clique lookup matched unmodified MIPLIB
   files yet ran 1.4–1.7× slower on rewritten neighbours; branching, heuristic
   budget, and deterministic work-clock tweaks failed to beat random-seed noise.
