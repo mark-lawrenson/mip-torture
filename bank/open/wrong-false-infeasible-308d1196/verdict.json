@@ -1,0 +1,62 @@
+{
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "0",
+      "-15",
+      "-977",
+      "0",
+      "3",
+      "1000000",
+      "0",
+      "75/2",
+      "0",
+      "96",
+      "0",
+      "0",
+      "-6",
+      "0",
+      "-1000",
+      "-37",
+      "0",
+      "17",
+      "0",
+      "-31",
+      "0",
+      "0",
+      "5",
+      "0",
+      "0",
+      "10",
+      "1",
+      "999990",
+      "0",
+      "1"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 30,
+  "detail": "claims z* >= +inf, but a proven feasible point has objective 9981275.5",
+  "family": "judge:r3598",
+  "harness": "0.1.0",
+  "id": "wrong-false-infeasible-308d1196",
+  "kind": "wrong.false-infeasible",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "on",
+    "rel_gap": "0",
+    "seed": "0",
+    "threads": "1",
+    "time_limit": "60"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-infeasible-308d1196",
+  "rows": 19,
+  "solver": "candidate",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
