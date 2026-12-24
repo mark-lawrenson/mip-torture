@@ -54,9 +54,9 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 5 | 2 | 9 | 3 | 4 | 47 | 70 |
+| [Tree size](#tree-size) | 5 | 1 | 10 | 3 | 4 | 47 | 70 |
 | [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 42 | 69 |
-| [LP kernel](#lp-kernel) | 7 | 2 | 8 | 2 | 10 | 44 | 73 |
+| [LP kernel](#lp-kernel) | 7 | 2 | 8 | 2 | 10 | 45 | 74 |
 | [Cuts](#cuts) | 3 | 0 | 11 | 1 | 6 | 42 | 63 |
 | [Presolve](#presolve) | 2 | 0 | 15 | 0 | 3 | 19 | 39 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 34 | 8 | 81 | 13 | 55 | 257 | 448 |
+| All | 34 | 7 | 82 | 13 | 55 | 258 | 449 |
 
 ## Tree size
 
@@ -75,7 +75,7 @@ An entry looks like this:
 | [TREE-02](directions/tree-size.md#tree-02--local-binary-probing-at-tree-nodes-with-8-threads--killed) | Local binary probing at tree nodes with 8 threads | Killed | Neon (gap hunt against COPT and Gurobi) |
 | [TREE-03](directions/tree-size.md#tree-03--keep-bounds-implied-by-both-strong-branching-children--parked) | Keep bounds implied by both strong-branching children | Parked | Neon for the current form; an earlier trial ran in an Astra 6.3 thread |
 | [TREE-04](directions/tree-size.md#tree-04--node-selection-weights-between-lower-bound-and-estimate--parked) | Node-selection weights between lower bound and estimate | Parked | Opus 5.5 (Search worker) |
-| [TREE-05](directions/tree-size.md#tree-05--size-of-the-per-model-settings-prize-four-arms--reopened) | Size of the per-model settings prize (four arms) | Reopened | Opus 5.5 (Track 3 worker) |
+| [TREE-05](directions/tree-size.md#tree-05--size-of-the-per-model-settings-prize-four-arms--parked) | Size of the per-model settings prize (four arms) | Parked | Opus 5.5 (Track 3 worker) |
 | [TREE-06](directions/tree-size.md#tree-06--probe-fractional-binaries-against-the-incumbent-before-queueing--parked) | Probe fractional binaries against the incumbent before queueing | Parked | Astra 6.3 (big swings oracle) |
 | [TREE-07](directions/tree-size.md#tree-07--trial-trees-on-idle-root-cores-to-choose-settings--unexplored) | Trial trees on idle root cores to choose settings | Unexplored | Fable 5.2 (literature pick 5) |
 | [TREE-08](directions/tree-size.md#tree-08--reliability-threshold-driven-by-measured-lp-work--active) | Reliability threshold driven by measured LP work | Active | Neon (gap hunt against COPT and Gurobi) |
@@ -293,6 +293,7 @@ An entry looks like this:
 | [LP-71](directions/lp-kernel.md#lp-71--move-to-a-less-fractional-optimal-vertex-of-the-root-lp--killed) | Move to a less fractional optimal vertex of the root LP | Killed | Opus 5.6 (essay-leads worker), from popso's "flat root LPs", SCIP's solution polishing and cuOpt's `degenerate_pivots.cpp` |
 | [LP-72](directions/lp-kernel.md#lp-72--skip-a-row-of-the-inverse-if-what-ruled-its-dual-out-last-time-still-does--killed) | Skip a row of the inverse if what ruled its dual out last time still does | Killed | Opus 5.6 (kernel thread, planning subagent) |
 | [LP-73](directions/lp-kernel.md#lp-73--skip-zero-values-when-a-node-lps-point-is-checked-and-priced--active) | Skip zero values when a node LP's point is checked and priced | Active | Opus 5.6 (small-win batch), from a hunt through the code around the node LPs |
+| [LP-74](directions/lp-kernel.md#lp-74--carry-the-work-around-a-nodes-lp-over-from-the-last-node--killed) | Carry the work around a node's LP over from the last node | Killed | the coordinator (Opus 5.6), after a profile of the wall outside the node LP by T-01a2a480-4221 |
 
 ## Cuts
 

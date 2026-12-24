@@ -20,6 +20,7 @@ This project builds faster, verified open-source MIP optimisation in MIT-license
 ## Long-running experiments in Amp
 
 - Before a long run, after a useful result and every 20 minutes of active edits, refresh a checkpoint under `.amp/in/orb-backup/<task>/` in the primary workspace. Write long-run output there as it arrives. Keep seeds, partial results and failing bank entries, not credentials or build trees.
+- Amp saves at most 100 MB of `.amp/in/orb-backup/` when it replaces an orb. Check with `du -sm`; keep raw logs on a server and only scripts, rules, scores and bundles there.
 - Record the repository, branch, base SHA, exact command, what passed or failed and the next step. Include a pushed commit or a Git bundle for local commits, plus a patch for uncommitted work and any new source files. Do this for each checkout, including HiGHS. A local SHA alone won't restore another orb.
 - Verify that the checkpoint can restore the work on the recorded base before handing it off. Tell the coordinator where it is. Keep unfinished work off shared branches.
 - Message the coordinator at once only if you can't go on without an answer, if you found something that affects others (a wrong answer on `master`, a sealed file, a server in trouble), or if you need or free a server. Keep it to about 1,500 characters: the verdict or question first, then the line and its figure, the commit, and the path and sha256 of the evidence.
