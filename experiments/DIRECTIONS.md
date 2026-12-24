@@ -62,10 +62,10 @@ An entry looks like this:
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 3 | 1 | 9 | 3 | 3 | 35 | 54 |
-| [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
+| [Structural](#structural) | 3 | 0 | 3 | 1 | 2 | 2 | 11 |
 | [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 3 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 44 | 5 | 88 | 13 | 59 | 288 | 497 |
+| All | 45 | 5 | 88 | 13 | 59 | 288 | 498 |
 
 ## Tree size
 
@@ -581,6 +581,7 @@ An entry looks like this:
 | [STR-08](directions/structural.md#str-08--replaceable-lp-engine--unexplored) | Replaceable LP engine | Unexplored | Opus 5.6 (clean-sheet feasibility study) |
 | [STR-09](directions/structural.md#str-09--deterministic-search-by-default--landed) | Deterministic search by default | Landed | Mark, who tied the choice to whether Gurobi is deterministic by default |
 | [STR-10](directions/structural.md#str-10--read-indicators-sections-as-big-m-rows--parked) | Read INDICATORS sections as big-M rows | Parked | Opus 5.6 (reformulation thread) |
+| [STR-11](directions/structural.md#str-11--measure-the-search-while-it-runs-and-let-a-policy-change-its-decisions--active) | Measure the search while it runs and let a policy change its decisions | Active | Mark, who asked for a layer that adaptive rules can be built on; designed by Opus 5.6 |
 
 ## Measurement
 
