@@ -57,7 +57,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 5 | 2 | 9 | 3 | 4 | 47 | 70 |
 | [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 41 | 68 |
 | [LP kernel](#lp-kernel) | 8 | 2 | 8 | 2 | 10 | 43 | 73 |
-| [Cuts](#cuts) | 2 | 0 | 11 | 1 | 6 | 42 | 62 |
+| [Cuts](#cuts) | 3 | 0 | 11 | 1 | 6 | 42 | 63 |
 | [Presolve](#presolve) | 2 | 0 | 15 | 0 | 3 | 19 | 39 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 17 | 31 |
 | [Symmetry](#symmetry) | 2 | 0 | 5 | 1 | 2 | 9 | 19 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 12 | 2 | 18 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 34 | 8 | 80 | 13 | 55 | 255 | 445 |
+| All | 35 | 8 | 80 | 13 | 55 | 255 | 446 |
 
 ## Tree size
 
@@ -359,6 +359,7 @@ An entry looks like this:
 | [CUT-62](directions/cuts.md#cut-62--one-row-a-block-from-the-dantzig-wolfe-bound-for-identical-blocks--parked) | One row a block from the Dantzig-Wolfe bound, for identical blocks | Parked | Opus 5.6 (dual-bound thread). The idea is known: Chen, Günlük and Lodi (Operations Research 73(2), 2025) prove that one row a block brings the Dantzig-Wolfe bound back into the LP, Bergner et al. (Mathematical Programming 149, 2015) reformulate general models automatically, and GCG does the whole reformulation as a solver on top of SCIP. HiGHS has none of it. |
 | [CUT-63](directions/cuts.md#cut-63--one-row-a-block-from-the-dantzig-wolfe-bound-for-blocks-of-any-kind--parked) | One row a block from the Dantzig-Wolfe bound, for blocks of any kind | Parked | Opus 5.6 (dual-bound thread). A known idea, with the literature of CUT-62. |
 | [CUT-64](directions/cuts.md#cut-64--order-a-pools-propagated-cuts-by-birth-instead-of-age--killed) | Order a pool's propagated cuts by birth instead of age | Killed | Opus 5.6 (small-win batch), from a hunt through the cut pool |
+| [CUT-65](directions/cuts.md#cut-65--skip-rows-of-the-path-separator-that-no-cut-can-come-from--active) | Skip rows of the path separator that no cut can come from | Active | Opus 5.6 (thread on the time outside the node LP), from the "Reopen if" of CUT-36 |
 
 ## Presolve
 
