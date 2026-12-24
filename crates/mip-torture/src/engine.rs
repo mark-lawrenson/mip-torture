@@ -271,6 +271,8 @@ pub struct Failure {
 #[derive(Debug, Default)]
 pub struct Stats {
     pub cases: u64,
+    /// A hash of every text these cases gave a solver. Hegel's own draws repeat themselves.
+    pub texts: BTreeSet<u64>,
     pub runs: u64,
     pub reference_calls: u64,
     /// Exact searches for a proof, and points that were polished into exact ones.
@@ -952,6 +954,7 @@ impl Engine {
         let depth = draw.int(0, 99);
         let effort = Effort { searched: depth < self.battery.search, audited: depth < self.battery.reference_audit };
         self.stats.cases += 1;
+        self.stats.texts.extend(runs.iter().map(|run| crate::bank::digest(run.text.bytes())));
         let found = self.judge(&case.instance, &case.facts, &runs, effort)?;
         let witnessed = std::mem::take(&mut self.witnessed);
         let finished: Vec<Option<Finish>> = self.clock.iter().map(|timed| timed.finish).collect();
@@ -1373,6 +1376,7 @@ impl Engine {
         }
         let (cols, rows) = (case.instance.cols.len(), case.instance.rows.len());
         let text = crate::bank::digest(first.text.bytes());
+        self.stats.texts.insert(text);
         self.measured.push(Measured { family: case.family, text, cols, rows, runs: timed, unblamed, skipped });
         Ok(())
     }

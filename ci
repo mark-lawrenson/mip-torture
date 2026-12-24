@@ -74,7 +74,7 @@ step "distributed correctness"
     expect 2 target/release/mip-torture run light --seconds 0 --bank "$d/empty"
     grep -q "holds no stored failure" "$d/errors"
     expect 0 target/release/mip-torture run light --seconds 2 --seed 77 --bank "$d/empty"
-    jq -e 'select(.event == "summary") | .replayed == 0 and .reach.runs > 0 and .reach.no_lp < .reach.runs' "$d/report"
+    jq -e 'select(.event == "summary") | .replayed == 0 and .reach.runs > 0 and .reach.no_lp < .reach.runs and .distinct_texts > .cases' "$d/report"
 
     step "a verdict on the sealed models that is refused is no look at them"
     cp experiments/looks.jsonl "$d/looks"
@@ -106,6 +106,12 @@ step "distributed correctness"
     expect 0 target/release/mip-torture run "$d/points.toml" --jobs 1
     jq -e 'select(.event == "summary") | .corpus.proven == 1' "$d/report"
     rm "$d/models/a.cert.json"
+
+    # The five models are copies of one file, and nothing here rewrites them.
+    step "a text counts once in distinct_texts, however many runs and jobs are given it"
+    printf 'solvers = ["candidate"]\ncorpus = "%s/models"\nneighbours = []\ntransforms = []\nscramble = false\nruns = [2, 2]\n' "$d" >"$d/same.toml"
+    expect 0 target/release/mip-torture run "$d/same.toml" --jobs 2
+    jq -e 'select(.event == "summary") | .cases == 6 and .runs == 12 and .distinct_texts == 1' "$d/report"
 
     bench=(target/release/mip-torture bench "$d/sample.toml" --seed 38471)
     expect 0 "${bench[@]}" --jobs 1

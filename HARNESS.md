@@ -41,6 +41,14 @@ target/release/mip-torture run wide-t8   # 10 min: an eighth of the cases a minu
 
 Exit codes: `0` clean, `1` finding, `2` harness or setup error.
 
+`cases` in the summary includes repeats: every other round uses Hegel's own draws, which
+often give a text again, nearly always under the same options. `distinct_texts` counts the
+different texts the solvers were given, over all jobs. Compare it with `runs`, because a case
+gives one to four texts: in two minutes of `wide` on the control, 3,077 cases made 7,664 runs
+on 6,074 distinct texts. It says less about models. One drawn again under another rewrite is a
+new text, and in two minutes of `light`, `wide` or `gate` about 3 cases in 10 draw a model
+again. In a run that fails, all three counts include the steps of shrinking.
+
 `light`, `wide`, their `-t8` versions and `ipx` also give upstream every text the
 candidate gets. `no_answer` in the summary counts the runs on which each stopped
 without a conclusion, how many of those the other side answered, and the two rates

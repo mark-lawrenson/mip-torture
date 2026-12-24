@@ -488,6 +488,7 @@ fn summary(engine: &Engine, seconds: f64) -> Value {
     let stats = &engine.stats;
     json!({
         "cases": stats.cases,
+        "distinct_texts": stats.texts.len(),
         "runs": stats.runs,
         "reference_calls": stats.reference_calls,
         "searches": stats.searches,
@@ -686,6 +687,10 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
     // One of several jobs reports to the process that started it, which prints the total.
     let alone = !context.flags.contains_key("job");
     line["event"] = json!(if alone { "summary" } else { "job-summary" });
+    if !alone {
+        // Jobs can draw the same text, so their counts do not add up.
+        line["texts"] = json!(engine.stats.texts);
+    }
     println!("{line}");
     match untested(&battery, &line).filter(|_| alone) {
         Some(reason) => Err(reason),
@@ -779,6 +784,7 @@ fn fan_out(
                            "findings_during_shrinking": {}, "skipped": {}, "first_of_each_kind": {}});
     let mut failures = replay_failures;
     let mut finishes = bench::Finishes::default();
+    let mut texts = BTreeSet::new();
     for (job, report) in reports.into_iter().enumerate() {
         let Some(summary) = report.into_iter().next_back() else {
             return Err(format!("job {job} did not report"));
@@ -787,6 +793,7 @@ fn fan_out(
         for key in ["cases", "runs", "reference_calls", "searches", "polished", "settled", "open", "respawns", "rounds"] {
             total[key] = json!(total[key].as_u64().unwrap_or(0) + summary[key].as_u64().unwrap_or(0));
         }
+        texts.extend(summary["texts"].as_array().into_iter().flatten().filter_map(Value::as_u64));
         if !summary["corpus"].is_null() {
             total["corpus"] = summary["corpus"].clone();
             total["corpus_taken"] =
@@ -819,6 +826,7 @@ fn fan_out(
         }
     }
     let elapsed = started.elapsed().as_secs_f64();
+    total["distinct_texts"] = json!(texts.len());
     total["seconds"] = json!((elapsed * 10.0).round() / 10.0);
     total["cases_per_second"] = json!((total["cases"].as_u64().unwrap_or(0) as f64 / elapsed.max(1e-9)).round());
     total["no_answer"] = no_answer(&total["no_answer"]);
