@@ -474,3 +474,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked by its rule, which one missed line fails. The lookups are repaired on the rewritten texts too, but two of the three solves take about four times as many instructions in all, with 13 and 32 times the LP iterations. No text takes more instructions than before, so the loss of PRE-12 doesn't come back. The runs at 8 threads were stopped, and no gate has run.
 - **Reopen if:** `queryNeighbourhood` takes at least 5% of the wall at 8 threads on three permitted files from two families, on rewritten texts as well. The commit, its checking build and the random caller are kept. A new base needs its paths at 1 and 8 threads, and the checked runs at 8 threads that this one lacks.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a480-4221-75a4-9819-68514c05c3ca), PRE-12, PRE-15, PRE-43
+
+### PRE-45 · Clique merging forks and joins all threads for every few candidates · Unexplored
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (8-thread coordinator thread), an observation from the count of PAR-75
+- **Cross-examined by:** none recorded
+- **Mechanism:** Once the clique table holds 100,000 entries outside cliques of two, `queryNeighbourhood` hands the candidates of a query to the threads in tasks of at most ten and waits for all of them, and clique merging asks such queries over and over. With a processor for every thread the wait is short. When threads share processors, it lasts until the scheduler has given each of them its turn. Also called: the stall of neos-2669500-cust, `NOTE-slot-4.md`.
+- **Evidence:** neos-2669500-cust with 8 threads. On one processor six solves, three seeds in both arms of PAR-75, were still in presolve 12 to 58 minutes after their first restart from the root, and were stopped there. `perf` on three of them put more than 99% of the time into the two waiting loops of the task pool, with the main thread in `runCliqueMerging`. On eight processors the solves at the first two of these seeds pass the same restart within 19 and 4 seconds, and a whole solve takes 87 to 284 s. Where every thread has a processor, the function takes 1.42% of the wall on the 19 long files (PRE-44).
+- **Decision:** An observation. No change was tried, and nobody works on it. It can stall a solve wherever HiGHS runs more threads than it has processors.
+- **Reopen if:** Users meet it, for example in a container that gets a small share of a large machine, or a count has to run more threads than processors on a file with a large clique table. The option `mip_min_cliquetable_entries_for_parallelism` already keeps these queries on one thread.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a528-d80b-7147-ac03-73c78a720d29), PAR-75, PRE-04, PRE-09, PRE-44

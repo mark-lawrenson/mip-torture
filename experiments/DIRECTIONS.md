@@ -55,17 +55,17 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 4 | 1 | 11 | 3 | 5 | 49 | 73 |
-| [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 44 | 73 |
+| [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 45 | 74 |
 | [LP kernel](#lp-kernel) | 9 | 1 | 9 | 1 | 11 | 57 | 88 |
 | [Cuts](#cuts) | 4 | 0 | 12 | 1 | 6 | 45 | 68 |
-| [Presolve](#presolve) | 4 | 0 | 17 | 0 | 3 | 19 | 43 |
+| [Presolve](#presolve) | 4 | 0 | 17 | 1 | 3 | 19 | 44 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 2 | 1 | 9 | 3 | 3 | 35 | 53 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 13 | 2 | 19 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 42 | 5 | 86 | 12 | 58 | 281 | 484 |
+| All | 42 | 5 | 86 | 13 | 58 | 282 | 486 |
 
 ## Tree size
 
@@ -222,6 +222,7 @@ An entry looks like this:
 | [PAR-72](directions/parallel-search.md#par-72--idle-cores-solve-the-next-strong-branching-trials-from-one-fixed-start--active) | Idle cores solve the next strong-branching trials from one fixed start | Active | Opus 5.6 (structural LP-engine thread, Brief B), as the repaired strong-branching half of PAR-55 |
 | [PAR-73](directions/parallel-search.md#par-73--idle-cores-race-each-node-lp-with-other-pivot-rules--parked) | Idle cores race each node LP with other pivot rules | Parked | Opus 5.6 (structural LP-engine thread) |
 | [PAR-74](directions/parallel-search.md#par-74--run-a-trees-first-sub-mip-beside-the-tree-and-hand-its-solution-over-later--killed) | Run a tree's first sub-MIP beside the tree and hand its solution over later | Killed | Opus 5.6 (solo-worker wall thread) |
+| [PAR-75](directions/parallel-search.md#par-75--run-a-trees-later-sub-mips-one-at-a-time-on-a-thread-of-their-own--killed) | Run a tree's later sub-MIPs one at a time on a thread of their own | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 
 ## LP kernel
 
@@ -436,6 +437,7 @@ An entry looks like this:
 | [PRE-42](directions/presolve.md#pre-42--probe-both-sides-of-every-integer-column-with-an-lp-at-the-root--parked) | Probe both sides of every integer column with an LP at the root | Parked | Opus 5.6 (root-to-proof thread) |
 | [PRE-43](directions/presolve.md#pre-43--read-less-for-each-row-of-a-changed-bound--active) | Read less for each row of a changed bound | Active | Opus 5.6 (thread on the time outside the node LP), from its profile of propagation |
 | [PRE-44](directions/presolve.md#pre-44--keep-a-literals-clique-neighbours-between-queries--parked) | Keep a literal's clique neighbours between queries | Parked | Opus 5.6 (thread on the time outside the node LP), from its profile of clique merging |
+| [PRE-45](directions/presolve.md#pre-45--clique-merging-forks-and-joins-all-threads-for-every-few-candidates--unexplored) | Clique merging forks and joins all threads for every few candidates | Unexplored | Opus 5.6 (8-thread coordinator thread), an observation from the count of PAR-75 |
 
 ## Conflict analysis
 
