@@ -1069,13 +1069,13 @@ kind = "wrong.false-infeasible"
 upstream = "1.16.1"
 entry = "wrong-false-infeasible-c1924aea"
 bank = "bank/lp"
-solver = ["highs-simplex", "highs-hipo", "highs-ipx"]
+solver = ["highs-simplex", "highs-hipo", "highs-hipo-ref", "highs-hipo-ref64", "highs-ipx"]
 about = """
 47 columns, 18 rows, lp-optimum: 326 is proven by an exact point and multipliers. Presolve says
 "infeasible" before any iteration, so simplex, HiPO and IPX give the same answer. With presolve
 off, or without any one of the rules free column substitution (8), aggregator (12) and dual
-fixing (17), the answer is 326. The fork at 045bc0f87 gives the same answer. Not tried on
-highs-hipo-ref and highs-hipo-ref64, which are not named here. Found by `run lp` on the fork."""
+fixing (17), the answer is 326. The fork at 045bc0f87 gives the same answer. Found by `run
+lp` on the fork."""
 
 # LPs on which HiPO ended without an answer near the optimum. Each repair of the fork cures its own
 # LP and neither of the others.
