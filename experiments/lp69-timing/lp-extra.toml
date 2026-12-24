@@ -1,0 +1,12 @@
+# batteries/lp-extra.toml without its reference, as the guard of LP-69's time. See RULE.md.
+solvers = ["baseline-simplex", "candidate-simplex"]
+corpus = "{corpus}/lp-extra"
+neighbours = ["reprice"]
+time_limit = 20
+search = 0
+seconds = 3600
+cases_per_round = 1
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

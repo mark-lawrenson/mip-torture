@@ -1,0 +1,12 @@
+# batteries/lp-energy.toml without its reference, for the time of LP-69 at one thread. See RULE.md.
+solvers = ["baseline-simplex", "candidate-simplex"]
+corpus = "{corpus}/lp-energy"
+neighbours = ["reprice"]
+time_limit = 300
+search = 0
+seconds = 28800
+cases_per_round = 1
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"
