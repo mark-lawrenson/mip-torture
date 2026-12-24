@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 4 | 1 | 11 | 3 | 5 | 49 | 73 |
-| [Parallel search](#parallel-search) | 7 | 1 | 13 | 1 | 5 | 43 | 70 |
+| [Parallel search](#parallel-search) | 8 | 1 | 13 | 1 | 5 | 44 | 72 |
 | [LP kernel](#lp-kernel) | 8 | 1 | 9 | 1 | 11 | 45 | 75 |
 | [Cuts](#cuts) | 4 | 0 | 12 | 1 | 6 | 44 | 67 |
 | [Presolve](#presolve) | 4 | 0 | 17 | 0 | 3 | 19 | 43 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 13 | 2 | 19 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 42 | 5 | 85 | 12 | 58 | 265 | 467 |
+| All | 43 | 5 | 85 | 12 | 58 | 266 | 469 |
 
 ## Tree size
 
@@ -219,6 +219,8 @@ An entry looks like this:
 | [PAR-69](directions/parallel-search.md#par-69--idle-threads-take-the-separator-rows-on-todays-exact-path--parked) | Idle threads take the separator rows on today's exact path | Parked | Opus 5.6 (solo-worker wall thread), for the Space's request of 2026-12-23 |
 | [PAR-70](directions/parallel-search.md#par-70--open-the-tree-on-idle-threads-while-the-root-still-cuts--killed) | Open the tree on idle threads while the root still cuts | Killed | Opus 5.6 (solo-worker wall thread), for the Space's request of 2026-12-23 |
 | [PAR-71](directions/parallel-search.md#par-71--rolling-epochs-without-a-round-barrier-with-live-plunges--killed) | Rolling epochs without a round barrier, with live plunges | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
+| [PAR-72](directions/parallel-search.md#par-72--idle-cores-solve-the-next-strong-branching-trials-from-one-fixed-start--active) | Idle cores solve the next strong-branching trials from one fixed start | Active | Opus 5.6 (structural LP-engine thread, Brief B), as the repaired strong-branching half of PAR-55 |
+| [PAR-74](directions/parallel-search.md#par-74--run-a-trees-first-sub-mip-beside-the-tree-and-hand-its-solution-over-later--killed) | Run a tree's first sub-MIP beside the tree and hand its solution over later | Killed | Opus 5.6 (solo-worker wall thread) |
 
 ## LP kernel
 
