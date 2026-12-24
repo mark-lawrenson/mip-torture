@@ -49,3 +49,51 @@ Regularisation was not tested against the race: a run with HiPO's dual regularis
 **Effect measured:** on the MIP-presolved root of `mip-energy/ethos-fine-multi-regional-7tp-12seg-8-84ts` (HiPO, augmented system, 1 thread, thread-safe OpenBLAS, `log_dev_level=1`), the Newton direction's backward error reaches 1.0 at iteration 5 under the defaults. Applying the documented convention instead (rows 1e-10, columns 1e-12, in a debug build that overrides both values) only delays it to iteration 9. Larger values on either side (1e-10 to 1e-6, and both at 1e-8) delay it to iterations 8–10. So the swap does not cause that breakdown. The breakdown is in the dual-feasibility rows of interior columns with both bounds, and HiPO hands the solve to IPX as designed.
 
 **Fix:** none made. Choosing one convention changes every HiPO path through FactorHighs, so it is upstream's call. The smallest consistent change is to make `staticReg` and the `Arr` line follow the header, as `Ajj` and UpLookingSolver do, then retune the default values if needed.
+
+## HiPO solves a failed corrector again with the right-hand side that failed
+
+**Affects:** upstream HiGHS 1.16.1 and fork `master` up to `34f328930`.
+
+**Symptom:** HiPO gives no answer on a feasible LP that it is about to solve. The LP is `check/instances/hipo-broken-predictor.mps` in the fork, 14 columns and 36 rows with the optimum 140.25. 1.16.1 prints "Direction is nan", "Switching to FactorHighs because of bad direction" and "Direction is nan" again, and ends with the model status "Solve error". The fork also tried the augmented system and ended "Unknown".
+
+**Cause:** `Solver::solveNewtonSystem` in `highs/ipm/hipo/ipm/Solver.cpp` answers a direction that is nan by switching the linear solver and solving the same right-hand side again. The right-hand side of a corrector is built from the predictor. Here the up-looking factorisation, at iteration 9, gives a predictor that is finite, so it passes the check, but has entries up to 1e289. The corrector's right-hand side built from it is nan, and no linear solver can solve that.
+
+**Reproduce:** `solver=hipo, presolve=off, run_crossover=off, threads=1` on OpenBLAS 0.3.29. The path depends on the BLAS and the processor. 1.16.1 was run on an Intel Xeon (an orb), the fork there and on an AMD Ryzen 7 7700.
+
+**Fix:** fork commit `2e2ca480d`. After a switch HiPO goes back to its best iterate, computes residuals and scaling again, and starts the iteration again from the predictor. If no direction fails it does the same work as before. The unit case `test-hipo-broken-predictor` fails without it.
+
+## A pivot that is nan makes HiPO write outside the matrix, or end with an error
+
+**Affects:** upstream HiGHS 1.16.1. The fork has not written outside the matrix since `6d54e0be0`, but ended with an error up to `34f328930`.
+
+**Symptom:** on `check/instances/hipo-invalid-pivot.mps` in the fork, 10 columns and 24 rows with the optimum 283.625, HiPO has an optimal point and ends without it. 1.16.1 aborts with "free(): invalid pointer". The fork ended with "Error in factorise phase" and the model status "Solve error".
+
+**Cause:** just past the optimum HiPO stagnates on the up-looking factorisation, goes back to its best iterate and switches to FactorHighs, whose first factorisation meets a block with only nan on its diagonal. In 1.16.1 `blockBunchKaufman` finds no largest diagonal entry and calls `swapCols` with column -1, seen in a debugger, which writes outside the matrix. The fork rejects the pivot instead. But `Factorise::run` returned 1 for every failure, so HiPO took the rejected pivot for a failed factorisation, and with no solver left to switch to it ended with an error.
+
+**Reproduce:** `solver=hipo, hipo_system=augmented, presolve=off, run_crossover=off, threads=1` on OpenBLAS 0.3.29.
+
+**Fix:** fork commits `6d54e0be0` and `6a2db1b17`. FactorHighs returns the reason of a failure, as its header says. HiPO treats a pivot that is nan as it treats a direction that is nan: it switches, or stops at its best iterate and judges that by the usual checks. A stop at the time limit, a wrong call and a missing child stay errors. The unit cases `test-hipo-invalid-pivot` and `test-hipo-factorise-error` fail without it.
+
+## HiPO doesn't stop at an optimum where rounding keeps the gap above its tolerance
+
+**Affects:** the fork up to `6a2db1b17`, seen there. 1.16.1 has the same tests for a stall and no other (read in its source), but no LP is known on which it fails this way: on the one below 1.16.1 and the fork before the two repairs above meet the tolerances by chance after 43 iterations.
+
+**Symptom:** on `check/instances/hipo-scaling-overflow.mps` in the fork, 2 columns and 35 rows with the optimum 173.875, HiPO runs until the time limit, for 159,104 iterations in 5 seconds.
+
+**Cause:** `Iterate::stagnation` in `highs/ipm/hipo/ipm/Iterate.cpp` looks for small steps, tiny directions and infeasibilities that jump back up. Here rounding keeps the gap at 1e-6, every step is full, and mu falls 100 times in each iteration. Near 1e-300 the scaling z / x of a bound overflows and the Newton system loses that bound. The dual infeasibility then jumps, on most LPs by more than the limit of 1e12, and that stops HiPO. Here it jumps by 4e11, comes back and jumps again, without end.
+
+**Reproduce:** `solver=hipo, presolve=off, threads=1` on `6a2db1b17` with OpenBLAS 0.3.29.
+
+**Fix:** fork commit `05b240bba`. An overflowed scaling counts as stagnation: HiPO switches the linear solver, or stops at its best iterate and judges that by the usual checks. The unit case `test-hipo-scaling-overflow` fails without it.
+
+## "Unbounded" or "infeasible or unbounded" depends on rounding, far along a ray
+
+**Affects:** upstream HiGHS 1.16.1 and the fork up to `34f328930`.
+
+**Symptom:** without crossover, HiPO ends an unbounded LP with "Unbounded" or with "Primal infeasible or unbounded", as the order of its rows and columns decides. Neither is wrong, but the second says less. 15 LPs, proven unbounded in exact arithmetic, were each written in 40 random orders: 1.16.1 says "Unbounded" for 76 of the 600, `d6e716fa3` for 79.
+
+**Cause:** HiPO stops at a point that has run off along the ray, of size 1e7 and more. `lpKktCheck` in `highs/lp_data/HighsSolution.cpp` says "Unbounded" if that point breaks no bound and its row values differ from A x by at most 1e-7. `ipxSolutionToHighsSolution` takes the row values from HiPO's slacks, and at that size rounding alone sets them further apart.
+
+**Reproduce:** `check/instances/hipo-far-ray.mps` in the fork, 8 columns and 20 rows, with `solver=hipo, hipo_system=augmented, presolve=off, run_crossover=off, threads=1`.
+
+**Fix:** fork commit `442ef5fb7`. When HiPO finds an LP dual infeasible it reports the activities of the point itself, so that only the bounds it breaks count. That gives "Unbounded" for 470 of the 600. In the others the point breaks a bound by more than 1e-7, or by a lot. The unit case `test-hipo-far-ray` fails without it.
