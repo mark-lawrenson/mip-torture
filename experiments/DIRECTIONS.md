@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 45 | 74 |
 | [LP kernel](#lp-kernel) | 9 | 1 | 9 | 1 | 11 | 57 | 88 |
 | [Cuts](#cuts) | 4 | 0 | 12 | 1 | 6 | 45 | 68 |
-| [Presolve](#presolve) | 4 | 0 | 17 | 1 | 3 | 19 | 44 |
+| [Presolve](#presolve) | 4 | 0 | 17 | 1 | 3 | 20 | 45 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 2 | 1 | 9 | 3 | 3 | 35 | 53 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 2 | 2 | 10 |
 | [Measurement](#measurement) | 3 | 0 | 1 | 0 | 13 | 2 | 19 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 42 | 5 | 86 | 13 | 58 | 282 | 486 |
+| All | 42 | 5 | 86 | 13 | 58 | 283 | 487 |
 
 ## Tree size
 
@@ -438,6 +438,7 @@ An entry looks like this:
 | [PRE-43](directions/presolve.md#pre-43--read-less-for-each-row-of-a-changed-bound--active) | Read less for each row of a changed bound | Active | Opus 5.6 (thread on the time outside the node LP), from its profile of propagation |
 | [PRE-44](directions/presolve.md#pre-44--keep-a-literals-clique-neighbours-between-queries--parked) | Keep a literal's clique neighbours between queries | Parked | Opus 5.6 (thread on the time outside the node LP), from its profile of clique merging |
 | [PRE-45](directions/presolve.md#pre-45--clique-merging-forks-and-joins-all-threads-for-every-few-candidates--unexplored) | Clique merging forks and joins all threads for every few candidates | Unexplored | Opus 5.6 (8-thread coordinator thread), an observation from the count of PAR-75 |
+| [PRE-46](directions/presolve.md#pre-46--probe-a-few-nonbasic-columns-with-lps-at-tree-nodes-picked-by-reduced-cost--killed) | Probe a few nonbasic columns with LPs at tree nodes, picked by reduced cost | Killed | the coordinator (Opus 5.6) asked for a few probes a node picked by one signal; Opus 5.6 (thread on multi-column splits) chose the signal |
 
 ## Conflict analysis
 
