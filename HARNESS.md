@@ -2,9 +2,10 @@
 
 Operating reference for `mip-torture`, advanced benchmarking modes, and the
 historical per-commit benchmark logs. For the project overview see
-[README.md](README.md); for the live research board and regression log see
-[experiments/README.md](experiments/README.md); for tolerances and full rules see
-[AGENTS.md](AGENTS.md).
+[README.md](README.md); for the research catalog see
+[experiments/DIRECTIONS.md](experiments/DIRECTIONS.md); for the live experiment
+ledger and regression log see [experiments/README.md](experiments/README.md);
+for tolerances and full rules see [AGENTS.md](AGENTS.md).
 
 ## Contents
 
@@ -668,9 +669,11 @@ with 95% intervals (below `1` is faster). All runs used the C API.
 | 18 Dec 2026 | `77c3c66` repeat, 8t opportunistic | `d1febfb`, 8t | 0.9941 | 0.9775 | **0.8361** (0.7742–0.8960) |
 | 19 Dec 2026 | `77c3c66` vs upstream, 8t opportunistic | HiGHS 1.16.1, 8t | not run | not run | **0.624** (0.524–0.727) |
 | 20 Dec 2026 | [`cecf8de`](https://github.com/mark-lawrenson/HiGHS/commit/cecf8de0f59826efcb78ad04bf18027cd3310948) vs upstream, 8t deterministic | HiGHS 1.16.1, 8t | 1.0015 (0.9987–1.0040) | **0.9262** (0.8950–0.9645) | **0.7616** (0.6641–0.8383) |
+| 24 Dec 2026 | `8295a31e6` (experimental stack, not `master`), 8t deterministic, `best` | HiGHS 1.16.1, 8t, `best` | **0.974** (0.972–0.976) | **0.649** (0.571–0.739) | **0.3364** (0.2512–0.4477) on `long-wide-t8` (40 sealed files) |
 
 Build notes:
 
+- `8295a31e6` (24 Dec 2026, experimental 8t stack, not on `master`): `speedup wide --rounds 4` vs HiGHS 1.16.1 on a dedicated Ryzen 7 7700 (`MT_BUILD_PROFILE=best`, harness `50d2af9`, 300 s limit). Measured `0.3364` (`0.2512–0.4477`, ~3.0× faster), winning 57 of 66 qualifying pairs across 29 files (4 losses; 0 crashes; 0 wrong answers; `looser` empty). One-round `long-bench-t8` guard read `0.178` (`0.081–0.401`, 7 pairs). An earlier attempt on 23 Dec (`c61db4b3b`) measured `0.5893` (`0.412–0.860`) with 5 crashes that were repaired before `8295a31e6`.
 - `cecf8de` (20 Dec 2026, 8t deterministic): `speedup t8` vs HiGHS 1.16.1 (`mip_opportunistic_search` off). Won 16 of 20 bracketed long pairs, lost 0; 8,799 generated and 43 small corpus pairs.
 - `77c3c66` (18–19 Dec 2026, 8t opportunistic): adds `mip_opportunistic_search` (off by default; ends a round once `max(4, n/2)` workers finish; off matches `d1febfb`). Vs 1.16.1 (seed `7573859908930740964`), won 15 of 15 decided long pairs and solved 18 of 18 within 300 s (upstream solved 14).
 - `e6a8d86` (12 Dec 2026): primal infeasibility checks, cut scaling, dual workspace reuse, and paired dense row pricing (the first three alone failed to repeat). 188,371 correctness cases, 0 skips. Vs `335ca35`: seed `14480351874079429821` took 2 rounds (27/29 faster across 20 files), seed `38471` took 1 round (13/14 faster). Vs 1.16.1 (`speedup --seed 14480351874079429821`): won 11/11 qualifying long pairs and 34/42 small pairs; 16/29 long models finished under 30 s on both, 2 timed out on both, and the fork solved a `neos-1456979` variant where upstream timed out.
