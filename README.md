@@ -110,7 +110,7 @@ prior fork build (`0592079`) across every LP battery:
 | `hipo-holdout` (run once) | **0.7734** (0.7343–0.8168) | 9 held-out Netlib LPs |
 
 Upstream HiGHS 1.16.1's HiPO produces wrong answers, crashes, and stalls on small
-generated LPs (`bank/lp/upstream/`). The fork fixes **35 upstream HiPO skips**
+generated LPs (`bank/lp/upstream/`). The fork fixes **38 upstream HiPO skips**
 (all wrong-answer, crash, error, and several stall cases) and **1 simplex
 postsolve error** ([`184c44c`](https://github.com/mark-lawrenson/HiGHS/commit/184c44c91b59ca86a8054cdd73d7ee2ba8880be6))
 in `batteries/skips.toml`, plus two stall cases in Batch 18

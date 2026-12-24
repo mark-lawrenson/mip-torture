@@ -76,13 +76,13 @@ Regularisation was not tested against the race: a run with HiPO's dual regularis
 
 ## HiPO doesn't stop at an optimum where rounding keeps the gap above its tolerance
 
-**Affects:** the fork up to `6a2db1b17`, seen there. 1.16.1 has the same tests for a stall and no other (read in its source), but no LP is known on which it fails this way: on the one below 1.16.1 and the fork before the two repairs above meet the tolerances by chance after 43 iterations.
+**Affects:** upstream HiGHS 1.16.1 and the fork up to `6a2db1b17`. On the LP below 1.16.1 fails on reference BLAS, at 32 and 64 bits. On OpenBLAS 1.16.1 and the fork before the two repairs above meet the tolerances by chance after 43 iterations.
 
-**Symptom:** on `check/instances/hipo-scaling-overflow.mps` in the fork, 2 columns and 35 rows with the optimum 173.875, HiPO runs until the time limit, for 159,104 iterations in 5 seconds.
+**Symptom:** on `check/instances/hipo-scaling-overflow.mps` in the fork, 2 columns and 35 rows with the optimum 173.875, HiPO runs until the time limit: the fork for 159,104 iterations in 5 seconds on OpenBLAS, 1.16.1 for 18,771 in 2 seconds on reference BLAS.
 
-**Cause:** `Iterate::stagnation` in `highs/ipm/hipo/ipm/Iterate.cpp` looks for small steps, tiny directions and infeasibilities that jump back up. Here rounding keeps the gap at 1e-6, every step is full, and mu falls 100 times in each iteration. Near 1e-300 the scaling z / x of a bound overflows and the Newton system loses that bound. The dual infeasibility then jumps, on most LPs by more than the limit of 1e12, and that stops HiPO. Here it jumps by 4e11, comes back and jumps again, without end.
+**Cause:** `Iterate::stagnation` in `highs/ipm/hipo/ipm/Iterate.cpp` looks for small steps, tiny directions and infeasibilities that jump back up. Here rounding keeps the gap at 1e-6, every step is full, and mu falls 100 times in each iteration. Near 1e-300 the scaling z / x of a bound overflows and the Newton system loses that bound. The dual infeasibility then jumps, on most LPs by more than the limit of 1e12, and that stops HiPO. Here it jumps by 4e11, comes back and jumps again, without end. On 1.16.1 it goes to 148, falls to 1.5e-6 in two iterations and jumps back.
 
-**Reproduce:** `solver=hipo, presolve=off, threads=1` on `6a2db1b17` with OpenBLAS 0.3.29.
+**Reproduce:** `solver=hipo, presolve=off, threads=1` on 1.16.1 with reference BLAS 3.12.1, or on `6a2db1b17` with OpenBLAS 0.3.29.
 
 **Fix:** fork commit `05b240bba`. An overflowed scaling counts as stagnation: HiPO switches the linear solver, or stops at its best iterate and judges that by the usual checks. The unit case `test-hipo-scaling-overflow` fails without it.
 

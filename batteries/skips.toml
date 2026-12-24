@@ -1076,3 +1076,45 @@ about = """
 off, or without any one of the rules free column substitution (8), aggregator (12) and dual
 fixing (17), the answer is 326. The fork at 045bc0f87 gives the same answer. Not tried on
 highs-hipo-ref and highs-hipo-ref64, which are not named here. Found by `run lp` on the fork."""
+
+# LPs on which HiPO ended without an answer near the optimum. Each repair of the fork cures its own
+# LP and neither of the others.
+[[skip]]
+kind = "crash.error-status"
+upstream = "1.16.1"
+entry = "crash-error-status-c3efe8f1"
+bank = "bank/lp"
+solver = ["highs-hipo", "highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "2e2ca480d877c8624bf0d7e9297b402faea60b4c"
+about = """
+14 columns, 36 rows, lp-optimum: 140.25. "Solve error" and run status -1. At iteration 9 the
+predictor is finite but broken, the corrector built from it is nan, and HiPO solves the same
+right-hand side again on another linear solver. System choose, presolve off, crossover off. The fork
+at d6e716fa3 ended "unknown". Found by `run hipo` on the fork."""
+
+[[skip]]
+kind = "crash.signal"
+upstream = "1.16.1"
+entry = "crash-signal-673d929e"
+bank = "bank/lp"
+solver = "highs-hipo"
+fixed = "6a2db1b178f458f9cbecdd56f3f55ec8c43f9d2c"
+about = """
+10 columns, 24 rows, lp-optimum: 283.625. The worker dies from signal 6, "free(): invalid pointer":
+a pivot is nan just past the optimum, and HiPO swaps in column -1. System augmented, presolve off,
+crossover off. Upstream on reference BLAS solves it. The fork writes nowhere it shouldn't since
+6d54e0be0, but still ended with an error at d6e716fa3. Found by `run hipo` on the fork."""
+
+[[skip]]
+kind = "incomplete.no-answer"
+upstream = "1.16.1"
+entry = "incomplete-no-answer-175fe88e"
+bank = "bank/lp"
+solver = ["highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "05b240bba5d16247d59ff42028a49a99992d35e3"
+about = """
+2 columns, 35 rows, lp-optimum: 173.875. HiPO runs to the time limit of 5 seconds, at 32 and 64 bits:
+rounding keeps the gap above its tolerance until the scaling of a bound overflows, and nothing stops
+it then. System choose, presolve off, crossover on. Upstream on OpenBLAS solves it by chance. The
+fork at d6e716fa3 failed on reference BLAS too, and with the first two repairs on both. Found by
+`run hipo` on the fork."""
