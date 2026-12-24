@@ -583,7 +583,8 @@ target/release/mip-torture bench lp-energy --sample 3 --jobs 1 --diagnostics
 ### Sealed models (`--look`)
 
 `batteries/banned.txt` names the MIPLIB 2017 benchmark and infeasible sets, every
-model in Mittelmann's MILP and LP tables, and the holdouts;
+model in Mittelmann's MILP and LP tables, the holdouts, and the files that left
+`long-wide.txt` because they were opened;
 `batteries/holdout-stems.txt` adds whole holdout families by prefix.
 `toolchain/build.sh` refuses to list one and moves any it finds to `retired/`.
 `batteries/long-wide.txt` lists the 40 `long-wide` models, which may be installed

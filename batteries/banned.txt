@@ -448,3 +448,6 @@ tpl-tub-ws1617
 tsp-gaia-10m
 wide15
 woodlands09
+# Files that left `long-wide.txt` because they were opened. They stay refused, and `toolchain/build.sh
+# corpus-long-wide` moves an old copy to retired/.
+neos-3530903-gauja
