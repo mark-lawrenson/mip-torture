@@ -56,7 +56,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 51 | 74 |
 | [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 46 | 75 |
-| [LP kernel](#lp-kernel) | 9 | 1 | 10 | 1 | 12 | 57 | 90 |
+| [LP kernel](#lp-kernel) | 7 | 1 | 10 | 1 | 14 | 57 | 90 |
 | [Cuts](#cuts) | 3 | 0 | 13 | 1 | 6 | 45 | 68 |
 | [Presolve](#presolve) | 6 | 0 | 17 | 1 | 3 | 21 | 48 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 3 | 0 | 3 | 1 | 2 | 2 | 11 |
 | [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 3 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 45 | 5 | 88 | 13 | 59 | 288 | 498 |
+| All | 43 | 5 | 88 | 13 | 61 | 288 | 498 |
 
 ## Tree size
 
@@ -296,8 +296,8 @@ An entry looks like this:
 | [LP-64](directions/lp-kernel.md#lp-64--a-dual-simplex-kernel-written-for-node-lps--active) | A dual simplex kernel written for node LPs | Active | Opus 5.6 (COPT-gap oracle) |
 | [LP-65](directions/lp-kernel.md#lp-65--simplex-ends-unknown-when-cleaning-up-after-unscaling--landed) | Simplex ends Unknown when cleaning up after unscaling | Landed | Opus 5.6 (presolve correctness thread), from false "Infeasible" answers on generated MIPs |
 | [LP-66](directions/lp-kernel.md#lp-66--refuse-an-lp-infeasibility-proof-that-data-errors-could-undo--landed) | Refuse an LP infeasibility proof that data errors could undo | Landed | the coordinator, from a wrong optimum on neos-3761878-oglio with a feasible start, traced by this thread |
-| [LP-67](directions/lp-kernel.md#lp-67--keep-the-basis-when-hipo-stalls-next-to-an-optimum--active) | Keep the basis when HiPO stalls next to an optimum | Active | Opus 5.6 (HiPO thread) |
-| [LP-68](directions/lp-kernel.md#lp-68--correct-hipos-directions-then-a-second-order-corrector--active) | Correct HiPO's directions, then a second-order corrector | Active | Opus 5.6 (HiPO thread) |
+| [LP-67](directions/lp-kernel.md#lp-67--keep-the-basis-when-hipo-stalls-next-to-an-optimum--landed) | Keep the basis when HiPO stalls next to an optimum | Landed | Opus 5.6 (HiPO thread) |
+| [LP-68](directions/lp-kernel.md#lp-68--correct-hipos-directions-then-a-second-order-corrector--landed) | Correct HiPO's directions, then a second-order corrector | Landed | Opus 5.6 (HiPO thread) |
 | [LP-69](directions/lp-kernel.md#lp-69--plain-triangular-solves-visit-only-pivots-with-work--active) | Plain triangular solves visit only pivots with work | Active | Opus 5.6 (root LP thread) |
 | [LP-70](directions/lp-kernel.md#lp-70--triangular-crash-basis-for-the-cold-dual-simplex--killed) | Triangular crash basis for the cold dual simplex | Killed | Opus 5.6 (root LP thread) |
 | [LP-71](directions/lp-kernel.md#lp-71--move-to-a-less-fractional-optimal-vertex-of-the-root-lp--killed) | Move to a less fractional optimal vertex of the root LP | Killed | Opus 5.6 (essay-leads worker), from popso's "flat root LPs", SCIP's solution polishing and cuOpt's `degenerate_pivots.cpp` |
