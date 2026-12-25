@@ -1,0 +1,50 @@
+{
+  "battery": "regressions",
+  "certificates": {
+    "dual": [
+      "0",
+      "0"
+    ],
+    "farkas": null,
+    "point": [
+      "0",
+      "0",
+      "1",
+      "7",
+      "3",
+      "1000000",
+      "0",
+      "1"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 8,
+  "detail": "claims z* >= +inf, but a proven feasible point has objective -7",
+  "family": "tiny-term",
+  "harness": "0.1.0",
+  "id": "wrong-false-infeasible-734d2fd1",
+  "job": 2,
+  "kind": "wrong.false-infeasible",
+  "options": {
+    "abs_gap": "0",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "off",
+    "rel_gap": "0",
+    "seed": "1",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-infeasible-734d2fd1",
+  "round": 1,
+  "rows": 2,
+  "sandboxed": true,
+  "seed": 831,
+  "shard": 0,
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

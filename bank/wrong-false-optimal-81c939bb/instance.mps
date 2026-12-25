@@ -1,0 +1,67 @@
+NAME hunt
+OBJSENSE
+    MIN
+ROWS
+ N obj
+ G r0
+ G r1
+ E r2
+ L r3
+ L r4
+ G r5
+COLUMNS
+ MARKER 'MARKER' 'INTORG'
+ x0 obj 17
+ x0 r0 4
+ x0 r1 3
+ x0 r4 -7
+ x1 obj 1
+ x1 r0 1833
+ x1 r4 -5
+ x1 r5 -9
+ x2 r2 7
+ x2 r3 4
+ x3 obj 3
+ x3 r2 -2
+ x3 r3 4
+ x3 r4 -6
+ x3 r5 -1
+ x4 obj 28
+ x4 r1 5
+ x4 r5 -8
+ x5 r2 9
+ x5 r4 1
+ x5 r5 3
+ MARKER 'MARKER' 'INTEND'
+ x6 obj 22
+ x6 r1 4
+ x7 obj -38
+ x7 r2 -0.8888888888
+ x7 r3 0.125
+ x7 r4 49509555.5476
+ x7 r5 -7150
+RHS
+ RHS r0 1833
+ RHS r1 6.565
+ RHS r2 -464.666666615
+ RHS r3 76.98825
+ RHS r4 28777429162.0425
+ RHS r5 -4160478.9
+BOUNDS
+ LO BND x0 0
+ UP BND x0 1
+ LO BND x1 0
+ UP BND x1 1
+ LO BND x2 0
+ UP BND x2 1
+ LO BND x3 0
+ UP BND x3 1
+ LO BND x4 0
+ UP BND x4 1
+ LO BND x5 1
+ UP BND x5 5
+ LO BND x6 0
+ UP BND x6 2.5
+ LO BND x7 -2.25
+ UP BND x7 1553.75
+ENDATA

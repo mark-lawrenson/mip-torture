@@ -1,0 +1,41 @@
+{
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "0",
+      "1",
+      "1",
+      "0",
+      "0",
+      "5",
+      "1313/800",
+      "2325/4"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 8,
+  "detail": "claims z* >= -22049.8925, but a proven feasible point has objective -22050.3925",
+  "family": "judge:mix-102155",
+  "harness": "0.1.0",
+  "id": "wrong-false-optimal-81c939bb",
+  "kind": "wrong.false-optimal",
+  "options": {
+    "abs_gap": "0",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "seed": "0",
+    "threads": "1",
+    "time_limit": "60"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/wrong-false-optimal-81c939bb",
+  "rows": 6,
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
