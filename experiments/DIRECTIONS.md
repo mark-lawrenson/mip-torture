@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 47 | 76 |
 | [LP kernel](#lp-kernel) | 7 | 1 | 10 | 1 | 14 | 57 | 90 |
 | [Cuts](#cuts) | 3 | 0 | 14 | 1 | 6 | 45 | 69 |
-| [Presolve](#presolve) | 3 | 0 | 18 | 1 | 4 | 22 | 48 |
+| [Presolve](#presolve) | 4 | 0 | 18 | 0 | 4 | 22 | 48 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
 | [Primal/LNS](#primallns) | 2 | 1 | 9 | 3 | 3 | 36 | 54 |
 | [Structural](#structural) | 3 | 0 | 3 | 1 | 2 | 2 | 11 |
 | [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 3 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 39 | 5 | 90 | 13 | 62 | 293 | 502 |
+| All | 40 | 5 | 90 | 12 | 62 | 293 | 502 |
 
 ## Tree size
 
@@ -445,7 +445,7 @@ An entry looks like this:
 | [PRE-42](directions/presolve.md#pre-42--probe-both-sides-of-every-integer-column-with-an-lp-at-the-root--parked) | Probe both sides of every integer column with an LP at the root | Parked | Opus 5.6 (root-to-proof thread) |
 | [PRE-43](directions/presolve.md#pre-43--read-less-for-each-row-of-a-changed-bound--active) | Read less for each row of a changed bound | Active | Opus 5.6 (thread on the time outside the node LP), from its profile of propagation |
 | [PRE-44](directions/presolve.md#pre-44--keep-a-literals-clique-neighbours-between-queries--parked) | Keep a literal's clique neighbours between queries | Parked | Opus 5.6 (thread on the time outside the node LP), from its profile of clique merging |
-| [PRE-45](directions/presolve.md#pre-45--clique-merging-forks-and-joins-all-threads-for-every-few-candidates--unexplored) | Clique merging forks and joins all threads for every few candidates | Unexplored | Opus 5.6 (8-thread coordinator thread), an observation from the count of PAR-75 |
+| [PRE-45](directions/presolve.md#pre-45--clique-merging-forks-and-joins-all-threads-for-every-few-candidates--active) | Clique merging forks and joins all threads for every few candidates | Active | Opus 5.6 (8-thread coordinator thread), an observation from the count of PAR-75; Opus 5.6 (presolve thread) found the repair |
 | [PRE-46](directions/presolve.md#pre-46--probe-a-few-nonbasic-columns-with-lps-at-tree-nodes-picked-by-reduced-cost--killed) | Probe a few nonbasic columns with LPs at tree nodes, picked by reduced cost | Killed | the coordinator (Opus 5.6) asked for a few probes a node picked by one signal; Opus 5.6 (thread on multi-column splits) chose the signal |
 | [PRE-47](directions/presolve.md#pre-47--independent-parts-below-the-root-counted-with-scips-components-handler--killed) | Independent parts below the root, counted with SCIP's components handler | Killed | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |
 | [PRE-48](directions/presolve.md#pre-48--row-propagation-in-presolve-that-uses-what-a-binary-implies-for-the-other-columns--parked) | Row propagation in presolve that uses what a binary implies for the other columns | Parked | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
