@@ -1,6 +1,13 @@
 # When "Unknown" is the right answer
 
-**Rule.** An "Unknown" of the fork on a model that upstream ends as "Optimal" does not hold up a freeze if a
+**Superseded (25 December 2026).** Under the settled freeze bar, lost answers (`"Unknown"` or time
+limits where upstream 1.16.1 concludes) do not block a freeze, and one ten-seed comparison against
+1.16.1 using the harness's own verdict replaces this rule and the separate `inexact`, `stored`,
+`small`, `gain` and `ADDENDUM-5` exceptions. The coordinator may excuse a model with one line of
+reason; **storing a hand-built twin file is optional.** The 46 pairs and 7 upstream-wrong models
+below remain as historical evidence from 25 December 2026.
+
+**Original rule (historical).** An "Unknown" of the fork on a model that upstream ends as "Optimal" does not hold up a freeze if a
 twin proves it: a second file that HiGHS reads to the same doubles, and whose exact optimum is lower by more than
 max(1e-6, 1e-5 |z|), the harness's tolerance for two objective values. A solver sees the doubles and not the
 text. So it can't tell the two files apart, and "Optimal" at the optimum of the first is a false claim for the second.
