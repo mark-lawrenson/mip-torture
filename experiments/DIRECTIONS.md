@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 47 | 76 |
 | [LP kernel](#lp-kernel) | 7 | 1 | 10 | 1 | 14 | 57 | 90 |
 | [Cuts](#cuts) | 3 | 0 | 14 | 1 | 6 | 45 | 69 |
-| [Presolve](#presolve) | 5 | 0 | 17 | 1 | 4 | 21 | 48 |
+| [Presolve](#presolve) | 3 | 0 | 18 | 1 | 4 | 22 | 48 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
 | [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
-| [Primal/LNS](#primallns) | 3 | 1 | 9 | 3 | 3 | 35 | 54 |
+| [Primal/LNS](#primallns) | 2 | 1 | 9 | 3 | 3 | 36 | 54 |
 | [Structural](#structural) | 3 | 0 | 3 | 1 | 2 | 2 | 11 |
 | [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 3 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 42 | 5 | 89 | 13 | 62 | 289 | 500 |
+| All | 39 | 5 | 90 | 13 | 62 | 291 | 500 |
 
 ## Tree size
 
@@ -446,8 +446,8 @@ An entry looks like this:
 | [PRE-45](directions/presolve.md#pre-45--clique-merging-forks-and-joins-all-threads-for-every-few-candidates--unexplored) | Clique merging forks and joins all threads for every few candidates | Unexplored | Opus 5.6 (8-thread coordinator thread), an observation from the count of PAR-75 |
 | [PRE-46](directions/presolve.md#pre-46--probe-a-few-nonbasic-columns-with-lps-at-tree-nodes-picked-by-reduced-cost--killed) | Probe a few nonbasic columns with LPs at tree nodes, picked by reduced cost | Killed | the coordinator (Opus 5.6) asked for a few probes a node picked by one signal; Opus 5.6 (thread on multi-column splits) chose the signal |
 | [PRE-47](directions/presolve.md#pre-47--independent-parts-below-the-root-counted-with-scips-components-handler--killed) | Independent parts below the root, counted with SCIP's components handler | Killed | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |
-| [PRE-48](directions/presolve.md#pre-48--row-propagation-in-presolve-that-uses-what-a-binary-implies-for-the-other-columns--active) | Row propagation in presolve that uses what a binary implies for the other columns | Active | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
-| [PRE-49](directions/presolve.md#pre-49--clique-probing-set-each-member-of-a-clique-to-1-in-turn-and-keep-what-all-cases-imply--active) | Clique probing: set each member of a clique to 1 in turn and keep what all cases imply | Active | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
+| [PRE-48](directions/presolve.md#pre-48--row-propagation-in-presolve-that-uses-what-a-binary-implies-for-the-other-columns--parked) | Row propagation in presolve that uses what a binary implies for the other columns | Parked | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
+| [PRE-49](directions/presolve.md#pre-49--clique-probing-set-each-member-of-a-clique-to-1-in-turn-and-keep-what-all-cases-imply--killed) | Clique probing: set each member of a clique to 1 in turn and keep what all cases imply | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
 
 ## Conflict analysis
 
@@ -567,7 +567,7 @@ An entry looks like this:
 | [HEUR-51](directions/primal-lns.md#heur-51--lanes-that-take-fresh-lp-points-after-a-stall--killed) | Lanes that take fresh LP points after a stall | Killed | Opus 5.6 (thread on primal heuristics beyond HEUR-37) |
 | [HEUR-52](directions/primal-lns.md#heur-52--lanes-that-move-sideways-and-other-kinds-of-boxes--killed) | Lanes that move sideways, and other kinds of boxes | Killed | Opus 5.6 (thread on primal heuristics beyond HEUR-37) |
 | [HEUR-53](directions/primal-lns.md#heur-53--cheaper-boxes-for-the-lanes-idle-row-scans-and-singular-bases--killed) | Cheaper boxes for the lanes: idle row scans and singular bases | Killed | Opus 5.6 (thread on primal heuristics beyond HEUR-37) |
-| [HEUR-55](directions/primal-lns.md#heur-55--let-a-sub-mip-start-its-own-sub-mips-after-an-improving-point-if-60-of-the-columns-are-fixed--active) | Let a sub-MIP start its own sub-MIPs after an improving point if 60% of the columns are fixed | Active | ERGO-Code/HiGHS #3970; brought here by Opus 5.6 (thread on ideas outside the node LP kernel) |
+| [HEUR-55](directions/primal-lns.md#heur-55--let-a-sub-mip-start-its-own-sub-mips-after-an-improving-point-if-60-of-the-columns-are-fixed--killed) | Let a sub-MIP start its own sub-MIPs after an improving point if 60% of the columns are fixed | Killed | ERGO-Code/HiGHS #3970; brought here by Opus 5.6 (thread on ideas outside the node LP kernel) |
 
 ## Structural
 

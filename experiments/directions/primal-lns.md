@@ -613,13 +613,13 @@ A run at seed 2026122391 was stopped before it finished and is not counted. It h
 - **Reopen if:** Someone writes the boxes anew for another reason. Then both repairs belong in from the start, under that change's own rule.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a6ed-cc72-71a4-bb24-512734e34ec5), `794d433cc`, `f678cfbc5`, HEUR-37, HEUR-49, HEUR-51, HEUR-52
 
-### HEUR-55 · Let a sub-MIP start its own sub-MIPs after an improving point if 60% of the columns are fixed · Active
+### HEUR-55 · Let a sub-MIP start its own sub-MIPs after an improving point if 60% of the columns are fixed · Killed
 
 - **Theme:** Primal/LNS
 - **Proposed by:** ERGO-Code/HiGHS #3970; brought here by Opus 5.6 (thread on ideas outside the node LP kernel)
 - **Cross-examined by:** the coordinator (Opus 5.6) changed the line and accepted the definitions before any run
 - **Mechanism:** Inside a sub-MIP, RENS and RINS dive instead of starting a nested sub-MIP once the sub-MIP has found an improving solution. Upstream #3970, merged on 2026-12-23, keeps that only below a fixing rate of 0.6. Our fork has one more condition, a nested sub-MIP that has returned before, and it stays. Also called: nesting, nested LNS, `nestedLnsReturned`, #3970.
-- **Evidence:** None yet on real files.
-- **Decision:** The count is set, and nothing has run. It goes on if the test alone blocks at least 5% of the nested calls of RENS and RINS, pooled and on at least three of the 19 long files: 8 threads, 60 s, seed 0. A call counts once, by its last pass through the test. After a pass, the small-gains rule and the tail check of heuristics decide.
-- **Reopen if:** Not applicable while active.
+- **Evidence:** `RULE.md`, sha256 `049269e0…`, before the run. `a4c26e36e`, the 19 long files, 8 threads, zero gaps, seed 0, 60 s; 18 files finish. The logging build takes the same path as the base in 14 of 14 pairs of runs. **The test alone blocks 4 of 606 nested calls, 0.7%, and at least 5% on one file.** 2 of 279 RENS calls and 2 of 327 RINS calls. 258 calls start a sub-MIP, 316 are blocked because a nested sub-MIP has returned before, 15 have an improving point and a fixing rate below 0.6, and 13 have a rate below 0.1. The 606 calls reach the test 810 times.
+- **Decision:** Killed by its line, 5% pooled and on at least three files. The fork's own condition, that a nested sub-MIP has returned before, stops 79 times as many calls, so the change from upstream would reach almost nothing here.
+- **Reopen if:** The condition on nested sub-MIPs that have returned goes, or a count on other permitted files finds at least 5% of the nested calls blocked by this test alone.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), [brief](https://ampcode.com/artifacts/ideas-outside-the-kernel-8fb9d0a5-435d-4af9-b277-53d55e0224e4), [upstream #3970](https://github.com/ERGO-Code/HiGHS/pull/3970), HEUR-04, HEUR-05, HEUR-19
