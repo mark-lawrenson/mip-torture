@@ -54,27 +54,27 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 53 | 76 |
-| [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 47 | 76 |
-| [LP kernel](#lp-kernel) | 6 | 1 | 10 | 1 | 14 | 58 | 90 |
-| [Cuts](#cuts) | 3 | 0 | 14 | 1 | 6 | 45 | 69 |
+| [Tree size](#tree-size) | 3 | 0 | 10 | 3 | 6 | 54 | 76 |
+| [Parallel search](#parallel-search) | 3 | 0 | 14 | 1 | 11 | 47 | 76 |
+| [LP kernel](#lp-kernel) | 4 | 0 | 11 | 1 | 15 | 59 | 90 |
+| [Cuts](#cuts) | 2 | 0 | 14 | 1 | 7 | 45 | 69 |
 | [Presolve](#presolve) | 4 | 0 | 18 | 0 | 4 | 22 | 48 |
-| [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
-| [Symmetry](#symmetry) | 4 | 0 | 3 | 1 | 2 | 9 | 19 |
-| [Primal/LNS](#primallns) | 2 | 1 | 9 | 3 | 3 | 36 | 54 |
-| [Structural](#structural) | 3 | 0 | 3 | 1 | 2 | 2 | 11 |
-| [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 3 | 21 |
+| [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 18 | 32 |
+| [Symmetry](#symmetry) | 3 | 0 | 3 | 1 | 3 | 9 | 19 |
+| [Primal/LNS](#primallns) | 1 | 0 | 9 | 3 | 5 | 36 | 54 |
+| [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
+| [Measurement](#measurement) | 1 | 0 | 2 | 0 | 15 | 3 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 39 | 5 | 90 | 12 | 62 | 294 | 502 |
+| All | 24 | 0 | 92 | 11 | 79 | 296 | 502 |
 
 ## Tree size
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
-| [TREE-01](directions/tree-size.md#tree-01--fresh-oracle-round-on-shrinking-the-tree--reopened) | Fresh oracle round on shrinking the tree | Reopened | the HiGHS Research Space, for Mark |
+| [TREE-01](directions/tree-size.md#tree-01--fresh-oracle-round-on-shrinking-the-tree--killed) | Fresh oracle round on shrinking the tree | Killed | the HiGHS Research Space, for Mark |
 | [TREE-02](directions/tree-size.md#tree-02--local-binary-probing-at-tree-nodes-with-8-threads--killed) | Local binary probing at tree nodes with 8 threads | Killed | Neon (gap hunt against COPT and Gurobi) |
 | [TREE-03](directions/tree-size.md#tree-03--keep-bounds-implied-by-both-strong-branching-children--parked) | Keep bounds implied by both strong-branching children | Parked | Neon for the current form; an earlier trial ran in an Astra 6.3 thread |
-| [TREE-04](directions/tree-size.md#tree-04--node-selection-weights-between-lower-bound-and-estimate--parked) | Node-selection weights between lower bound and estimate | Parked | Opus 5.5 (Search worker) |
+| [TREE-04](directions/tree-size.md#tree-04--node-selection-weights-between-lower-bound-and-estimate--landed) | Node-selection weights between lower bound and estimate | Landed | Opus 5.5 (Search worker) |
 | [TREE-05](directions/tree-size.md#tree-05--size-of-the-per-model-settings-prize-four-arms--killed) | Size of the per-model settings prize (four arms) | Killed | Opus 5.5 (Track 3 worker) |
 | [TREE-06](directions/tree-size.md#tree-06--probe-fractional-binaries-against-the-incumbent-before-queueing--parked) | Probe fractional binaries against the incumbent before queueing | Parked | Astra 6.3 (big swings oracle) |
 | [TREE-07](directions/tree-size.md#tree-07--trial-trees-on-idle-root-cores-to-choose-settings--unexplored) | Trial trees on idle root cores to choose settings | Unexplored | Fable 5.2 (literature pick 5) |
@@ -130,7 +130,7 @@ An entry looks like this:
 | [TREE-60](directions/tree-size.md#tree-60--score-branching-candidates-by-pseudocost-and-tableau-row-together--parked) | Score branching candidates by pseudocost and tableau row together | Parked | Opus 5.6 (branching worker), from TREE-47 |
 | [TREE-61](directions/tree-size.md#tree-61--test-strong-branching-candidates-best-first-and-stop-when-none-can-win--active) | Test strong-branching candidates best first and stop when none can win | Active | Opus 5.6 (branching worker) |
 | [TREE-62](directions/tree-size.md#tree-62--take-the-cutoff-of-a-start-from-the-integral-objective--landed) | Take the cutoff of a start from the integral objective | Landed | Opus 5.6 (tree-size diagnosis) |
-| [TREE-63](directions/tree-size.md#tree-63--offer-the-integral-solution-of-a-root-separation-round--active) | Offer the integral solution of a root separation round | Active | Opus 5.6 (stack thread), from the trace of the stored wrong answer `4946151d` |
+| [TREE-63](directions/tree-size.md#tree-63--offer-the-integral-solution-of-a-root-separation-round--parked) | Offer the integral solution of a root separation round | Parked | Opus 5.6 (stack thread), from the trace of the stored wrong answer `4946151d` |
 | [TREE-64](directions/tree-size.md#tree-64--pseudocost-samples-test-only-the-side-that-lacks-them-and-count-a-branching-once--active) | Pseudocost samples: test only the side that lacks them, and count a branching once | Active | Opus 5.6 (small-win batch) |
 | [TREE-65](directions/tree-size.md#tree-65--keep-the-pseudocosts-of-a-sub-mip-that-restarts--killed) | Keep the pseudocosts of a sub-MIP that restarts | Killed | Opus 5.6 (small-win batch) |
 | [TREE-66](directions/tree-size.md#tree-66--count-an-integer-column-once-in-the-restart-rate--parked) | Count an integer column once in the restart rate | Parked | Opus 5.6 (restart audit of the node selection thread) |
@@ -152,10 +152,10 @@ An entry looks like this:
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
-| [PAR-01](directions/parallel-search.md#par-01--early-round-end-at-dive-boundaries--active) | Early round end at dive boundaries | Active | Opus 5.5 (parallel worker P), as the repair for the half-finisher round end |
+| [PAR-01](directions/parallel-search.md#par-01--early-round-end-at-dive-boundaries--landed) | Early round end at dive boundaries | Landed | Opus 5.5 (parallel worker P), as the repair for the half-finisher round end |
 | [PAR-02](directions/parallel-search.md#par-02--why-8-threads-do-more-work-than-1-worker-start-up-and-shared-pseudocosts--killed) | Why 8 threads do more work than 1: worker start-up and shared pseudocosts | Killed | Fable 5.2 (work-inflation oracle, then the T4 diagnostic) |
-| [PAR-03](directions/parallel-search.md#par-03--stack-of-parked-gains-eight-prepared-nodes-s2-and-track-1--active) | Stack of parked gains: eight prepared nodes, S2 and Track 1 | Active | Opus 5.6 (research coordination) |
-| [PAR-04](directions/parallel-search.md#par-04--eight-prepared-nodes-per-worker-per-round--reopened) | Eight prepared nodes per worker per round | Reopened | Opus 5.5 (parallel MIP scaling worker); the idle-core analysis (Opus 5.5) proposed it again as item I1 |
+| [PAR-03](directions/parallel-search.md#par-03--stack-of-parked-gains-eight-prepared-nodes-s2-and-track-1--landed) | Stack of parked gains: eight prepared nodes, S2 and Track 1 | Landed | Opus 5.6 (research coordination) |
+| [PAR-04](directions/parallel-search.md#par-04--eight-prepared-nodes-per-worker-per-round--landed) | Eight prepared nodes per worker per round | Landed | Opus 5.5 (parallel MIP scaling worker); the idle-core analysis (Opus 5.5) proposed it again as item I1 |
 | [PAR-05](directions/parallel-search.md#par-05--lp-iteration-budget-per-worker-per-round--parked) | LP-iteration budget per worker per round | Parked | Fable 5.2 (tree and 8-thread gap hunt) |
 | [PAR-06](directions/parallel-search.md#par-06--suspended-plunges-across-rounds-with-two-prepared-nodes--parked) | Suspended plunges across rounds with two prepared nodes | Parked | Opus 5.5 (deterministic parallel efficiency track) |
 | [PAR-07](directions/parallel-search.md#par-07--idle-threads-solve-strong-branching-lps-during-ramp-up--parked) | Idle threads solve strong-branching LPs during ramp-up | Parked | Opus 5.5 (research coordination) |
@@ -164,7 +164,7 @@ An entry looks like this:
 | [PAR-10](directions/parallel-search.md#par-10--four-search-threads-plus-helpers-against-eight--parked) | Four search threads plus helpers against eight | Parked | Fable 5.2 (results analyst), as brief 28 |
 | [PAR-11](directions/parallel-search.md#par-11--remove-the-single-worker-penalty-of-the-multi-worker-path--unexplored) | Remove the single-worker penalty of the multi-worker path | Unexplored | Fable 5.2 (work-inflation oracle), as swing 3 |
 | [PAR-12](directions/parallel-search.md#par-12--start-all-eight-workers-sooner-in-ramp-up--killed) | Start all eight workers sooner in ramp-up | Killed | Opus 5.5 (idle-core analysis), as item I3 |
-| [PAR-13](directions/parallel-search.md#par-13--shorten-or-overlap-the-serial-sync-between-rounds--active) | Shorten or overlap the serial sync between rounds | Active | Opus 5.5 (idle-core analysis), as item I4; profile and patch by Opus 5.6 |
+| [PAR-13](directions/parallel-search.md#par-13--shorten-or-overlap-the-serial-sync-between-rounds--landed) | Shorten or overlap the serial sync between rounds | Landed | Opus 5.5 (idle-core analysis), as item I4; profile and patch by Opus 5.6 |
 | [PAR-14](directions/parallel-search.md#par-14--hand-open-nodes-out-of-plunges-when-the-queue-is-starved--killed) | Hand open nodes out of plunges when the queue is starved | Killed | Opus 5.5 (idle-core analysis), as item I5 |
 | [PAR-15](directions/parallel-search.md#par-15--opportunistic-parallel-search-mip_opportunistic_search--landed) | Opportunistic parallel search, `mip_opportunistic_search` | Landed | Opus 5.5 (parallel MIP scaling worker) |
 | [PAR-16](directions/parallel-search.md#par-16--scheduler-no-longer-strands-a-task--landed) | Scheduler no longer strands a task | Landed | Opus 5.5 (parallel worker P, which hit the hang) |
@@ -198,7 +198,7 @@ An entry looks like this:
 | [PAR-44](directions/parallel-search.md#par-44--start-nested-sub-mips-beside-the-parent-sub-mips-cut-loop--killed) | Start nested sub-MIPs beside the parent sub-MIP's cut loop | Killed | Fable 5.2 (5x roadmap, revision 42), as rank 2 |
 | [PAR-45](directions/parallel-search.md#par-45--remove-allocation-and-false-sharing-at-8-threads--killed) | Remove allocation and false sharing at 8 threads | Killed | Neon (gap hunt against COPT and Gurobi) |
 | [PAR-46](directions/parallel-search.md#par-46--give-each-workers-lp-the-binding-cut-rows-of-the-others--parked) | Give each worker's LP the binding cut rows of the others | Parked | Opus 5.6 (COPT-gap oracle) |
-| [PAR-47](directions/parallel-search.md#par-47--where-the-extra-lp-work-at-many-threads-goes--active) | Where the extra LP work at many threads goes | Active | Opus 5.6 (oracle), after PAR-02 left the cause open |
+| [PAR-47](directions/parallel-search.md#par-47--where-the-extra-lp-work-at-many-threads-goes--landed) | Where the extra LP work at many threads goes | Landed | Opus 5.6 (oracle), after PAR-02 left the cause open |
 | [PAR-48](directions/parallel-search.md#par-48--apply-the-workers-dual-proofs-at-the-sync--killed) | Apply the workers' dual proofs at the sync | Killed | Opus 5.6 (oracle) |
 | [PAR-49](directions/parallel-search.md#par-49--exchange-what-workers-learn-inside-a-round--killed) | Exchange what workers learn inside a round | Killed | Opus 5.6 (oracle) |
 | [PAR-50](directions/parallel-search.md#par-50--pseudocosts-that-all-workers-share--killed) | Pseudocosts that all workers share | Killed | Opus 5.6 (research coordination), from PAR-47's count by part |
@@ -208,7 +208,7 @@ An entry looks like this:
 | [PAR-54](directions/parallel-search.md#par-54--where-the-wall-goes-at-8-workers--landed) | Where the wall goes at 8 workers | Landed | Opus 5.6 (parallel-search oracle) |
 | [PAR-55](directions/parallel-search.md#par-55--idle-cores-do-a-busy-workers-strong-branching-and-separator-rows--killed) | Idle cores do a busy worker's strong branching and separator rows | Killed | Opus 5.6 (parallel-search oracle), as the combined design asked for by the coordinator |
 | [PAR-56](directions/parallel-search.md#par-56--release-a-workers-own-cuts-when-they-leave-its-lp--parked) | Release a worker's own cuts when they leave its LP | Parked | Opus 5.6 (PAR-50's thread), from its last ablation |
-| [PAR-57](directions/parallel-search.md#par-57--a-round-end-clock-of-counted-work--active) | A round-end clock of counted work | Active | Opus 5.6 (parallel redesign thread); PAR-53 is the earlier form |
+| [PAR-57](directions/parallel-search.md#par-57--a-round-end-clock-of-counted-work--landed) | A round-end clock of counted work | Landed | Opus 5.6 (parallel redesign thread); PAR-53 is the earlier form |
 | [PAR-58](directions/parallel-search.md#par-58--let-a-worker-separate-global-cuts-that-only-other-workers-lps-hold--active) | Let a worker separate global cuts that only other workers' LPs hold | Active | Opus 5.6 (small-win batch), from commit `b097cdb71` of upstream HiGHS (#3986) by Mark Turner; T-01a2a1cf-d1ba found it in the code on its own |
 | [PAR-59](directions/parallel-search.md#par-59--keep-the-pseudocosts-of-the-last-round-at-a-tree-restart--parked) | Keep the pseudocosts of the last round at a tree restart | Parked | Opus 5.6 (small-win batch); T-01a2a1cf-d1ba found it in the code on its own |
 | [PAR-60](directions/parallel-search.md#par-60--shared-incumbent-written-from-a-worker-and-the-acquire-order-of-popsleeper--landed) | Shared incumbent written from a worker, and the acquire order of popSleeper | Landed | T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46; the second part is upstream #3992 |
@@ -234,10 +234,10 @@ An entry looks like this:
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
 | [LP-01](directions/lp-kernel.md#lp-01--hand-a-stuck-first-root-lp-from-simplex-to-an-interior-point-solver--landed) | Hand a stuck first root LP from simplex to an interior-point solver | Landed | Fable 5.2 (roadmap oracle) |
-| [LP-02](directions/lp-kernel.md#lp-02--warm-lp-starts-for-nodes-taken-from-the-queue--active) | Warm LP starts for nodes taken from the queue | Active | Fable 5.2 (combinations and repairs oracle) |
-| [LP-03](directions/lp-kernel.md#lp-03--dual-simplex-kernel-speedups-with-a-dedicated-lp-benchmark--active) | Dual simplex kernel speedups with a dedicated LP benchmark | Active | the HiGHS Research Space, for Mark |
+| [LP-02](directions/lp-kernel.md#lp-02--warm-lp-starts-for-nodes-taken-from-the-queue--landed) | Warm LP starts for nodes taken from the queue | Landed | Fable 5.2 (combinations and repairs oracle) |
+| [LP-03](directions/lp-kernel.md#lp-03--dual-simplex-kernel-speedups-with-a-dedicated-lp-benchmark--killed) | Dual simplex kernel speedups with a dedicated LP benchmark | Killed | the HiGHS Research Space, for Mark |
 | [LP-04](directions/lp-kernel.md#lp-04--skip-most-of-the-dual-ratio-test-when-the-first-group-suffices--killed) | Skip most of the dual ratio test when the first group suffices | Killed | Astra 6.3 (tree and LP oracle) |
-| [LP-05](directions/lp-kernel.md#lp-05--carry-dual-steepest-edge-weights-across-node-restores-and-cut-rounds--reopened) | Carry dual steepest-edge weights across node restores and cut rounds | Reopened | Fable 5.2 (second wave for node bases, sixth wave for cut rounds); Opus 5.5 (Search worker) for the P1 design |
+| [LP-05](directions/lp-kernel.md#lp-05--carry-dual-steepest-edge-weights-across-node-restores-and-cut-rounds--parked) | Carry dual steepest-edge weights across node restores and cut rounds | Parked | Fable 5.2 (second wave for node bases, sixth wave for cut rounds); Opus 5.5 (Search worker) for the P1 design |
 | [LP-06](directions/lp-kernel.md#lp-06--split-the-steepest-edge-weight-recompute-over-idle-workers--parked) | Split the steepest-edge weight recompute over idle workers | Parked | Fable 5.2 (combinations and repairs oracle) |
 | [LP-07](directions/lp-kernel.md#lp-07--highss-parallel-dual-simplex-for-stuck-energy-roots--parked) | HiGHS's parallel dual simplex for stuck energy roots | Parked | Fable 5.2 (combinations and repairs oracle, brief 9) |
 | [LP-08](directions/lp-kernel.md#lp-08--choose-primal-or-devex-simplex-for-the-clean-up-after-crossover--parked) | Choose primal or Devex simplex for the clean-up after crossover | Parked | Opus 5.5 (HiPO and Simplex workers) |
@@ -332,7 +332,7 @@ An entry looks like this:
 | [CUT-02](directions/cuts.md#cut-02--looser-root-parallelism-limit-maxpar-085--killed) | Looser root parallelism limit, maxpar 0.85 | Killed | Neon (gap hunt against commercial solvers) |
 | [CUT-03](directions/cuts.md#cut-03--hybrid-root-cut-score--killed) | Hybrid root cut score | Killed | Neon (gap hunt against commercial solvers) |
 | [CUT-04](directions/cuts.md#cut-04--age-lp-cuts-by-how-much-they-bloat-the-lp--killed) | Age LP cuts by how much they bloat the LP | Killed | Neon (gap hunt against commercial solvers) |
-| [CUT-05](directions/cuts.md#cut-05--gated-fixed-charge-network-cuts--active) | Gated fixed-charge network cuts | Active | Fable 5.2 (literature pick 1) |
+| [CUT-05](directions/cuts.md#cut-05--gated-fixed-charge-network-cuts--landed) | Gated fixed-charge network cuts | Landed | Fable 5.2 (literature pick 1) |
 | [CUT-06](directions/cuts.md#cut-06--tableau-node-budget-for-cut-aggregation--parked) | Tableau node budget for cut aggregation | Parked | Opus 5.5 (Track C) |
 | [CUT-07](directions/cuts.md#cut-07--node-separation-on-or-off-from-paired-shadow-subtrees--killed) | Node separation on or off, from paired shadow subtrees | Killed | Fable 5.2 (combinations and repairs oracle) |
 | [CUT-08](directions/cuts.md#cut-08--price-of-node-cuts-as-a-share-of-tree-cpu--parked) | Price of node cuts as a share of tree CPU | Parked | not recorded |
@@ -455,13 +455,13 @@ An entry looks like this:
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
-| [CON-01](directions/conflict-analysis.md#con-01--sync-the-conflict-weight-between-workers-at-8-threads--active) | Sync the conflict weight between workers at 8 threads | Active | Neon (algorithm briefs) |
+| [CON-01](directions/conflict-analysis.md#con-01--sync-the-conflict-weight-between-workers-at-8-threads--landed) | Sync the conflict weight between workers at 8 threads | Landed | Neon (algorithm briefs) |
 | [CON-02](directions/conflict-analysis.md#con-02--cheap-recursive-minimization-of-learned-clauses--parked) | Cheap recursive minimization of learned clauses | Parked | Neon (gap hunt against COPT and Gurobi) |
 | [CON-03](directions/conflict-analysis.md#con-03--size-the-conflict-pool-by-the-model--killed) | Size the conflict pool by the model | Killed | Neon (gap hunt against COPT and Gurobi) |
-| [CON-04](directions/conflict-analysis.md#con-04--apply-the-workers-buffered-conflict-age-resets--reopened) | Apply the workers' buffered conflict age resets | Reopened | Opus 5.5 (conflict pool worker) as C1; Fable 5.2 proposed it again as T1 |
+| [CON-04](directions/conflict-analysis.md#con-04--apply-the-workers-buffered-conflict-age-resets--landed) | Apply the workers' buffered conflict age resets | Landed | Opus 5.5 (conflict pool worker) as C1; Fable 5.2 proposed it again as T1 |
 | [CON-05](directions/conflict-analysis.md#con-05--conflict-rows-with-general-integers--parked) | Conflict rows with general integers | Parked | Opus 5.5 (conflict pool worker) |
 | [CON-06](directions/conflict-analysis.md#con-06--stop-aging-the-global-conflict-pool-more-than-once-per-sync--parked) | Stop aging the global conflict pool more than once per sync | Parked | Neon (algorithm briefs) |
-| [CON-07](directions/conflict-analysis.md#con-07--pseudo-boolean-conflict-worker-for-binary-models--unexplored) | Pseudo-Boolean conflict worker for binary models | Unexplored | Fable 5.2 (literature pick 9) |
+| [CON-07](directions/conflict-analysis.md#con-07--pseudo-boolean-conflict-worker-for-binary-models--parked) | Pseudo-Boolean conflict worker for binary models | Parked | Fable 5.2 (literature pick 9) |
 | [CON-08](directions/conflict-analysis.md#con-08--skip-buffered-reset-flags-when-the-pool-was-not-locked--landed) | Skip buffered-reset flags when the pool was not locked | Landed | Opus 5.5 (conflict pool worker) |
 | [CON-09](directions/conflict-analysis.md#con-09--conflict-watches-in-per-column-arrays-with-prefetch--landed) | Conflict watches in per-column arrays, with prefetch | Landed | Opus 5.5 (propagation and conflicts climb) |
 | [CON-10](directions/conflict-analysis.md#con-10--find-the-first-two-inactive-conflict-literals-in-order--landed) | Find the first two inactive conflict literals in order | Landed | Astra 6.3 (conflict propagation scans climb) |
@@ -493,7 +493,7 @@ An entry looks like this:
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
 | [SYM-01](directions/symmetry.md#sym-01--full-stabilizer-for-orbital-fixing--killed) | Full stabilizer for orbital fixing | Killed | Opus 5.6 (speedup oracle) |
-| [SYM-02](directions/symmetry.md#sym-02--presolve-that-keeps-symmetry--active) | Presolve that keeps symmetry | Active | Opus 5.6 (speedup oracle) |
+| [SYM-02](directions/symmetry.md#sym-02--presolve-that-keeps-symmetry--landed) | Presolve that keeps symmetry | Landed | Opus 5.6 (speedup oracle) |
 | [SYM-03](directions/symmetry.md#sym-03--work-limit-on-symmetry-detection--parked) | Work limit on symmetry detection | Parked | Opus 5.5 (Track 5 worker) |
 | [SYM-04](directions/symmetry.md#sym-04--orbitopes-on-mixed-columns--active) | Orbitopes on mixed columns | Active | Opus 5.5 (presolve and root probe) built the first prototype |
 | [SYM-05](directions/symmetry.md#sym-05--near-symmetry--killed) | Near-symmetry | Killed | not recorded (alternative to gap pick #4) |
@@ -519,7 +519,7 @@ An entry looks like this:
 | [HEUR-01](directions/primal-lns.md#heur-01--rins-fixes-columns-by-the-tree-nodes-lp--killed) | RINS fixes columns by the tree node's LP | Killed | Neon (Programme A gap hunt) |
 | [HEUR-02](directions/primal-lns.md#heur-02--repaired-feasibility-jump-objective-aware-and-seeded-from-the-root-lp--parked) | Repaired Feasibility Jump, objective-aware and seeded from the root LP | Parked | Neon (Programme A gap hunt) |
 | [HEUR-03](directions/primal-lns.md#heur-03--stop-heuristic-calls-that-do-not-pay--killed) | Stop heuristic calls that do not pay | Killed | not recorded (coordination assigned the count) |
-| [HEUR-04](directions/primal-lns.md#heur-04--at-most-one-nested-rens-or-rins-inside-a-sub-mip--reopened) | At most one nested RENS or RINS inside a sub-MIP | Reopened | Opus 5.5 (Track 1 worker), from a trace of nexp-150-20-8-5 |
+| [HEUR-04](directions/primal-lns.md#heur-04--at-most-one-nested-rens-or-rins-inside-a-sub-mip--landed) | At most one nested RENS or RINS inside a sub-MIP | Landed | Opus 5.5 (Track 1 worker), from a trace of nexp-150-20-8-5 |
 | [HEUR-05](directions/primal-lns.md#heur-05--smaller-node-and-leaf-limits-for-sub-mips-at-depth-1--killed) | Smaller node and leaf limits for sub-MIPs at depth 1 | Killed | Opus 5.5 (Track 1 worker) |
 | [HEUR-06](directions/primal-lns.md#heur-06--track-1-primal-engine-lp-budgets-for-sub-mips-and-a-bandit-over-neighbourhoods--parked) | Track 1 primal engine: LP budgets for sub-MIPs and a bandit over neighbourhoods | Parked | Fable 5.2 (5x roadmap, track 1) |
 | [HEUR-07](directions/primal-lns.md#heur-07--faster-feasibility-jump-inner-loop-same-path--landed) | Faster Feasibility Jump inner loop, same path | Landed | Opus 5.5 (Profiler worker) |
@@ -552,7 +552,7 @@ An entry looks like this:
 | [HEUR-34](directions/primal-lns.md#heur-34--one-search-just-above-the-root-bound-on-an-idle-core--parked) | One search just above the root bound, on an idle core | Parked | Opus 5.6 (tree-size oracle) |
 | [HEUR-35](directions/primal-lns.md#heur-35--exchange-a-few-integer-columns-on-each-new-incumbent--parked) | Exchange a few integer columns on each new incumbent | Parked | Opus 5.6 (early-incumbent oracle) |
 | [HEUR-36](directions/primal-lns.md#heur-36--reroute-from-an-incumbent-by-one-lp--killed) | Reroute from an incumbent by one LP | Killed | Opus 5.6 (early-incumbent oracle) |
-| [HEUR-37](directions/primal-lns.md#heur-37--many-small-neighbourhoods-in-the-idle-time-of-parallel-rounds--active) | Many small neighbourhoods in the idle time of parallel rounds | Active | Opus 5.6 (primal-heuristics thread); redesigned by Opus 5.6 (lanes and diving thread) |
+| [HEUR-37](directions/primal-lns.md#heur-37--many-small-neighbourhoods-in-the-idle-time-of-parallel-rounds--landed) | Many small neighbourhoods in the idle time of parallel rounds | Landed | Opus 5.6 (primal-heuristics thread); redesigned by Opus 5.6 (lanes and diving thread) |
 | [HEUR-38](directions/primal-lns.md#heur-38--local-mip-beside-highs--killed) | Local-MIP beside HiGHS | Killed | Opus 5.6 (essay-leads worker), from popso, whose author reports 102 to 109 of 126 solved with it |
 | [HEUR-39](directions/primal-lns.md#heur-39--propagate-rens-and-rins-boxes-without-touching-the-pools-ages--killed) | Propagate RENS and RINS boxes without touching the pools' ages | Killed | Opus 5.6 (primal-heuristics thread) as a question from HEUR-37; set up as a count by the coordinator (Opus 5.6) |
 | [HEUR-40](directions/primal-lns.md#heur-40--keep-an-exact-solution-over-one-that-gains-only-the-cutoff-step--parked) | Keep an exact solution over one that gains only the cutoff step | Parked | Opus 5.6, from its trace of the count `missed` in the `light` gate; all figures here are its own |
@@ -575,7 +575,7 @@ An entry looks like this:
 
 | ID | Direction | Status | Proposed by |
 | --- | --- | --- | --- |
-| [STR-01](directions/structural.md#str-01--own-three-layers-inside-highs-no-rewrite--active) | Own three layers inside HiGHS, no rewrite | Active | Opus 5.6 (clean-sheet feasibility study); Mark approved it and asked for a heuristic layer too |
+| [STR-01](directions/structural.md#str-01--own-three-layers-inside-highs-no-rewrite--landed) | Own three layers inside HiGHS, no rewrite | Landed | Opus 5.6 (clean-sheet feasibility study); Mark approved it and asked for a heuristic layer too |
 | [STR-02](directions/structural.md#str-02--search-coordinator-as-its-own-class-highstreesearch--landed) | Search coordinator as its own class, `HighsTreeSearch` | Landed | Opus 5.6 (clean-sheet feasibility study) |
 | [STR-03](directions/structural.md#str-03--lp-session-layer-for-the-tree-search--killed) | LP session layer for the tree search | Killed | Opus 5.6 (clean-sheet feasibility study); the results analyst (Fable 5.2) had earlier proposed a hot node LP session |
 | [STR-04](directions/structural.md#str-04--heuristic-and-lns-scheduler-as-a-layer--killed) | Heuristic and LNS scheduler as a layer | Killed | Mark, as an addition to the structural track; designed by Opus 5.6 |
@@ -606,8 +606,8 @@ An entry looks like this:
 | [MEAS-13](directions/measurement.md#meas-13--census-of-model-structures-in-the-permitted-miplib-files--landed) | Census of model structures in the permitted MIPLIB files | Landed | Opus 5.6 (coordinator), after the owner asked to collect gains on single structures |
 | [MEAS-14](directions/measurement.md#meas-14--solvers-that-finish-less-and-what-a-gate-reaches--landed) | Solvers that finish less, and what a gate reaches | Landed | Opus 5.6 (harness audit), asked for by the owner |
 | [MEAS-15](directions/measurement.md#meas-15--clang-with-pgo-as-the-best-build--killed) | clang++ with PGO as the best build | Killed | the owner, through the HiGHS Research Space, after a replay of recorded factor solves |
-| [MEAS-16](directions/measurement.md#meas-16--a-start-gets-a-cutoff-one-step-too-high-when-the-objective-is-integral--active) | A start gets a cutoff one step too high when the objective is integral | Active | Opus 5.6 (tree-size diagnosis), from a review of its cut prototype and, apart from that, from the rows of a study |
-| [MEAS-17](directions/measurement.md#meas-17--many-small-changes-in-one-factorial-experiment--active) | Many small changes in one factorial experiment | Active | Opus 5.6 (small-win batch) |
+| [MEAS-16](directions/measurement.md#meas-16--a-start-gets-a-cutoff-one-step-too-high-when-the-objective-is-integral--landed) | A start gets a cutoff one step too high when the objective is integral | Landed | Opus 5.6 (tree-size diagnosis), from a review of its cut prototype and, apart from that, from the rows of a study |
+| [MEAS-17](directions/measurement.md#meas-17--many-small-changes-in-one-factorial-experiment--landed) | Many small changes in one factorial experiment | Landed | Opus 5.6 (small-win batch) |
 | [MEAS-18](directions/measurement.md#meas-18--ten-minute-screen-that-stops-dead-ideas--landed) | Ten-minute screen that stops dead ideas | Landed | the owner, through the HiGHS Research Space |
 | [MEAS-19](directions/measurement.md#meas-19--where-8-threads-lose-their-time-on-the-2x-head--landed) | Where 8 threads lose their time on the 2x head | Landed | the HiGHS Research Space, in its request of 2026-12-24 |
 | [MEAS-20](directions/measurement.md#meas-20--what-eight-real-threads-pay-in-cycles-for-the-work-of-eight-simulated-workers--parked) | What eight real threads pay in cycles for the work of eight simulated workers | Parked | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |

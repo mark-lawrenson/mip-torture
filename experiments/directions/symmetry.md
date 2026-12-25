@@ -13,14 +13,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A rule fixed in advance picks the models that gain, and it holds on unseen seeds.
 - **Links:** [build](https://ampcode.com/threads/T-01a29aa5-7fa1-7505-a369-54340f657a9e), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
 
-### SYM-02 · Presolve that keeps symmetry · Active
+### SYM-02 · Presolve that keeps symmetry · Landed
 
 - **Theme:** Symmetry
 - **Proposed by:** Opus 5.6 (speedup oracle)
 - **Cross-examined by:** a second Opus 5.6 thread built and tested it
 - **Mechanism:** The aggregator can substitute columns in a way that destroys the model's symmetry. When it leaves no interchangeable binary column in a model that had a confirmed symmetry, presolve starts again from the original model without the aggregator. All checks share one deterministic work limit. Also called: symmetry guard, symmetry lost in presolve.
 - **Evidence:** The guard acts on 2 of 69 files, qiu and p0201. 8 threads, 19 long files, seeds 3-5: LP iterations (count) 0.957 and wall 0.972, all of it from qiu at 0.445 and 0.523 (LP by seed 0.167, 1.128, 0.468, so the three seeds alone do not settle qiu). The other 18 files keep master's path, at wall 1.006. Seeds 0-2 read 0.945 and 0.960. p0201 reads 0.375 in LP iterations on seeds 3-5. All gates pass.
-- **Decision:** With the stack (PAR-03), as `ea67334a2` on `f26c24ea4`. It passed its line on seeds 0-2 and again on seeds 3-5, but one long file carries the whole gain. Neighbours of that file, as `long-bench` draws them, lose their symmetry, so `speedup` cannot confirm it. Turning the aggregator off everywhere is not free: neos-3703351-marne needs 1.198 of its LP iterations over 3 seeds.
+- **Decision:** Landed on `master` with the 2x stack on 2026-12-24, as [`39da9cd5e`](https://github.com/mark-lawrenson/HiGHS/commit/39da9cd5e36a74f42db5a5f1d17b151d97f0004d), with a repair, [`a1d4c9898`](https://github.com/mark-lawrenson/HiGHS/commit/a1d4c9898f3258a9a22a6fb78f8e65c91f18ccf9). It passed its line on seeds 0-2 and again on seeds 3-5, but one long file carries the whole gain. Neighbours of that file, as `long-bench` draws them, lose their symmetry, so `speedup` cannot confirm it. Turning the aggregator off everywhere is not free: neos-3703351-marne needs 1.198 of its LP iterations over 3 seeds.
 - **Reopen if:** A model is found where presolving again costs more than the symmetry saves, or a benchmark is added whose changes keep symmetry.
 - **Links:** [build](https://ampcode.com/threads/T-01a29aa5-7fa1-7505-a369-54340f657a9e), [oracle](https://ampcode.com/threads/T-01a29a58-1a34-74f1-b934-8ec7ac249231)
 

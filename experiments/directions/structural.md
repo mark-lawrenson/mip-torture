@@ -2,15 +2,15 @@
 
 See [Research directions](../DIRECTIONS.md) for the index, the statuses and the rules.
 
-### STR-01 · Own three layers inside HiGHS, no rewrite · Active
+### STR-01 · Own three layers inside HiGHS, no rewrite · Landed
 
 - **Theme:** Structural
 - **Proposed by:** Opus 5.6 (clean-sheet feasibility study); Mark approved it and asked for a heuristic layer too
 - **Cross-examined by:** none recorded
 - **Mechanism:** Replace whole subsystems inside HiGHS and stop patching around them. The order is the LP session, the search coordinator and the LP engine, with a heuristic scheduler beside them. Also called: Path A, structural track.
 - **Evidence:** A reading of the code and existing measurements, with no new solver runs. No HiGHS structure was found that blocks an important speedup. On 23 long models a tree that is 89% busy with no duplicated work gives about 2.8 times over upstream, and about 4.0 times with the optimum known. Its judgment for Path A is a realistic ceiling of 2 to 2.5 times.
-- **Decision:** Decided on 2026-12-21. It promises places to put algorithms, not a speedup. The LP session layer was measured and not built (STR-03). The other two layer threads are running (STR-02 and STR-04).
-- **Reopen if:** Already open. The triggers for a rewrite are in STR-06 and STR-07.
+- **Decision:** Decided on 2026-12-21 and carried out. The search coordinator is a class of its own on `master` (STR-02), the LP session layer was measured and not built (STR-03), and the heuristic layer is killed (STR-04). It promised places to put algorithms, not a speedup.
+- **Reopen if:** A change needs a layer that isn't there. The triggers for a rewrite are in STR-06 and STR-07.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29aae-ca4e-70f3-844a-8e3c6ff0a3e4)
 
 ### STR-02 · Search coordinator as its own class, `HighsTreeSearch` · Landed

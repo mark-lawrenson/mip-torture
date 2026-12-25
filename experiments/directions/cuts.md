@@ -46,15 +46,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A model class shows LPs bloated by cuts where dropping rows saves time and not only rows.
 - **Links:** [screen](https://ampcode.com/threads/T-01a29a58-0e6e-727e-b997-06f445998c6d), [brief](https://ampcode.com/threads/T-01a29873-ff21-767f-9ece-dd1dccd3ddba)
 
-### CUT-05 · Gated fixed-charge network cuts · Active
+### CUT-05 · Gated fixed-charge network cuts · Landed
 
 - **Theme:** Cuts
 - **Proposed by:** Fable 5.2 (literature pick 1)
 - **Cross-examined by:** Opus 5.5 built and measured it; Fable 5.2 reopened it; Opus 5.6 added the gate
 - **Mechanism:** Find a fixed-charge network in the model and separate directed cut-set cuts by max flow. The gate keeps the separator only if half of the tested nodes are violated and half of the fractional columns lie on arcs. Also called: `HighsNetworkCutSeparator`, cut-set long shot, Pick 1.
 - **Evidence:** First form: ran13x13 over 13 seeds at 1.171 (0.92 to 1.49) in time against a cap of 1.10. Gated form, six seeds, LP iterations (count): mc7 0.308 (0.126 to 0.752), g200x740 0.713 (0.519 to 0.980), the other 17 files identical; 19 files 0.919, 0.990 without mc7.
-- **Decision:** Accepted for the sprint stack as `f2780a1dd` on `78a55e767`, unpushed. light, wide, light-t8, wide-t8 and corpus pass on it; `./ci quick` and the 30-minute gate passed on an older base, so the stack must pass both. A cut now needs a demand above ten times the feasibility tolerance summed over what it aggregates. With demands of 2e-6 and 2e-5, 11 of 32 answers are still worse than master's and 11 are better; all are `numerical.tolerance-gain`, as master's are. A registered check on generated network models read 0.803 (0.712 to 0.905) on the 35 models where the gate opened, but failed one point: on 9 of 105 runs the gate shut again after a restart. There is no timing against master, so it lands only with the stack's verdict.
-- **Reopen if:** Not applicable while it is in the stack. If it fails, more independent network families would be needed.
+- **Decision:** Landed on `master` with the 2x stack on 2026-12-24, as [`506902c6c`](https://github.com/mark-lawrenson/HiGHS/commit/506902c6c6b29fc84b23c7f3a46abf12daa72983) and [`7e39568af`](https://github.com/mark-lawrenson/HiGHS/commit/7e39568af222e9a2b8cbd21dcccc941ef2c8b0a6). It has no timing against `master`; the verdict is that of the whole stack (MEAS-01). A cut now needs a demand above ten times the feasibility tolerance summed over what it aggregates. With demands of 2e-6 and 2e-5, 11 of 32 answers are still worse than master's and 11 are better; all are `numerical.tolerance-gain`, as master's are. A registered check on generated network models read 0.803 (0.712 to 0.905) on the 35 models where the gate opened, but failed one point: on 9 of 105 runs the gate shut again after a restart.
+- **Reopen if:** A figure for it alone is wanted. That needs more independent network families.
 - **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L96), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L201), [gated form](https://ampcode.com/threads/T-01a29aa5-9d51-7627-841d-0070042640e6), [re-examination](https://ampcode.com/threads/T-01a29a72-45aa-7724-b853-0763f42f7ec9), [first build](https://ampcode.com/threads/T-01a29328-315d-724c-98a8-1bb6492ffc58), [literature oracle](https://ampcode.com/threads/T-01a29201-a76d-7547-8603-b9bcd5a11b64)
 
 ### CUT-06 · Tableau node budget for cut aggregation · Parked
