@@ -1,30 +1,52 @@
 # mip-torture
 
-This project builds faster, verified open-source MIP optimisation in MIT-licensed HiGHS so public-good users (grid planners, hospitals, humanitarian logistics, and researchers) can solve hard models without commercial licences; keep every claim strictly tied to pre-registered measurements and exact verification.
+This project builds faster, verified open-source MIP optimisation in MIT-licensed HiGHS so public-good users (grid planners, hospitals, humanitarian logistics, and researchers) can solve hard models without commercial licences. The goal is a fork that is fast and correct out of the box; every rule here serves that goal. A public claim needs a measurement set up beforehand and exact verification.
 
 [HiGHS](https://github.com/ERGO-Code/HiGHS) solves mathematical optimisation problems. We measure whether AI changes to [its mixed-integer programming solver](https://github.com/mark-lawrenson/HiGHS) reduce solve time while preserving correct answers. `run` checks solutions, bounds and solver status against the model and available proofs. `speedup` compares two builds on identical problems, usually against the previous fork build.
 
 `README.md` is the short version. This file has the rules in full.
 
+## What needs a line set beforehand, and what doesn't
+
+Profile, count, trace, tune and try things on the permitted files without a rule file, a hash or anyone's yes. Say
+"exploratory" when you report it.
+
+- **Three things need a line written before the run:** a landing that rests on a noisy measurement, a milestone or public
+  claim, and the final check of a frozen build. Fresh seeds and a line keep twenty threads that try many ideas from
+  calling luck "faster". The line is one short message to the coordinator or one commit: what is run, and what counts as
+  met. It needs no manifest of hashes, no addenda and no answer before you start.
+- **A count without noise needs no line.** One thread repeats its instructions to 1 in 100,000, so a change that keeps the
+  path and takes fewer is a saving, however small. Give it to the next batch.
+- **An interval that reaches across the line is unresolved: neither met nor missed.** Run more seeds, or park it. One seed
+  never decides for a file, and a limit for a file has to be wider than that file's noise. An unresolved change doesn't land.
+- **New seeds are always allowed.** Pool them with the old ones and say how many times you looked; for a landing the new
+  ones decide alone. What isn't allowed is to read the same runs again until they pass, or to report only the good seeds.
+- **A line that measures the wrong thing may be corrected after the result.** Say what you had seen, and decide on fresh seeds.
+- **Hours, seed counts and dates that a thread sets for itself are estimates, not limits.** Go past them while the work is
+  useful. The same goes for an estimate the coordinator gave, unless somebody waits for the server.
+- **Don't leave a server idle for a rule.** Only a timing run may keep other jobs off a machine, and only while it runs.
+  Build on the servers, not on a small orb.
+- **A new rule says what it protects and when it ends.** One that is made in a thread for one result ends with that result.
+
 ## Before you start an experiment
 
-- Search [`experiments/DIRECTIONS.md`](experiments/DIRECTIONS.md), the catalog of every direction tried or proposed, and name the entries closest to yours in the brief. Say what you do differently. A killed idea needs an answer to its "Reopen if" line.
-- Never run, name or tune on a Mittelmann or MIPLIB benchmark-v2 file, or on a holdout file. Their published logs may be read in aggregate. Don't run the unfiltered `ctest` of HiGHS: some of its tests load such files. `^(flugpl|gt2|dcmulti)--` is the allowed set. Name the cases when you run `unit_tests`: the three `highs-callback-mip-user-solution`, `-user-set-solution` and `-user-set-partial-solution` solve the banned `sp150x300d`. Delete `check/instances/sp150x300d.mps` first if you run them all.
+- Search [`experiments/DIRECTIONS.md`](experiments/DIRECTIONS.md), the catalog of every direction tried or proposed, so that you don't repeat one by accident. Say in a sentence what you do differently. That is enough to retry a killed idea too; its "Reopen if" line is advice.
+- Never tune on a Mittelmann or MIPLIB benchmark-v2 file or a holdout file, and don't run one: a gain has to hold on models we never fitted to. Naming one or reading its published logs is fine. Don't run the unfiltered `ctest` of HiGHS: some of its tests load such files. `^(flugpl|gt2|dcmulti)--` is the allowed set. Name the cases when you run `unit_tests`: the three `highs-callback-mip-user-solution`, `-user-set-solution` and `-user-set-partial-solution` solve the banned `sp150x300d`. Delete `check/instances/sp150x300d.mps` first if you run them all.
 - The 19 files of `corpus/long` are development files, and all of them have been seen. Workers leave `corpus/long-wide` alone, so that it stays unseen until a frozen build is tested on it. Before you download any model, pass its name through `mip-torture permitted`, and fetch only what it prints. Don't write a filter of your own: `holdout-stems.txt` holds prefixes, and in `long-wide.txt` a hash follows each name. The harness can't refuse a run of the HiGHS binary itself, so a job that calls it starts with `toolchain/preflight.sh`: see HARNESS.md.
 - The harness refuses a corpus that holds a banned, holdout or `long-wide` model: `run`, `bench`, `speedup` and `certify` exit 2. `--look "<why>"` is only for a frozen finalist, the baseline's control run on the timing host, or the run on the benchmark set, and the coordinator decides on it. Commit the line it adds to `experiments/looks.jsonl`.
 - Never rename or link a model to get past that check: it reads file names only.
 - Run Gurobi and other commercial solvers on toy models only, never on a corpus file. Keep every Gurobi and COPT figure, and every conclusion about how either performs, also one drawn from published logs, in Amp threads and private Space artifacts: none goes in the ledger, the catalog, other files here or in the fork, a commit message or a pull request (the owner, 2026-12-22).
 - Workers don't push to `main` here or to `master` of the fork. The coordinator does, after reading the raw evidence.
+- **A bug is not tuning.** You may run any permitted file to find out why a solve is wrong, slow or stuck, also one on a list that is kept for checking (the tail check, a count's fresh files), and repair the cause. Say so, and judge the repair on other files. For a sealed `long-wide` file ask the coordinator first, since the file is replaced afterwards.
 - When you finish, send the coordinator the ledger row and the catalog entry, new or changed, with a bundle of the commits and the raw logs in your backup folder.
 
 ## Long-running experiments in Amp
 
-- Before a long run, after a useful result and every 20 minutes of active edits, refresh a checkpoint under `.amp/in/orb-backup/<task>/` in the primary workspace. Write long-run output there as it arrives. Keep seeds, partial results and failing bank entries, not credentials or build trees.
+- Before a long run and after a useful result, refresh a checkpoint under `.amp/in/orb-backup/<task>/` in the primary workspace. Write long-run output there as it arrives. Keep seeds, partial results and failing bank entries, not credentials or build trees.
 - Amp saves at most 100 MB of `.amp/in/orb-backup/` when it replaces an orb. Check with `du -sm`; keep raw logs on a server and only scripts, rules, scores and bundles there.
-- Record the repository, branch, base SHA, exact command, what passed or failed and the next step. Include a pushed commit or a Git bundle for local commits, plus a patch for uncommitted work and any new source files. Do this for each checkout, including HiGHS. A local SHA alone won't restore another orb.
-- Verify that the checkpoint can restore the work on the recorded base before handing it off. Tell the coordinator where it is. Keep unfinished work off shared branches.
-- Message the coordinator at once only if you can't go on without an answer, if you found something that affects others (a wrong answer on `master`, a sealed file, a server in trouble), or if you need or free a server. Keep it to about 1,500 characters: the verdict or question first, then the line and its figure, the commit, and the path and sha256 of the evidence.
-- Put any other result in `~/reports/<thread>-<UTC time>.md` on the server you use. The coordinator reads those files at :20 and :50.
+- A checkpoint holds the base SHA, the command, what passed or failed, the next step, and the work itself as a Git bundle or patch for each checkout, including HiGHS. A local SHA alone won't restore another orb. Keep unfinished work off shared branches.
+- Message the coordinator at once only if you can't go on without an answer, if you found something that affects others (a wrong answer on `master`, a sealed file, a server in trouble), or if you need or free a server. Put the verdict or question first, then the figure, the commit and where the evidence is. Go on with other work while you wait.
+- Put any other result in `~/reports/<thread>-<UTC time>.md` on the server you use. The coordinator reads those files at each pass.
 - A queued job is stopped after `# minutes: N` (default 480), or after `# quiet: N` minutes without processor time (default 15). Give a job that waits for a download or another job `# quiet: 0`.
 - Coordinators: on interruption, check for a pending retry, a live job or an existing successor first. Recover permitted work once, from the latest verified checkpoint. Respect provider stops and report any blocked work. Archive the old thread only after accounting for unique changes and evidence and confirming who owns the next step.
 
@@ -409,16 +431,15 @@ discarded, so it follows the change's path.
 3. Guard: `speedup t8` against the real baseline, with no battery "slower" and no
    failed answer.
 
-Each part's line and the predicted figure are registered before the run, in
-`experiments/README.md`. A change of search strategy, rather than a removal of cost,
-still needs `speedup` "faster" or the fixed-round verdict. A stack or a milestone needs
-`speedup wide`. A milestone is claimed on a fresh draw, against the best build of
-upstream (`MT_BUILD_PROFILE=best`).
+Each part's line is set before the run, as described at the top of this file. A change of
+search strategy, rather than a removal of cost, still needs `speedup` "faster" or the
+fixed-round verdict. A stack or a milestone needs `speedup wide`. A milestone is claimed on
+a fresh draw, against the best build of upstream (`MT_BUILD_PROFILE=best`).
 
 A second exception, set by the coordinator on 2026-12-22 under the owner's standing
 approval of better methods: a cut or a reduction for one model structure, which
 `speedup` cannot show because the allowed files hardly hold it. It lands on five parts,
-each with its line registered in `experiments/README.md` before the run.
+each with its line set before the run.
 
 1. Family: a generated family in the harness, with certificates, drawn from new seeds
    after the code is frozen. LP iterations over the baseline, 8 threads deterministic,
@@ -442,30 +463,31 @@ One that has the files and fails on them is Killed as built, and its family stay
 
 A third exception, for gains of 1% to 5% (the owner's direction, 2026-12-22: collect
 small wins that multiply, and don't drop them because each is too small for the average).
-There are two routes, each with its lines registered before the run.
+There are two routes. The first needs no line beyond what it says here, since its counts have no noise.
 
 - Same path: the change removes cost and nothing else. Status, bounds, nodes and LP
   iterations are identical at 1 and 8 threads on every allowed file, compared at the last
   common point where a run stops at a limit. Pooled instructions over the profile set fall,
   no model's rise by more than 1%, all gates pass and no battery of `speedup` says
   "slower". It lands alone or with others of its kind. The claim is the instruction count,
-  not a time.
+  not a time. No smallest gain is asked for: don't add one.
 - Another path: the change joins a batch, never `master` alone. To join, it passes the
   gates, its mechanism meets a count line, and on seeds it was not tuned on its LP
   iterations are below 1.00 with no model flagged by the rule for path changes above. The
   batch is frozen and timed as one against the build without it, on dedicated hardware,
   with rounds set beforehand. Time it once the table under "Benchmarking" can show the
   gain expected of it: about 10% for eight rounds. "Faster" lands all of it; otherwise
-  none of it lands. A part leaves only for a fault. A batch that failed isn't split and
-  timed again on the same seeds. The claim belongs to the batch, and no entry of a part
-  repeats it.
+  none of it lands. A part leaves only for a fault. A batch that failed may be split,
+  and its parts read on fresh seeds for the next batch, never again on the same ones. The
+  claim belongs to the batch, and no entry of a part repeats it.
 
 A change to a heuristic, to a sub-MIP or to their budgets also gets a tail check (the
 owner's direction, 2026-12-24). A mean over files can read faster while one file that used
 to finish now stops at the limit. The check asks only about that and is no evidence of a gain.
 
 - Files: a fixed list of permitted hard files, each at 60 seconds or more or unsolved at 8
-  threads. It is chosen and hashed without looking at the change, and no change is tuned on it.
+  threads. It is chosen without looking at the change. Don't pick a setting by what it does on
+  these files. Running one to find a bug or see why it is slow is fine.
 - Runs: the build with the change and the one without it, 8 threads deterministic, 300
   seconds, the same five seeds. They may run on any server that solves two at a time, since
   a limit is far from a small difference in time.
@@ -476,14 +498,14 @@ to finish now stops at the limit. The check asks only about that and is no evide
   build without it. It runs again on ten fresh seeds a side, and fails the change if it has
   at least five more there. Read alone, those ten decide.
 - The entry lists every flagged file and both counts, also when the change passes. A change
-  that fails is Parked with the file named; a repair of it is a new idea with its own lines.
+  that fails is Parked with the file named. A repair of it takes this check again on fresh seeds.
 - If the builds are equal, one of these counts fails a file at most once in 880 times. Over
   forty files and three counts that is a false failure in at most 13% of checks, and in far
   fewer when most files are bad always or never. A file that goes from 10% bad solves to 90%
   is caught 92% of the time, one that goes from 20% to 80% in 55%.
 
-These rules cover lines registered after they were written. A result that was already
-seen is not read again under them.
+A result that was seen under an older or stricter line doesn't land by a new reading of the
+same runs. Run fresh seeds under the rules as they are now.
 
 - The baseline is the `baseline` entry of `solvers.toml`: the worker `$MT_BASELINE`
   points at, and upstream without it. A change to a fork is timed against the fork

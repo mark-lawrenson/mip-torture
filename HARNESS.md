@@ -471,7 +471,7 @@ time_limit = 900
 options = {threads = "8"}           # one thread if this says nothing
 apart = ["neos-885086"]             # reported, and left out of the mean
 base = {solver = "baseline"}        # `candidate` where a side names no solver
-line = {ratio = 0.95, below = 1.0, flag = 1.25}   # as registered before the run
+line = {ratio = 0.95, below = 1.0, flag = 1.25}   # optional: set it before the run if the result decides a landing
 [arm.cap.options]
 mip_some_new_option = "10"
 ```
@@ -712,15 +712,16 @@ curl -s https://miplib.zib.de/downloads/collection-v1.test | target/release/mip-
 
 ### Before a job starts (`toolchain/preflight.sh`)
 
-The harness can't refuse a run of the HiGHS binary itself. A job that calls one, or that belongs to a
-registered experiment, starts with this line, and stops at the first fault in what it is about to run:
+The harness can't refuse a run of the HiGHS binary itself. A job that calls one starts with this line, and
+stops at the first fault in what it is about to run. Always give it `--models`, and `--blas` for a
+build with HiPO. The other two are for when they help:
 
 ```sh
 ~/mip-torture/toolchain/preflight.sh --sums SHA256SUMS --models files.txt --reserved reserved.txt --blas bin/highs || exit 9
 ```
 
-- `--sums` takes a manifest made with `sha256sum` when the experiment was registered. Put the rule, scripts,
-  builds and lists of files in it.
+- `--sums` takes a manifest made with `sha256sum`. Use it where a job runs long after it was set up, or for the
+  final check of a frozen build, and put the scripts, builds and lists of files in it.
 - `--models` takes a list of names or a directory of `.mps` files. Each has to pass `permitted`, and an empty
   list is a fault. `--reserved` names files that are kept for another experiment.
 - `--blas` is for builds with HiPO: the BLAS they link has to be safe to call from several threads.

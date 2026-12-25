@@ -19,15 +19,17 @@ rg -l 'Fable' experiments/directions                         # themes where a mo
 | --- | --- |
 | Active | A thread is working on it now |
 | Reopened | It was parked or killed, and a thread is working on a changed version |
-| Parked | It waits for a machine, a dependency or a decision. Nothing disproved it |
+| Parked | It waits for a machine, more seeds, a dependency or a decision. Nothing disproved it. A line missed by less than the noise belongs here |
 | Unexplored | Proposed, with no test yet |
 | Landed | On the fork's master, or on this repository's main for a measurement |
-| Killed | It failed a line set for it. The entry says whether that sinks the idea or one version of it |
+| Killed | The evidence says it doesn't work: the interval leaves no useful gain, or the cause of the loss is known. The entry says whether that sinks the idea or one version of it |
 
 ## Rules
 
-- Search here first. A proposal names the entries closest to it and says what it does differently.
-- A killed idea may come back with a concrete repair that answers its "Reopen if" line.
+- Search here first, and say in a sentence what you do differently.
+- A killed idea may come back with a new reason, a repair or a changed solver around it. "Reopen if" is advice, not a condition.
+- Many older entries were killed by a line on the size of the gain. A gain that was real and small is a part for a batch, so
+  reopen it if it costs little to carry.
 - Results from one model go to the others to attack. "Cross-examined by" records who did, and what they did.
 - The coordinator updates this catalog when a round finishes. Workers send a draft entry with their result.
 - Edit the entry, not the index: `python3 experiments/directions/index.py` checks every entry and rewrites the index.
