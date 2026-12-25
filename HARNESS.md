@@ -148,7 +148,8 @@ often misses a fault: on `505778fdf`, five seeds found nine models that fail at 
 seed found more than three of them. A change to the fork still takes one seed on each build.
 
 Both fail for `incomplete.must-solve`: no answer within the limit where upstream has one in a
-tenth of it.
+tenth of it. An "Unknown" that no solver of doubles can avoid still fails: see
+[when "Unknown" is the right answer](experiments/undecidable-unknown/RULE.md).
 
 `extremes-heavy` draws the seven families three times larger and searches for a proof of every optimum. `hunts`
 gives the stored models of the hunts of 25 December 2026 to the candidate as they are, and skips

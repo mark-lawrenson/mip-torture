@@ -1,0 +1,49 @@
+NAME f
+ROWS
+ N o
+ E r0
+ E r1
+ G r2
+ G r3
+COLUMNS
+ M 'MARKER' 'INTORG'
+ x0 o 0
+ x0 r0 600000
+ x0 r3 300000
+ M 'MARKER' 'INTEND'
+ M 'MARKER' 'INTORG'
+ x1 o 0
+ x1 r3 -900000
+ M 'MARKER' 'INTEND'
+ x2 o 0
+ x2 r1 -4
+ x2 r3 1
+ x3 o -2
+ x3 r0 2
+ x3 r1 5
+ x3 r3 -9
+ x4 o 0
+ x4 r0 -5
+ x4 r1 -9
+ x4 r2 0.0000005
+ x4 r3 -8
+RHS
+ RHS r0 600000
+ RHS r1 0
+ RHS r2 -4399119.4
+ RHS r3 -871484.61
+RANGES
+ RNG r2 4399119.4
+ RNG r3 271484.61
+BOUNDS
+ LO BND x0 0
+ UP BND x0 1
+ LO BND x1 0
+ UP BND x1 1
+ LO BND x2 0
+ UP BND x2 1
+ LO BND x3 0
+ UP BND x3 1500
+ LO BND x4 0
+ UP BND x4 1
+ENDATA
