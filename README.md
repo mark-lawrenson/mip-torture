@@ -69,7 +69,7 @@ faster):
   it won all 15 decided long pairs and solved 18 of 18 models within 300 s
   (upstream solved 14); against the prior fork build (`d1febfb`) it passed all
   three batteries twice (`0.891` and `0.8361` on long models).
-- Since `cecf8de`, `master` (now at [`152a55eee`](https://github.com/mark-lawrenson/HiGHS/commit/152a55eee51f369323cfceb37d58cd2e02db99c4))
+- Since `cecf8de`, `master` (now at [`2d12c4104`](https://github.com/mark-lawrenson/HiGHS/commit/2d12c41047d1346af9f5fc0498d61e9a48b662b0))
   has landed a set of repairs and small savings ([`50d4ff859`](https://github.com/mark-lawrenson/HiGHS/commit/50d4ff85903bffda6489dcd9dfaa0e3cd9795142)),
   a `HighsTreeSearch` refactor, root LP hand-off to HiPO/IPX, and extensive
   presolve, simplex, clique-table, and restart correctness fixes through

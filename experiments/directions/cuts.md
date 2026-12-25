@@ -719,15 +719,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A profile shows that ageing the cut pools takes more than 1% of the instructions, for example with much larger pools.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), LP-73
 
-### CUT-65 · Skip rows of the path separator that no cut can come from · Active
+### CUT-65 · Skip rows of the path separator that no cut can come from · Landed
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.6 (thread on the time outside the node LP), from the "Reopen if" of CUT-36
 - **Cross-examined by:** the coordinator (Opus 5.6) read the commit and set four conditions, among them the shadow build
 - **Mechanism:** All cuts that HiGHS makes from one aggregated row are valid for the integer hull of that row. If the LP point lies in this hull, none of them can cut it off. The test looks for a proof before the row's bounds are substituted: it rounds the fractional integers at random so that each keeps its LP value on average, raises the lowest part of the row first, and asks whether the row is then exceeded by no more than its slacks allow. A row that passes is left alone, and the random number that the full code would have drawn is drawn. A comparison that is too close to call goes to the full code. Also called: hull test, `HighsTransformedLp::screen`, `nodecost-hull`, `RULE-hull.md`.
 - **Evidence:** `2daea6905` on the 2x head `8295a31e6`. The path separator took 15% of the wall there at 8 threads (19 long files), and 97% of its calls of the cut code gave no cut. With the test every path is the same at 1 and 8 threads on the 69 allowed files. It stops 91.3% of 79.1 million calls, and a shadow build that ran each stopped call to its end found none that gives a cut or leaves another state. The counted critical path gets shorter by 7.6% of the wall (standard error 1.8 over the files, seeds 851 to 853, 57 pairs), most on n7-3 with 30.6% and aflow40b with 21.3%. Instructions: 0.926 pooled at 8 threads, 0.939 at 1, at most 1.0003 on a long file and 1.0014 on a corpus file. The coordinator scored the raw rows again and got the same figures.
-- **Decision:** All three lines set before the runs are met (at least 3.0% of the wall; the same path; no file above 1.01). The path check was repeated on the head of the next 2x stack, `b63765837`: `5c549f9d2` keeps every path there too, in 138 pairs of runs, and 738 shadow runs find no wrong stop. It is on that stack now, which has not been gated yet. 30.9% of the stopped time lies in the second and later cut rounds of a node: if CUT-56 ends those rounds sooner, that part of the saving goes with them. No test covers the tolerance for LP values outside their bounds; a looser one can lose a cut but can't make an answer wrong. For rows of the tableau and mod-k separators the same test saves under 0.6% each, so they don't use it.
-- **Reopen if:** Not applicable while active.
+- **Decision:** **Landed on `master` on 2026-12-25 in part A, [`2d12c4104`](https://github.com/mark-lawrenson/HiGHS/commit/2d12c41047d1346af9f5fc0498d61e9a48b662b0).** The ledger has its gates, the one that was missed, and the speed guard. All three lines set before the runs are met (at least 3.0% of the wall; the same path; no file above 1.01). The path check was repeated on the head of the next 2x stack, `b63765837`: `5c549f9d2` keeps every path there too, in 138 pairs of runs, and 738 shadow runs find no wrong stop. It is on that stack now, which has not been gated yet. 30.9% of the stopped time lies in the second and later cut rounds of a node: if CUT-56 ends those rounds sooner, that part of the saving goes with them. No test covers the tolerance for LP values outside their bounds; a looser one can lose a cut but can't make an answer wrong. For rows of the tableau and mod-k separators the same test saves under 0.6% each, so they don't use it.
+- **Reopen if:** Not applicable, it landed.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a480-4221-75a4-9819-68514c05c3ca), CUT-36, CUT-22, CUT-56, PAR-54
 
 ### CUT-66 · The best cuts from splits on one binary, given for free at the root · Killed
@@ -741,15 +741,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Two more permitted files from other sources fall under 100 nodes with these rows, as aligninq does. Or the rows are given together with HiGHS's root cuts and leave the LP when slack, and LP iterations then read at most 0.80.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a5a4-35f2-77b7-8922-ababce0f53a0), PRE-42, CUT-17, CUT-18, CUT-42, CUT-52
 
-### CUT-67 · Take the hash of a coefficient from its bits · Active
+### CUT-67 · Take the hash of a coefficient from its bits · Landed
 
 - **Theme:** Cuts
 - **Proposed by:** Opus 5.6 (thread on the time outside the node LP), which wrote the change
 - **Cross-examined by:** the small-win batch (Opus 5.6) compared the old and the new hash, set the lines and counted; the coordinator (Opus 5.6) read the commit, found no fault and scored the logs and counter files with its own scripts: the same figures
 - **Mechanism:** Every cut that is offered to a pool is hashed to find its copies, and so are the rows and columns in the search for parallel ones. For each coefficient the hash called `frexp` and `ldexp` to get the exponent and the 15 leading bits. For a normal number both are in its bits. No hash changes. CUT-64 kept the hash of a cut to save the second computation; this makes each one cheaper. Also called: `hash`, `double_hash_code`, patch C, rule R11.
 - **Evidence:** `8eba913ee` on `5c549f9d2`, portable build, 19 long files, seed 0, 1 thread: 0.9957 of the instructions (geometric mean; pooled 0.9971), at most 0.9996, on rmatr100-p5. Lowest ran13x13 0.985, neos-1430701 0.988 and mkc1 0.992. The path is the same on 19 files at 1 thread and on 17 at 8. Together with LP-75 on `03addbab4` it is the same on all 69 allowed files at 1 and 8 threads. Old and new hash agree at both ends of all 67 million classes of normal numbers, on 200 million subnormal ones, and on zero, infinity and NaN.
-- **Decision:** It meets its line, set before the runs: the same path on every file, at most 0.998 of the instructions and no file above 1.01. It joins the 2x stack with LP-75: `c299d50cc` on `fdc6c6807`, the same patch, not built yet. No gate has run, and no time is claimed.
-- **Reopen if:** Not applicable while active.
+- **Decision:** **Landed on `master` on 2026-12-25 in part A, [`2d12c4104`](https://github.com/mark-lawrenson/HiGHS/commit/2d12c41047d1346af9f5fc0498d61e9a48b662b0).** The ledger has its gates, the one that was missed, and the speed guard. It meets its line, set before the runs: the same path on every file, at most 0.998 of the instructions and no file above 1.01. It joins the 2x stack with LP-75: `c299d50cc` on `fdc6c6807`, the same patch, not built yet. No gate has run, and no time is claimed.
+- **Reopen if:** Not applicable, it landed.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), [first version](https://ampcode.com/threads/T-01a2a480-4221-75a4-9819-68514c05c3ca), CUT-64, LP-75
 
 ### CUT-69 · Stop the root cut loop earlier · Parked

@@ -56,16 +56,16 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 10 | 3 | 6 | 55 | 77 |
 | [Parallel search](#parallel-search) | 3 | 0 | 14 | 1 | 11 | 47 | 76 |
-| [LP kernel](#lp-kernel) | 4 | 0 | 11 | 1 | 15 | 59 | 90 |
-| [Cuts](#cuts) | 2 | 0 | 14 | 1 | 7 | 45 | 69 |
-| [Presolve](#presolve) | 3 | 0 | 18 | 0 | 5 | 22 | 48 |
+| [LP kernel](#lp-kernel) | 3 | 0 | 11 | 1 | 16 | 59 | 90 |
+| [Cuts](#cuts) | 0 | 0 | 14 | 1 | 9 | 45 | 69 |
+| [Presolve](#presolve) | 1 | 0 | 18 | 0 | 7 | 22 | 48 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 18 | 32 |
-| [Symmetry](#symmetry) | 3 | 0 | 3 | 1 | 3 | 9 | 19 |
-| [Primal/LNS](#primallns) | 1 | 0 | 9 | 3 | 5 | 36 | 54 |
+| [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
+| [Primal/LNS](#primallns) | 0 | 0 | 9 | 3 | 6 | 36 | 54 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 15 | 4 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 23 | 0 | 91 | 11 | 80 | 298 | 503 |
+| All | 15 | 0 | 91 | 11 | 88 | 298 | 503 |
 
 ## Tree size
 
@@ -308,7 +308,7 @@ An entry looks like this:
 | [LP-72](directions/lp-kernel.md#lp-72--skip-a-row-of-the-inverse-if-what-ruled-its-dual-out-last-time-still-does--killed) | Skip a row of the inverse if what ruled its dual out last time still does | Killed | Opus 5.6 (kernel thread, planning subagent) |
 | [LP-73](directions/lp-kernel.md#lp-73--skip-zero-values-when-a-node-lps-point-is-checked-and-priced--killed) | Skip zero values when a node LP's point is checked and priced | Killed | Opus 5.6 (small-win batch), from a hunt through the code around the node LPs |
 | [LP-74](directions/lp-kernel.md#lp-74--carry-the-work-around-a-nodes-lp-over-from-the-last-node--killed) | Carry the work around a node's LP over from the last node | Killed | the coordinator (Opus 5.6), after a profile of the wall outside the node LP by T-01a2a480-4221 |
-| [LP-75](directions/lp-kernel.md#lp-75--take-the-error-of-a-product-from-a-fused-multiply-add--active) | Take the error of a product from a fused multiply-add | Active | Opus 5.6 (thread on the time outside the node LP), which wrote the change |
+| [LP-75](directions/lp-kernel.md#lp-75--take-the-error-of-a-product-from-a-fused-multiply-add--landed) | Take the error of a product from a fused multiply-add | Landed | Opus 5.6 (thread on the time outside the node LP), which wrote the change |
 | [LP-77](directions/lp-kernel.md#lp-77--break-ties-of-the-ratio-test-by-the-length-of-the-column--killed) | Break ties of the ratio test by the length of the column | Killed | Opus 5.6 (structural LP-engine thread) |
 | [LP-78](directions/lp-kernel.md#lp-78--keep-the-kernels-scales-weights-and-factor-when-cut-rows-come-and-go--killed) | Keep the kernel's scales, weights and factor when cut rows come and go | Killed | Opus 5.6 (structural LP-engine thread, Brief A) |
 | [LP-79](directions/lp-kernel.md#lp-79--leave-far-slack-rows-asleep-in-a-node-lp--killed) | Leave far slack rows asleep in a node LP | Killed | Opus 5.6 (structural LP-engine thread) |
@@ -391,9 +391,9 @@ An entry looks like this:
 | [CUT-62](directions/cuts.md#cut-62--one-row-a-block-from-the-dantzig-wolfe-bound-for-identical-blocks--parked) | One row a block from the Dantzig-Wolfe bound, for identical blocks | Parked | Opus 5.6 (dual-bound thread). The idea is known: Chen, Günlük and Lodi (Operations Research 73(2), 2025) prove that one row a block brings the Dantzig-Wolfe bound back into the LP, Bergner et al. (Mathematical Programming 149, 2015) reformulate general models automatically, and GCG does the whole reformulation as a solver on top of SCIP. HiGHS has none of it. |
 | [CUT-63](directions/cuts.md#cut-63--one-row-a-block-from-the-dantzig-wolfe-bound-for-blocks-of-any-kind--parked) | One row a block from the Dantzig-Wolfe bound, for blocks of any kind | Parked | Opus 5.6 (dual-bound thread). A known idea, with the literature of CUT-62. |
 | [CUT-64](directions/cuts.md#cut-64--order-a-pools-propagated-cuts-by-birth-instead-of-age--killed) | Order a pool's propagated cuts by birth instead of age | Killed | Opus 5.6 (small-win batch), from a hunt through the cut pool |
-| [CUT-65](directions/cuts.md#cut-65--skip-rows-of-the-path-separator-that-no-cut-can-come-from--active) | Skip rows of the path separator that no cut can come from | Active | Opus 5.6 (thread on the time outside the node LP), from the "Reopen if" of CUT-36 |
+| [CUT-65](directions/cuts.md#cut-65--skip-rows-of-the-path-separator-that-no-cut-can-come-from--landed) | Skip rows of the path separator that no cut can come from | Landed | Opus 5.6 (thread on the time outside the node LP), from the "Reopen if" of CUT-36 |
 | [CUT-66](directions/cuts.md#cut-66--the-best-cuts-from-splits-on-one-binary-given-for-free-at-the-root--killed) | The best cuts from splits on one binary, given for free at the root | Killed | Opus 5.6 (dual-side root-gap thread) |
-| [CUT-67](directions/cuts.md#cut-67--take-the-hash-of-a-coefficient-from-its-bits--active) | Take the hash of a coefficient from its bits | Active | Opus 5.6 (thread on the time outside the node LP), which wrote the change |
+| [CUT-67](directions/cuts.md#cut-67--take-the-hash-of-a-coefficient-from-its-bits--landed) | Take the hash of a coefficient from its bits | Landed | Opus 5.6 (thread on the time outside the node LP), which wrote the change |
 | [CUT-69](directions/cuts.md#cut-69--stop-the-root-cut-loop-earlier--parked) | Stop the root cut loop earlier | Parked | Opus 5.6 (root-to-proof thread) |
 | [CUT-68](directions/cuts.md#cut-68--no-new-cut-rounds-at-a-node-that-a-rounds-end-cut-out-of-its-plunge--killed) | No new cut rounds at a node that a round's end cut out of its plunge | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 | [CUT-70](directions/cuts.md#cut-70--substitute-a-variable-bound-whose-controlling-column-is-a-general-integer--killed) | Substitute a variable bound whose controlling column is a general integer | Killed | Opus 5.6 (thread on multi-column splits), from a reading of the separators |
@@ -442,9 +442,9 @@ An entry looks like this:
 | [PRE-38](directions/presolve.md#pre-38--enumerate-knapsack-solutions-once-in-a-presolve-not-after-every-small-reduction--parked) | Enumerate knapsack solutions once in a presolve, not after every small reduction | Parked | Opus 5.6 (catalog synthesis) |
 | [PRE-39](directions/presolve.md#pre-39--a-horizon-and-integer-times-for-scheduling-models--parked) | A horizon and integer times for scheduling models | Parked | Opus 5.6 (dual-bound thread) |
 | [PRE-40](directions/presolve.md#pre-40--upper-bounds-of-flows-from-the-absence-of-cycles--killed) | Upper bounds of flows from the absence of cycles | Killed | Opus 5.6 (dual-bound thread) |
-| [PRE-41](directions/presolve.md#pre-41--pass-over-the-row-entries-that-fit-in-their-row--active) | Pass over the row entries that fit in their row | Active | Opus 5.6 (catalog synthesis) |
+| [PRE-41](directions/presolve.md#pre-41--pass-over-the-row-entries-that-fit-in-their-row--landed) | Pass over the row entries that fit in their row | Landed | Opus 5.6 (catalog synthesis) |
 | [PRE-42](directions/presolve.md#pre-42--probe-both-sides-of-every-integer-column-with-an-lp-at-the-root--parked) | Probe both sides of every integer column with an LP at the root | Parked | Opus 5.6 (root-to-proof thread) |
-| [PRE-43](directions/presolve.md#pre-43--read-less-for-each-row-of-a-changed-bound--active) | Read less for each row of a changed bound | Active | Opus 5.6 (thread on the time outside the node LP), from its profile of propagation |
+| [PRE-43](directions/presolve.md#pre-43--read-less-for-each-row-of-a-changed-bound--landed) | Read less for each row of a changed bound | Landed | Opus 5.6 (thread on the time outside the node LP), from its profile of propagation |
 | [PRE-44](directions/presolve.md#pre-44--keep-a-literals-clique-neighbours-between-queries--parked) | Keep a literal's clique neighbours between queries | Parked | Opus 5.6 (thread on the time outside the node LP), from its profile of clique merging |
 | [PRE-45](directions/presolve.md#pre-45--clique-merging-forks-and-joins-all-threads-for-every-few-candidates--landed) | Clique merging forks and joins all threads for every few candidates | Landed | Opus 5.6 (8-thread coordinator thread), an observation from the count of PAR-75; Opus 5.6 (presolve thread) found the repair |
 | [PRE-46](directions/presolve.md#pre-46--probe-a-few-nonbasic-columns-with-lps-at-tree-nodes-picked-by-reduced-cost--killed) | Probe a few nonbasic columns with LPs at tree nodes, picked by reduced cost | Killed | the coordinator (Opus 5.6) asked for a few probes a node picked by one signal; Opus 5.6 (thread on multi-column splits) chose the signal |
@@ -510,8 +510,8 @@ An entry looks like this:
 | [SYM-15](directions/symmetry.md#sym-15--copies-of-learned-conflicts-under-symmetry--killed) | Copies of learned conflicts under symmetry | Killed | Opus 5.6 (symmetry study) |
 | [SYM-16](directions/symmetry.md#sym-16--round-the-fractional-column-not-the-branching-column-of-the-orbitope--landed) | Round the fractional column, not the branching column of the orbitope | Landed | upstream's fix; found missing in the fork by T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46 (#3873) |
 | [SYM-17](directions/symmetry.md#sym-17--replace-symmetric-continuous-columns-by-one--unexplored) | Replace symmetric continuous columns by one | Unexplored | Opus 5.6 (SCIP comparison) |
-| [SYM-18](directions/symmetry.md#sym-18--record-a-symmetry-as-soon-as-it-is-known--active) | Record a symmetry as soon as it is known | Active | Opus 5.6 (catalog synthesis) |
-| [SYM-19](directions/symmetry.md#sym-19--refine-a-cell-by-its-touched-vertices-alone--active) | Refine a cell by its touched vertices alone | Active | Opus 5.6 (catalog synthesis) |
+| [SYM-18](directions/symmetry.md#sym-18--record-a-symmetry-as-soon-as-it-is-known--landed) | Record a symmetry as soon as it is known | Landed | Opus 5.6 (catalog synthesis) |
+| [SYM-19](directions/symmetry.md#sym-19--refine-a-cell-by-its-touched-vertices-alone--landed) | Refine a cell by its touched vertices alone | Landed | Opus 5.6 (catalog synthesis) |
 
 ## Primal/LNS
 
@@ -559,7 +559,7 @@ An entry looks like this:
 | [HEUR-40](directions/primal-lns.md#heur-40--keep-an-exact-solution-over-one-that-gains-only-the-cutoff-step--parked) | Keep an exact solution over one that gains only the cutoff step | Parked | Opus 5.6, from its trace of the count `missed` in the `light` gate; all figures here are its own |
 | [HEUR-41](directions/primal-lns.md#heur-41--put-the-cost-signs-of-the-feasibility-pump-right--parked) | Put the cost signs of the feasibility pump right | Parked | Opus 5.6 (tree-size diagnosis) and, apart from it, the audit of the lanes thread |
 | [HEUR-42](directions/primal-lns.md#heur-42--scips-rounding-heuristics-in-every-root-cut-round--killed) | SCIP's rounding heuristics in every root cut round | Killed | Opus 5.6 (SCIP comparison) and the tree-gap thread, which found iskar's optimum by SCIP's shifting |
-| [HEUR-43](directions/primal-lns.md#heur-43--a-work-limit-for-line-search-rounding--active) | A work limit for line-search rounding | Active | the earlier primal work, which noticed that `linesearchRounding` has no work limit |
+| [HEUR-43](directions/primal-lns.md#heur-43--a-work-limit-for-line-search-rounding--landed) | A work limit for line-search rounding | Landed | the earlier primal work, which noticed that `linesearchRounding` has no work limit |
 | [HEUR-44](directions/primal-lns.md#heur-44--what-an-earlier-solution-could-give-at-most--landed) | What an earlier solution could give at most | Landed | Opus 5.6 (portfolio and primal-first thread), for the Space's request of 2026-12-23 |
 | [HEUR-45](directions/primal-lns.md#heur-45--conflict-dives-round-a-column-to-the-side-that-learned-conflicts-call-risky--parked) | Conflict dives: round a column to the side that learned conflicts call risky | Parked | Opus 5.6 (lanes and diving thread), from the conflict diving of Witzig and Gleixner in SCIP |
 | [HEUR-46](directions/primal-lns.md#heur-46--dives-from-the-incumbent-steered-by-the-proofs-of-dead-leaves--unexplored) | Dives from the incumbent, steered by the proofs of dead leaves | Unexplored | Opus 5.6 (subagent of the lanes and diving thread) |
