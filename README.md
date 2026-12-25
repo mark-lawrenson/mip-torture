@@ -69,13 +69,13 @@ faster):
   it won all 15 decided long pairs and solved 18 of 18 models within 300 s
   (upstream solved 14); against the prior fork build (`d1febfb`) it passed all
   three batteries twice (`0.891` and `0.8361` on long models).
-- Since `cecf8de`, `master` (now at [`8b413fead`](https://github.com/mark-lawrenson/HiGHS/commit/8b413fead5cad70387da1aa5ab5ca3bc05267c65))
+- Since `cecf8de`, `master` (now at [`152a55eee`](https://github.com/mark-lawrenson/HiGHS/commit/152a55eee51f369323cfceb37d58cd2e02db99c4))
   has landed a set of repairs and small savings ([`50d4ff859`](https://github.com/mark-lawrenson/HiGHS/commit/50d4ff85903bffda6489dcd9dfaa0e3cd9795142)),
   a `HighsTreeSearch` refactor, root LP hand-off to HiPO/IPX, and extensive
   presolve, simplex, clique-table, and restart correctness fixes through
   [`b483842cd`](https://github.com/mark-lawrenson/HiGHS/commit/b483842cd9602fda1ce99aba60f9fca38168ad32)
   and [`d6e716fa3`](https://github.com/mark-lawrenson/HiGHS/commit/d6e716fa32ee7653358c5ec88b7416080081ddec),
-  the stack above with its kernel off, HiPO repairs, 19 commits that repair
+  the stack above with its kernel off, HiPO repairs, 20 commits that repair
   wrong answers, crashes and searches without end, and a presolve step that
   merges interchangeable columns. All **49** recorded
   failing MIP cases of upstream HiGHS 1.16.1 in `batteries/skips.toml` are now
