@@ -813,6 +813,17 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A way to choose clusters, fixed beforehand, brings the bound to the optimum on two stalled files that CUT-62 and CUT-63 don't reach. Or the bound is used at open nodes and prunes there.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), CUT-62, CUT-63, TREE-39, TREE-40, LP-48
 
+### CUT-72 · The Dantzig-Wolfe bound beside the tree, proven before it ends a solve · Active
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (hard-model thread), from CUT-62 and CUT-63
+- **Cross-examined by:** nobody yet
+- **Mechanism:** CUT-62 and CUT-63 found that the bound of a block structure reaches the optimum on several files that stall, and that its rows in the LP make a tree dearer. So nothing enters the LP here. When the search has done five counted seconds of work, HiGHS looks for rows whose removal leaves many small blocks, prices those rows by column generation, and solves each block as a small MIP. Equal blocks are solved once. All of this takes a sixteenth of the search's work while nobody knows whether the best prices can pass the incumbent, a quarter if they can, a thirty-second if not, and up to as much as the search while the bound rises fast. The search never uses the bound. It ends only when the bound is proven to pass the incumbent. The MIPs of the blocks can be wrong by HiGHS's tolerances, so they don't count as a proof: each block gets a search tree of its own, and row multipliers with rounding charged close its leaves. `mip_block_bound_proof_file` writes the trees, and a separate program replays them in exact rationals. Also called: block bound, `mip_block_bound`, `HighsBlockBound`, `proofcheck.py`.
+- **Evidence:** `53cf62454` on `277735a19`, not pushed. Development runs, 8 threads, one seed, so no evidence of a gain on other files: seven of nine files that stalled in earlier runs end with an exact proof, in 3 to 62 s (ticino, dieze, neos-826650, nsa and three of the four cvs files). neos-631517 stops 0.0001% short of the optimum, and cvs08r139-94 far from it. **Without a kept structure the search is the same:** equal nodes and LP iterations on 74 of 74 files at 8 threads and 70 of 70 at 1 thread. Where one is kept and doesn't help, a file at 1 thread takes up to 1.20 of the time. The harness had no failure in eight batteries with the bound from the start of the search, and a checker refused all 67 proofs that were spoiled on purpose. **A fault on the way:** in builds before `53cf62454` the unproven bound could end a search when a new solution met it. Six of 150 generated models showed it with the proofs switched off, none since the repair, and no wrong answer was seen.
+- **Decision:** Open. The count of the ledger row of 2026-12-25 decides.
+- **Reopen if:** Not applicable.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), CUT-62, CUT-63, TREE-39, LP-48
+
 ### CUT-73 · Rows for chains of ordered times, optional boxes and shared arcs · Parked
 
 - **Theme:** Cuts
