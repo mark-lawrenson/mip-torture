@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 3 | 0 | 10 | 3 | 6 | 54 | 76 |
+| [Tree size](#tree-size) | 3 | 0 | 10 | 3 | 6 | 55 | 77 |
 | [Parallel search](#parallel-search) | 3 | 0 | 14 | 1 | 11 | 47 | 76 |
 | [LP kernel](#lp-kernel) | 4 | 0 | 11 | 1 | 15 | 59 | 90 |
 | [Cuts](#cuts) | 2 | 0 | 14 | 1 | 7 | 45 | 69 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 15 | 4 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 23 | 0 | 91 | 11 | 80 | 297 | 502 |
+| All | 23 | 0 | 91 | 11 | 80 | 298 | 503 |
 
 ## Tree size
 
@@ -147,6 +147,7 @@ An entry looks like this:
 | [TREE-78](directions/tree-size.md#tree-78--prune-a-node-when-other-values-of-its-fixed-columns-are-cheaper-and-use-no-more-of-any-row--killed) | Prune a node when other values of its fixed columns are cheaper and use no more of any row | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
 | [TREE-79](directions/tree-size.md#tree-79--remember-strong-branching-results-along-the-path--killed) | Remember strong-branching results along the path | Killed | Opus 5.6 (Path A thread) |
 | [TREE-80](directions/tree-size.md#tree-80--test-the-side-that-will-probably-close-before-choosing-the-branching-column--killed) | Test the side that will probably close before choosing the branching column | Killed | Opus 5.6 (Path A thread), from the split of the trial-memory count |
+| [TREE-81](directions/tree-size.md#tree-81--test-more-branching-columns-where-a-thread-would-otherwise-be-idle--killed) | Test more branching columns where a thread would otherwise be idle | Killed | the coordinator (Opus 5.6), for the 4x target; the rule by Opus 5.6 (search control thread) |
 
 ## Parallel search
 
