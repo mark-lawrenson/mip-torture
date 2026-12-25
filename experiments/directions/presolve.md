@@ -540,3 +540,25 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** open. Not before the repair set has landed.
 - **Reopen if:** not applicable
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a5a4-3e73-700a-a8ce-02a55a11bf8b)
+
+### PRE-51 · Fix columns by the reduced costs of several dual solutions · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (hard-model thread), tested by a subagent of the thread
+- **Cross-examined by:** nobody outside the thread
+- **Mechanism:** At the root every optimal dual solution fixes other columns by its reduced costs. About ten LPs look for duals that fix the most. The limit of the idea is one LP for each column. Also called: many duals, `droot.sh`, `duals`.
+- **Evidence:** 25 of 72 stalled permitted files, on HiGHS's own last root LP with its cuts, the optimum as cutoff. Ten duals fix nothing beyond today's one on 16 files. They fix 270 of 4,483 integer columns on neos-826650, 35 of 1,174 on neos-691058, 26 of 432 on arki001 and fewer elsewhere. Where the limit was settled it is at most 12.5% (arki001, 54 of 432). With those fixings five files were solved again for 10 s: none ended, and the bounds moved both ways.
+- **Decision:** Killed: it can't pass the ceiling of PRE-42, and no file ends.
+- **Reopen if:** The limit reaches 20% of the integer columns on two stalled files from two sources, and the model with those fixings ends on 4 of 5 seeds where the plain one doesn't.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), PRE-25, PRE-42, TREE-28, TREE-36, TREE-37
+
+### PRE-52 · Tighten big-M rows by LPs over the whole model with the cutoff · Killed
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (hard-model thread), tested by a subagent of the thread
+- **Cross-examined by:** nobody outside the thread
+- **Mechanism:** For each row that a binary switches off, an LP over all rows, the root cuts and the cutoff gives the smallest M. Repeat until the root bound stops. PRE-25 did this without the cuts and the cutoff. Also called: OBBT for big-M, `tight.py`.
+- **Evidence:** 1 thread, one seed (two on neos2), the optimum as cutoff in both arms, model texts rewritten before the solve. **neos2 ends with 0.65 and 0.58 of the LP iterations, the LPs included, but it ends without them too.** gsvm2rl5 (2.38 against 1.12 after 100,000 iterations, optimum 5.42), control30-3-2-3 and bienst2 get better bounds and don't end. On about 30 other stalled files the root moves by less than 0.02 of the gap.
+- **Decision:** Killed as a way to end stalled solves.
+- **Reopen if:** With HiGHS's own root incumbent as cutoff, LP iterations with the LPs included are at most 0.70 on three files from three sources, each interval below 1.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), PRE-25, PRE-27, PRE-42, TREE-28

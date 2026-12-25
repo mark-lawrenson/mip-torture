@@ -54,18 +54,18 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 3 | 0 | 10 | 3 | 6 | 55 | 77 |
+| [Tree size](#tree-size) | 3 | 0 | 10 | 4 | 6 | 56 | 79 |
 | [Parallel search](#parallel-search) | 3 | 0 | 15 | 1 | 11 | 47 | 77 |
 | [LP kernel](#lp-kernel) | 3 | 0 | 11 | 2 | 17 | 59 | 92 |
-| [Cuts](#cuts) | 0 | 0 | 14 | 1 | 9 | 45 | 69 |
-| [Presolve](#presolve) | 1 | 0 | 18 | 1 | 7 | 22 | 49 |
-| [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 18 | 32 |
+| [Cuts](#cuts) | 0 | 0 | 15 | 1 | 9 | 47 | 72 |
+| [Presolve](#presolve) | 1 | 0 | 18 | 1 | 7 | 24 | 51 |
+| [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
 | [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 6 | 36 | 56 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 15 | 4 | 22 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 17 | 0 | 94 | 12 | 89 | 298 | 510 |
+| All | 17 | 0 | 95 | 13 | 89 | 304 | 518 |
 
 ## Tree size
 
@@ -148,6 +148,8 @@ An entry looks like this:
 | [TREE-79](directions/tree-size.md#tree-79--remember-strong-branching-results-along-the-path--killed) | Remember strong-branching results along the path | Killed | Opus 5.6 (Path A thread) |
 | [TREE-80](directions/tree-size.md#tree-80--test-the-side-that-will-probably-close-before-choosing-the-branching-column--killed) | Test the side that will probably close before choosing the branching column | Killed | Opus 5.6 (Path A thread), from the split of the trial-memory count |
 | [TREE-81](directions/tree-size.md#tree-81--test-more-branching-columns-where-a-thread-would-otherwise-be-idle--killed) | Test more branching columns where a thread would otherwise be idle | Killed | the coordinator (Opus 5.6), for the 4x target; the rule by Opus 5.6 (search control thread) |
+| [TREE-82](directions/tree-size.md#tree-82--refute-objective-targets-below-the-optimum-one-after-the-other--killed) | Refute objective targets below the optimum, one after the other | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
+| [TREE-83](directions/tree-size.md#tree-83--branching-candidates-that-gain-on-one-side-only-all-tie--unexplored) | Branching candidates that gain on one side only all tie | Unexplored | Opus 5.6 (hard-model thread), found by a subagent of the thread |
 
 ## Parallel search
 
@@ -401,6 +403,9 @@ An entry looks like this:
 | [CUT-68](directions/cuts.md#cut-68--no-new-cut-rounds-at-a-node-that-a-rounds-end-cut-out-of-its-plunge--killed) | No new cut rounds at a node that a round's end cut out of its plunge | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 | [CUT-70](directions/cuts.md#cut-70--substitute-a-variable-bound-whose-controlling-column-is-a-general-integer--killed) | Substitute a variable bound whose controlling column is a general integer | Killed | Opus 5.6 (thread on multi-column splits), from a reading of the separators |
 | [CUT-71](directions/cuts.md#cut-71--bounds-from-overlapping-clusters-of-rows-solved-as-small-mips--parked) | Bounds from overlapping clusters of rows, solved as small MIPs | Parked | Opus 5.6 (hard-model thread) |
+| [CUT-73](directions/cuts.md#cut-73--rows-for-chains-of-ordered-times-optional-boxes-and-shared-arcs--parked) | Rows for chains of ordered times, optional boxes and shared arcs | Parked | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
+| [CUT-74](directions/cuts.md#cut-74--cuts-from-the-leaves-of-a-partial-tree-then-a-new-tree--killed) | Cuts from the leaves of a partial tree, then a new tree | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
+| [CUT-75](directions/cuts.md#cut-75--rounding-residue-that-rejects-gomory-rows--killed) | Rounding residue that rejects Gomory rows | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
 
 ## Presolve
 
@@ -455,6 +460,8 @@ An entry looks like this:
 | [PRE-48](directions/presolve.md#pre-48--row-propagation-in-presolve-that-uses-what-a-binary-implies-for-the-other-columns--parked) | Row propagation in presolve that uses what a binary implies for the other columns | Parked | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
 | [PRE-49](directions/presolve.md#pre-49--clique-probing-set-each-member-of-a-clique-to-1-in-turn-and-keep-what-all-cases-imply--killed) | Clique probing: set each member of a clique to 1 in turn and keep what all cases imply | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
 | [PRE-50](directions/presolve.md#pre-50--presolve-in-double-double-arithmetic--unexplored) | Presolve in double-double arithmetic | Unexplored | Opus 5.6 (thread on simplex outside the node LP kernel), from the audit of the repair set of 2026-12-25 |
+| [PRE-51](directions/presolve.md#pre-51--fix-columns-by-the-reduced-costs-of-several-dual-solutions--killed) | Fix columns by the reduced costs of several dual solutions | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
+| [PRE-52](directions/presolve.md#pre-52--tighten-big-m-rows-by-lps-over-the-whole-model-with-the-cutoff--killed) | Tighten big-M rows by LPs over the whole model with the cutoff | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
 
 ## Conflict analysis
 
@@ -492,6 +499,7 @@ An entry looks like this:
 | [CON-30](directions/conflict-analysis.md#con-30--resolve-conflict-literals-that-can-never-fire--killed) | Resolve conflict literals that can never fire | Killed | Opus 5.6 (SCIP comparison), from SCIP's `isBoundchgUseless` |
 | [CON-31](directions/conflict-analysis.md#con-31--a-clause-learning-search-without-lps-beside-the-root--killed) | A clause-learning search without LPs beside the root | Killed | Opus 5.6 (root-to-proof thread) |
 | [CON-32](directions/conflict-analysis.md#con-32--let-each-worker-branch-by-its-own-conflict-scores--killed) | Let each worker branch by its own conflict scores | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
+| [CON-33](directions/conflict-analysis.md#con-33--full-conflict-learning-for-stalled-solves--killed) | Full conflict learning for stalled solves | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
 
 ## Symmetry
 

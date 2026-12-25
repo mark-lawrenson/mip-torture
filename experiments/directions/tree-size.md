@@ -857,3 +857,26 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed by its rule, without a solve. The reason is reach: threads are idle where little of the tree lies below. Weighted by work, the extra trials touch only 0.148 of the branchings above a node even when they are free, and 0.120 as registered. By the rule a bound above 0.90 also ends every other form that pays with idle threads alone.
 - **Reopen if:** Rounds with fewer than eight workers hold branchings above much more of the work, or trials at every node leave at most a third of the other LP iterations, which is what the repaired policy would need to meet 0.93.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2aa21-9b99-75a8-8c5f-469d863796d8), STR-11, TREE-13, TREE-61, TREE-79, TREE-80, PAR-55, PAR-65, PAR-72
+
+### TREE-82 · Refute objective targets below the optimum, one after the other · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (hard-model thread), tested by a subagent of the thread
+- **Cross-examined by:** nobody outside the thread
+- **Mechanism:** To prove `z >= t`, look for a solution with an objective of at most t, by the cutoff alone, with the objective as a row, or without an objective. Then raise t. HEUR-23 and HEUR-24 used such targets to find solutions. Also called: destructive bounds, target ladder.
+- **Evidence:** 1 thread, one seed, 18 stalled permitted files. A target 5% into the gap that is left was refuted on 14 of 18, on 11 of them with at most a fifth of the LP iterations that a 60 s run had spent without reaching it. **The last target, one step below the optimum, was refuted on 0 of 10 files.** The objective row adds a little on csched010 and bienst2 and nothing on danoint, berlin_5_8_0 and bppc8-09. Presolve with the row raises the first LP bound on 0 of 68 files.
+- **Decision:** Killed. Low targets are cheap because HiGHS doesn't take the lowest nodes first. The last target is the solve that can't be ended. So the bound at a time limit is also a poor score for an idea that should end solves.
+- **Reopen if:** The objective row ends three of berlin_5_8_0, csched010, danoint, bppc8-09 and bienst2 at the last target, three seeds, with at most half of the iterations of the cutoff alone.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), HEUR-23, HEUR-24, HEUR-34, PAR-64, TREE-28
+
+### TREE-83 · Branching candidates that gain on one side only all tie · Unexplored
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (hard-model thread), found by a subagent of the thread
+- **Cross-examined by:** nobody outside the thread
+- **Mechanism:** `selectBestScore` in `HighsSearch::selectBranchingCandidate` cuts both gains to `minScore` when one of them is zero, so a column that gains (0, 9) ties with one that gains (0, 0). A change would take the largest one-sided gain when no candidate gains on both sides, about 20 lines.
+- **Evidence:** Choices at which no candidate gains on both sides, and those where a known gain was hidden: neos-1442119 68 of 74 (45), neos-631517 57 of 88 (54), bppc8-09 39 of 634 (25), neos2 0 of 89. The rule was tried in SCIP on bppc8-09, four seeds: the bound reaches 447 (optimum 472) after 39,000 to 86,000 LP iterations, and today's rule doesn't within 64,000 to 154,000. On neos-1442119 neither moves the bound.
+  **Better branching alone ends no stalled file.** Full strong branching in SCIP, with the optimum as cutoff, reaches a given bound with 1.5 to 4 times fewer nodes on danoint, neos-5140963-mincio, k16x240b and neos-3072252-nete, with 7 times fewer on prod2 at equal LP iterations, and with far fewer on bppc8-09, where 128 nodes still leave 24 of the gap. Branching on sums of columns helps gen-ip016 alone.
+- **Decision:** A part for a batch, not a way to end stalled solves. Not built.
+- **Reopen if:** A batch of path changes has room. The test: the three files above, 8 threads, five seeds, 300 s, and the LP iterations of the usual files with no model flagged.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), PAR-64, PRE-03, TREE-13, TREE-23, TREE-25, TREE-51, TREE-77

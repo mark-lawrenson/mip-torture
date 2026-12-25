@@ -353,3 +353,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed at its count. The lines, written after the switch was built and before its first run, were 0.96 for LP iterations and 0.97 for the path.
 - **Reopen if:** Workers keep subtrees of their own for many rounds, so that their conflicts really differ.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a528-d80b-7147-ac03-73c78a720d29), CON-25, PAR-50
+
+### CON-33 · Full conflict learning for stalled solves · Killed
+
+- **Theme:** Conflict analysis
+- **Proposed by:** Opus 5.6 (hard-model thread), tested by a subagent of the thread
+- **Cross-examined by:** nobody outside the thread
+- **Mechanism:** Would the learning that HiGHS lacks end stalled solves: cut-based resolution, other dual proofs, no limit on length, restarts after conflicts? SCIP has all of it.
+- **Evidence:** SCIP 10.0 with everything on, 1 thread, seed 0, the optimum as cutoff, about 60 s of processor time, 12 stalled permitted files. **It ends none and halves no gap.** Its gap is within 0.02 of HiGHS's on eight of the 12, smaller on neos-3660371-kurow (0.793 against 0.863), neos-631517 (0.228 against 0.258, where it learned nothing) and iis-glass-cov (0.224 against 0.333, and 0.196 without learning), larger on neos-1324574. With HiGHS's own learning off, the bound after 9 s is the same on 6 of 11 files, better on 3 and worse on 2.
+- **Decision:** Killed for this purpose. A conflict closes nodes, and a flat bound rises only when every node at its level is closed.
+- **Reopen if:** SCIP with learning ends, or halves the gap of, three stalled files from two sources where SCIP without it doesn't.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), CON-07, CON-16, CON-31, TREE-76

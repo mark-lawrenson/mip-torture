@@ -812,3 +812,37 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked by the coordinator on 2026-12-25 against a met line, after the result was read. The line asked only whether a rule for unseen files is worth writing. The bound ends no solve, only nsa and neos-631517 keep 10% at the limit once the clusters are charged, and CUT-63 has both. prod1 at 1.146 misses the 1.05 that the draft rule asks for. That wasn't worth 28 thread-hours. **The 40 files of the draft (`RULE-UNSEEN.md`, never registered) are unread: no cluster bound was computed on them, so nothing is known about them.**
 - **Reopen if:** A way to choose clusters, fixed beforehand, brings the bound to the optimum on two stalled files that CUT-62 and CUT-63 don't reach. Or the bound is used at open nodes and prunes there.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), CUT-62, CUT-63, TREE-39, TREE-40, LP-48
+
+### CUT-73 · Rows for chains of ordered times, optional boxes and shared arcs · Parked
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (hard-model thread), tested by a subagent of the thread
+- **Cross-examined by:** nobody outside the thread
+- **Mechanism:** Three structures whose LP bound one to 13 rows close. (1) *Chains:* rows `t_j >= t_i + w` with w > 0, switched on by a binary `x_ij`, where at most one chosen arc enters and at most one leaves each time. For a set S of times, with p_j the least weight into j and H the window, `x(A(S)) <= |S| - max(1, ceil(sum p / H))`. (2) *Optional boxes in one line:* if every two chosen boxes must be ordered, `sum p_i z_i <= H`. (3) *Demands that share undirected arcs:* contract the nodes into classes, then the arcs between classes number at least the classes less the components of the demand graph. Also called: structural rows, chain rows, `detect.py`, `chain.py`, `pig.py`, `part.py`.
+- **Evidence:** 72 permitted files that stall for 60 s at one thread. Rows were added to the model text and solved by `1bf797e86`, 1 thread, one seed, on a machine with other work. **Six files end at the root:** neos-5140963-mincio with 13 rows, pigeon-13, pigeon-16 and pigeon-20 with one row each, neos-1330346 and neos-1324574 with rows of the third kind. Without the rows none of the six ends. They come from three sources. On berlin_5_8_0, neos-3660371-kurow and neos-3665875-lesum other rows raise the bound and end nothing. **Reach:** of 95 models, the chain is in one, shared arcs in two, and the box form was found in three pigeons by reading, not by a detector.
+- **Decision:** Parked: about 250 lines for each kind of structure, and one or two known sources for each. Nothing was built.
+- **Reopen if:** `detect.py` and `reach.py` find the chain or the shared arcs in permitted files of two more sources, and the rows close half of what the root leaves there over five seeds.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), CUT-26, CUT-38, CUT-39, CUT-44, CUT-60, PRE-39
+
+### CUT-74 · Cuts from the leaves of a partial tree, then a new tree · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (hard-model thread), tested by a subagent of the thread
+- **Cross-examined by:** nobody outside the thread
+- **Mechanism:** Grow a tree of K leaves, cut the root LP to the hull of the leaves' LPs, and begin a new tree from the higher root. CUT-66 did this with splits on one row. Also called: tree cuts, V-polyhedral cuts, `ideal.py`.
+- **Evidence:** 18 of 72 stalled permitted files, presolved models with HiGHS's root cuts where they could be captured (10 files), the optimum as cutoff, strong branching on ten candidates, 1 thread. As a ceiling, each node of the second tree got the best bound over the first tree's leaves, which is every such cut for nothing. **On seven files the ceiling with 2K leaves in total does about as much as one tree of 2K leaves, and less than one of 4K leaves on six.** Examples, as shares of the gap that the root cuts leave: gen-ip021 0.132 against 0.133 and 0.175; prod2 0.471 against 0.463 and 0.550; neos-1112787 0.771 against 0.780 and 0.806. Real cuts did worse than a plain tree of equal LP iterations on gen-ip021, gen-ip036, prod2 and neos-3072252-nete.
+- **Decision:** Killed: no file of the 72 would end by it, even with free cuts.
+- **Reopen if:** With free cuts, 16 leaves and then 16 more beat one tree of 128 leaves on two files from two sources.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), CUT-18, CUT-62, CUT-66, TREE-28
+
+### CUT-75 · Rounding residue that rejects Gomory rows · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (hard-model thread), tested by a subagent of the thread
+- **Cross-examined by:** nobody outside the thread
+- **Mechanism:** `HighsLpAggregator` keeps entries of 1e-10 to 1e-19 on columns with large or infinite bounds. The tableau separator then rejects the row for a ratio of coefficients above 1e6. In the first round of creuse and gsvm2rl5 that is every row. The repair drops such an entry and moves the side by what it could be worth. It is the `res` arm of CUT-52 with a tighter limit.
+- **Evidence:** 1 thread, one seed, the optimum as cutoff in the trees, `1bf797e86` changed in memory. The repair lifts the root of creuse from 19.067 to 20.254 (optimum 20.571) and that of gsvm2rl5 from 0.20 to 0.80 (optimum 5.42). **Neither file ends, and gsvm2rl5's tree is no further after 123,000 LP iterations** (1.19 against 1.31). With SCIP's own root rows creuse ends on 3 of 3 seeds, so its Gomory cuts are better for a reason that wasn't found. The number of cuts changes on 4 of 68 stalled files.
+  SCIP's root was read on the same files. It is ahead by cover and flow cover cuts on bienst2 and breastcancer-regularized and by multi-commodity cuts on ta1-UUM, and its rows end none of those within 60 s.
+- **Decision:** Killed for this purpose: two files with a higher root and no solve ended.
+- **Reopen if:** Someone finds what makes SCIP's Gomory cuts on creuse stronger, or the repair ends one of creuse, gsvm2rl5, a2c1s1 and arki001 on 3 of 5 seeds.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), CUT-44, CUT-52, TREE-73
