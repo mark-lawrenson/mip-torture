@@ -274,8 +274,10 @@ if [ -n "$highs" ]; then
 fi
 
 if [ "${1:-}" != quick ]; then
+    # The light gate below replays the bank, through the shim. HiGHS's command line can't say
+    # all of it: an error status is only exit code 255, and a value under 1e-13 is written as 0.
     step "smoke run"
-    target/release/mip-torture run smoke | tee out/smoke.jsonl | jq -c 'del(.certificates, .tolerances)'
+    target/release/mip-torture run smoke --no-replay | tee out/smoke.jsonl | jq -c 'del(.certificates, .tolerances)'
     jq -e 'select(.event == "summary") | .failures == 0' out/smoke.jsonl >/dev/null
 
     # The control: upstream HiGHS as the candidate must pass the gate it is the yardstick of.
