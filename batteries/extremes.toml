@@ -2,7 +2,7 @@
 #
 #   MT_CANDIDATE=<worker of the solver under test> mip-torture run extremes
 #
-# A column with a range of 1e6 to 9e19 in an equation (`wide-range`), and two binaries that exclude
+# A column with a range of 1e6 to 1e17 in an equation (`wide-range`), and two binaries that exclude
 # each other through a row that presolve may drop (`probed-link`): see family.rs. The other gates
 # draw no such numbers, and the fork at cab5057b5 passed them all while its presolve was wrong on
 # both families.

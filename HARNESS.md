@@ -101,12 +101,12 @@ MIP solver of HiGHS ignores `primal_feasibility_tolerance`.
 ### Numbers far apart (`run extremes`, `run regressions`)
 
 Every other generator stays between -9 and 9 but for a few big-M values, so none of them asks what
-a rounding error does to a solver. These six families do. The table was measured on
+a rounding error does to a solver. These families do. The table was measured on
 25 December 2026 with the portable build of the fork at `cab5057b5`, one job, and no skips.
 
 | Family | What it draws | Wrong on `cab5057b5` | Upstream on the same texts |
 |---|---|---|---|
-| `wide-range` | a column with a range of 1e6 to 9e19 in an equation, which presolve rescales | 111 of 8,749 cases | wrong on all 111 |
+| `wide-range` | a column with a range of 1e6 to 9e19, now to 1e17, in an equation, which presolve rescales | 111 of 8,749 cases | wrong on all 111 |
 | `probed-link` | two binaries that exclude each other through a row that presolve may drop | 3 of 5,277 | right |
 | `fine-scales` | numbers far apart in one model | one in about 9,000, where a cost under 1e-7 counted as none | wrong on it |
 | `near-multiple` | rows that are a multiple of another but for a residue | 30 of 5,133 | wrong on 27 |
@@ -115,6 +115,15 @@ a rounding error does to a solver. These six families do. The table was measured
 
 Both repairs were tried alone: with its own, `wide-range` had 0 in 8,828 cases and `probed-link` 0
 in 3,413.
+
+`wide-range` stops at 1e17 until a fault is repaired that the fork shares with upstream. Four jobs
+found it once in 177,551 cases on the portable trial head and once in 145,526 on v3
+(`bank/open/wrong-false-infeasible-f7f8531d`). `HighsDomain::updateRowActivities` keeps the least and
+the largest activity of a row up to date by adding each change. Beside a term of 2e26 a double-double
+has no digits for a coefficient of 0.001. They stay lost when the term goes, and the row then misses
+its side by 1.74e-6, where 1e-6 is allowed. It takes a coefficient and a bound whose product is about
+1e23 or more and no double, so a bound of 1e19 is wide enough with a coefficient of 20,000.
+`widest-range` is the family without the cap. `extremes-heavy` draws it and skips what upstream shares.
 
 `extremes` skips nothing, so it is for families that the fork gets all right. `regressions` has
 the rest: a finding is skipped when upstream, on the same text and options, earns one as bad. A

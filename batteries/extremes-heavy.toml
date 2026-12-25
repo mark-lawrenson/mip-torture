@@ -8,7 +8,7 @@
 solvers = ["candidate"]
 baseline = "highs"
 regressions = true
-families = ["wide-range", "probed-link", "fine-scales", "near-multiple", "tiny-term", "long-chain"]
+families = ["widest-range", "probed-link", "fine-scales", "near-multiple", "tiny-term", "long-chain"]
 bank = "bank/extremes"
 size = 3
 runs = [2, 3]

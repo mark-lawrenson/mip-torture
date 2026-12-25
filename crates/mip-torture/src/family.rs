@@ -103,9 +103,10 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
 /// `variable-bounds` is for one presolve rule; drawn with the rest it would move every seed of every gate.
 /// `multi-knapsack` branches, and is for the tree batteries: the others keep their mix.
 /// `kinds-in-bins` has classes of like columns, which those transforms take apart too.
-/// `wide-range`, `near-multiple`, `tiny-term`, `probed-link` and `long-chain` are for `extremes`:
-/// upstream fails on some of their cases too, and a battery with `regressions` holds a fork to the rest.
-pub const NAMED_FAMILIES: [(&str, Family); 13] = [
+/// `wide-range`, `widest-range`, `near-multiple`, `tiny-term`, `probed-link` and `long-chain` are for
+/// `extremes`: upstream fails on some of their cases too, and a battery with `regressions` holds a
+/// fork to the rest.
+pub const NAMED_FAMILIES: [(&str, Family); 14] = [
     ("fine-scales", fine_scales),
     ("tolerance-edge", tolerance_edge),
     ("close-costs", close_costs),
@@ -114,7 +115,8 @@ pub const NAMED_FAMILIES: [(&str, Family); 13] = [
     ("variable-bounds", variable_bounds),
     ("multi-knapsack", multi_knapsack),
     ("kinds-in-bins", kinds_in_bins),
-    ("wide-range", wide_range),
+    ("wide-range", wide_range::<false>),
+    ("widest-range", wide_range::<true>),
     ("near-multiple", near_multiple),
     ("tiny-term", tiny_term),
     ("probed-link", probed_link),
@@ -1517,6 +1519,13 @@ impl Planted {
     }
 }
 
+/// The widest range of `wide-range`, 1e17. Its coefficient is at most 9e4, so no term passes 1e22. From
+/// about 1e23 the propagation of HiGHS loses a coefficient of 0.001 beside such a term and calls the
+/// model infeasible: `bank/open/wrong-false-infeasible-f7f8531d`, which upstream has too. Take the cap
+/// away in the commit that records the repair of that model in the fork, and move the model to
+/// `bank/extremes`. Until then `widest-range`, which has no cap, is for `extremes-heavy` alone.
+const WIDE_RANGE_CAP: i32 = 17;
+
 /// A planted optimum with a column whose range is 1e6 to 9e19 beside columns of ordinary size,
 /// most often in one equation. The sums that presolve keeps of the least and the most a row can
 /// reach are then so large that what the other columns add is near their rounding error. A sum
@@ -1525,11 +1534,12 @@ impl Planted {
 ///
 /// The wide column has whole coefficients, and from 1e12 on it is at a small value, so that no
 /// term is off by more than its last digit once the solver has read it.
-fn wide_range(draw: &Draw) -> Result<Case, String> {
+fn wide_range<const UNCAPPED: bool>(draw: &Draw) -> Result<Case, String> {
     let count = draw.count(2, 4);
     let mut planted = small_columns(draw, count);
     let power = if draw.int(0, 3) < 3 { draw.int(6, 11) } else { draw.int(12, 19) } as i32;
-    let high = decimal(draw.int(1, 9), power);
+    let drawn = decimal(draw.int(1, 9), power);
+    let high = if UNCAPPED { drawn } else { drawn.min(decimal(1, WIDE_RANGE_CAP)) };
     let value = match draw.int(0, 3) {
         0 | 1 => q(0),
         2 => q(draw.int(1, 9)),
@@ -1555,7 +1565,7 @@ fn wide_range(draw: &Draw) -> Result<Case, String> {
         ordinary.name = format!("r{}", rows.len());
         rows.push(ordinary);
     }
-    priced(draw, "wide-range", planted, rows, || q(1))
+    priced(draw, if UNCAPPED { "widest-range" } else { "wide-range" }, planted, rows, || q(1))
 }
 
 /// A planted optimum over integers, in whose equations one coefficient is a multiple of another
@@ -1890,8 +1900,8 @@ mod tests {
         let case = any_case(&Draw::sized(&tc, 3));
         let (lower, upper) = (&case.facts.lower, &case.facts.upper);
         match case.family.as_str() {
-            "planted-optimum" | "blocks" | "odd-cycles" | "cumulative" | "fine-scales" | "wide-range" | "near-multiple"
-            | "tiny-term" => {
+            "planted-optimum" | "blocks" | "odd-cycles" | "cumulative" | "fine-scales" | "wide-range" | "widest-range"
+            | "near-multiple" | "tiny-term" => {
                 assert!(lower == upper && lower.finite().is_some())
             }
             "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),
