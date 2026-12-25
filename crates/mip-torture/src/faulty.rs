@@ -3,6 +3,7 @@
 //! changes what passes through it.
 
 use crate::protocol::{field, get, Fields, Reply, Request};
+use mt_kernel::audit::{audit, exact_point, Tier};
 use mt_kernel::model::{Instance, Sense};
 use mt_kernel::mps;
 use mt_kernel::num::approx;
@@ -12,7 +13,7 @@ use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-pub const MODES: [&str; 27] = [
+pub const MODES: [&str; 28] = [
     // The control: nothing is changed.
     "none",
     // Solves with feasibility and integrality tolerances of 1e-3.
@@ -20,6 +21,9 @@ pub const MODES: [&str; 27] = [
     // Stops when its gap is under 9e-6 of the objective, where HiGHS goes on to 1e-6, and says
     // "optimal". The kernel allows 1e-5, so no answer of it is wrong: it is only not finished.
     "stops-early",
+    // Moves a continuous column that costs something until its point is worse by 4e-6 of the
+    // objective, and says "optimal". The kernel allows 1e-5.
+    "lost-optimum",
     // Reports infeasible on feasible models with three or more columns.
     "false-infeasible",
     // The same on about half of them, and which half follows from the text of the model:
@@ -87,6 +91,18 @@ fn set(fields: &mut Fields, key: &str, value: impl ToString) {
 
 fn number(fields: &Fields, key: &str) -> Option<f64> {
     get(fields, key)?.parse().ok()
+}
+
+/// A point that is feasible and worse than `x` by about `loss`, for one continuous column moved,
+/// and its objective.
+fn worse(model: &Instance, x: Vec<f64>, loss: f64) -> Option<(Vec<f64>, f64)> {
+    let up = if model.sense == Sense::Min { loss } else { -loss };
+    model.cols.iter().enumerate().filter(|(_, col)| !col.integer && !col.cost.is_zero()).find_map(|(index, col)| {
+        let mut x = x.clone();
+        *x.get_mut(index)? += up / approx(&col.cost);
+        let audit = audit(model, &exact_point(model, &x)?);
+        (audit.tier <= Tier::Clean).then(|| (x, approx(&audit.objective)))
+    })
 }
 
 /// A bound that is wrong by a clear margin, on the side that claims too much.
@@ -247,6 +263,15 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
             }
             ("objective-offset", Some(objective)) if !model.offset.is_zero() => {
                 set(&mut reply.fields, "objective", objective - approx(&model.offset));
+            }
+            ("lost-optimum", Some(objective)) => {
+                let x: Vec<f64> = get(&reply.fields, "x").unwrap_or_default().split(',').filter_map(|v| v.parse().ok()).collect();
+                if let Some((x, objective)) = worse(&model, x, 4e-6 * objective.abs()) {
+                    let x: Vec<String> = x.iter().map(f64::to_string).collect();
+                    set(&mut reply.fields, "x", x.join(","));
+                    set(&mut reply.fields, "objective", objective);
+                    set(&mut reply.fields, "dual_bound", objective);
+                }
             }
             ("undefined-objective", Some(_)) => set(&mut reply.fields, "objective", f64::NAN),
             ("dual-bound", Some(objective)) => set(&mut reply.fields, "dual_bound", beyond(objective, &model)),

@@ -12,14 +12,15 @@ use crate::neighbour::{neighbour, repriced, spread, Change, NEIGHBOURS, REPRICED
 use crate::pool::{Raw, Sandbox, Worker};
 use crate::protocol::{self, field, get, Fields};
 use crate::sealed::sealed;
-use crate::transform::{scramble, Mapped, Transform, TRANSFORMS};
+use crate::transform::{pull, push, scramble, Link, Mapped, Transform, TRANSFORMS};
 use hegel::{Database, HealthCheck, Hegel, Phase, Settings, TestCase, Verbosity};
 use mt_kernel::audit::{audit, exact_point, Tier};
 use mt_kernel::cert::{proves_unbounded, tree_bound};
-use mt_kernel::model::{Instance, Sense};
+use mt_kernel::model::{Instance, Row, Sense};
 use mt_kernel::mps;
-use mt_kernel::num::{parse_decimal, q, Ext, Q};
+use mt_kernel::num::{approx, parse_decimal, q, ratio, Ext, Q};
 use mt_kernel::rules::{assess, compare, exceeds, kind, verdict, Assessment, Basis, Claim, Facts, Finding, Gap, Status, Upper};
+use num_traits::Signed;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
@@ -28,6 +29,10 @@ use std::time::{Duration, Instant};
 pub const CRASH_SIGNAL: &str = "crash.signal";
 pub const CRASH_EXIT: &str = "crash.exit";
 pub const HANG: &str = "hang.deadline";
+/// "Optimal" where a proven point is better by 0.01 or more, inside the kernel's tolerance: see `lost`.
+pub const LOST_OPTIMUM: &str = "lost.optimum";
+/// The same for a loss between 1e-5 and 0.01, or one that is only inexact, which no policy can fail.
+pub const LOST_SLIGHTLY: &str = "lost.slightly";
 pub const TIME_EXCEEDED: &str = "limit.time-exceeded";
 pub const NO_ANSWER: &str = "incomplete.no-answer";
 pub const MUST_SOLVE: &str = "incomplete.must-solve";
@@ -250,6 +255,11 @@ impl Battery {
     }
 
     pub fn fails(&self, kind: &str) -> bool {
+        // A lost optimum fails only where upstream, asked as for any skip, has none.
+        let asks = || self.regressions || self.skip.iter().any(|skip| skip == LOST_OPTIMUM);
+        if kind == LOST_SLIGHTLY || (kind == LOST_OPTIMUM && !asks()) {
+            return false;
+        }
         let group = format!("{}.*", kind.split('.').next().unwrap_or(kind));
         let action = self.policy.get(kind).or_else(|| self.policy.get(&group)).or_else(|| self.policy.get("*"));
         action.is_none_or(|action| action != "record")
@@ -269,6 +279,46 @@ fn harm(kind: &str) -> u8 {
         kind::ERROR_STATUS | TIME_EXCEEDED | NO_ANSWER | MUST_SOLVE => 1,
         _ => 2,
     }
+}
+
+/// Whether the value `one` is worse than `other` by more than 1e-5, whatever their size.
+fn behind(one: &Ext, other: &Ext) -> bool {
+    matches!((one, other), (Ext::Finite(one), Ext::Finite(other)) if one - other > ratio(1, 100_000))
+}
+
+/// What "optimal" at the point `x`, worth `value` in min-form, lost to the proven point `best`, and
+/// the kind of finding that is. The kernel allows 1e-5 of the objective, which is a hundred units
+/// at 1e7. Nothing is lost where
+/// - the loss is at most 1e-5, or what the objective of `x` can be off by in doubles;
+/// - the terms of a row are so large at `best` that doubles can't hold it to 1e-6, so that a solver
+///   may refuse the point;
+/// - reduced costs and multipliers under HiGHS's dual tolerance, 1e-7, explain the loss.
+fn lost(instance: &Instance, x: &[Q], value: &Q, best: &[Q]) -> Option<(&'static str, Q)> {
+    let loss = value - instance.min_form(&instance.objective(best));
+    // Each term and each addition can be off by 2^-52 of the sum of the absolute terms.
+    let rounding = |terms: usize, size: Q| ratio(terms as i64 + 2, 1 << 52) * size;
+    let costs: Vec<Q> = instance.cols.iter().zip(x).map(|(col, value)| (&col.cost * value).abs()).collect();
+    let room = rounding(costs.iter().filter(|cost| **cost > q(0)).count(), costs.iter().sum::<Q>() + instance.offset.abs());
+    if loss <= ratio(1, 100_000) + room {
+        return None;
+    }
+    let size = |row: &Row| row.coefs.iter().map(|(col, coef)| (coef * &best[*col]).abs()).sum::<Q>();
+    if instance.rows.iter().any(|row| rounding(row.coefs.len(), size(row)) > ratio(1, 1_000_000)) {
+        return None;
+    }
+    let columns: Q = x.iter().zip(best).map(|(one, other)| (one - other).abs()).sum();
+    let rows: Q = instance.rows.iter().map(|row| (instance.activity(row, x) - instance.activity(row, best)).abs()).sum();
+    if loss <= ratio(1, 10_000_000) * (columns + rows) {
+        return None;
+    }
+    Some((if loss < ratio(1, 100) { LOST_SLIGHTLY } else { LOST_OPTIMUM }, loss))
+}
+
+/// Whether an answer `x` worth `value` that lost to a point worth `best` may be inexact only: it keeps
+/// the tolerances, that of a row relative to its size, and loses at most 1e-6 of the optimum's size.
+/// Its integers decide.
+fn maybe_inexact(instance: &Instance, x: &[Q], value: &Q, best: &Q) -> bool {
+    value - best <= best.abs() * ratio(1, 1_000_000) && audit(instance, x).tier <= Tier::Soft
 }
 
 /// A finding that fails the battery, with everything needed to reproduce it.
@@ -454,6 +504,8 @@ struct Run {
     instance: Instance,
     text: String,
     certificates: Certificates,
+    /// How its columns come from those of the case.
+    links: Vec<Link>,
 }
 
 /// The turns of a benchmark of corpus files alone, which the jobs of one run take
@@ -533,6 +585,10 @@ pub struct Engine {
     measuring: bool,
     /// What the baseline said to the texts of the case judged last, by run: see `witness`.
     witnessed: BTreeMap<usize, Witness>,
+    /// The best proven point of the case that was judged last, in the columns of the case, and its
+    /// min-form value; and for each run that lost an optimum, that point in the columns of the run.
+    best: Option<(Q, Vec<Q>)>,
+    convicting: BTreeMap<usize, Vec<Q>>,
 }
 
 /// The baseline's answer to the text of one run.
@@ -699,6 +755,8 @@ impl Engine {
             skipped: Vec::new(),
             measuring: false,
             witnessed: BTreeMap::new(),
+            best: None,
+            convicting: BTreeMap::new(),
         })
     }
 
@@ -978,6 +1036,7 @@ impl Engine {
         self.stats.texts.extend(runs.iter().map(|run| crate::bank::digest(run.text.bytes())));
         let found = self.judge(&case.instance, &case.facts, &runs, effort)?;
         let witnessed = std::mem::take(&mut self.witnessed);
+        let convicting = self.convicting.clone();
         let finished: Vec<Option<Finish>> = self.clock.iter().map(|timed| timed.finish).collect();
         let skipped = self.skipped(&case.instance, &case.facts, &runs, effort, &found)?;
         // Counted only while nothing is being shrunk, so the counts are of generated cases.
@@ -994,6 +1053,9 @@ impl Engine {
             // The point that convicts goes with the failure, so that a replay needs nobody to find it again.
             if let Some(point) = witnessed.get(&index).and_then(|witness| witness.point.clone()) {
                 certificates.point = Some(point);
+            }
+            if let Some(point) = convicting.get(&index).filter(|_| finding.kind == LOST_OPTIMUM) {
+                certificates.point = Some(point.clone());
             }
             Failure {
                 kind: finding.kind.to_string(),
@@ -1118,7 +1180,7 @@ impl Engine {
                     Tier::Clean | Tier::Soft => self.polish(&run.instance, &point)?,
                 };
                 let offered = offer.point.clone();
-                found.extend(learn(&run.instance, facts, offer).err().map(|finding| (None, finding)));
+                self.accept(&run.instance, Some(&run.links), facts, offer, found);
                 let value = |point: &Vec<Q>| Ext::Finite(run.instance.min_form(&run.instance.objective(point)));
                 witness.point = offered.filter(|point| value(point) == facts.upper);
             }
@@ -1131,7 +1193,8 @@ impl Engine {
     /// earns too when it takes the place of the run they blame, on the same text, under
     /// the same options and next to the same other runs. A bug the baseline has is not
     /// held against a change of it. The same kind where the baseline is right is. With
-    /// `regressions`, the baseline shares a finding when it earns any that is as bad.
+    /// `regressions`, the baseline shares a finding when it earns any that is as bad. A lost
+    /// optimum is shared by a baseline that loses more than the kernel allows, too.
     fn skipped(
         &mut self,
         base: &Instance,
@@ -1146,17 +1209,27 @@ impl Engine {
         }
         let blamed: BTreeSet<usize> =
             found.iter().filter(|(_, finding)| self.battery.skips(finding.kind)).filter_map(|(blamed, _)| *blamed).collect();
+        let convicting = self.convicting.clone();
         for index in blamed {
             let mut runs = runs.to_vec();
             runs[index].solver = BASELINE;
+            let mut proven = proven.clone();
+            // The run that is replaced may have led to the point that convicts it.
+            if let Some(point) = convicting.get(&index) {
+                let instance = &runs[index].instance;
+                proven.learn_upper(Ext::Finite(instance.min_form(&instance.objective(point))));
+                runs[index].certificates.point = Some(point.clone());
+            }
             // The case was counted when it was judged.
             let counted = (self.stats.settled, self.stats.open);
-            let shared = self.judge(base, proven, &runs, effort)?;
+            let shared = self.judge(base, &proven, &runs, effort)?;
             (self.stats.settled, self.stats.open) = counted;
             let shares = |kind: &str| {
                 shared.iter().filter(|(blamed, _)| *blamed == Some(index)).any(|(_, finding)| {
                     let as_bad = || self.battery.fails(finding.kind) && harm(finding.kind) >= harm(kind);
-                    finding.kind == kind || (self.battery.regressions && as_bad())
+                    finding.kind == kind
+                        || (kind == LOST_OPTIMUM && finding.kind == kind::FALSE_OPTIMAL)
+                        || (self.battery.regressions && as_bad())
                 })
             };
             for (skipped, (blamed, finding)) in skipped.iter_mut().zip(found) {
@@ -1280,7 +1353,7 @@ impl Engine {
             return Err(format!("a transform changed what is proven about a {} case", case.family));
         }
         let text = mps::write(&mapped.instance)?;
-        Ok(Run { solver, options, instance: mapped.instance, text, certificates })
+        Ok(Run { solver, options, instance: mapped.instance, text, certificates, links: mapped.cols })
     }
 
     /// Times every solver of the battery on the same `cases` drawn instances: each
@@ -1360,6 +1433,7 @@ impl Engine {
                 instance: first.instance.clone(),
                 text: first.text.clone(),
                 certificates: first.certificates.clone(),
+                links: first.links.clone(),
             })
             .collect();
         let depth = draw.int(0, 99);
@@ -1437,13 +1511,16 @@ impl Engine {
             instance: case.instance.clone(),
             text: text.to_string(),
             certificates: case.certificates.clone(),
+            links: Mapped::identity(case.instance.clone()).cols,
         };
         let effort = Effort { searched: true, audited: true };
         let found = self.judge(&case.instance, &case.facts, std::slice::from_ref(&run), effort)?;
-        let skipped = match open {
-            true => self.skipped(&case.instance, &case.facts, &[run], effort, &found)?,
-            false => vec![false; found.len()],
-        };
+        // Whether an optimum that is lost fails always depends on the baseline.
+        let mut skipped = vec![false; found.len()];
+        if open || found.iter().any(|(_, finding)| finding.kind == LOST_OPTIMUM) {
+            let shared = self.skipped(&case.instance, &case.facts, &[run], effort, &found)?;
+            skipped = shared.iter().zip(&found).map(|(shared, (_, f))| *shared && (open || f.kind == LOST_OPTIMUM)).collect();
+        }
         Ok(found.into_iter().map(|(_, finding)| finding).zip(skipped).collect())
     }
 
@@ -1463,8 +1540,12 @@ impl Engine {
         let mut facts = proven.clone();
         self.clock.clear();
         self.witnessed.clear();
+        self.best = None;
+        self.convicting.clear();
         let mut assessments: Vec<(usize, Assessment)> = Vec::new();
         let mut points: Vec<(usize, Vec<f64>)> = Vec::new();
+        // The points called optimal.
+        let mut optima: Vec<(usize, Vec<Q>)> = Vec::new();
         // A wrong answer outranks no answer.
         let mut silent = Vec::new();
         for (index, run) in runs.iter().enumerate() {
@@ -1496,6 +1577,14 @@ impl Engine {
             }
             // A rewrite has the same optimum, so an exact point of any run is a proof for all.
             facts.learn(&assessment);
+            if let Some(x) = claim.point.as_ref().and_then(|x| exact_point(&run.instance, x)) {
+                if let Some(Upper { value: Ext::Finite(value), basis: Basis::ExactPoint }) = &assessment.upper {
+                    self.keep(value, || pull(&run.links, &x));
+                }
+                if claim.status == Status::Optimal {
+                    optima.push((index, x));
+                }
+            }
             if let (Some(Upper { basis: Basis::TolerancePoint, .. }), Some(point)) = (&assessment.upper, claim.point) {
                 points.push((index, point));
             }
@@ -1506,7 +1595,7 @@ impl Engine {
         for (index, point) in &points {
             let run = &runs[*index];
             let value = assessments.iter().find(|(run, _)| run == index).and_then(|(_, assessment)| assessment.upper.as_ref());
-            let improves = value.is_some_and(|upper| exceeds(&facts.upper, &upper.value));
+            let improves = value.is_some_and(|upper| exceeds(&facts.upper, &upper.value) || behind(&facts.upper, &upper.value));
             if facts.lower == facts.upper || !improves {
                 continue;
             }
@@ -1514,7 +1603,7 @@ impl Engine {
                 continue;
             };
             let offer = self.polish(&run.instance, &point)?;
-            found.extend(learn(&run.instance, &mut facts, offer).err().map(|finding| (None, finding)));
+            self.accept(&run.instance, Some(&run.links), &mut facts, offer, &mut found);
         }
         // Claims that nothing settles can only be held against each other.
         let mut disputes = Vec::new();
@@ -1531,7 +1620,7 @@ impl Engine {
             self.stats.searches += 1;
             let search = exact::solve(base, self.battery.search_nodes);
             let offer = Offer { point: search.point, ray: search.ray, refused: SEARCH_REJECTED };
-            found.extend(learn(base, &mut facts, offer).err().map(|finding| (None, finding)));
+            self.accept(base, None, &mut facts, offer, &mut found);
             if let Some(tree) = &search.tree {
                 facts.learn_lower(tree_bound(base, tree));
             }
@@ -1554,11 +1643,98 @@ impl Engine {
         for (index, assessment) in &assessments {
             found.extend(verdict(&facts, assessment).into_iter().map(|finding| (Some(*index), finding)));
         }
+        self.lose(runs, &assessments, &optima, &facts, &mut found)?;
         if !resolved {
             found.extend(disputes);
         }
         found.extend(silent);
         Ok(found)
+    }
+
+    /// Adds what the answers called optimal lost to the best proven point: see `lost`. An answer
+    /// that the kernel convicts for its value, or whose point is infeasible, is left out.
+    fn lose(
+        &mut self,
+        runs: &[Run],
+        assessments: &[(usize, Assessment)],
+        optima: &[(usize, Vec<Q>)],
+        facts: &Facts,
+        found: &mut Vec<(Option<usize>, Finding)>,
+    ) -> Result<(), String> {
+        for (index, x) in optima {
+            let assessment = assessments.iter().find(|(run, _)| run == index).map(|(_, assessment)| assessment);
+            let claims =
+                assessment.filter(|a| a.upper.is_some()).and_then(|a| a.lower.iter().find(|l| l.kind == kind::FALSE_OPTIMAL));
+            let Some(claimed) = claims.map(|lower| &lower.value) else {
+                continue;
+            };
+            if !behind(claimed, &facts.upper) || exceeds(claimed, &facts.upper) {
+                continue;
+            }
+            for run in runs {
+                if let Some(point) = &run.certificates.point {
+                    self.keep(&run.instance.min_form(&run.instance.objective(point)), || pull(&run.links, point));
+                }
+            }
+            let run = &runs[*index];
+            let (Some((optimum, best)), Ext::Finite(value)) = (self.best.clone(), claimed) else {
+                continue;
+            };
+            let best = push(&run.links, &best);
+            if let Some((mut kind, loss)) = lost(&run.instance, x, value, &best) {
+                let mut detail = format!(
+                    "\"optimal\" at z* = {:e}, but a proven feasible point is better by {:e}",
+                    approx(value),
+                    approx(&loss)
+                );
+                if maybe_inexact(&run.instance, x, value, &optimum) && self.reaches(&run.instance, x, &best, &optimum)? {
+                    kind = LOST_SLIGHTLY;
+                    detail += ", which its integers reach";
+                }
+                found.push((Some(*index), finding(kind, detail)));
+                self.convicting.insert(*index, best);
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether the integers of `x` give a point as good as `best`, which is worth `optimum`.
+    fn reaches(&mut self, instance: &Instance, x: &[Q], best: &[Q], optimum: &Q) -> Result<bool, String> {
+        if instance.cols.iter().zip(x.iter().zip(best)).all(|(col, (one, other))| !col.integer || one.round() == *other) {
+            return Ok(true);
+        }
+        let point = self.polish(instance, x)?.point;
+        Ok(point.is_some_and(|point| {
+            audit(instance, &point).tier == Tier::Exact && instance.min_form(&instance.objective(&point)) <= *optimum
+        }))
+    }
+
+    /// Keeps a proven point of the case if it is better than the one kept.
+    fn keep(&mut self, value: &Q, point: impl FnOnce() -> Vec<Q>) {
+        if self.best.as_ref().is_none_or(|(best, _)| value < best) {
+            self.best = Some((value.clone(), point()));
+        }
+    }
+
+    /// Learns from an offer and keeps its point, or reports what is wrong with it. `links` are
+    /// those of the rewrite it is for, and nothing if it is for the case itself.
+    fn accept(
+        &mut self,
+        instance: &Instance,
+        links: Option<&[Link]>,
+        facts: &mut Facts,
+        offer: Offer,
+        found: &mut Vec<(Option<usize>, Finding)>,
+    ) {
+        let point = offer.point.clone();
+        match (learn(instance, facts, offer), point) {
+            (Err(finding), _) => found.push((None, finding)),
+            (Ok(()), Some(point)) => {
+                let value = instance.min_form(&instance.objective(&point));
+                self.keep(&value, || links.map_or(point.clone(), |links| pull(links, &point)));
+            }
+            (Ok(()), None) => {}
+        }
     }
 
     /// The latest a solver given `limit` seconds may answer, and the latest before it is stopped.
@@ -1743,6 +1919,7 @@ impl Engine {
             }
             let value = base.min_form(&audit.objective);
             facts.learn_upper(Ext::Finite(value.clone()));
+            self.keep(&value, || point);
             objective = Some(value);
         }
         match (claim.status, objective) {
@@ -1826,6 +2003,91 @@ mod tests {
             let case = Case::certify(family, instance, Certificates::default()).unwrap();
             assert_eq!(engine.whole(&case), whole, "{family} integer {integer} [{neighbours}] measuring {measuring}");
         }
+    }
+
+    #[test]
+    fn an_optimum_is_lost_by_units_and_not_against_the_objective() {
+        // min x + y, x + y >= 1e8, the second row being `big` (y - z) <= 0.
+        let model = |cost: &str, big: &str| {
+            let text = format!(
+                "NAME a\nROWS\n N obj\n G r\n L s\nCOLUMNS\n x obj {cost}\n x r 1\n y obj {cost}\n y r 1\n y s {big}\n z s -{big}\n\
+                 RHS\n RHS r 1e8\nENDATA\n"
+            );
+            mps::parse(&text).unwrap()
+        };
+        let best = [q(100_000_000), q(0), q(0)];
+        let kind = |instance: &Instance, by: Q, best: &[Q]| {
+            let x = [&best[0] + by, best[1].clone(), best[2].clone()];
+            lost(instance, &x, &instance.objective(&x), best).map(|(kind, _)| kind)
+        };
+        let plain = model("1", "1");
+        // 3 units at 1e8, which the kernel allows, and both sides of 0.01 and of 1e-5 with its room
+        // of 4 * 2^-52 * 1e8, which is 9e-8.
+        assert!(!exceeds(&Ext::Finite(q(100_000_003)), &Ext::Finite(q(100_000_000))));
+        assert_eq!(kind(&plain, q(3), &best), Some(LOST_OPTIMUM));
+        assert_eq!(kind(&plain, ratio(1, 100), &best), Some(LOST_OPTIMUM));
+        assert_eq!(kind(&plain, ratio(99, 10_000), &best), Some(LOST_SLIGHTLY));
+        assert_eq!(kind(&plain, ratio(1012, 100_000_000), &best), Some(LOST_SLIGHTLY));
+        assert_eq!(kind(&plain, ratio(1004, 100_000_000), &best), None);
+        // A better answer has lost nothing.
+        assert_eq!(kind(&plain, q(-3), &best), None);
+        // The second row has terms of 1e9 and of 1e8 at another best point: 4 * 2^-52 * 2e9 is
+        // 1.8e-6, and of 2e8 it is 1.8e-7.
+        let level = [q(0), q(100_000_000), q(100_000_000)];
+        assert_eq!(kind(&model("1", "10"), q(3), &level), None);
+        assert_eq!(kind(&model("1", "1"), q(3), &level), Some(LOST_OPTIMUM));
+        // A cost of 1.9e-7 moves x and one row, which 1e-7 each explains, and one of 2.1e-7 is over.
+        assert_eq!(kind(&model("0.00000019", "1"), q(1_000_000), &best), None);
+        assert_eq!(kind(&model("0.00000021", "1"), q(1_000_000), &best), Some(LOST_OPTIMUM));
+    }
+
+    #[test]
+    fn a_loss_is_inexact_up_to_a_millionth_of_the_optimum_and_within_the_tolerances() {
+        // min x, x >= 1e6, and x + y = 1e6 + 2, whose terms are large enough for a relative tolerance of 1.
+        let text = "NAME a\nROWS\n N obj\n G r\n E s\nCOLUMNS\n x obj 1\n x r 1\n x s 1\n y s 1\nRHS\n RHS r 1000000\n RHS s 1000002\nENDATA\n";
+        let instance = mps::parse(text).unwrap();
+        let inexact = |loss: Q, miss: Q| {
+            let x = [q(1_000_000) + &loss, q(2) - &loss + miss];
+            maybe_inexact(&instance, &x, &x[0], &q(1_000_000))
+        };
+        assert!(inexact(q(1), q(0)));
+        assert!(!inexact(ratio(1_000_001, 1_000_000), q(0)));
+        assert!(inexact(q(1), ratio(9, 10_000_000)));
+        // Relative to the size of the row, 1,000,002, the limit is 1.000002.
+        assert!(inexact(q(1), q(1)));
+        assert!(!inexact(q(1), ratio(11, 10)));
+    }
+
+    #[test]
+    fn the_integers_decide_whether_a_loss_is_only_inexact() {
+        // min x + 0.05 k, 100000 <= x <= 200000, with binaries k and free, which has no cost.
+        let text = "NAME a\nROWS\n N obj\n L r\nCOLUMNS\n x obj 1\n x r 1\n M 'MARKER' 'INTORG'\n k obj 0.05\n k r 1\n free r 1\n \
+                    M 'MARKER' 'INTEND'\nRHS\n RHS r 300000\nBOUNDS\n LO B x 100000\n UP B x 200000\n LO B k 0\n UP B k 1\n LO B free 0\n UP B free 1\nENDATA\n";
+        let kinds = |x: &str| {
+            let reply = format!("status=optimal objective=100000.05 dual_bound=100000.05 x={x}");
+            let script = format!("while read verb id rest; do echo done $id {reply}; done");
+            let spec = SolverSpec { command: ["sh", "-c", &script].map(String::from).into(), options: BTreeMap::new() };
+            let battery: Battery = toml::from_str("solvers = ['fixed']\nfamilies = ['knapsack']").unwrap();
+            let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256, sanitized: None };
+            let mut engine = Engine::new(battery, &BTreeMap::from([("fixed".into(), spec)]), &sandbox).unwrap();
+            let options = engine.options(0, None);
+            let certificates = Certificates { point: Some(vec![q(100_000), q(0), q(0)]), ..Certificates::default() };
+            let found = engine.check(text, "fixed", &options, &certificates).unwrap();
+            found.iter().map(|finding| finding.kind).collect::<Vec<_>>()
+        };
+        assert_eq!(kinds("100000.05,0,0"), [LOST_SLIGHTLY]);
+        // Other integers that give the optimum as well, and integers that can't.
+        assert_eq!(kinds("100000.05,0,1"), [LOST_SLIGHTLY]);
+        assert_eq!(kinds("100000,1,0"), [LOST_OPTIMUM]);
+    }
+
+    #[test]
+    fn a_lost_optimum_fails_only_where_upstream_can_be_asked() {
+        let battery = |fields: &str| toml::from_str::<Battery>(&format!("solvers = ['a']\n{fields}")).unwrap();
+        assert!(!battery("").fails(LOST_OPTIMUM));
+        assert!(battery("skip = ['lost.optimum']").skips(LOST_OPTIMUM));
+        assert!(battery("regressions = true").skips(LOST_OPTIMUM));
+        assert!(!battery("regressions = true").fails(LOST_SLIGHTLY));
     }
 
     #[test]

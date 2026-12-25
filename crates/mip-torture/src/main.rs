@@ -193,6 +193,11 @@ impl Skips {
         self.skip.iter().find(|skip| skip.entry == entry).and_then(|skip| skip.fixed.as_deref())
     }
 
+    /// The solver a battery is held against, if that is upstream.
+    fn against<'a>(&self, battery: &'a Battery) -> Option<&'a String> {
+        battery.baseline.as_ref().or(battery.solvers.first()).filter(|solver| self.solvers.contains(solver))
+    }
+
     /// The kinds a battery skips, and the kinds it knows as fixed: those of the skips
     /// for the release `pinned`, if the battery is held against upstream by its
     /// baseline or, as a benchmark is, by its first solver. A skip that is fixed is
@@ -200,8 +205,8 @@ impl Skips {
     /// has the bug. For any other battery its kind is skipped only while another skip
     /// that is not fixed names it.
     fn kinds(&self, battery: &Battery, pinned: &str, control: bool) -> (Vec<String>, Vec<String>) {
-        let against = battery.baseline.as_ref().or(battery.solvers.first());
-        if !against.is_some_and(|solver| self.solvers.contains(solver)) {
+        let against = self.against(battery);
+        if against.is_none() {
             return (Vec::new(), Vec::new());
         }
         // A skip is for the batteries that replay its entry.
@@ -235,6 +240,10 @@ impl Context {
             let (skipped, fixed) = skips.kinds(&battery, pinned.trim(), self.control(&skips, &battery));
             battery.skip.extend(skipped);
             battery.fixed.extend(fixed);
+            // No list says which optima upstream loses: it is asked each time.
+            if skips.against(&battery).is_some() {
+                battery.skip.push(engine::LOST_OPTIMUM.into());
+            }
         }
         Ok(battery)
     }
@@ -1426,6 +1435,8 @@ struct Trial {
     expect: Option<String>,
     /// A kind of which a finding must have been skipped, so that a skip is seen to be one.
     skipped: Option<String>,
+    /// A kind that must have been seen and not failed, so that recording it is seen to work.
+    recorded: Option<String>,
     #[serde(default = "Trial::default_rounds")]
     rounds: u64,
     /// Time the battery's solvers as a benchmark does, in place of testing them: the
@@ -1500,6 +1511,7 @@ fn selftest(context: &Context) -> Result<bool, String> {
         let got = failure.as_ref().map(|failure| failure.kind.clone()).or(timed);
         let mut ok = got == trial.expect;
         ok &= trial.skipped.as_ref().is_none_or(|kind| engine.stats.skipped.contains_key(kind.as_str()));
+        ok &= trial.recorded.as_ref().is_none_or(|kind| engine.stats.kinds.contains_key(kind.as_str()));
         let mut line = summary(&engine, started.elapsed().as_secs_f64());
         if let Some(looser) = &trial.looser {
             let compared = bench::report(&trial.battery.solvers, &timings, 0.001, 0.0, 1, bench::SURE);

@@ -374,6 +374,12 @@ group (`numerical.*`) or `*` to `fail` or `record`; unlisted kinds fail.
 - `incomplete.no-answer` (recorded), and `incomplete.must-solve` (fails): no answer
   where the battery's `baseline` solver, under the same options, concluded in
   `1 / must_solve_factor` of the time.
+- `lost.optimum`: "optimal" where an exactly feasible point is better by 0.01 or more, but by less
+  than the kernel's tolerance, which is a hundred units at 1e7. It is recorded, and it fails only in
+  a battery held against upstream where upstream loses nothing on the same text. `lost.slightly` is
+  the same from 1e-5 to 0.01, or an answer with the right integers that loses at most 1e-6 of the
+  optimum's size, and no policy can fail it. See "Optima lost inside the tolerance"
+  in HARNESS.md for what is left out.
 - `reference.unavailable`, `reference.wrong`.
 - `harness.*`: the harness contradicted itself. Always a bug here, never in a solver.
 

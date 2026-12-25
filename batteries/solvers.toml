@@ -336,6 +336,11 @@ command = ["{self}", "faulty", "known-error", "{toolchain}/shim/highs-shim"]
 [faulty-known-error.options]
 mip_heuristic_run_feasibility_jump = ["false"]
 
+[faulty-lost-optimum]
+command = ["{self}", "faulty", "lost-optimum", "{toolchain}/shim/highs-shim"]
+[faulty-lost-optimum.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
 [faulty-undefined-objective]
 command = ["{self}", "faulty", "undefined-objective", "{toolchain}/shim/highs-shim"]
 [faulty-undefined-objective.options]

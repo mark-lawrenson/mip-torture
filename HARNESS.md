@@ -155,6 +155,30 @@ tenth of it. An "Unknown" that no solver of doubles can avoid still fails: see
 gives the stored models of the hunts of 25 December 2026 to the candidate as they are, and skips
 what upstream gets as wrong. Run both before a freeze.
 
+### Optima lost inside the tolerance (`lost.optimum`)
+
+The kernel lets "optimal" miss the optimum by 1e-5 of its size. At an optimum of 1e7 that is a
+hundred units, so an answer can be wrong in its integers and pass. Every "optimal" is therefore
+held against the best exactly feasible point the harness has for the model, from any rewrite, the
+search, upstream, the reference or a stored certificate. A loss above 1e-5 is a finding:
+
+- `lost.optimum` from 0.01 upwards. It fails a gate that is held against upstream, unless upstream
+  loses 0.01 or more on the same text too, or its answer is wrong. Elsewhere it is recorded.
+- `lost.slightly` below 0.01, or if the answer is only inexact: its integers give a point as good as
+  the best one known, it keeps the tolerances of `tol.rs`, for a row also the one relative to its
+  size, and it loses at most 1e-6 of the optimum's size. It is only recorded, and no policy can
+  change that. The limit of 1e-6 was set on 25 December 2026 after three such losses were seen, of
+  1.4e-7 of the optimum at most. Integers that can't be settled count as wrong.
+
+Three losses are not findings, since no solver in double precision can avoid them: one that the
+rounding of the objective explains, one on a model whose rows have terms too large for doubles to
+hold the row to 1e-6 at the better point, and one that reduced costs and multipliers under HiGHS's
+dual tolerance of 1e-7 add up to.
+
+A loss without a proven point is not seen. A small one often comes from two rows that are almost
+parallel: multipliers of 1e5 to 1e9 turn a row miss of 1e-10 into 1e-4 of the objective. The three
+exceptions don't cover that, which is why a loss below 0.01 never fails.
+
 ### Two builds of every candidate (`MT_BUILD_PROFILE=v3`)
 
 `portable` has no fused multiply-add and `best` has. `HighsCDouble` multiplies with it where it is

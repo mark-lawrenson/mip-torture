@@ -113,6 +113,62 @@ solvers = ["faulty-known-bug"]
 baseline = "faulty-known-bug"
 families = ["planted-optimum", "planted-witness"]
 
+# Four trials of one solver, whose points are worse than the best by 4e-6 of the objective, which
+# the kernel allows. The optimum of the first model is 10,500, so it loses 0.042 and fails.
+[[trial]]
+name = "lost-optimum"
+expect = "lost.optimum"
+[trial.battery]
+solvers = ["faulty-lost-optimum"]
+baseline = "faulty-none"
+skip = ["lost.optimum"]
+corpus = "batteries/selftest-lost/large"
+neighbours = []
+search = 0
+
+# At an optimum of 105 it loses 0.0004, which is recorded.
+[[trial]]
+name = "lost-optimum-slight"
+rounds = 1
+recorded = "lost.slightly"
+[trial.battery]
+solvers = ["faulty-lost-optimum"]
+baseline = "faulty-none"
+skip = ["lost.optimum"]
+corpus = "batteries/selftest-lost/small"
+neighbours = []
+cases_per_round = 20
+search = 0
+
+# The first model with one more row, whose terms of 1e10 no double holds to 1e-6. No row is
+# scaled, which could make them small.
+[[trial]]
+name = "lost-optimum-rounding"
+rounds = 1
+[trial.battery]
+solvers = ["faulty-lost-optimum"]
+baseline = "faulty-none"
+skip = ["lost.optimum"]
+corpus = "batteries/selftest-lost/rounded"
+neighbours = []
+transforms = ["permute", "flip-signs", "flip-sense"]
+cases_per_round = 20
+search = 0
+
+# The first model again, where the baseline loses as much.
+[[trial]]
+name = "lost-optimum-shared"
+rounds = 1
+skipped = "lost.optimum"
+[trial.battery]
+solvers = ["faulty-lost-optimum"]
+baseline = "faulty-lost-optimum"
+skip = ["lost.optimum"]
+corpus = "batteries/selftest-lost/large"
+neighbours = []
+cases_per_round = 20
+search = 0
+
 # With `regressions` no kind has to be listed: whatever the baseline gets as wrong is skipped.
 [[trial]]
 name = "regressions-shared"

@@ -15,7 +15,7 @@ use std::collections::HashSet;
 
 /// New column or row `k` is `scale` times old column or row `source`.
 #[derive(Clone, Debug)]
-struct Link {
+pub struct Link {
     source: usize,
     scale: Q,
 }
@@ -23,7 +23,7 @@ struct Link {
 #[derive(Clone, Debug)]
 pub struct Mapped {
     pub instance: Instance,
-    cols: Vec<Link>,
+    pub cols: Vec<Link>,
     rows: Vec<Link>,
     whole: bool,
 }
@@ -48,7 +48,7 @@ impl Mapped {
 
     /// The certificates of the original instance, restated for the rewritten one.
     pub fn push(&self, certificates: &Certificates) -> Certificates {
-        let point = |x: &Vec<Q>| self.cols.iter().map(|link| &link.scale * &x[link.source]).collect();
+        let point = |x: &Vec<Q>| push(&self.cols, x);
         let multipliers = |y: &Vec<Q>| self.rows.iter().map(|link| &y[link.source] / &link.scale).collect();
         Certificates {
             point: certificates.point.as_ref().map(point),
@@ -58,6 +58,20 @@ impl Mapped {
             relaxed: certificates.relaxed.as_ref().map(|flags| self.rows.iter().map(|link| flags[link.source]).collect()),
         }
     }
+}
+
+/// The point `x` of a rewrite with the columns `links`, restated for the original instance.
+pub fn pull(links: &[Link], x: &[Q]) -> Vec<Q> {
+    let mut original = vec![q(0); x.len()];
+    for (link, value) in links.iter().zip(x) {
+        original[link.source] = value / &link.scale;
+    }
+    original
+}
+
+/// The other way round: the point `x` of the original instance, restated for the rewrite.
+pub fn push(links: &[Link], x: &[Q]) -> Vec<Q> {
+    links.iter().map(|link| &link.scale * &x[link.source]).collect()
 }
 
 /// A permutation that shrinks to the identity: `order[new] = old`.
