@@ -529,3 +529,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed by its line, which asked for at least five files and at most 0.20 of the work. Every file has a count, so the addendum's rule for missing files doesn't apply. The start is strict: probing every binary to the end goes further than today's probing does, and clique probing might find some of that more cheaply. The count doesn't measure that.
 - **Reopen if:** Clique probing in place of single probing, not after it, finds at least as many fixed columns and bounds as today's probing on these files with at most 0.80 of its counted work.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), [brief](https://ampcode.com/artifacts/ideas-outside-the-kernel-8fb9d0a5-435d-4af9-b277-53d55e0224e4), PRE-48, PRE-16, PRE-30, PRE-42, TREE-33
+
+### PRE-50 · Presolve in double-double arithmetic · Unexplored
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (thread on simplex outside the node LP kernel), from the audit of the repair set of 2026-12-25
+- **Cross-examined by:** none recorded
+- **Mechanism:** Presolve keeps every side and coefficient as one double and rounds after each reduction. A side that almost cancels keeps the rounding error of the large numbers it was made of, and later rows divide or multiply that error. The fork carries a bound on it (`rowMagnitude`, `Aerror`) and gives each rule that uses a side room for it. With sides, coefficients and implied bounds held as `HighsCDouble` until presolve ends, the error of a chain falls from about 1e-16 to about 1e-32 of the largest number in it. What is left is one rounding when the reduced model is written. Most of the room in presolve would then be needless, and so would the rules that refuse a reduction because its error is too large (`rowErrorFits` in the aggregator and `doubletonEq`, `magnifiesSideError` in sparsify).
+- **Evidence:** none yet. By the author's count, about half the commits in the repair set give a presolve rule room for a side's error. Costs to measure before anything is built: the values take twice the memory and an addition about ten times the operations. Count the share of presolve in the total time on the allowed files, and the share of `addToMatrix` and the activity sums in presolve. Postsolve reads the stored rows in doubles and has to get the same values.
+- **Decision:** open. Not before the repair set has landed.
+- **Reopen if:** not applicable
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a5a4-3e73-700a-a8ce-02a55a11bf8b)

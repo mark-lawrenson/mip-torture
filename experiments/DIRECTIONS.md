@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 3 | 1 | 14 | 1 | 11 | 47 | 77 |
 | [LP kernel](#lp-kernel) | 3 | 0 | 11 | 2 | 17 | 59 | 92 |
 | [Cuts](#cuts) | 0 | 0 | 14 | 1 | 9 | 45 | 69 |
-| [Presolve](#presolve) | 1 | 0 | 18 | 0 | 7 | 22 | 48 |
+| [Presolve](#presolve) | 1 | 0 | 18 | 1 | 7 | 22 | 49 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 18 | 32 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
 | [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 6 | 36 | 56 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 15 | 4 | 22 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 17 | 1 | 93 | 11 | 89 | 298 | 509 |
+| All | 17 | 1 | 93 | 12 | 89 | 298 | 510 |
 
 ## Tree size
 
@@ -454,6 +454,7 @@ An entry looks like this:
 | [PRE-47](directions/presolve.md#pre-47--independent-parts-below-the-root-counted-with-scips-components-handler--killed) | Independent parts below the root, counted with SCIP's components handler | Killed | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |
 | [PRE-48](directions/presolve.md#pre-48--row-propagation-in-presolve-that-uses-what-a-binary-implies-for-the-other-columns--parked) | Row propagation in presolve that uses what a binary implies for the other columns | Parked | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
 | [PRE-49](directions/presolve.md#pre-49--clique-probing-set-each-member-of-a-clique-to-1-in-turn-and-keep-what-all-cases-imply--killed) | Clique probing: set each member of a clique to 1 in turn and keep what all cases imply | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
+| [PRE-50](directions/presolve.md#pre-50--presolve-in-double-double-arithmetic--unexplored) | Presolve in double-double arithmetic | Unexplored | Opus 5.6 (thread on simplex outside the node LP kernel), from the audit of the repair set of 2026-12-25 |
 
 ## Conflict analysis
 
