@@ -112,6 +112,7 @@ a rounding error does to a solver. These families do. The table was measured on
 | `near-multiple` | rows that are a multiple of another but for a residue | 30 of 5,133 | wrong on 27 |
 | `tiny-term` | terms on either side of 1e-12, over ranges that take them to about 1e-6 | 53 of 12,531 | wrong on 47 |
 | `long-chain` | chains of free columns whose values grow almost to the largest double | an objective that is not a number, in the first minute | often wrong, right there |
+| `product-chain` | a chain of equations whose coefficients multiply in presolve, beside terms of 1e5 to 1e9 | one or two models upstream gets right, in each of three runs of `regressions` | wrong on 12% to 16% of its cases |
 
 Both repairs were tried alone: with its own, `wide-range` had 0 in 8,828 cases and `probed-link` 0
 in 3,413.
@@ -135,10 +136,17 @@ One in eight of these has tiny terms alone. Where HiGHS drops them all, the rela
 entries, and HiGHS solves it without simplex: with gaps of zero and presolve off, `08698a15a` crashed
 there (`bank/open/crash-signal-0df8e6ae`).
 
+`product-chain` is aimed: a hunt's generator of such chains was wrong once in 30,000 models, mostly
+where upstream was as well. Nearly all of its wrong models had a last term of the chain as large as the
+other large terms or larger. The family keeps that term at 0.01 to 10 times the largest other one. At
+100 times upstream searches without end until the harness runs out of restarts. A model is
+drawn again if its best point misses a row by more than 5e-7 once doubles hold the numbers. Its faults are rare and most
+runs show none: read several seeds.
+
 Both fail for `incomplete.must-solve`: no answer within the limit where upstream has one in a
 tenth of it.
 
-`extremes-heavy` draws the six families three times larger and searches for a proof of every optimum. `hunts`
+`extremes-heavy` draws the seven families three times larger and searches for a proof of every optimum. `hunts`
 gives the stored models of the hunts of 25 December 2026 to the candidate as they are, and skips
 what upstream gets as wrong. Run both before a freeze.
 

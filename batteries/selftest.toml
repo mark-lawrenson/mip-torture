@@ -197,6 +197,21 @@ time_limit = 5
 shrink_seconds = 5
 search = 0
 
+[[trial]]
+name = "product-chain"
+expect = "wrong.false-infeasible"
+[trial.battery]
+solvers = ["faulty-none"]
+families = ["product-chain"]
+runs = [1, 1]
+search = 0
+[trial.battery.policy]
+"numerical.*" = "record"
+"incomplete.no-answer" = "record"
+"crash.*" = "record"
+"wrong.*" = "record"
+"wrong.false-infeasible" = "fail"
+
 # None of them is held against HiGHS next to itself, and the family it gets right is clean.
 [[trial]]
 name = "control-regressions"

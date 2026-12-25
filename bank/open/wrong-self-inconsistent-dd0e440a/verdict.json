@@ -1,0 +1,48 @@
+{
+  "battery": "chainonly",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "-1",
+      "102013511"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 9,
+  "detail": "status optimal with objective 1.02013511e8, but the dual bound 32363948 leaves the gap open",
+  "family": "product-chain",
+  "harness": "0.1.0",
+  "id": "wrong-self-inconsistent-dd0e440a",
+  "job": 1,
+  "kind": "wrong.self-inconsistent",
+  "options": {
+    "abs_gap": "0",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "seed": "1",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-self-inconsistent-dd0e440a",
+  "round": 1,
+  "rows": 6,
+  "sandboxed": true,
+  "seed": 9002,
+  "shard": 0,
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

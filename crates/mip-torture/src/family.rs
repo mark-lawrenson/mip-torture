@@ -11,7 +11,7 @@ use hegel::TestCase;
 use mt_kernel::cert::{enumerate, Enumerated};
 use mt_kernel::model::{Col, Instance, Row, Sense};
 use mt_kernel::num::{approx, from_f64, q, ratio, Ext, Q};
-use num_traits::Zero;
+use num_traits::{Signed, Zero};
 use std::cell::Cell;
 
 /// The choices of one test case.
@@ -103,10 +103,10 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
 /// `variable-bounds` is for one presolve rule; drawn with the rest it would move every seed of every gate.
 /// `multi-knapsack` branches, and is for the tree batteries: the others keep their mix.
 /// `kinds-in-bins` has classes of like columns, which those transforms take apart too.
-/// `wide-range`, `widest-range`, `near-multiple`, `tiny-term`, `probed-link` and `long-chain` are for
-/// `extremes`: upstream fails on some of their cases too, and a battery with `regressions` holds a
+/// `wide-range`, `widest-range`, `near-multiple`, `tiny-term`, `probed-link`, `long-chain` and
+/// `product-chain` are for `extremes`: upstream fails on some of their cases too, and a battery with `regressions` holds a
 /// fork to the rest.
-pub const NAMED_FAMILIES: [(&str, Family); 14] = [
+pub const NAMED_FAMILIES: [(&str, Family); 15] = [
     ("fine-scales", fine_scales),
     ("tolerance-edge", tolerance_edge),
     ("close-costs", close_costs),
@@ -121,6 +121,7 @@ pub const NAMED_FAMILIES: [(&str, Family); 14] = [
     ("tiny-term", tiny_term),
     ("probed-link", probed_link),
     ("long-chain", long_chain),
+    ("product-chain", product_chain),
 ];
 
 fn fin(value: Q) -> Ext {
@@ -1808,6 +1809,129 @@ fn tiny_term(draw: &Draw) -> Result<Case, String> {
     priced(draw, "tiny-term", planted, rows, || q(draw.int(0, 1)))
 }
 
+/// A chain of three or four equations through which a continuous column is up to 1e11 times an integer
+/// one, beside terms of 1e6 to 1e9 in one equation, and a row that is a multiple of that equation but for
+/// a residue. Presolve works the chain into the equation, so the coefficient that arrives there is a
+/// product of rounded numbers, and its error times the integer column is near the tolerance. A solver
+/// that takes the product as exact loses the best point or calls the model infeasible.
+///
+/// The best point is found by trying every value of the integer columns but the last, which the
+/// equation settles. That nothing is better is not proven to the kernel. A model whose best point misses
+/// a row by more than half the tolerance once doubles hold its numbers is drawn again.
+fn product_chain(draw: &Draw) -> Result<Case, String> {
+    loop {
+        let Some((instance, point)) = chained_products(draw) else {
+            continue;
+        };
+        if miss_in_doubles(&instance, &point) <= decimal(5, -7) {
+            return Case::certify("product-chain", instance, Certificates { point: Some(point), ..Certificates::default() });
+        }
+    }
+}
+
+fn chained_products(draw: &Draw) -> Option<(Instance, Vec<Q>)> {
+    let (links, others) = (draw.int(3, 4) as usize, draw.int(2, 3) as usize);
+    let most = draw.pick(&[1, 2, 5, 5]);
+    let sign = || q(draw.pick(&[1, -1]));
+    // Column 0 leads the chain of columns 1 to `links`. The binaries follow and then `rest`.
+    let rest = links + others + 1;
+    let terms: Vec<Q> =
+        (0..others).map(|_| decimal(draw.int(100_000, 9_999_999), draw.int(0, 2) as i32) * q(draw.pick(&[1, 1, -1]))).collect();
+    let largest = terms.iter().map(Q::abs).max().expect("there are two terms or more");
+    let digits = || decimal(draw.int(3, 98), -draw.int(1, 3) as i32);
+    let mut steps: Vec<(Q, Q)> = (0..links)
+        .map(|_| (digits(), decimal(draw.pick(&[16, 25, 80, 125, 320, 640]), -draw.int(1, 2) as i32) * sign()))
+        .collect();
+    let whole = draw.flag();
+    let last = if draw.flag() { digits() } else { q(draw.int(1, 49)) };
+    // What one unit of column 0 adds to the equation is 0.01 to 10 times the largest other term.
+    let product: Q = steps.iter().map(|(by, over)| by / over).product::<Q>() * &last;
+    let share = &largest * decimal(draw.int(10, 99), draw.int(-3, -1) as i32);
+    steps[0].0 *= (share / product.abs()).ceil();
+    if steps[0].0 > decimal(1, 11) {
+        return None;
+    }
+    let mut values = vec![q(1)];
+    for (by, over) in &steps {
+        values.push(&values[values.len() - 1] * by / over);
+    }
+
+    let range = &largest * q(draw.pick(&[1, 2, 4]));
+    let start = q(draw.int(0, most));
+    let on: Vec<Q> = (0..others).map(|_| q(draw.int(0, 1))).collect();
+    let left = (&range * ratio(draw.int(0, 1000), 1000)).floor();
+    let equation: Vec<(usize, Q)> =
+        [(links, last)].into_iter().chain(terms.iter().cloned().enumerate().map(|(at, term)| (links + 1 + at, term))).collect();
+    let by = q(draw.pick(&[3, 7, 12, -4, -6]));
+    let mut copy: Vec<(usize, Q)> = equation.iter().map(|(col, coef)| (*col, coef * &by)).collect();
+    copy[draw.int(1, others as i64) as usize].1 += decimal(draw.int(1, 2999), -3 * draw.int(1, 3) as i32) * sign();
+    let at = |lead: &Q, on: &[Q], left: &Q| -> Vec<Q> {
+        values.iter().map(|value| value * lead).chain(on.iter().cloned()).chain([left.clone()]).collect()
+    };
+    let planted = at(&start, &on, &left);
+    let side = activity(&equation, &planted) - &left;
+    let limit = activity(&copy, &planted) - &by * &left;
+
+    let mut costs = vec![q(0); rest + 1];
+    costs[0] = q(draw.int(-9, 9));
+    costs[links + 1..rest].iter_mut().for_each(|cost| *cost = q(draw.int(-9, 9)));
+    costs[rest] = q(draw.pick(&[1, 1, -1]));
+    let tight = draw.int(0, 3) == 3;
+    let mut best: Option<(Q, Vec<Q>)> = None;
+    for lead in 0..=most {
+        for set in 0..1u32 << others {
+            let on: Vec<Q> = (0..others).map(|item| q(i64::from(set >> item & 1))).collect();
+            let without = at(&q(lead), &on, &q(0));
+            let left = activity(&equation, &without) - &side;
+            let used = activity(&copy, &without) - &by * &left;
+            if left < q(0) || left > range || (whole && !left.is_integer()) || used > limit || (tight && used != limit) {
+                continue;
+            }
+            let point = at(&q(lead), &on, &left);
+            let cost = point.iter().zip(&costs).map(|(x, cost)| x * cost).sum();
+            if best.as_ref().is_none_or(|(least, _)| cost < *least) {
+                best = Some((cost, point));
+            }
+        }
+    }
+
+    let mut bounds = vec![(q(0), q(most))];
+    bounds.extend(values[1..].iter().map(|value| (value.abs() * q(2 * most)).ceil()).map(|high| (-&high, high)));
+    bounds.extend((0..others).map(|_| (q(0), q(1))));
+    bounds.push((q(0), range));
+    let cols = bounds.into_iter().zip(costs).enumerate().map(|(index, ((lower, upper), cost))| Col {
+        name: format!("x{index}"),
+        lower: fin(lower),
+        upper: fin(upper),
+        integer: index == 0 || (index > links && index < rest) || (index == rest && whole),
+        cost,
+    });
+    let mut rows: Vec<Row> = steps
+        .into_iter()
+        .enumerate()
+        .map(|(index, (by, over))| row(index, fin(q(0)), fin(q(0)), vec![(index, -by), (index + 1, over)]))
+        .collect();
+    let with_rest = |mut coefs: Vec<(usize, Q)>, coef: Q| {
+        coefs.push((rest, coef));
+        coefs
+    };
+    rows.push(row(links, fin(side.clone()), fin(side), with_rest(equation, q(-1))));
+    rows.push(row(links + 1, if tight { fin(limit.clone()) } else { Ext::NegInf }, fin(limit), with_rest(copy, -by)));
+    Some((instance(Sense::Min, q(0), cols.collect(), rows), best.expect("the planted point is feasible").1))
+}
+
+/// The most by which `x` misses a row once doubles hold the numbers of the row and of `x`.
+fn miss_in_doubles(instance: &Instance, x: &[Q]) -> Q {
+    let read = |value: &Q| from_f64(approx(value)).expect("a number of a family is finite");
+    let misses = instance.rows.iter().map(|row| {
+        let value: Q = row.coefs.iter().map(|(col, coef)| read(coef) * read(&x[*col])).sum();
+        let below = row.lower.finite().map_or(q(0), |lower| read(lower) - &value);
+        let above = row.upper.finite().map_or(q(0), |upper| &value - read(upper));
+        below.max(above).max(q(0))
+    });
+    misses.max().unwrap_or_else(|| q(0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1911,7 +2035,9 @@ mod tests {
             "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
             "planted-witness" | "knapsack" | "multi-knapsack" | "big-m" | "set-cover" | "close-costs" | "repeated-blocks"
-            | "one-machine" | "kinds-in-bins" | "probed-link" | "long-chain" => assert!(upper.finite().is_some()),
+            | "one-machine" | "kinds-in-bins" | "probed-link" | "long-chain" | "product-chain" => {
+                assert!(upper.finite().is_some())
+            }
             "variable-bounds" => {
                 assert!(upper.finite().is_some() && (lower == upper || case.instance.cols.iter().any(|col| !col.integer)))
             }

@@ -1,0 +1,47 @@
+{
+  "battery": "regressions",
+  "certificates": {
+    "dual": [
+      "0",
+      "0",
+      "0"
+    ],
+    "farkas": null,
+    "point": [
+      "0",
+      "0",
+      "750000",
+      "0"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 4,
+  "detail": "claims z* >= 49.999999999999986, but a proven feasible point has objective 0",
+  "family": "tiny-term",
+  "harness": "0.1.0",
+  "id": "wrong-false-optimal-c763300d",
+  "job": 3,
+  "kind": "wrong.false-optimal",
+  "options": {
+    "abs_gap": "0",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "seed": "0",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-optimal-c763300d",
+  "round": 20,
+  "rows": 3,
+  "sandboxed": true,
+  "seed": 850,
+  "shard": 0,
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

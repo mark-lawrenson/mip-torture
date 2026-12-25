@@ -1,0 +1,48 @@
+{
+  "battery": "regressions",
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "1",
+      "61280716",
+      "0"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 9,
+  "detail": "claims z* >= -60401417.00000109, but a proven feasible point has objective -61280713",
+  "family": "product-chain",
+  "harness": "0.1.0",
+  "id": "wrong-false-optimal-13bb0bd5",
+  "job": 2,
+  "kind": "wrong.false-optimal",
+  "options": {
+    "abs_gap": "0",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "off",
+    "rel_gap": "0",
+    "seed": "1",
+    "threads": "2",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-optimal-13bb0bd5",
+  "round": 71,
+  "rows": 6,
+  "sandboxed": true,
+  "seed": 862,
+  "shard": 0,
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "battery": "regressions",
+  "certificates": {
+    "dual": [
+      "0",
+      "-2"
+    ],
+    "farkas": null,
+    "point": [
+      "0",
+      "2",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "1"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 8,
+  "detail": "no conclusion in 5 s, but highs-fast concluded \"optimal\" in 0.000 s with a limit of 0.5 s",
+  "family": "tiny-term",
+  "harness": "0.1.0",
+  "id": "incomplete-must-solve-e0cf79c6",
+  "job": 1,
+  "kind": "incomplete.must-solve",
+  "options": {
+    "abs_gap": "0",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "off",
+    "rel_gap": "0",
+    "seed": "0",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/incomplete-must-solve-e0cf79c6",
+  "round": 154,
+  "rows": 2,
+  "sandboxed": true,
+  "seed": 850,
+  "shard": 0,
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
