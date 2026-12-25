@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 51 | 74 |
-| [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 46 | 75 |
+| [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 47 | 76 |
 | [LP kernel](#lp-kernel) | 7 | 1 | 10 | 1 | 14 | 57 | 90 |
 | [Cuts](#cuts) | 3 | 0 | 14 | 1 | 6 | 45 | 69 |
 | [Presolve](#presolve) | 6 | 0 | 17 | 1 | 3 | 21 | 48 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 3 | 0 | 3 | 1 | 2 | 2 | 11 |
 | [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 3 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 43 | 5 | 89 | 13 | 61 | 288 | 499 |
+| All | 43 | 5 | 89 | 13 | 61 | 289 | 500 |
 
 ## Tree size
 
@@ -225,6 +225,7 @@ An entry looks like this:
 | [PAR-74](directions/parallel-search.md#par-74--run-a-trees-first-sub-mip-beside-the-tree-and-hand-its-solution-over-later--killed) | Run a tree's first sub-MIP beside the tree and hand its solution over later | Killed | Opus 5.6 (solo-worker wall thread) |
 | [PAR-75](directions/parallel-search.md#par-75--run-a-trees-later-sub-mips-one-at-a-time-on-a-thread-of-their-own--killed) | Run a tree's later sub-MIPs one at a time on a thread of their own | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 | [PAR-76](directions/parallel-search.md#par-76--search-on-beside-a-sub-mip-as-if-it-finds-nothing-and-throw-that-work-away-if-it-does--killed) | Search on beside a sub-MIP as if it finds nothing, and throw that work away if it does | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
+| [PAR-77](directions/parallel-search.md#par-77--idle-threads-take-separator-rows-inside-sub-mips-and-small-rounds-too--killed) | Idle threads take separator rows inside sub-MIPs and small rounds too | Killed | Opus 5.6 (idle-thread work-sharing thread), for the Space's request of 2026-12-24 |
 
 ## LP kernel
 
