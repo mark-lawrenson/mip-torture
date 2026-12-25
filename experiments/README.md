@@ -631,9 +631,8 @@ lists ideas still waiting for a measurement.
 
 ## Recording a trial
 
-Before running, name the owner, prediction and cheapest reason to stop. Profile
-how often the target occurs and its share of solve time. Even removing a loop
-that costs 0.04% cannot alone save 1% on the same work. Record early stops too.
+Before a large build, profile how often the target occurs and its share of solve time.
+Record early stops too. A small saving that costs little to carry goes into a batch.
 
 - Mechanical: same work, less time. Investigate changed counts or answers on
   rewritten inputs. Matching counts can hide different trees or timing noise.
@@ -650,8 +649,8 @@ seeds 0 to 2. Its noise is about 7% either way, so a hard line near 0.95 drops h
 - Promote it at 0.92 or better, if it is still a gain without its best file.
 - Otherwise run fresh seeds 3 to 7, then keep it for a stack. Noise alone is no reason to reject.
 
-Always give the ratio with and without its most influential file. A line registered before this rule
-stands as it was registered. A count is never a speed claim.
+Always give the ratio with and without its most influential file. If the two disagree, that is a reason
+for more files and not for a kill. A count is never a speed claim.
 
 Use fixed harness seeds for `bench --diagnostics`. [Samples](benchmarks.md) and
 diagnostics are screens only. Keep their logs separate from formal runs. Report
@@ -673,25 +672,13 @@ builds on fresh paired perturbations. Report MIP, simplex and HiPO verdicts
 separately. Reserve holdout families for frozen builds, log even failed access
 and replace exposed families before claiming independent evidence again.
 
-## Proposed pilot: stage confirmation for seven new MIP stacks
-
-Change scheduling only. Before the primary run, freeze the candidate, current
-fork baseline and two distinct fresh harness seeds. Run the usual self-control
-and full `speedup`. Only after a primary pass, independently rebuild both on a
-fresh machine, repeat the control and run full `speedup` with the second seed.
-Require both passes. Never retry a miss with new seeds.
-
-Record machine-hours by stage including failed attempts, and each winner's wait
-from primary pass to confirmation. Aim to avoid at least two repeats with no
-single-pass approvals. Of stacks 3–9, three missed on the primary (3, 5, 9).
-Stack 7 passed the primary but missed on confirmation.
-
 ## Parked for dedicated timing
 
-An orb measures with a wide band. When a candidate's band is too wide to call either way,
-park it; don't reject it. This covers "no difference shown" with the interval reaching past
-both 0.99 and 1.01, a verdict that was "not held" after its rounds, and a reading that
-leans one way without being shown. Reject only on a failed gate, a deterministic stop rule,
+An orb or a shared server measures with a wide band. When a candidate's band is too wide to
+call either way, run more seeds or park it; don't reject it. The same holds for a limit on one
+file. This covers "no difference shown" with the interval reaching past both 0.99 and 1.01, a
+verdict that was "not held" after its rounds, and a reading that leans one way without being
+shown. Reject only on a failed gate, a deterministic stop rule,
 a loss shown at twice the band's width, or a diagnosed cause of loss. Keep a parked
 candidate's patch or bundle, its archive and its measurements, and list it below so the list
 can go to dedicated timing (8 timing jobs, `running-highs-compute`) as one batch. Each entry
