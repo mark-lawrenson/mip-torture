@@ -33,7 +33,7 @@ full source build, run `toolchain/build.sh` with an empty `MT_TOOLCHAIN`.
 target/release/mip-torture run light     # 2 min, generated models
 target/release/mip-torture run wide      # 2 min, a few hundred columns
 target/release/mip-torture run extremes  # 2 min, numbers far apart: portable and v3
-target/release/mip-torture run regressions # 2 min, wrong where upstream is right: portable and v3
+target/release/mip-torture run regressions # 2 min, wrong where upstream is right: portable and v3, five seeds before a freeze
 target/release/mip-torture run cycles    # 2 min, up to 1,200 binaries
 target/release/mip-torture run gate      # 30 min, full reference gate
 target/release/mip-torture run corpus    # 4 min, real MIPLIB models
@@ -140,8 +140,12 @@ there (`bank/open/crash-signal-0df8e6ae`).
 where upstream was as well. Nearly all of its wrong models had a last term of the chain as large as the
 other large terms or larger. The family keeps that term at 0.01 to 10 times the largest other one. At
 100 times upstream searches without end until the harness runs out of restarts. A model is
-drawn again if its best point misses a row by more than 5e-7 once doubles hold the numbers. Its faults are rare and most
-runs show none: read several seeds.
+drawn again if its best point misses a row by more than 5e-7 once doubles hold the numbers.
+
+**Before a freeze a head needs five seeds of `regressions` or more, each on the portable and the v3 build.**
+That takes 20 minutes. At least one seed has to be new to the head and to whoever repaired it. One run
+often misses a fault: on `505778fdf`, five seeds found nine models that fail at every solver seed, and no
+seed found more than three of them. A change to the fork still takes one seed on each build.
 
 Both fail for `incomplete.must-solve`: no answer within the limit where upstream has one in a
 tenth of it.
