@@ -656,3 +656,14 @@ A run at seed 2026122391 was stopped before it finished and is not counted. It h
 - **Decision:** Closed by the rule: line 1 is missed without the best file, and a build would get less than this ceiling. No option was built. The early search keeps its worth for the user, who has a solution sooner.
 - **Reopen if:** An early search finds clearly better solutions on large files than `1e4ae2e03` does. Then count again on fresh files, since these 52 are seen now.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2ab25-e7f3-727c-ac72-047f6c1739c9), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), [early search](https://ampcode.com/threads/T-01a2ab16-51b9-7525-a156-47144197c8fb), HEUR-12, HEUR-17, HEUR-44, HEUR-50, HEUR-56, HEUR-57, PAR-78
+
+### HEUR-59 · Charge the lanes more for boxes on large models · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (thread on ideas outside the node LP kernel), after a profile of 45 long models
+- **Cross-examined by:** the coordinator (Opus 5.6) set the lines before the count and read its table
+- **Mechanism:** HEUR-37's lanes should use only idle time, but on some large models the search waits for them. The counted clock was thought to charge a box too little there: a matrix entry costs the same whatever the size of the model, `setBounds` pays for half of a column, and `fixColumns` pays nothing for a column that is fixed already. New prices would make a lane stop sooner. PAR-68 asked for even prices of the main thread's work at the root; this is about the lanes' own. Also called: lane prices, `lanes/price`, `MT_LANE_LOG`.
+- **Evidence:** *Profile, `1bf797e86`, 8 threads, 300 s, seed 0:* in 3.0% (1.1 to 5.9%) of the wall of 45 models only lanes work, and on seven of them it is more than 5%. *Count, log-only build `c65247844`, 100 s:* **a counted second of a lane takes 0.80 s on those seven files and 0.75 s on five controls, a ratio of 1.06 against a line of 2.** The seven range from 0.24 on neos-1603965 to 1.39 on neos-4966258-blicks, the controls from 0.61 to 1.08. Single steps are uneven: over the 14 files with a log, starting a box's LP takes 2.6 to 7.0 s for a counted second and searching it 0.1 to 1.1. Lanes alone still hold 49.5% of the wall on neos-565672 and 11.4% on opm2-z12-s8.
+- **Decision:** Killed at its count. No price was changed. Lanes aren't charged less on the files where the search waits for them, so new prices wouldn't end the waiting.
+- **Reopen if:** Another reason for the waits is found and a price of a single step is part of it.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), HEUR-37, PAR-68, PAR-77

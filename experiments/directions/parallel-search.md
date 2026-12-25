@@ -446,12 +446,12 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** Parallel search
 - **Proposed by:** Opus 5.5 (research coordination), as brief 26
-- **Cross-examined by:** Fable 5.2 predicted which kill line would fire; the brief 25 trace (Opus 5.5) confirmed it
+- **Cross-examined by:** Fable 5.2 predicted which kill line would fire; the brief 25 trace (Opus 5.5) confirmed it; the coordinator (Opus 5.6) set the lines of the second count and read its table
 - **Mechanism:** Every sub-MIP uses one worker, because `getMaxNumWorkers()` returns 1 for it. Let a root sub-MIP search its tree with the seven idle cores.
-- **Evidence:** 11 files at 8 threads, seed 0. A root sub-MIP's wall is 78.5% nested sub-MIPs, 14.0% its own root and 5.8% its own tree, against a line of 40%. Only 1.09 threads are runnable during root sub-MIPs.
-- **Decision:** Killed at its count and not built. The time is in nested sub-MIPs, not in the tree that would run in parallel. The ledger and its briefs number this 26 and the anatomy count 25; early messages have them the other way round.
-- **Reopen if:** Sub-MIPs stop nesting deeply, for example under an effort rule, so their own trees dominate.
-- **Links:** [ledger L131](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L131), [ledger L132](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L132), [thread](https://ampcode.com/threads/T-01a29328-315d-724c-98a8-1bb6492ffc58)
+- **Evidence:** 11 files at 8 threads, seed 0. A root sub-MIP's wall is 78.5% nested sub-MIPs, 14.0% its own root and 5.8% its own tree, against a line of 40%. Only 1.09 threads are runnable during root sub-MIPs. *Counted again on 2026-12-25, after HEUR-04 had limited the nesting:* `c65247844`, 20 files at 8 threads, 100 s, seed 0. **On the eight files where lone sub-MIPs hold at least 5% of the wall, their own tree is 7% of that wall, line 40%. With that tree on eight threads without loss 0.994 of the time would be left over 45 files, line 0.95.** Their own presolve and root take 47% and nested sub-MIPs 46%.
+- **Decision:** Killed at its count and not built. The time is in nested sub-MIPs, not in the tree that would run in parallel. The second count closes it again: nested sub-MIPs take less than before, but the rest is presolve and root, not the tree. The ledger and its briefs number this 26 and the anatomy count 25; early messages have them the other way round.
+- **Reopen if:** A lone sub-MIP's own tree holds at least 40% of its wall. Less nesting alone doesn't bring that about: HEUR-04 landed, and it is 7%.
+- **Links:** [ledger L131](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L131), [ledger L132](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L132), [thread](https://ampcode.com/threads/T-01a29328-315d-724c-98a8-1bb6492ffc58), [second count](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), HEUR-04, HEUR-59
 
 ### PAR-42 · Run root reduced cost and RENS as two parallel tasks · Killed
 

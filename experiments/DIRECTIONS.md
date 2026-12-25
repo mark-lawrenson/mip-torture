@@ -61,11 +61,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 1 | 0 | 18 | 1 | 7 | 24 | 51 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
-| [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 6 | 37 | 57 |
+| [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 6 | 38 | 58 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 15 | 4 | 22 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 18 | 0 | 95 | 13 | 89 | 305 | 520 |
+| All | 18 | 0 | 95 | 13 | 89 | 306 | 521 |
 
 ## Tree size
 
@@ -587,6 +587,7 @@ An entry looks like this:
 | [HEUR-56](directions/primal-lns.md#heur-56--feasibility-jump-on-the-original-model-while-presolve-runs--active) | Feasibility Jump on the original model while presolve runs | Active | Claude (thread "good plans quickly") |
 | [HEUR-57](directions/primal-lns.md#heur-57--fix-and-propagate-dives-on-the-original-model-before-any-lp--active) | Fix-and-propagate dives on the original model, before any LP | Active | Claude (thread "good plans quickly") |
 | [HEUR-58](directions/primal-lns.md#heur-58--give-the-early-searchs-solution-to-the-mip-search-before-the-root-node--killed) | Give the early search's solution to the MIP search before the root node | Killed | the coordinator (Opus 5.6), as a question to the new adaptive mechanisms thread |
+| [HEUR-59](directions/primal-lns.md#heur-59--charge-the-lanes-more-for-boxes-on-large-models--killed) | Charge the lanes more for boxes on large models | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), after a profile of 45 long models |
 
 ## Structural
 
