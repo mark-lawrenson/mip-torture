@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 10 | 3 | 6 | 55 | 77 |
-| [Parallel search](#parallel-search) | 3 | 0 | 14 | 1 | 11 | 47 | 76 |
+| [Parallel search](#parallel-search) | 3 | 0 | 15 | 1 | 11 | 46 | 76 |
 | [LP kernel](#lp-kernel) | 4 | 0 | 11 | 1 | 16 | 59 | 91 |
 | [Cuts](#cuts) | 0 | 0 | 14 | 1 | 9 | 45 | 69 |
 | [Presolve](#presolve) | 1 | 0 | 18 | 0 | 7 | 22 | 48 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 15 | 4 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 16 | 0 | 91 | 11 | 88 | 298 | 504 |
+| All | 16 | 0 | 92 | 11 | 88 | 297 | 504 |
 
 ## Tree size
 
@@ -228,7 +228,7 @@ An entry looks like this:
 | [PAR-74](directions/parallel-search.md#par-74--run-a-trees-first-sub-mip-beside-the-tree-and-hand-its-solution-over-later--killed) | Run a tree's first sub-MIP beside the tree and hand its solution over later | Killed | Opus 5.6 (solo-worker wall thread) |
 | [PAR-75](directions/parallel-search.md#par-75--run-a-trees-later-sub-mips-one-at-a-time-on-a-thread-of-their-own--killed) | Run a tree's later sub-MIPs one at a time on a thread of their own | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 | [PAR-76](directions/parallel-search.md#par-76--search-on-beside-a-sub-mip-as-if-it-finds-nothing-and-throw-that-work-away-if-it-does--killed) | Search on beside a sub-MIP as if it finds nothing, and throw that work away if it does | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
-| [PAR-77](directions/parallel-search.md#par-77--idle-threads-take-separator-rows-inside-sub-mips-and-small-rounds-too--killed) | Idle threads take separator rows inside sub-MIPs and small rounds too | Killed | Opus 5.6 (idle-thread work-sharing thread), for the Space's request of 2026-12-24 |
+| [PAR-77](directions/parallel-search.md#par-77--idle-threads-take-separator-rows-inside-sub-mips-and-small-rounds-too--parked) | Idle threads take separator rows inside sub-MIPs and small rounds too | Parked | Opus 5.6 (idle-thread work-sharing thread), for the Space's request of 2026-12-24 |
 
 ## LP kernel
 
