@@ -107,12 +107,14 @@ target/release/mip-torture run light      # every change: 2 minutes, no referenc
 target/release/mip-torture run wide       # every change: 2 minutes, instances of a few hundred columns
 target/release/mip-torture run edge       # presolve, LP kernel or node LPs changed: does it still work to 1e-6?
 target/release/mip-torture run extremes   # every change: 2 minutes, numbers far apart; nothing is skipped
-target/release/mip-torture run regressions # every change: 2 minutes, wrong where upstream is right?
-                                          # these two on a v3 build as well: see "Two builds" in HARNESS.md
+target/release/mip-torture run regressions # background/post-freeze: 2 minutes, wrong where upstream is right?
+                                          # portable and v3 builds (see "Two builds" in HARNESS.md);
                                           # `extremes` blocks a landing from the one that brings the repairs of
-                                          # f5dbdf77, f62e9585, 0e139390 and 7050e4db, `regressions` once it passes too
-target/release/mip-torture run extremes-heavy # before a freeze: the same families larger, 30 minutes
-target/release/mip-torture run hunts      # before a freeze: 1,058 models that some build got wrong
+                                          # f5dbdf77, f62e9585, 0e139390 and 7050e4db; `regressions`,
+                                          # `extremes-heavy` and `hunts` run in the background and do not
+                                          # block a freeze unless a finding could invalidate the full run
+target/release/mip-torture run extremes-heavy # background/post-freeze: the same families larger, 30 minutes
+target/release/mip-torture run hunts      # background/post-freeze: 1,058 models that some build got wrong
 target/release/mip-torture run gate       # before accepting: 30 minutes, reference and must-solve
 target/release/mip-torture run corpus     # real instances, each once: see "The corpus"
 target/release/mip-torture speedup fast   # is it faster on small models? six minutes

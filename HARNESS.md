@@ -33,7 +33,7 @@ full source build, run `toolchain/build.sh` with an empty `MT_TOOLCHAIN`.
 target/release/mip-torture run light     # 2 min, generated models
 target/release/mip-torture run wide      # 2 min, a few hundred columns
 target/release/mip-torture run extremes  # 2 min, numbers far apart: portable and v3
-target/release/mip-torture run regressions # 2 min, wrong where upstream is right: portable and v3, five seeds before a freeze
+target/release/mip-torture run regressions # 2 min, background/post-freeze: portable and v3
 target/release/mip-torture run cycles    # 2 min, up to 1,200 binaries
 target/release/mip-torture run gate      # 30 min, full reference gate
 target/release/mip-torture run corpus    # 4 min, real MIPLIB models
@@ -142,18 +142,23 @@ other large terms or larger. The family keeps that term at 0.01 to 10 times the 
 100 times upstream searches without end until the harness runs out of restarts. A model is
 drawn again if its best point misses a row by more than 5e-7 once doubles hold the numbers.
 
-**Before a freeze a head needs five seeds of `regressions` or more, each on the portable and the v3 build.**
-That takes 20 minutes. At least one seed has to be new to the head and to whoever repaired it. One run
-often misses a fault: on `505778fdf`, five seeds found nine models that fail at every solver seed, and no
-seed found more than three of them. A change to the fork still takes one seed on each build.
+**`regressions`, `extremes-heavy` and `hunts` run in the background and do not block a freeze**
+(the owner's rule, 25 December 2026: only defects that real benchmark models can plausibly hit with
+default options and could invalidate the full Mittelmann-method run block a freeze; synthetic
+extreme-number edge cases are repaired in the background). When checking `regressions`, five seeds
+on portable and v3 catch faults that one seed misses (`505778fdf` had nine failing models across
+five seeds, with at most three in any one seed).
 
 Both fail for `incomplete.must-solve`: no answer within the limit where upstream has one in a
-tenth of it. An "Unknown" that no solver of doubles can avoid still fails: see
-[when "Unknown" is the right answer](experiments/undecidable-unknown/RULE.md).
+tenth of it. For judging faults against upstream 1.16.1, one ten-seed comparison using the
+harness's verdict replaces the earlier per-model exception rules; a model may be excused with one
+line of reason and a twin file ([`experiments/undecidable-unknown/RULE.md`](experiments/undecidable-unknown/RULE.md))
+is optional.
 
 `extremes-heavy` draws the seven families three times larger and searches for a proof of every optimum. `hunts`
 gives the stored models of the hunts of 25 December 2026 to the candidate as they are, and skips
-what upstream gets as wrong. Run both before a freeze.
+what upstream gets as wrong. Both run in the background and are repaired after a freeze unless a
+finding could hit real benchmark models.
 
 ### Optima lost inside the tolerance (`lost.optimum`)
 
