@@ -1,0 +1,41 @@
+{
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": [
+      "762",
+      "10",
+      "199",
+      "58",
+      "4",
+      "41/10",
+      "4394/5",
+      "64",
+      "2"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 9,
+  "detail": "claims z* >= +inf, but a proven feasible point has objective -920.2",
+  "family": "judge:chain67349",
+  "harness": "0.1.0",
+  "id": "wrong-false-infeasible-acfc3620",
+  "kind": "wrong.false-infeasible",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "off",
+    "rel_gap": "0",
+    "seed": "0",
+    "threads": "1",
+    "time_limit": "60"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-infeasible-acfc3620",
+  "rows": 6,
+  "solver": "candidate",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

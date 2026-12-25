@@ -80,13 +80,16 @@ faster):
   merges interchangeable columns. All **49** recorded
   failing MIP cases of upstream HiGHS 1.16.1 in `batteries/skips.toml` are now
   fixed on `master`.
-- Fifteen regressions from accepted fork changes have been recorded in total (twelve
+- Sixteen regressions from accepted fork changes have been recorded in total (twelve
   in HiPO, one in IPX, one MIP clique-table crash fixed in [`cdb210c`](https://github.com/mark-lawrenson/HiGHS/commit/cdb210c74c7ffca692918d8b277544e4224df220),
-  and one primal-simplex issue fixed in [`fb6cefc`](https://github.com/mark-lawrenson/HiGHS/commit/fb6cefc41c6dba1e19ec77e13d1454831352fc5a));
-  all but one are fixed: HiPO gives no answer on `cd3c9b88`, an infeasible LP of one
-  column, for which upstream gives an infeasible point. `master` still
-  has other known open faults, among them false "infeasible" answers on some
-  generated models with terms of 1e9 or more, and the failures in `bank/open/`.
+  one primal-simplex issue fixed in [`fb6cefc`](https://github.com/mark-lawrenson/HiGHS/commit/fb6cefc41c6dba1e19ec77e13d1454831352fc5a),
+  and one in the MIP solver's bound propagation);
+  all but two are fixed: HiPO gives no answer on `cd3c9b88`, an infeasible LP of one
+  column, for which upstream gives an infeasible point,
+  and without presolve the MIP solver calls the feasible model `acfc3620` infeasible.
+  `master` still has other known
+  open faults, among them false "infeasible" answers on some generated models with
+  terms of 1e9 or more, and the failures in `bank/open/`.
 - Ideas that failed to hold: a faster clique lookup matched unmodified MIPLIB
   files yet ran 1.4–1.7× slower on rewritten neighbours; branching, heuristic
   budget, and deterministic work-clock tweaks failed to beat random-seed noise.
@@ -222,7 +225,7 @@ excused and every fork build must pass it.
 All **49** recorded failing MIP cases of upstream 1.16.1 in `batteries/skips.toml`
 (covering wrong optima, false infeasibility, inconsistent dual bounds, solve
 errors, and an endless cover loop) are fixed on `master`, leaving **0 open**
-there. `bank/open/` holds 7 more wrong answers and an LP without an answer, whose causes
+there. `bank/open/` holds 8 more wrong answers and an LP without an answer, whose causes
 are not repaired yet.
 Early representative cases:
 
