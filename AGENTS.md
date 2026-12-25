@@ -87,6 +87,8 @@ target/release/mip-torture run edge       # presolve, LP kernel or node LPs chan
 target/release/mip-torture run extremes   # every change: 2 minutes, numbers far apart; nothing is skipped
 target/release/mip-torture run regressions # every change: 2 minutes, wrong where upstream is right?
                                           # these two on a v3 build as well: see "Two builds" in HARNESS.md
+                                          # `extremes` blocks a landing from the one that brings the repairs of
+                                          # f5dbdf77, f62e9585, 0e139390 and 7050e4db, `regressions` once it passes too
 target/release/mip-torture run extremes-heavy # before a freeze: the same families larger, 30 minutes
 target/release/mip-torture run hunts      # before a freeze: 1,058 models that some build got wrong
 target/release/mip-torture run gate       # before accepting: 30 minutes, reference and must-solve

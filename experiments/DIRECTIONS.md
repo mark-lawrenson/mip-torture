@@ -63,9 +63,9 @@ An entry looks like this:
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
 | [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 6 | 38 | 58 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
-| [Measurement](#measurement) | 1 | 0 | 2 | 0 | 15 | 4 | 22 |
+| [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 18 | 0 | 95 | 13 | 89 | 306 | 521 |
+| All | 18 | 0 | 95 | 13 | 90 | 306 | 522 |
 
 ## Tree size
 
@@ -631,7 +631,7 @@ An entry looks like this:
 | [MEAS-20](directions/measurement.md#meas-20--what-eight-real-threads-pay-in-cycles-for-the-work-of-eight-simulated-workers--killed) | What eight real threads pay in cycles for the work of eight simulated workers | Killed | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |
 | [MEAS-21](directions/measurement.md#meas-21--does-a-tree-node-get-dearer-through-a-run-on-hard-files--killed) | Does a tree node get dearer through a run on hard files | Killed | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |
 | [MEAS-23](directions/measurement.md#meas-23--the-mipfeas-score-from-our-own-logs--parked) | The MIPFEAS score from our own logs | Parked | Claude (thread "good plans quickly") |
-| [MEAS-24](directions/measurement.md#meas-24--gates-for-numbers-far-apart-and-why-the-faults-of-december-got-through--landed) | Gates for numbers far apart, and why the faults of December got through | Landed | the owner, through the HiGHS Research Space |
+| [MEAS-24](directions/measurement.md#meas-24--gates-for-numbers-far-apart-and-why-the-faults-of-december-got-through--landed) | Gates for numbers far apart, and why the faults of December got through | Landed | the owner, through the HiGHS Research Space; Opus 5.6 (harness gaps) built it on the generators and models of the fault hunts |
 
 ## Rust port
 
