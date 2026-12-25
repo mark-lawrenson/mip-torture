@@ -965,15 +965,16 @@ upstream = "1.16.1"
 entry = "incomplete-no-answer-167d2f6a"
 bank = "bank/lp"
 solver = ["highs-hipo-ref", "highs-hipo-ref64"]
+fixed = "22defecd7"
 about = """
 2 columns, 25 rows, lp-optimum. HiPO finds a primal-dual feasible point and is ready for
 crossover, and crossover then runs to the time limit of 5 seconds, at 32 and 64 bits.
 System choose or normaleq with crossover on; the augmented system, or crossover off,
 solves it. Presolve off. Upstream on OpenBLAS solves it. The fork at 9487c0d57 on
 reference BLAS gives the same answer.
-The fork at 442ef5fb7 solves it at 32 and 64 bits, but the fault is open: since 2e2ca480d HiPO ends
-at another point. From the old one IPX makes no progress and doesn't stop, 152,445 iterations in
-5 seconds on the fork at 0161a0e89, and its code is the same at 442ef5fb7."""
+The fork at 442ef5fb7 solves it at 32 and 64 bits, because since 2e2ca480d HiPO ends at another
+point. From the old one IPX makes no progress and doesn't stop, 152,445 iterations in
+5 seconds on the fork at 0161a0e89. 22defecd7 stops IPX after 50 iterations without progress."""
 
 [[skip]]
 kind = "incomplete.no-answer"

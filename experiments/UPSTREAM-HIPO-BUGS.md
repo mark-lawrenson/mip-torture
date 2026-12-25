@@ -97,3 +97,15 @@ Regularisation was not tested against the race: a run with HiPO's dual regularis
 **Reproduce:** `check/instances/hipo-far-ray.mps` in the fork, 8 columns and 20 rows, with `solver=hipo, hipo_system=augmented, presolve=off, run_crossover=off, threads=1`.
 
 **Fix:** fork commit `442ef5fb7`. When HiPO finds an LP dual infeasible it reports the activities of the point itself, so that only the bounds it breaks count. That gives "Unbounded" for 470 of the 600. In the others the point breaks a bound by more than 1e-7, or by a lot. The unit case `test-hipo-far-ray` fails without it.
+
+## IPX doesn't stop when rounding keeps a residual where it is
+
+**Affects:** upstream HiGHS 1.16.1 and the fork up to `2d12c4104`.
+
+**Symptom:** HiPO hands its point to IPX for crossover, and IPX runs until the time limit. On `bank/lp/upstream/incomplete-no-answer-167d2f6a`, 2 columns and 25 rows, the fork at `0161a0e89` makes 152,445 iterations in 5 seconds on reference BLAS. 1.16.1 gives no answer there either.
+
+**Cause:** `IPM::MakeStep` in `highs/ipm/ipx/ipm.cc` counts bad iterations, and `IPM::Driver` stops at five in a row. A step of medium length sets the count back to zero, also if it changed nothing. The point here has duals of 4e9, so rounding keeps the dual residual at 0.0078 whatever step IPX takes. Every few iterations the dual step has a medium length, and the count starts again.
+
+**Reproduce:** the unit case `test-ipx-no-progress` in the fork gives IPX that point. Built against 1.16.1 it ends at its limit of 1,000 iterations. A solve reaches the point only on reference BLAS, and in the fork only before `2e2ca480d`.
+
+**Fix:** fork commit `22defecd7`. IPX also ends with "no progress" after 50 iterations in a row in which neither residual, nor the complementarity gap, nor the objective gap fell to 0.9 of its best value. In 4,135,564 generated runs none went that long, so the answers there are the same.

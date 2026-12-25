@@ -69,7 +69,7 @@ faster):
   it won all 15 decided long pairs and solved 18 of 18 models within 300 s
   (upstream solved 14); against the prior fork build (`d1febfb`) it passed all
   three batteries twice (`0.891` and `0.8361` on long models).
-- Since `cecf8de`, `master` (now at [`2d12c4104`](https://github.com/mark-lawrenson/HiGHS/commit/2d12c41047d1346af9f5fc0498d61e9a48b662b0))
+- Since `cecf8de`, `master` (now at [`22defecd7`](https://github.com/mark-lawrenson/HiGHS/commit/22defecd783f07ea570adadae97161980613dfdb))
   has landed a set of repairs and small savings ([`50d4ff859`](https://github.com/mark-lawrenson/HiGHS/commit/50d4ff85903bffda6489dcd9dfaa0e3cd9795142)),
   a `HighsTreeSearch` refactor, root LP hand-off to HiPO/IPX, and extensive
   presolve, simplex, clique-table, and restart correctness fixes through
@@ -80,13 +80,13 @@ faster):
   merges interchangeable columns. All **49** recorded
   failing MIP cases of upstream HiGHS 1.16.1 in `batteries/skips.toml` are now
   fixed on `master`.
-- Twelve regressions from accepted fork changes have been recorded in total (ten
-  in HiPO, one MIP clique-table crash fixed in [`cdb210c`](https://github.com/mark-lawrenson/HiGHS/commit/cdb210c74c7ffca692918d8b277544e4224df220),
+- Fourteen regressions from accepted fork changes have been recorded in total (eleven
+  in HiPO, one in IPX, one MIP clique-table crash fixed in [`cdb210c`](https://github.com/mark-lawrenson/HiGHS/commit/cdb210c74c7ffca692918d8b277544e4224df220),
   and one primal-simplex issue fixed in [`fb6cefc`](https://github.com/mark-lawrenson/HiGHS/commit/fb6cefc41c6dba1e19ec77e13d1454831352fc5a));
-  all twelve are fixed. `master` still has known open faults, among them false
-  "infeasible" answers on some generated models with terms of 1e9 or more, the
-  failures in `bank/open/`, and a point from which IPX, which does HiPO's
-  crossover, runs on to the time limit.
+  all but one are fixed: HiPO gives no answer on `37ca3642`, a small LP that misses
+  feasibility by 3.8e-6. `master` still has other known open faults, among them false
+  "infeasible" answers on some generated models with terms of 1e9 or more, and the
+  failures in `bank/open/`.
 - Ideas that failed to hold: a faster clique lookup matched unmodified MIPLIB
   files yet ran 1.4–1.7× slower on rewritten neighbours; branching, heuristic
   budget, and deterministic work-clock tweaks failed to beat random-seed noise.
@@ -111,15 +111,16 @@ prior fork build (`0592079`) across every LP battery:
 | `hipo-holdout` (run once) | **0.7734** (0.7343–0.8168) | 9 held-out Netlib LPs |
 
 Upstream HiGHS 1.16.1's HiPO produces wrong answers, crashes, and stalls on small
-generated LPs (`bank/lp/upstream/`). The fork fixes **38 upstream HiPO skips**
+generated LPs (`bank/lp/upstream/`). The fork fixes **39 upstream HiPO skips**
 (all wrong-answer, crash, error, and several stall cases) and **1 simplex
 postsolve error** ([`184c44c`](https://github.com/mark-lawrenson/HiGHS/commit/184c44c91b59ca86a8054cdd73d7ee2ba8880be6))
 in `batteries/skips.toml`, plus two stall cases in Batch 18
 ([`cc9d0efb8`](https://github.com/mark-lawrenson/HiGHS/commit/cc9d0efb85c87e27c0a5db005bcdaf3b7f62ebfb))
-and all 10 HiPO fork regressions logged in
+and 10 of the 11 HiPO fork regressions logged in
 [experiments/README.md](experiments/README.md#regressions-from-accepted-changes).
-Two upstream HiPO and three upstream simplex `incomplete.no-answer` skips, plus
-three upstream IPX skips, remain open.
+One upstream HiPO and three upstream simplex `incomplete.no-answer` skips, three
+upstream IPX skips and a false "infeasible" that every LP solver of upstream gives
+remain open.
 
 ### The Rust port on the full MIPLIB 2017 benchmark
 
@@ -221,7 +222,8 @@ excused and every fork build must pass it.
 All **49** recorded failing MIP cases of upstream 1.16.1 in `batteries/skips.toml`
 (covering wrong optima, false infeasibility, inconsistent dual bounds, solve
 errors, and an endless cover loop) are fixed on `master`, leaving **0 open**
-there. `bank/open/` holds 6 more wrong answers whose causes are not repaired yet.
+there. `bank/open/` holds 6 more wrong answers and an LP without an answer, whose causes
+are not repaired yet.
 Early representative cases:
 
 | Case | Cols | HiGHS 1.16.1 says | Proven fact | Status in fork |

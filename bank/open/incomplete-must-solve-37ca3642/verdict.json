@@ -1,0 +1,55 @@
+{
+  "battery": "hipo",
+  "certificates": {
+    "dual": null,
+    "farkas": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "256"
+    ],
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 6,
+  "detail": "no conclusion in 5 s, but highs-hipo concluded \"infeasible\" in 0.001 s with a limit of 0.5 s",
+  "family": "lp-infeasible",
+  "harness": "0.1.0",
+  "id": "incomplete-must-solve-37ca3642",
+  "job": 0,
+  "kind": "incomplete.must-solve",
+  "options": {
+    "abs_gap": "0",
+    "hipo_system": "choose",
+    "presolve": "off",
+    "rel_gap": "0",
+    "run_crossover": "off",
+    "solver": "hipo",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/incomplete-must-solve-37ca3642",
+  "round": 430,
+  "rows": 15,
+  "sandboxed": true,
+  "seed": 8901,
+  "shard": 0,
+  "solver": "candidate-hipo",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
