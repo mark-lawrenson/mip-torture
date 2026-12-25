@@ -8,7 +8,7 @@ import sys
 from fractions import Fraction
 from pathlib import Path
 
-SETTINGS = ["exact enable TRUE", "separating emphasis off", "exact safedbmethod e", "limits gap 0", "limits absgap 0", "limits time 60"]
+SETTINGS = ["exact enable TRUE", "separating emphasis off", "exact safedbmethod e", "limits gap 0", "limits absgap 0", "limits time 60", "numerics feastol 1e-9"]
 
 
 def number(word):
