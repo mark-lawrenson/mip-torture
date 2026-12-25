@@ -80,13 +80,14 @@ faster):
   merges interchangeable columns. All **49** recorded
   failing MIP cases of upstream HiGHS 1.16.1 in `batteries/skips.toml` are now
   fixed on `master`.
-- Sixteen regressions from accepted fork changes have been recorded in total (twelve
+- Nineteen regressions from accepted fork changes have been recorded in total (twelve
   in HiPO, one in IPX, one MIP clique-table crash fixed in [`cdb210c`](https://github.com/mark-lawrenson/HiGHS/commit/cdb210c74c7ffca692918d8b277544e4224df220),
   one primal-simplex issue fixed in [`fb6cefc`](https://github.com/mark-lawrenson/HiGHS/commit/fb6cefc41c6dba1e19ec77e13d1454831352fc5a),
-  and one in the MIP solver's bound propagation);
-  all but two are fixed: HiPO gives no answer on `cd3c9b88`, an infeasible LP of one
+  one in the MIP solver's bound propagation, and three in MIP solves with presolve);
+  all but five are fixed: HiPO gives no answer on `cd3c9b88`, an infeasible LP of one
   column, for which upstream gives an infeasible point,
-  and without presolve the MIP solver calls the feasible model `acfc3620` infeasible.
+  and the MIP solver gets four small generated models wrong, `acfc3620` without
+  presolve and `7aec6af3`, `743cfdd7` and `fa93b301` with it.
   `master` still has other known
   open faults, among them false "infeasible" answers on some generated models with
   terms of 1e9 or more, and the failures in `bank/open/`.

@@ -725,11 +725,15 @@ and fill in the fix when it lands. Count only shipped changes, not trials.
 | 37ca3642 | LP, no answer without presolve and crossover | `1d4825b6d` (HiPO regularisation, LP-68) | 2026-12-25 | `9c00459b6` |
 | cd3c9b88 | LP, no answer without presolve and crossover; 1.16.1 gives an infeasible point | HiPO regularisation (LP-68), not bisected | 2026-12-25 | open, in `bank/open` |
 | acfc3620 | MIP, false infeasible without presolve | `fbd2cbf76` (rounding set, PRE-11 (49)) | 2026-12-25 | open, in `bank/open`; the propagation commit of the milestone stack repairs it |
+| 7aec6af3 | MIP, false infeasible with presolve | `b76871b75` (Doubleton equation: give the column its value if the other one is fixed) | 2026-12-24 | open, in `bank/open` |
+| 743cfdd7 | MIP, false infeasible with presolve | `b76871b75` (Doubleton equation: give the column its value if the other one is fixed) | 2026-12-24 | open, in `bank/open` |
+| fa93b301 | MIP, false optimal with presolve | not bisected, older than `50d4ff859` | 2026-12-24 | open, in `bank/open` |
 | unit case `test-clique-loses-all-members` | MIP, crash | `ccf0ad9` (clique merging) | 2026-12-24 | `cdb210c` |
 | unit case `infeasibility-proof-perturbed-costs` | LP, no answer without presolve | `bd482a1` (infeasibility proofs) | 2026-12-24 | `fb6cefc` |
 
-Twelve are in HiPO, the interior point LP solver, one is in IPX, one in primal simplex, one in the
-clique table of the MIP solver and one in its bound propagation. Two are open, `cd3c9b88` and
-`acfc3620`. Six of the sixteen go back to four HiPO changes in the same three days, and one of those
-changes was itself a fix, as `fbd2cbf76` was. Upstream bugs that the fork fixed are
+Twelve are in HiPO, the interior point LP solver, one is in IPX, one in primal simplex and five in the
+MIP solver: one in the clique table, one in bound propagation and three with presolve. Five are open:
+`cd3c9b88`, `acfc3620`, `7aec6af3`, `743cfdd7` and `fa93b301`. Six of the nineteen go back to four HiPO
+changes in the same three days, and one of those changes was itself a fix, as `fbd2cbf76` was. Upstream
+bugs that the fork fixed are
 skips with `fixed` in `batteries/skips.toml`, not rows here.
