@@ -784,3 +784,31 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed for lack of reach by its rule: fewer than five files, or fewer than three families. The scan takes the whole model after presolve. Where presolve stopped at its limit of 60 s, it takes the model as far as presolve had got, and it doesn't record which files those are.
 - **Reopen if:** Permitted files turn up, from three families or more, in which several continuous columns with such bounds share a row, as in network design with modules of capacity. `reach_d.py` finds them.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a6ed-c372-76e3-aec1-6bf124b2a946), CUT-53, CUT-54, TREE-77
+
+### CUT-71 · Bounds from overlapping clusters of rows, solved as small MIPs · Parked
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (hard-model thread)
+- **Cross-examined by:** the coordinator (Opus 5.6) read the score files of the deciding test and found the same figures, but recomputed no bound. SCIP 10.0 confirms one bound, the 18 of neos-933562; no second solver has checked another. No other thread has attacked the idea.
+- **Mechanism:** CUT-62 and CUT-63 need blocks that share no column. Here the rows are split into clusters that may share columns. Cluster S gets the objective `pi_S A_S` plus a share of the reduced costs and is solved as a small MIP over its own rows and some neighbouring ones. Its dual bound is valid for the whole model, and the bounds of all clusters add up. The bound may only end a solve or fix columns, because such rows in the LP make a tree dearer (CUT-62; prod1 here, one seed: 193,592 nodes and unfinished, against 40,131). It differs from TREE-39 by the overlap and by running at the root only, from TREE-40 by adding the clusters' bounds up, and from LP-48 by solving MIPs. Also called: cluster bounds, `cluster.py`, `cluster2.py`, root2.
+- **Evidence:** 31 seen files.
+
+  **Pilot**, upstream 1.16.1, 1 thread, four settings, the best picked afterwards: on 11 files the bound closes at least 10% of what HiGHS's root leaves. Four beat the bound of the plain tree after 60 s: neos-933562, nsa, berlin_5_8_0 and neos-3665875-lesum.
+
+  **Deciding test**, `a4c26e36e` with a probe, 8 threads, 60 s, seed 0, one setting fixed beforehand, from HiGHS's own root LP with its cuts. A file counts if the bound closes at least 10% of the gap that the tree leaves when the bound is ready. Three files count beyond the six named beforehand, so the line to go on was met.
+
+  | file | share when ready | ready after | share at 60 s, clusters charged | binaries fixed |
+  |---|---|---|---|---|
+  | neos-631517 | 0.95 | 43.0 s | 0.94 | 0 of 852 |
+  | nsa | 0.55 | 2.4 s | 0.25 | 0 of 36 |
+  | berlin_5_8_0 | 0.19 | 62.6 s | not ready | 0 of 794 |
+  | neos-3660371-kurow, new | 0.18 | 30.4 s | 0.07 | 0 of 140 |
+  | neos-691058, new | 0.21 | 66.7 s | not ready | 0 of 1,288 |
+  | mkc1, new | 1.00 | 1.1 s | the tree finishes in 7.3 s | 15 of 2,485 |
+
+  **The bound ends no solve on any of the 31 files.** *The two columns on the right were read after the result was known.* Binaries are fixed by the cluster MIPs against the incumbent that the tree had. Reduced costs of the LP with the cluster rows fix none on any of the six. With the clusters charged, prod1 takes 1.15 times its time.
+
+  **What a fixed rule finds depends on the clusters.** On neos-933562, with the pilot's eight clusters, three prove the optimum of 18 within 60 s (one seed) and two within 30 s; the quickest takes 6 to 15 s on 3 of 3 seeds, and SCIP 148 s. The fixed setting picks a block structure there and gets nothing. It gets nothing either on neos-3665875-lesum and neos-4650160-yukon. HiGHS 1.16.1 alone finishes neos-933562 in 145 s at one thread (one seed), so that file is slow and not stuck.
+- **Decision:** Parked by the coordinator on 2026-12-25 against a met line, after the result was read. The line asked only whether a rule for unseen files is worth writing. The bound ends no solve, only nsa and neos-631517 keep 10% at the limit once the clusters are charged, and CUT-63 has both. prod1 at 1.146 misses the 1.05 that the draft rule asks for. That wasn't worth 28 thread-hours. **The 40 files of the draft (`RULE-UNSEEN.md`, never registered) are unread: no cluster bound was computed on them, so nothing is known about them.**
+- **Reopen if:** A way to choose clusters, fixed beforehand, brings the bound to the optimum on two stalled files that CUT-62 and CUT-63 don't reach. Or the bound is used at open nodes and prunes there.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), CUT-62, CUT-63, TREE-39, TREE-40, LP-48
