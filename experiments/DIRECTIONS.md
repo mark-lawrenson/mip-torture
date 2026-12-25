@@ -56,7 +56,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 10 | 3 | 6 | 55 | 77 |
 | [Parallel search](#parallel-search) | 3 | 0 | 14 | 1 | 11 | 47 | 76 |
-| [LP kernel](#lp-kernel) | 3 | 0 | 11 | 1 | 16 | 59 | 90 |
+| [LP kernel](#lp-kernel) | 4 | 0 | 11 | 1 | 16 | 59 | 91 |
 | [Cuts](#cuts) | 0 | 0 | 14 | 1 | 9 | 45 | 69 |
 | [Presolve](#presolve) | 1 | 0 | 18 | 0 | 7 | 22 | 48 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 18 | 32 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 1 | 0 | 15 | 4 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 15 | 0 | 91 | 11 | 88 | 298 | 503 |
+| All | 16 | 0 | 91 | 11 | 88 | 298 | 504 |
 
 ## Tree size
 
@@ -324,6 +324,7 @@ An entry looks like this:
 | [LP-89](directions/lp-kernel.md#lp-89--give-up-a-tableau-row-of-the-degenerate-duals-before-it-is-formed--active) | Give up a tableau row of the degenerate duals before it is formed | Active | Opus 5.6 (structural LP-engine thread) |
 | [LP-91](directions/lp-kernel.md#lp-91--let-hipo-go-on-while-short-steps-still-improve-its-best-iterate--parked) | Let HiPO go on while short steps still improve its best iterate | Parked | Opus 5.6 (HiPO thread), from LP-68's slow LP |
 | [LP-92](directions/lp-kernel.md#lp-92--relax-dual-proofs-for-every-small-term-they-drop--landed) | Relax dual proofs for every small term they drop | Landed | Opus 5.6 (audit of the node LP kernel's hand-over), from the first false step of a wrong optimum |
+| [LP-93](directions/lp-kernel.md#lp-93--give-a-refused-node-lp-a-second-try-inside-the-kernel--active) | Give a refused node LP a second try inside the kernel | Active | Opus 5.6 (next-wave node LP kernel thread), for the Space's request of 2026-12-24 |
 
 ## Cuts
 
