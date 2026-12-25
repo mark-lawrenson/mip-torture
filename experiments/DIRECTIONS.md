@@ -54,7 +54,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 51 | 74 |
+| [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 53 | 76 |
 | [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 47 | 76 |
 | [LP kernel](#lp-kernel) | 7 | 1 | 10 | 1 | 14 | 57 | 90 |
 | [Cuts](#cuts) | 3 | 0 | 14 | 1 | 6 | 45 | 69 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 3 | 0 | 3 | 1 | 2 | 2 | 11 |
 | [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 3 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 39 | 5 | 90 | 13 | 62 | 291 | 500 |
+| All | 39 | 5 | 90 | 13 | 62 | 293 | 502 |
 
 ## Tree size
 
@@ -145,6 +145,8 @@ An entry looks like this:
 | [TREE-77](directions/tree-size.md#tree-77--close-a-node-with-one-split-over-several-columns--killed) | Close a node with one split over several columns | Killed | Opus 5.6 (thread on multi-column splits), for the HiGHS Research Space |
 | [TREE-76](directions/tree-size.md#tree-76--start-the-tree-again-from-its-root-with-all-it-has-learnt--killed) | Start the tree again from its root with all it has learnt | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 | [TREE-78](directions/tree-size.md#tree-78--prune-a-node-when-other-values-of-its-fixed-columns-are-cheaper-and-use-no-more-of-any-row--killed) | Prune a node when other values of its fixed columns are cheaper and use no more of any row | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
+| [TREE-79](directions/tree-size.md#tree-79--remember-strong-branching-results-along-the-path--killed) | Remember strong-branching results along the path | Killed | Opus 5.6 (Path A thread) |
+| [TREE-80](directions/tree-size.md#tree-80--test-the-side-that-will-probably-close-before-choosing-the-branching-column--killed) | Test the side that will probably close before choosing the branching column | Killed | Opus 5.6 (Path A thread), from the split of the trial-memory count |
 
 ## Parallel search
 
