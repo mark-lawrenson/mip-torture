@@ -240,3 +240,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Closed by its line, a median under 1.3. The prediction of about 1.4 was too high. On these 12 files, in their first 300 s, nodes mostly don't get dearer as the run goes on. For them, in that window, the tail is a matter of the size of the tree or of a node that is dear from the start, as the rule said this entry would say, and no track follows from growth. The two runs of 1,500 s differ, 1.587 and 0.741, so the count says little about longer runs. The files were chosen for being hard, and each has one or two seeds.
 - **Reopen if:** Runs of an hour or more on files that nobody finishes show growth of at least 2.0 on a third of them, with one cost holding half of it on half of those. The one sign of that here is physiciansched5-3, which rose from 0.765 to 1.587 between 300 s and 1,500 s.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a6ed-d545-77c5-b6e1-35c00491dc56), MEAS-19, PAR-54, PAR-64, PAR-47, CUT-04, CON-03, CON-11
+
+### MEAS-23 · The MIPFEAS score from our own logs · Parked
+
+- **Theme:** Measurement
+- **Proposed by:** Claude (thread "good plans quickly")
+- **Cross-examined by:** the coordinator accepted the page
+- **Mechanism:** P(T), the mean penalty over T seconds as Mittelmann's feasibility page has it, split into the wait for a first solution and the gap after it. For tracking only: no verdict, round or exit code reads it.
+- **Evidence:** The formula gives the published score on all 1,398 traces of six open-source solvers. HiGHS 1.16.0 scores 0.0336, and 0.0126 for the wait alone.
+- **Decision:** The change to `bench --track` waits for the build freeze.
+- **Reopen if:** The freeze is over.
+- **Links:** https://ampcode.com/artifacts/good-plans-quickly-98b02deb-f33a-44f6-99f1-c49c383a3fb2

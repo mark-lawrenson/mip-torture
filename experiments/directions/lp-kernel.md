@@ -750,15 +750,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** For the corrector: a test finds the LPs on which HiPO only crawls early enough, on LPs it wasn't tuned on.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a085-bf9c-76ca-aeff-e38ce5664ab7), LP-01, LP-67, LP-91
 
-### LP-69 · Plain triangular solves visit only pivots with work · Active
+### LP-69 · Plain triangular solves visit only pivots with work · Landed
 
 - **Theme:** LP kernel
 - **Proposed by:** Opus 5.6 (root LP thread)
 - **Cross-examined by:** the coordinator (Opus 5.6) read the patch and asked for one repair, a negative zero that the AVX2 scan keeps and the scalar scan clears; the counts are the worker's
 - **Mechanism:** At each factorisation, list the pivots of L, of row-wise L and of U that have entries or a pivot value other than one. A plain `ftranL`, `btranL` or `ftranU` loops over that list, and one scan by row then drops tiny values and collects the indices. The path stays the same. LP-31 grouped loads during the solve; this removes the visits before it. The caller of `btranL` that computes a steepest edge weight afresh gets a dense result sorted by row, because it reads it by row. Also called: `plain-solves`, full pivots.
 - **Evidence:** `74b87793e` against its base, `78dc9adab`, over whole runs at one thread: 19 long MIPs take 0.9232 of the instructions, from 0.8712 (rmatr100-p5) to 0.9985 (ab67-40-100), and 15 LPs 0.8562, from 0.7498 (OEMOF-v3) to 0.9936 (ken-13). Status, bounds, nodes, LP iterations and solution files are equal on all 19 files at 1 thread and at 8, at zero gaps. An earlier head, `0161a0e89`, took 1.0220 on qiu: it put dense results in pivot order for a caller that reads them by row. The repair reads 0.9102 there. All this is with the node LP kernel off, as `master` has it. With the kernel on, five MIPs of the 2x stack `c61db4b3b` read 0.9997, before the repair, because the kernel leaves few plain solves. Don't multiply LP-69 into the ratio of a build with the kernel on.
-- **Decision:** Two commits, `bb061254b` and `3eb5ece6a`, on `2d12c4104`; not pushed. Eleven gates passed on `74b87793e`, and the range-diff of the rebase is equal. It lands if no battery of `speedup` or `speedup t8` is "slower". Its time on `lp-energy`, one thread, is a separate claim, at most 0.93, and isn't timed yet: [rule](../lp69-timing/RULE.md).
-- **Reopen if:** Not applicable while active.
+- **Decision:** Landed on `master` as two commits, `1e47b8166` and [`cab5057b5`](https://github.com/mark-lawrenson/HiGHS/commit/cab5057b5f77c2bbfddd82ae53288318163a5cc4). Eleven gates passed on `74b87793e`, and the range-diffs of the three rebases are equal. No battery of `speedup` or `speedup t8` is "slower". Its time on `lp-energy`, one thread, is a separate claim, at most 0.93, and isn't timed yet: [rule](../lp69-timing/RULE.md).
+- **Reopen if:** Not needed; landed.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a085-b626-727e-8baf-bfa7cf65fb4b), LP-31
 
 ### LP-70 · Triangular crash basis for the cold dual simplex · Killed

@@ -623,3 +623,25 @@ A run at seed 2026122391 was stopped before it finished and is not counted. It h
 - **Decision:** Killed by its line, 5% pooled and on at least three files. The fork's own condition, that a nested sub-MIP has returned before, stops 79 times as many calls, so the change from upstream would reach almost nothing here.
 - **Reopen if:** The condition on nested sub-MIPs that have returned goes, or a count on other permitted files finds at least 5% of the nested calls blocked by this test alone.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), [brief](https://ampcode.com/artifacts/ideas-outside-the-kernel-8fb9d0a5-435d-4af9-b277-53d55e0224e4), [upstream #3970](https://github.com/ERGO-Code/HiGHS/pull/3970), HEUR-04, HEUR-05, HEUR-19
+
+### HEUR-56 · Feasibility Jump on the original model while presolve runs · Active
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Claude (thread "good plans quickly")
+- **Cross-examined by:** none recorded
+- **Mechanism:** Trivial points and Feasibility Jump start after presolve today. Run them on the original model on a thread that waits during presolve, report what they find, and return it if a limit stops the search first. The search never sees the points, so its path can stay. Also called: early search, `HighsEarlySearch`, arm O.
+- **Evidence:** Count 1b: 0.839 (0.781 to 0.894) of HiGHS's penalty until its first solution, 0.850 without the best file. A point on 27 of 98 files, at least 1 s ahead of HiGHS on 14. A prototype on `2d12c4104` changed the path at 8 threads on 18 of 27 development files read: its open task makes `HighsMipSolver::ownThreads()` false, so the root has no lanes. A second one ends the search before the root node. It is built and its path isn't checked.
+- **Decision:** Line met. T-01a2ab16-51b9-7525-a156-47144197c8fb builds it since 25 December, 06:20Z, as an option that is off by default. It joins the milestone build if its lines are met by 26 December, 08:00Z, and is on by default only if a second set is met by 20:00Z. Otherwise it joins the first build after the freeze.
+- **Reopen if:** Not needed while it is active.
+- **Links:** HEUR-02, HEUR-28, HEUR-57
+
+### HEUR-57 · Fix-and-propagate dives on the original model, before any LP · Active
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Claude (thread "good plans quickly")
+- **Cross-examined by:** none recorded
+- **Mechanism:** Fix the integer columns one by one, propagate, turn a column once when a row breaks, and let a short jump repair the end. One LP sets the continuous columns. Later dives have to beat the lane's best point. Seven lanes with other orders and values, at most 5 s each. Also called: arm E; arm D is the same on the presolved model.
+- **Evidence:** Count 1b: with the jump, 0.652 (0.561 to 0.743) of the penalty with the jump alone, 0.675 without the best file. A point on 59 of 98 files, at least 1 s ahead of HiGHS on 38, 14 of them files where HiGHS has none in 60 s. No point on 39 files; HiGHS finds one on 16 of those. Arm D reads 0.783 and isn't built.
+- **Decision:** Line met. T-01a2ab16-51b9-7525-a156-47144197c8fb builds it since 25 December, 06:20Z, as an option that is off by default. It joins the milestone build if its lines are met by 26 December, 08:00Z, and is on by default only if a second set is met by 20:00Z. Otherwise it joins the first build after the freeze.
+- **Reopen if:** Not needed while it is active. The count saw seven lanes one after the other, each as if its thread were free, so the build has to show what they cost the main thread.
+- **Links:** HEUR-29, HEUR-38, HEUR-47, HEUR-50, HEUR-56

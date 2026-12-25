@@ -56,16 +56,16 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 10 | 3 | 6 | 55 | 77 |
 | [Parallel search](#parallel-search) | 3 | 0 | 15 | 1 | 11 | 46 | 76 |
-| [LP kernel](#lp-kernel) | 4 | 0 | 11 | 1 | 16 | 59 | 91 |
+| [LP kernel](#lp-kernel) | 3 | 0 | 11 | 1 | 17 | 59 | 91 |
 | [Cuts](#cuts) | 0 | 0 | 14 | 1 | 9 | 45 | 69 |
 | [Presolve](#presolve) | 1 | 0 | 18 | 0 | 7 | 22 | 48 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 18 | 32 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
-| [Primal/LNS](#primallns) | 0 | 0 | 10 | 2 | 6 | 36 | 54 |
+| [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 6 | 36 | 56 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
-| [Measurement](#measurement) | 1 | 0 | 1 | 0 | 15 | 4 | 21 |
+| [Measurement](#measurement) | 1 | 0 | 2 | 0 | 15 | 4 | 22 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 16 | 0 | 93 | 10 | 88 | 297 | 504 |
+| All | 17 | 0 | 94 | 10 | 89 | 297 | 507 |
 
 ## Tree size
 
@@ -302,7 +302,7 @@ An entry looks like this:
 | [LP-66](directions/lp-kernel.md#lp-66--refuse-an-lp-infeasibility-proof-that-data-errors-could-undo--landed) | Refuse an LP infeasibility proof that data errors could undo | Landed | the coordinator, from a wrong optimum on neos-3761878-oglio with a feasible start, traced by this thread |
 | [LP-67](directions/lp-kernel.md#lp-67--keep-the-basis-when-hipo-stalls-next-to-an-optimum--landed) | Keep the basis when HiPO stalls next to an optimum | Landed | Opus 5.6 (HiPO thread) |
 | [LP-68](directions/lp-kernel.md#lp-68--correct-hipos-directions-then-a-second-order-corrector--landed) | Correct HiPO's directions, then a second-order corrector | Landed | Opus 5.6 (HiPO thread) |
-| [LP-69](directions/lp-kernel.md#lp-69--plain-triangular-solves-visit-only-pivots-with-work--active) | Plain triangular solves visit only pivots with work | Active | Opus 5.6 (root LP thread) |
+| [LP-69](directions/lp-kernel.md#lp-69--plain-triangular-solves-visit-only-pivots-with-work--landed) | Plain triangular solves visit only pivots with work | Landed | Opus 5.6 (root LP thread) |
 | [LP-70](directions/lp-kernel.md#lp-70--triangular-crash-basis-for-the-cold-dual-simplex--killed) | Triangular crash basis for the cold dual simplex | Killed | Opus 5.6 (root LP thread) |
 | [LP-71](directions/lp-kernel.md#lp-71--move-to-a-less-fractional-optimal-vertex-of-the-root-lp--killed) | Move to a less fractional optimal vertex of the root LP | Killed | Opus 5.6 (essay-leads worker), from popso's "flat root LPs", SCIP's solution polishing and cuOpt's `degenerate_pivots.cpp` |
 | [LP-72](directions/lp-kernel.md#lp-72--skip-a-row-of-the-inverse-if-what-ruled-its-dual-out-last-time-still-does--killed) | Skip a row of the inverse if what ruled its dual out last time still does | Killed | Opus 5.6 (kernel thread, planning subagent) |
@@ -572,6 +572,8 @@ An entry looks like this:
 | [HEUR-52](directions/primal-lns.md#heur-52--lanes-that-move-sideways-and-other-kinds-of-boxes--killed) | Lanes that move sideways, and other kinds of boxes | Killed | Opus 5.6 (thread on primal heuristics beyond HEUR-37) |
 | [HEUR-53](directions/primal-lns.md#heur-53--cheaper-boxes-for-the-lanes-idle-row-scans-and-singular-bases--killed) | Cheaper boxes for the lanes: idle row scans and singular bases | Killed | Opus 5.6 (thread on primal heuristics beyond HEUR-37) |
 | [HEUR-55](directions/primal-lns.md#heur-55--let-a-sub-mip-start-its-own-sub-mips-after-an-improving-point-if-60-of-the-columns-are-fixed--killed) | Let a sub-MIP start its own sub-MIPs after an improving point if 60% of the columns are fixed | Killed | ERGO-Code/HiGHS #3970; brought here by Opus 5.6 (thread on ideas outside the node LP kernel) |
+| [HEUR-56](directions/primal-lns.md#heur-56--feasibility-jump-on-the-original-model-while-presolve-runs--active) | Feasibility Jump on the original model while presolve runs | Active | Claude (thread "good plans quickly") |
+| [HEUR-57](directions/primal-lns.md#heur-57--fix-and-propagate-dives-on-the-original-model-before-any-lp--active) | Fix-and-propagate dives on the original model, before any LP | Active | Claude (thread "good plans quickly") |
 
 ## Structural
 
@@ -614,6 +616,7 @@ An entry looks like this:
 | [MEAS-19](directions/measurement.md#meas-19--where-8-threads-lose-their-time-on-the-2x-head--landed) | Where 8 threads lose their time on the 2x head | Landed | the HiGHS Research Space, in its request of 2026-12-24 |
 | [MEAS-20](directions/measurement.md#meas-20--what-eight-real-threads-pay-in-cycles-for-the-work-of-eight-simulated-workers--killed) | What eight real threads pay in cycles for the work of eight simulated workers | Killed | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |
 | [MEAS-21](directions/measurement.md#meas-21--does-a-tree-node-get-dearer-through-a-run-on-hard-files--killed) | Does a tree node get dearer through a run on hard files | Killed | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |
+| [MEAS-23](directions/measurement.md#meas-23--the-mipfeas-score-from-our-own-logs--parked) | The MIPFEAS score from our own logs | Parked | Claude (thread "good plans quickly") |
 
 ## Rust port
 
