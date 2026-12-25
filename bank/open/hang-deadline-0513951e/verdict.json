@@ -1,0 +1,30 @@
+{
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 40,
+  "detail": "no answer after 22.0 s; the limit was 5 s",
+  "family": "judge:chain3",
+  "harness": "0.1.0",
+  "id": "hang-deadline-0513951e",
+  "kind": "hang.deadline",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "off",
+    "rel_gap": "0",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay /tmp/zz/bch/hang-deadline-0513951e",
+  "rows": 33,
+  "solver": "candidate",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

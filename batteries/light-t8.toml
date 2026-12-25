@@ -13,4 +13,5 @@ cases_per_round = 300
 
 [policy]
 "numerical.*" = "record"
-"incomplete.*" = "record"
+# An answer that upstream has in a tenth of the time limit must not be missing.
+"incomplete.no-answer" = "record"

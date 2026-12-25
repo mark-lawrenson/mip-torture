@@ -90,6 +90,12 @@ pub struct Battery {
     /// those of upstream, and a battery held against upstream gets them from there.
     #[serde(default)]
     pub skip: Vec<String>,
+    /// Hold a solver to what the baseline gets right and to nothing else: any finding that
+    /// fails is skipped when the baseline, in the place of the run it blames, earns one that
+    /// is as bad (`harm`). For families that upstream fails on by the hundred, where a list
+    /// of its known bugs would never end. Nothing that is skipped so is stored.
+    #[serde(default)]
+    pub regressions: bool,
     /// Kinds the first solver of a benchmark is known for and a change of it has fixed:
     /// the first solver is not failed for one, the pair is not compared, and every
     /// other solver is failed for it as for any kind.
@@ -251,7 +257,17 @@ impl Battery {
 
     /// Whether a finding of this kind is one to ask the baseline about before it fails a run.
     pub fn skips(&self, kind: &str) -> bool {
-        self.skip.iter().any(|skip| skip == kind) && self.fails(kind)
+        (self.regressions || self.skip.iter().any(|skip| skip == kind)) && self.fails(kind)
+    }
+}
+
+/// How bad a finding is for whoever asked the solver: 1 for no answer, 2 for a wrong one or one
+/// that cannot be read, 3 for a process that ended or never did.
+fn harm(kind: &str) -> u8 {
+    match kind {
+        CRASH_SIGNAL | CRASH_EXIT | HANG => 3,
+        kind::ERROR_STATUS | TIME_EXCEEDED | NO_ANSWER | MUST_SOLVE => 1,
+        _ => 2,
     }
 }
 
@@ -999,7 +1015,7 @@ impl Engine {
             if counting && *skipped {
                 let seen = self.stats.skipped.entry(finding.kind).or_default();
                 *seen += 1;
-                if *seen == 1 {
+                if *seen == 1 && !self.battery.regressions {
                     self.skipped.push(failure(blamed, finding));
                 }
             }
@@ -1109,7 +1125,8 @@ impl Engine {
     /// Which findings are skipped: those of a kind the battery skips that the baseline
     /// earns too when it takes the place of the run they blame, on the same text, under
     /// the same options and next to the same other runs. A bug the baseline has is not
-    /// held against a change of it. The same kind where the baseline is right is.
+    /// held against a change of it. The same kind where the baseline is right is. With
+    /// `regressions`, the baseline shares a finding when it earns any that is as bad.
     fn skipped(
         &mut self,
         base: &Instance,
@@ -1131,7 +1148,12 @@ impl Engine {
             let counted = (self.stats.settled, self.stats.open);
             let shared = self.judge(base, proven, &runs, effort)?;
             (self.stats.settled, self.stats.open) = counted;
-            let shares = |kind: &str| shared.iter().any(|(blamed, finding)| *blamed == Some(index) && finding.kind == kind);
+            let shares = |kind: &str| {
+                shared.iter().filter(|(blamed, _)| *blamed == Some(index)).any(|(_, finding)| {
+                    let as_bad = || self.battery.fails(finding.kind) && harm(finding.kind) >= harm(kind);
+                    finding.kind == kind || (self.battery.regressions && as_bad())
+                })
+            };
             for (skipped, (blamed, finding)) in skipped.iter_mut().zip(found) {
                 *skipped |= *blamed == Some(index) && self.battery.skips(finding.kind) && shares(finding.kind);
             }

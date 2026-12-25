@@ -1,0 +1,28 @@
+# The models of the fault hunts of 25 December 2026, before a freeze.
+#
+#   toolchain/build.sh corpus-hunts        # once: unpacks batteries/hunts.tgz into $MT_CORPUS/hunts
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run hunts
+#
+# 1,058 generated models of up to a few dozen columns, each wrong on some build of the fork or on
+# upstream. They are given as they are, each once, because most of these faults depend on the last
+# digits of a coefficient or on the order of the rows. An exact point is stored next to 579 of
+# them, which convicts "infeasible" and a bound that is above it. What upstream gets as wrong is
+# skipped, as in `regressions`. One job took 13 minutes.
+solvers = ["candidate-fast"]
+baseline = "highs-fast"
+regressions = true
+corpus = "{corpus}/hunts"
+neighbours = []
+transforms = []
+passes = 1
+runs = [2, 2]
+seconds = 1800
+time_limit = 5
+shrink_seconds = 0
+search = 0
+# Exact arithmetic on these numbers is slow, so a search for two answers that differ stays short.
+search_nodes = 10
+
+[policy]
+"numerical.*" = "record"
+"incomplete.no-answer" = "record"

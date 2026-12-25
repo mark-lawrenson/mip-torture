@@ -103,7 +103,9 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
 /// `variable-bounds` is for one presolve rule; drawn with the rest it would move every seed of every gate.
 /// `multi-knapsack` branches, and is for the tree batteries: the others keep their mix.
 /// `kinds-in-bins` has classes of like columns, which those transforms take apart too.
-pub const NAMED_FAMILIES: [(&str, Family); 8] = [
+/// `wide-range`, `near-multiple`, `tiny-term`, `probed-link` and `long-chain` are for `extremes`:
+/// upstream fails on some of their cases too, and a battery with `regressions` holds a fork to the rest.
+pub const NAMED_FAMILIES: [(&str, Family); 13] = [
     ("fine-scales", fine_scales),
     ("tolerance-edge", tolerance_edge),
     ("close-costs", close_costs),
@@ -112,6 +114,11 @@ pub const NAMED_FAMILIES: [(&str, Family); 8] = [
     ("variable-bounds", variable_bounds),
     ("multi-knapsack", multi_knapsack),
     ("kinds-in-bins", kinds_in_bins),
+    ("wide-range", wide_range),
+    ("near-multiple", near_multiple),
+    ("tiny-term", tiny_term),
+    ("probed-link", probed_link),
+    ("long-chain", long_chain),
 ];
 
 fn fin(value: Q) -> Ext {
@@ -1481,6 +1488,312 @@ fn tolerance_edge(draw: &Draw) -> Result<Case, String> {
     Case::certify("tolerance-edge", instance(Sense::Min, q(0), cols, rows), Certificates::default())
 }
 
+/// `digits * 10^power`.
+fn decimal(digits: i64, power: i32) -> Q {
+    q(digits) * q(10).pow(power)
+}
+
+/// `count` columns between 0 and at most 20, each with a value that is at a bound half the time.
+fn small_columns(draw: &Draw, count: usize) -> Planted {
+    let mut planted = Planted { cols: Vec::new(), x: Vec::new(), limits: Vec::new() };
+    for _ in 0..count {
+        // 0 and 1 binary, 2 integer, 3 continuous.
+        let kind = draw.int(0, 3);
+        let high = if kind < 2 { 1 } else { draw.int(1, 20) };
+        let value = draw.pick(&[0, high, draw.int(0, high)]);
+        planted.add(q(high), kind < 3, q(value));
+    }
+    planted
+}
+
+impl Planted {
+    /// A column between 0 and `high`, at `value`.
+    fn add(&mut self, high: Q, integer: bool, value: Q) {
+        let (low, high) = (fin(q(0)), fin(high));
+        let name = format!("x{}", self.cols.len());
+        self.cols.push(Col { name, lower: low.clone(), upper: high.clone(), integer, cost: q(0) });
+        self.limits.push((low, high));
+        self.x.push(value);
+    }
+}
+
+/// A planted optimum with a column whose range is 1e6 to 9e19 beside columns of ordinary size,
+/// most often in one equation. The sums that presolve keeps of the least and the most a row can
+/// reach are then so large that what the other columns add is near their rounding error. A sum
+/// that is scaled with its row instead of being added up again, or compared after it was
+/// rounded, makes a model infeasible that is not.
+///
+/// The wide column has whole coefficients, and from 1e12 on it is at a small value, so that no
+/// term is off by more than its last digit once the solver has read it.
+fn wide_range(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(2, 4);
+    let mut planted = small_columns(draw, count);
+    let power = if draw.int(0, 3) < 3 { draw.int(6, 11) } else { draw.int(12, 19) } as i32;
+    let high = decimal(draw.int(1, 9), power);
+    let value = match draw.int(0, 3) {
+        0 | 1 => q(0),
+        2 => q(draw.int(1, 9)),
+        _ => q(draw.int(10, 999)),
+    };
+    planted.add(high, draw.flag(), value);
+    let mut rows = Vec::new();
+    for index in 0..draw.count(1, 2) {
+        let mut coefs = coefficients(draw, count);
+        // Some with four digits, which no scale turns into whole numbers of one size.
+        for (_, coef) in &mut coefs {
+            if draw.int(0, 2) == 2 {
+                *coef = ratio(draw.int(-9999, 9999), 1000);
+            }
+        }
+        coefs.retain(|(_, coef)| !coef.is_zero());
+        coefs.push((count, decimal(draw.int(1, 9), draw.int(0, 4) as i32) * q(draw.pick(&[1, -1]))));
+        let value = activity(&coefs, &planted.x);
+        let (lower, upper) = if draw.int(0, 3) < 3 { (fin(value.clone()), fin(value)) } else { sides(draw, &value) };
+        rows.push(row(index, lower, upper, coefs));
+    }
+    for mut ordinary in satisfied_rows(draw, draw.count(0, 2), &planted.x[..count]) {
+        ordinary.name = format!("r{}", rows.len());
+        rows.push(ordinary);
+    }
+    priced(draw, "wide-range", planted, rows, || q(1))
+}
+
+/// A planted optimum over integers, in whose equations one coefficient is a multiple of another
+/// but for a residue of 1e-13 to 1e-4. Either the column with that coefficient is wide, and the
+/// residue adds up over its range, or the coefficient is so large that it moves the wide column
+/// from end to end, and the residue is what another column makes up for. A solver that divides
+/// the row by one coefficient rounds the residue off or puts a rounding error in its place, and
+/// must not take what is left as exact.
+fn near_multiple(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(1, 3);
+    let mut planted = small_columns(draw, count);
+    let mut rows = Vec::new();
+    for index in 0..draw.count(1, 2) {
+        let (unit, range) = (draw.int(1, 5), draw.int(1, 99));
+        let range = decimal(range, draw.int(3, 6) as i32);
+        let wide = planted.cols.len();
+        let mut coefs: Vec<(usize, Q)> =
+            (0..count).filter(|_| draw.flag()).map(|col| (col, q(unit * draw.int(1, 4) * draw.pick(&[1, -1])))).collect();
+        if draw.flag() {
+            let value = draw.pick(&[q(0), range.clone(), (&range * ratio(draw.int(0, 9), 9)).floor()]);
+            planted.add(range, true, value);
+            let residue = decimal(draw.int(-999, 999), -draw.int(9, 13) as i32);
+            coefs.push((wide, q(unit * draw.int(1, 3)) + residue));
+        } else {
+            let on = draw.int(0, 1);
+            let residue = decimal(draw.int(1, 9), -draw.int(3, 6) as i32);
+            planted.add(range.clone(), true, &range * q(on));
+            planted.add(q(1), true, q(on));
+            planted.add(q(1), true, q(on));
+            let coefs_of_switch = [(wide, q(-unit)), (wide + 1, &range * q(unit) + &residue), (wide + 2, -residue)];
+            coefs.extend(coefs_of_switch);
+        }
+        let value = fin(activity(&coefs, &planted.x));
+        rows.push(row(index, value.clone(), value, coefs));
+    }
+    for mut ordinary in satisfied_rows(draw, draw.count(0, 2), &planted.x[..count]) {
+        ordinary.name = format!("r{}", rows.len());
+        rows.push(ordinary);
+    }
+    priced(draw, "near-multiple", planted, rows, || q(draw.int(0, 1)))
+}
+
+/// Two binaries that exclude each other only through a continuous column between them. One
+/// needs the column high, by a row whose numbers are around 1e-6, and the other needs it low.
+/// Once the other row is worked into the bounds of the column, the first can be missed by less
+/// than the tolerance and presolve may drop it. A solver that found the exclusion by it has to
+/// forget that too, or keep the row.
+///
+/// A third binary with a large coefficient keeps presolve from dropping the row at once. Two
+/// more rows fix it at zero, which only probing sees.
+///
+/// The planted point is the best one, found by trying every value of the binaries. That nothing
+/// is better is not proven to the kernel.
+fn probed_link(draw: &Draw) -> Result<Case, String> {
+    // Binaries first, then a continuous column for each link.
+    let (count, links) = (draw.int(4, 8) as usize, draw.int(1, 2) as usize);
+    let column = |name: String, high: i64, integer: bool, cost: i64| Col {
+        name,
+        lower: fin(q(0)),
+        upper: fin(q(high)),
+        integer,
+        cost: q(cost),
+    };
+    let mut cols: Vec<Col> = (0..count).map(|index| column(format!("x{index}"), 1, true, draw.int(-9, 5))).collect();
+    let mut rows: Vec<Row> = Vec::new();
+    let mut at_most = |mut coefs: Vec<(usize, Q)>, side: Q| {
+        coefs.retain(|(_, coef)| !coef.is_zero());
+        coefs.sort_by_key(|(col, _)| *col);
+        rows.push(row(rows.len(), Ext::NegInf, fin(side), coefs));
+    };
+    for link in 0..links {
+        // Four different binaries: only the start of the shuffle is drawn.
+        let mut order: Vec<usize> = (0..count).collect();
+        for place in 0..4 {
+            order.swap(place, draw.int(place as i64, count as i64 - 1) as usize);
+        }
+        let (needs_high, needs_low, keeper, partner) = (order[0], order[1], order[2], order[3]);
+        // Most often both are worth having, and the second more than the first.
+        if draw.int(0, 3) < 3 {
+            cols[needs_high].cost = q(-draw.int(1, 4));
+            cols[needs_low].cost = q(-draw.int(3, 9));
+        }
+        let (y, high) = (count + link, draw.pick(&[1, 2, 5, 10, 20]));
+        cols.push(column(format!("y{link}"), high, false, 0));
+        // The first binary needs `y` at `more` tenths of its range or higher, the second at
+        // `less` tenths or lower. A tenth is 1e-7 to 2.5e-7 in the first row, which most often
+        // has room for as little again.
+        let (tenths, more) = (ratio(10, high), draw.int(1, 10));
+        let less = draw.int(0, more - 1);
+        let step = decimal(draw.int(100, 250), -9);
+        let room = if draw.int(0, 3) > 0 { decimal(draw.int(1, 30), -8) } else { q(0) };
+        let kept = if draw.int(0, 4) < 4 { ratio(draw.int(1, 100), 100) } else { q(0) };
+        at_most(vec![(needs_high, &step * q(more)), (y, -(&step * &tenths)), (keeper, kept)], room);
+        at_most(vec![(needs_low, q(10 - less)), (y, tenths)], q(10));
+        at_most(vec![(keeper, q(1)), (partner, q(-1))], q(0));
+        at_most(vec![(keeper, q(1)), (partner, q(1))], q(1));
+    }
+    for _ in 0..draw.int(1, 2) {
+        let coefs: Vec<(usize, Q)> = (0..count).map(|col| (col, q(if draw.flag() { draw.int(-3, 9) } else { 0 }))).collect();
+        let most: Q = coefs.iter().map(|(_, coef)| coef.clone().max(q(0))).sum();
+        at_most(coefs, (most * ratio(draw.int(3, 9), 10)).floor());
+    }
+    let (_, best) = best_with_followers(&cols, &rows, count).ok_or("nothing at all is feasible")?;
+    let instance = instance(Sense::Min, q(0), cols, rows);
+    Case::certify("probed-link", instance, Certificates { point: Some(best), ..Certificates::default() })
+}
+
+/// The least cost of rows `<=` over binaries, the first `count` columns, and columns that cost
+/// nothing, of which a row has one at most. A point that has it, too.
+fn best_with_followers(cols: &[Col], rows: &[Row], count: usize) -> Option<(Q, Vec<Q>)> {
+    let mut best: Option<(Q, Vec<Q>)> = None;
+    'sets: for set in 0..1u32 << count {
+        let mut point: Vec<Q> = (0..count).map(|item| q(i64::from(set >> item & 1))).collect();
+        let cost: Q = cols.iter().zip(&point).map(|(col, value)| &col.cost * value).sum();
+        if best.as_ref().is_some_and(|(least, _)| cost >= *least) {
+            continue;
+        }
+        let mut ranges: Vec<(Q, Q)> =
+            cols[count..].iter().filter_map(|c| Some((c.lower.finite()?.clone(), c.upper.finite()?.clone()))).collect();
+        for row in rows {
+            let used: Q = row.coefs.iter().filter(|(col, _)| *col < count).map(|(col, coef)| coef * &point[*col]).sum();
+            let room = row.upper.finite()? - used;
+            match row.coefs.iter().find(|(col, _)| *col >= count) {
+                Some((col, coef)) => {
+                    let (low, high) = &mut ranges[col - count];
+                    let end = room / coef;
+                    if *coef > q(0) {
+                        *high = end.min(high.clone());
+                    } else {
+                        *low = end.max(low.clone());
+                    }
+                }
+                None if room < q(0) => continue 'sets,
+                None => {}
+            }
+        }
+        if ranges.iter().all(|(low, high)| low <= high) {
+            point.extend(ranges.into_iter().map(|(low, _)| low));
+            best = Some((cost, point));
+        }
+    }
+    best
+}
+
+/// A knapsack and a chain of free columns that cost nothing. The first follows a binary and
+/// each other is 1e1 to 1e11 times the one before, up to 1e40 or almost to the largest double.
+/// The chain decides nothing, so the best knapsack is the optimum, but an LP that
+/// carries it multiplies numbers whose product no double holds. That nothing is better than
+/// the planted point is not proven to the kernel.
+fn long_chain(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(2, 7);
+    let weights: Vec<i64> = (0..count).map(|_| draw.int(2, 9)).collect();
+    let profits: Vec<i64> = (0..count).map(|_| draw.int(1, 9)).collect();
+    let capacity = weights.iter().sum::<i64>() / 2;
+    let total = |values: &[i64], set: u32| (0..count).filter(|item| set >> item & 1 == 1).map(|item| values[item]).sum::<i64>();
+    let sets = (0..1u32 << count).filter(|set| total(&weights, *set) <= capacity);
+    let best = sets.max_by_key(|set| total(&profits, *set)).unwrap_or_default();
+    let mut cols = Vec::new();
+    let mut point: Vec<Q> = (0..count).map(|item| q(i64::from(best >> item & 1))).collect();
+    for (index, profit) in profits.iter().enumerate() {
+        cols.push(Col { name: format!("y{index}"), lower: fin(q(0)), upper: fin(q(1)), integer: true, cost: q(-profit) });
+    }
+    let mut rows = vec![row(0, Ext::NegInf, fin(q(capacity) + ratio(1, 2)), weights.iter().map(|w| q(*w)).enumerate().collect())];
+    // The largest value is under 1e308, which a double still holds.
+    let mut room = draw.pick(&[draw.int(5, 40), draw.int(290, 307), draw.int(303, 307)]);
+    let usual = draw.int(8, 11);
+    let (mut last, mut step) = (draw.int(0, count as i64 - 1) as usize, q(1));
+    while room >= 0 {
+        let col = cols.len();
+        cols.push(Col { name: format!("x{col}"), lower: Ext::NegInf, upper: Ext::PosInf, integer: false, cost: q(0) });
+        rows.push(row(rows.len(), fin(q(0)), fin(q(0)), vec![(last, -&step), (col, q(1))]));
+        point.push(&point[last] * &step);
+        last = col;
+        if room == 0 {
+            break;
+        }
+        let power = if draw.int(0, 7) < 7 { usual } else { draw.int(1, 11) }.min(room);
+        room -= power;
+        // The last step has a second digit: 1.34e300 was the first value seen to go wrong.
+        step = if room == 0 {
+            decimal(draw.int(10, 17), power as i32 - 1)
+        } else {
+            decimal(draw.pick(&[1, 1, 1, -1]), power as i32)
+        };
+    }
+    let instance = instance(Sense::Min, q(0), cols, rows);
+    Case::certify("long-chain", instance, Certificates { point: Some(point), ..Certificates::default() })
+}
+
+/// A planted optimum whose rows have terms that a solver may take for nothing: coefficients of
+/// 1e-13 to 1e-6 on a column with a range of 1 to 1e9, so that the most a term can add is
+/// from far below the tolerance to far above it. Dropped from its row, a term has to be counted
+/// as an error of what is left. Half the wide columns are switched on by a binary.
+///
+/// Half of them are aimed at the limits themselves: a coefficient on either side of 1e-12 or 1e-9,
+/// under which HiGHS drops one, and a range that takes the term to 3e-7 to 3e-6.
+fn tiny_term(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(2, 5);
+    let mut planted = small_columns(draw, count);
+    // The coefficient a wide column was aimed with, if it was.
+    let mut aimed: Vec<Option<Q>> = Vec::new();
+    for _ in 0..draw.count(1, 2) {
+        let (high, coef) = if draw.flag() {
+            (decimal(draw.int(1, 9), draw.int(0, 9) as i32), None)
+        } else {
+            let (digits, limit) = (draw.int(2, 30), draw.pick(&[-13, -10]));
+            let high = (decimal(draw.int(3, 30), -7) / decimal(digits, limit)).floor();
+            (high, Some(decimal(digits, limit)))
+        };
+        let value = draw.pick(&[q(0), high.clone(), &high / q(2)]);
+        planted.add(high, false, value);
+        aimed.push(coef);
+    }
+    let wide = aimed.len();
+    let mut rows = Vec::new();
+    for index in 0..draw.count(1, 4) {
+        let mut coefs = coefficients(draw, count);
+        for (place, aimed) in aimed.iter().enumerate() {
+            if draw.flag() {
+                let coef = aimed.clone().unwrap_or_else(|| decimal(draw.int(1, 999), -draw.int(6, 13) as i32));
+                coefs.push((count + place, coef * q(draw.pick(&[1, -1]))));
+            }
+        }
+        let (lower, upper) = sides(draw, &activity(&coefs, &planted.x));
+        rows.push(row(index, lower, upper, coefs));
+    }
+    for col in count..count + wide {
+        if draw.flag() {
+            let on = planted.x[col] > q(0) || draw.flag();
+            let high = planted.limits[col].1.finite().expect("a wide column is bounded").clone();
+            let switch = planted.cols.len();
+            planted.add(q(1), true, q(i64::from(on)));
+            rows.push(row(rows.len(), Ext::NegInf, fin(q(0)), vec![(col, q(1)), (switch, -high)]));
+        }
+    }
+    priced(draw, "tiny-term", planted, rows, || q(draw.int(0, 1)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1577,13 +1890,14 @@ mod tests {
         let case = any_case(&Draw::sized(&tc, 3));
         let (lower, upper) = (&case.facts.lower, &case.facts.upper);
         match case.family.as_str() {
-            "planted-optimum" | "blocks" | "odd-cycles" | "cumulative" | "fine-scales" => {
+            "planted-optimum" | "blocks" | "odd-cycles" | "cumulative" | "fine-scales" | "wide-range" | "near-multiple"
+            | "tiny-term" => {
                 assert!(lower == upper && lower.finite().is_some())
             }
             "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
             "planted-witness" | "knapsack" | "multi-knapsack" | "big-m" | "set-cover" | "close-costs" | "repeated-blocks"
-            | "one-machine" | "kinds-in-bins" => assert!(upper.finite().is_some()),
+            | "one-machine" | "kinds-in-bins" | "probed-link" | "long-chain" => assert!(upper.finite().is_some()),
             "variable-bounds" => {
                 assert!(upper.finite().is_some() && (lower == upper || case.instance.cols.iter().any(|col| !col.integer)))
             }

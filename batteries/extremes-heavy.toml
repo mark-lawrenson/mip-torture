@@ -1,0 +1,21 @@
+# The families of `extremes` and `regressions` on larger models, before a freeze: half an hour.
+#
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run extremes-heavy
+#
+# Three times the columns and rows, up to four threads, every heuristic, and a search for a proof
+# of every optimum, so that a bound or a point that is too good is seen as well. What upstream
+# gets as wrong is skipped, as in `regressions`.
+solvers = ["candidate"]
+baseline = "highs"
+regressions = true
+families = ["wide-range", "probed-link", "fine-scales", "near-multiple", "tiny-term", "long-chain"]
+bank = "bank/extremes"
+size = 3
+runs = [2, 3]
+seconds = 1800
+time_limit = 10
+cases_per_round = 100
+
+[policy]
+"numerical.*" = "record"
+"incomplete.no-answer" = "record"

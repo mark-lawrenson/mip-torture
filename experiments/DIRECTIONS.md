@@ -631,6 +631,7 @@ An entry looks like this:
 | [MEAS-20](directions/measurement.md#meas-20--what-eight-real-threads-pay-in-cycles-for-the-work-of-eight-simulated-workers--killed) | What eight real threads pay in cycles for the work of eight simulated workers | Killed | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |
 | [MEAS-21](directions/measurement.md#meas-21--does-a-tree-node-get-dearer-through-a-run-on-hard-files--killed) | Does a tree node get dearer through a run on hard files | Killed | Fable 5.2 (5x gap thread), for the Space's request of 2026-12-24 |
 | [MEAS-23](directions/measurement.md#meas-23--the-mipfeas-score-from-our-own-logs--parked) | The MIPFEAS score from our own logs | Parked | Claude (thread "good plans quickly") |
+| [MEAS-24](directions/measurement.md#meas-24--gates-for-numbers-far-apart-and-why-the-faults-of-december-got-through--landed) | Gates for numbers far apart, and why the faults of December got through | Landed | the owner, through the HiGHS Research Space |
 
 ## Rust port
 

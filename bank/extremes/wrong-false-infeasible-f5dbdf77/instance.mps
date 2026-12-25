@@ -1,0 +1,19 @@
+NAME ex
+OBJSENSE
+    MIN
+ROWS
+ N obj
+ G c
+COLUMNS
+ y obj 9
+ y c 1
+ x obj 1
+ x c 3
+RHS
+ RHS c 4.5
+BOUNDS
+ LO BND y 0
+ UP BND y 1
+ LO BND x 0
+ UP BND x 100000000000000000
+ENDATA

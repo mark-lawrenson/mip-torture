@@ -578,6 +578,7 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
     // The regression bank goes first: every stored instance, on every solver of the battery.
     // Those under `upstream/` are of bugs upstream has, and only they can be skipped. One
     // that the fork has fixed is skipped for upstream itself and for nobody else.
+    // A battery with `regressions` skips what upstream gets as wrong here too.
     let skips = context.skips()?;
     let control = skips.as_ref().is_some_and(|skips| context.control(skips, &battery));
     let upstream = bank.join(UPSTREAM);
@@ -587,7 +588,7 @@ fn run(context: &Context, name: &str) -> Result<bool, String> {
         let entry = bank::load(&dir)?;
         replayed += 1;
         let fixed = skips.as_ref().and_then(|skips| skips.fixed(&entry.id)).filter(|_| known);
-        let skippable = known && (control || fixed.is_none());
+        let skippable = battery.regressions || known && (control || fixed.is_none());
         for solver in engine.solver_names() {
             let options = engine.replay_options(&solver, &entry.failure.options);
             let found = engine.check_open(&entry.failure.text, &solver, &options, &entry.failure.certificates, skippable)?;
@@ -1521,7 +1522,7 @@ fn selftest(context: &Context) -> Result<bool, String> {
                 ok &= reproduces;
             }
         }
-        if trial.expect.as_deref().is_some_and(|kind| kind.starts_with("crash.") && kind != "crash.error-status") {
+        if trial.expect.as_deref().is_some_and(|kind| matches!(kind, engine::CRASH_SIGNAL | engine::CRASH_EXIT)) {
             // The harness must have survived the crashes and replaced the worker.
             ok &= engine.respawns() > 0;
         }
@@ -1680,6 +1681,8 @@ mod tests {
                 assert_eq!(eight.remove("jobs"), Some(2.into()), "{name}");
                 if name == "wide" {
                     assert_eq!((one.remove("seconds"), eight.remove("seconds")), (Some(120.into()), Some(600.into())));
+                    // At eight threads another path can take ten times as long, so a missing answer is recorded.
+                    assert_ne!(one.remove("policy"), eight.remove("policy"));
                 }
             } else {
                 // A benchmark: every job on eight processors, with room for eight threads.

@@ -67,6 +67,14 @@ size = 2
 runs = [1, 2]
 search = 0
 
+# An optimum that is not a number, whatever the point next to it.
+[[trial]]
+name = "undefined-objective"
+expect = "crash.malformed-output"
+[trial.battery]
+solvers = ["faulty-undefined-objective"]
+families = ["planted-optimum", "planted-witness"]
+
 [[trial]]
 name = "false-infeasible"
 expect = "wrong.false-infeasible"
@@ -104,6 +112,102 @@ expect = "wrong.false-infeasible"
 solvers = ["faulty-known-bug"]
 baseline = "faulty-known-bug"
 families = ["planted-optimum", "planted-witness"]
+
+# With `regressions` no kind has to be listed: whatever the baseline gets as wrong is skipped.
+[[trial]]
+name = "regressions-shared"
+skipped = "wrong.false-infeasible"
+[trial.battery]
+solvers = ["faulty-known-bug"]
+baseline = "faulty-known-bug"
+regressions = true
+families = ["planted-optimum", "planted-witness"]
+
+# What the baseline gets right fails.
+[[trial]]
+name = "regressions-own"
+expect = "wrong.false-infeasible"
+skipped = "wrong.false-infeasible"
+[trial.battery]
+solvers = ["faulty-false-infeasible"]
+baseline = "faulty-known-bug"
+regressions = true
+families = ["planted-optimum", "planted-witness"]
+
+# So does a wrong answer where the baseline only gives none.
+[[trial]]
+name = "regressions-milder-baseline"
+expect = "wrong.false-infeasible"
+[trial.battery]
+solvers = ["faulty-false-infeasible"]
+baseline = "faulty-error-status"
+regressions = true
+families = ["planted-optimum", "planted-witness"]
+
+# The other way round the baseline is the worse one, and nothing fails.
+[[trial]]
+name = "regressions-worse-baseline"
+skipped = "crash.error-status"
+[trial.battery]
+solvers = ["faulty-error-status"]
+baseline = "faulty-false-infeasible"
+regressions = true
+families = ["planted-optimum"]
+
+# HiGHS 1.16.1 has faults that no family above shows. Each of these shows one in a few hundred
+# cases, so a family that lost its aim fails here.
+[[trial]]
+name = "wide-range"
+expect = "wrong.false-infeasible"
+[trial.battery]
+solvers = ["faulty-none"]
+families = ["wide-range"]
+search = 0
+
+[[trial]]
+name = "near-multiple"
+expect = "wrong.false-infeasible"
+[trial.battery]
+solvers = ["faulty-none"]
+families = ["near-multiple"]
+search = 0
+
+[[trial]]
+name = "tiny-term"
+expect = "wrong.false-infeasible"
+[trial.battery]
+solvers = ["faulty-none"]
+families = ["tiny-term"]
+search = 0
+[trial.battery.policy]
+# HiGHS also stops with an error on some of these, and either may come first.
+"numerical.*" = "record"
+"incomplete.no-answer" = "record"
+"crash.*" = "record"
+"wrong.infeasible-point" = "record"
+
+[[trial]]
+name = "long-chain"
+expect = "crash.error-status"
+[trial.battery]
+solvers = ["faulty-none"]
+families = ["long-chain"]
+runs = [1, 1]
+time_limit = 5
+shrink_seconds = 5
+search = 0
+
+# None of them is held against HiGHS next to itself, and the family it gets right is clean.
+[[trial]]
+name = "control-regressions"
+rounds = 2
+skipped = "wrong.false-infeasible"
+[trial.battery]
+solvers = ["faulty-none"]
+baseline = "highs-fast"
+regressions = true
+families = ["wide-range", "probed-link", "near-multiple", "tiny-term"]
+search = 0
 
 # A benchmark held against a fork asks upstream, its baseline, about a skipped kind.
 # A pair is not compared, and nobody fails, only where both builds earn the kind and

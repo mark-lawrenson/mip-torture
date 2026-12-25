@@ -37,6 +37,7 @@ toolchain/build.sh corpus          # a starting corpus of 50 MIPLIB files, into 
 toolchain/build.sh corpus-long     # 19 MIPLIB files of 20 seconds to minutes, into $MT_CORPUS/long
 toolchain/build.sh corpus-long-wide # 40 more, into $MT_CORPUS/long-wide: `speedup wide` only
 toolchain/build.sh corpus-screen   # the 26 files of `screen`, into $MT_CORPUS/screen
+toolchain/build.sh corpus-hunts    # the models of `run hunts`, from batteries/hunts.tgz into $MT_CORPUS/hunts
 ./ci                               # the harness's own checks, about six minutes
 ./ci quick                         # format, lint, tests and the faulty-solver self-tests only
 cargo test --workspace             # unit and property tests only
@@ -61,7 +62,8 @@ target/release/mip-torture permitted < names      # the models of a list that an
 
 After a gate that passes, read `no_answer` in the summaries of `light`, `wide`, `light-t8` and
 `wide-t8`: how often the candidate and upstream stopped without a conclusion on the same texts.
-Nothing fails for it. `wide-t8` takes ten minutes.
+A missing answer fails the first three where upstream has one in a tenth of the time limit
+(`incomplete.must-solve`), and `wide-t8`, which takes ten minutes, only counts it.
 
 Run `./ci quick` before calling any change done. A change to `crates/kernel`,
 `batteries/selftest.toml` or `faulty.rs` also needs the full `./ci`.
@@ -76,11 +78,17 @@ For a separate diagnostic build, use `toolchain/build.sh sanitize` as described 
 
 ```sh
 eval "$(CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"   # builds the fork and its shim, sets MT_CANDIDATE
+eval "$(MT_BUILD_PROFILE=v3 CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)" # the same for x86-64-v3, for gates
 eval "$(BASELINE_SRC=~/src/highs-main toolchain/build.sh baseline)"     # for a change to a fork: the fork as it was, sets MT_BASELINE
 eval "$(MT_BUILD_PROFILE=best toolchain/build.sh upstream)"            # headline runs: upstream as the best it can be, sets MT_BASELINE
 target/release/mip-torture run light      # every change: 2 minutes, no reference solver
 target/release/mip-torture run wide       # every change: 2 minutes, instances of a few hundred columns
 target/release/mip-torture run edge       # presolve, LP kernel or node LPs changed: does it still work to 1e-6?
+target/release/mip-torture run extremes   # every change: 2 minutes, numbers far apart; nothing is skipped
+target/release/mip-torture run regressions # every change: 2 minutes, wrong where upstream is right?
+                                          # these two on a v3 build as well: see "Two builds" in HARNESS.md
+target/release/mip-torture run extremes-heavy # before a freeze: the same families larger, 30 minutes
+target/release/mip-torture run hunts      # before a freeze: 1,058 models that some build got wrong
 target/release/mip-torture run gate       # before accepting: 30 minutes, reference and must-solve
 target/release/mip-torture run corpus     # real instances, each once: see "The corpus"
 target/release/mip-torture speedup fast   # is it faster on small models? six minutes
@@ -126,7 +134,8 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   `$MT_CORPUS`, `long-bench` times it on neighbours of the files of `$MT_CORPUS/long`,
   `bench-fitted` checks that fitting a solver to those files wins nothing, and
   `bench-fitted-control` that the check can see such a solver;
-  `fine-scales` draws numbers far apart, which upstream fails on, so it is no gate;
+  `fine-scales` draws numbers far apart, which upstream fails on, so it is no gate, only a
+  part of `regressions`;
   `repeated-blocks` and `repeated-blocks-t8` draw copies of one block, for a change to
   symmetry code, at one and eight threads. They are apart from `light` because they need
   every copy left alike, which `flip-signs` and `scale-rows` undo, and upstream fails them;
@@ -134,6 +143,9 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   the presolve rule that puts the binary in their place;
   `tree` and `tree-t8` draw models that branch, for a change to node LPs, node selection,
   restarts or pruning, at one and eight threads;
+  `extremes` and `regressions` draw numbers far apart, for every change: the fork gets all of the
+  first right and nothing is skipped there, and the second skips what upstream gets as wrong;
+  `extremes-heavy` draws both larger and `hunts` runs the stored models of the fault hunts;
   `kinds-in-bins` draws items of a few kinds for bins, for a presolve that merges like
   columns, and is apart for the same two transforms;
   `selftest-corpus/` is the one-file corpus of two trials.
@@ -726,6 +738,10 @@ rules. What keeps the answer from being fitted to:
   a solver that is right, as a dispute, and it excuses nothing that a proof convicts.
 - HiGHS 1.16.1 itself earns `numerical.tolerance-gain` on big-M instances. It is
   recorded, not failed, so a candidate may do the same.
+- `regressions = true` in a battery skips every finding that upstream matches, listed or not. That
+  is for families upstream fails on by the hundred, and it hides a fault that both have: the
+  fork's row sums drifted after a scaling on 111 cases of 8,749, and upstream's did on the same
+  111. Move a family to a battery without it as soon as the fork gets all of it right.
 - Upstream is not clean: see "Known bugs of upstream". A skip hides from the gate
   every instance of a skipped kind that upstream shares, so a change that makes a
   known bug more frequent is not seen while the skip stands. `skipped` in the summary

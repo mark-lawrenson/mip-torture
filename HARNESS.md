@@ -32,6 +32,8 @@ full source build, run `toolchain/build.sh` with an empty `MT_TOOLCHAIN`.
 ```sh
 target/release/mip-torture run light     # 2 min, generated models
 target/release/mip-torture run wide      # 2 min, a few hundred columns
+target/release/mip-torture run extremes  # 2 min, numbers far apart: portable and v3
+target/release/mip-torture run regressions # 2 min, wrong where upstream is right: portable and v3
 target/release/mip-torture run cycles    # 2 min, up to 1,200 binaries
 target/release/mip-torture run gate      # 30 min, full reference gate
 target/release/mip-torture run corpus    # 4 min, real MIPLIB models
@@ -52,9 +54,12 @@ again. In a run that fails, all three counts include the steps of shrinking.
 `light`, `wide`, their `-t8` versions and `ipx` also give upstream every text the
 candidate gets. `no_answer` in the summary counts the runs on which each stopped
 without a conclusion, how many of those the other side answered, and the two rates
-per 10,000 runs. It is recorded and fails nothing. Read it on a gate that passes:
-no answer is otherwise only recorded, so a change that made it more frequent would
-go unseen.
+per 10,000 runs. It fails nothing by itself. Read it on a gate that passes, because a missing
+answer fails only in `light`, `light-t8`, `wide`, `edge`, `extremes`, `regressions`, `gate` and
+`corpus`, and only where upstream has one in a tenth of the time limit
+(`incomplete.must-solve`). In the 32 runs of the first four that b3 kept before 25 December 2026
+the candidate never stopped alone. In `tree`, `tree-t8` and `wide-t8` it did 3, 38 and 27 times,
+since another path can take ten times as long, and there a missing answer is only recorded.
 
 `reach` in the summary of every `run` counts how far the generated cases got into the
 solver under test: replies with work counters (`runs`), those that ended without a
@@ -92,6 +97,49 @@ its own point convicts one that does not. Run it for a change of presolve, of th
 or of how a node LP is installed. With `mip_feasibility_tolerance` at 1e-5, HiGHS fails
 about one run in ten here and none in `wide`. To try another tolerance use that option: the
 MIP solver of HiGHS ignores `primal_feasibility_tolerance`.
+
+### Numbers far apart (`run extremes`, `run regressions`)
+
+Every other generator stays between -9 and 9 but for a few big-M values, so none of them asks what
+a rounding error does to a solver. These six families do. The table was measured on
+25 December 2026 with the portable build of the fork at `cab5057b5`, one job, and no skips.
+
+| Family | What it draws | Wrong on `cab5057b5` | Upstream on the same texts |
+|---|---|---|---|
+| `wide-range` | a column with a range of 1e6 to 9e19 in an equation, which presolve rescales | 111 of 8,749 cases | wrong on all 111 |
+| `probed-link` | two binaries that exclude each other through a row that presolve may drop | 3 of 5,277 | right |
+| `fine-scales` | numbers far apart in one model | one in about 9,000, where a cost under 1e-7 counted as none | wrong on it |
+| `near-multiple` | rows that are a multiple of another but for a residue | 30 of 5,133 | wrong on 27 |
+| `tiny-term` | terms on either side of 1e-12, over ranges that take them to about 1e-6 | 53 of 12,531 | wrong on 47 |
+| `long-chain` | chains of free columns whose values grow almost to the largest double | an objective that is not a number, in the first minute | often wrong, right there |
+
+Both repairs were tried alone: with its own, `wide-range` had 0 in 8,828 cases and `probed-link` 0
+in 3,413.
+
+`extremes` skips nothing, so it is for families that the fork gets all right. `regressions` has
+the rest: a finding is skipped when upstream, on the same text and options, earns one as bad. A
+missing answer is less bad than a wrong or unreadable one, and that less than a crash or a hang.
+Read `skipped` in the summary as a list of work left, and move a family over when it is empty.
+
+Both fail for `incomplete.must-solve`: no answer within the limit where upstream has one in a
+tenth of it.
+
+`extremes-heavy` draws the six families three times larger and searches for a proof of every optimum. `hunts`
+gives the stored models of the hunts of 25 December 2026 to the candidate as they are, and skips
+what upstream gets as wrong. Run both before a freeze.
+
+### Two builds of every candidate (`MT_BUILD_PROFILE=v3`)
+
+`portable` has no fused multiply-add and `best` has. `HighsCDouble` multiplies with it where it is
+there, so an answer can be wrong in one build only: an objective that is not a number at 1.34e300 in
+the portable build, a hang near 1e300 in the other. `best` takes two builds and a training run.
+`v3` has its instructions and builds as fast as `portable`:
+
+```sh
+eval "$(MT_BUILD_PROFILE=v3 CANDIDATE_SRC=~/src/highs-fork toolchain/build.sh candidate)"
+```
+
+Upstream stays the portable shim there, which is what its users have.
 
 ### Larger planted models (`run cycles`)
 

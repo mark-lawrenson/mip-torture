@@ -1,0 +1,27 @@
+# Is the fork wrong where upstream is right? For every change of the fork, on a portable and on
+# an x86-64-v3 build, with families that upstream and the fork both still fail on.
+#
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run regressions
+#
+# Numbers far apart in one model (`fine-scales`), coefficients that are a multiple of another but
+# for a residue (`near-multiple`), terms so small that a solver may drop them (`tiny-term`), and
+# chains of columns whose values grow almost to the largest double (`long-chain`): see family.rs.
+#
+# `regressions` skips a finding only when upstream, on the same text and options, earns one that
+# is as bad: no answer, a wrong or unreadable one, or a crash or hang, in that order. `skipped`
+# in the summary counts them. They are faults too, only not the fork's: once a family has none
+# left, move it to `extremes`, which skips nothing.
+solvers = ["candidate-fast"]
+baseline = "highs-fast"
+regressions = true
+families = ["fine-scales", "near-multiple", "tiny-term", "long-chain"]
+bank = "bank/extremes"
+runs = [1, 2]
+seconds = 120
+time_limit = 5
+cases_per_round = 300
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.no-answer" = "record"

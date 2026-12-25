@@ -1,0 +1,25 @@
+# Numbers far apart, for every change of the fork, on a portable and on an x86-64-v3 build.
+#
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run extremes
+#
+# A column with a range of 1e6 to 9e19 in an equation (`wide-range`), and two binaries that exclude
+# each other through a row that presolve may drop (`probed-link`): see family.rs. The other gates
+# draw no such numbers, and the fork at cab5057b5 passed them all while its presolve was wrong on
+# both families.
+#
+# Nothing is skipped. Upstream is wrong on one case in 80 of `wide-range`, by the fault the
+# fork had too, and behind that excuse nobody would see it come back. A family is here once the
+# fork gets all of it right, and in `regressions` until then.
+solvers = ["candidate-fast"]
+baseline = "highs-fast"
+families = ["wide-range", "probed-link"]
+bank = "bank/extremes"
+runs = [1, 2]
+seconds = 120
+time_limit = 5
+cases_per_round = 300
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.no-answer" = "record"

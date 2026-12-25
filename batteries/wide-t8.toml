@@ -17,4 +17,5 @@ search = 0
 
 [policy]
 "numerical.*" = "record"
+# A missing answer is recorded, not failed as in `wide`: see `no_answer` in HARNESS.md.
 "incomplete.*" = "record"

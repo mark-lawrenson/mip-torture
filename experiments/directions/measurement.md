@@ -251,3 +251,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** The change to `bench --track` waits for the build freeze.
 - **Reopen if:** The freeze is over.
 - **Links:** https://ampcode.com/artifacts/good-plans-quickly-98b02deb-f33a-44f6-99f1-c49c383a3fb2
+
+### MEAS-24 · Gates for numbers far apart, and why the faults of December got through · Landed
+
+- **Theme:** Measurement
+- **Proposed by:** the owner, through the HiGHS Research Space; Opus 5.6 (harness gaps) built it on the generators and models of the fault hunts
+- **Cross-examined by:** open, the coordinator's review
+- **Mechanism:** Draw the numbers that the other families leave out: ranges up to 9e19, rows that are a multiple of another but for a residue, terms at the size presolve drops, probing through a row that may be dropped, chains that reach 1e300. `extremes` skips nothing, `regressions` skips what upstream gets as wrong, and both run on a portable and an x86-64-v3 build at every landing. `extremes-heavy` and `hunts` run before a freeze. A missing answer that upstream has in a tenth of the time fails `light`, `light-t8`, `wide` and `edge`. Two dead or hung solves are no longer the same in `work`. Also called: wide-range, near-multiple, tiny-term, probed-link, long-chain, v3 profile, MT_BUILD_PROFILE=v3.
+- **Evidence:** See the ledger and the table under "Numbers far apart" in HARNESS.md. But for a few big-M values every gate drew coefficients between -9 and 9, and none a number above 1e8. The row-sum fault was upstream's as well, so a comparison with upstream alone would have excused it. Drawing the hunts' own models hit too rarely for a gate of two minutes, hence families aimed at one mechanism each.
+- **Decision:** Landed with the coordinator's review. The node LP kernel is off by default and not covered: with it on at `cab5057b5`, 330 cases of `big-m`, `multi-knapsack` and others had no wrong answer, and `near-multiple` had 25 in 2,885, against 26 in 3,022 with it off. Its check stays the exact one of the kernel hunt, inside the solver, until it is on by default and every gate runs it.
+- **Reopen if:** `regressions` skips nothing in a family any more: move the family to `extremes`. Or a wrong answer lands that none of the six families draws.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2ad30-256c-7519-b509-d188474f8d9e), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f); closest entries MEAS-10, MEAS-14, PRE-11

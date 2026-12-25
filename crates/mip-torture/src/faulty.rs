@@ -12,7 +12,7 @@ use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-pub const MODES: [&str; 25] = [
+pub const MODES: [&str; 26] = [
     // The control: nothing is changed.
     "none",
     // Solves with feasibility and integrality tolerances of 1e-3.
@@ -29,6 +29,8 @@ pub const MODES: [&str; 25] = [
     "error-status",
     // The same on about half of them, by the text of the model, as `known-bug` does.
     "known-error",
+    // Says "optimal" with an objective that is not a number.
+    "undefined-objective",
     // Leaves the objective constant out of the reported objective.
     "objective-offset",
     // Reports a dual bound beyond its own optimal point.
@@ -243,6 +245,7 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
             ("objective-offset", Some(objective)) if !model.offset.is_zero() => {
                 set(&mut reply.fields, "objective", objective - approx(&model.offset));
             }
+            ("undefined-objective", Some(_)) => set(&mut reply.fields, "objective", f64::NAN),
             ("dual-bound", Some(objective)) => set(&mut reply.fields, "dual_bound", beyond(objective, &model)),
             ("dual-bound-no-point", Some(objective)) => {
                 reply.fields = vec![field("status", "limit"), field("dual_bound", beyond(objective, &model))];

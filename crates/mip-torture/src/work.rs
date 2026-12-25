@@ -349,9 +349,10 @@ impl<'a> Bench<'a> {
         Some((row["lp_iterations"].as_u64()? + dropped) as f64 + SHIFT)
     }
 
-    /// Whether two rows did the same work and gave the same answer.
+    /// Whether two rows did the same work and gave the same answer. Two solves that died or
+    /// hung gave none, so nothing says that they went the same way.
     pub fn same(one: &Value, other: &Value) -> bool {
-        ["status", "nodes", "lp_iterations", "answer"].iter().all(|key| one[*key] == other[*key])
+        one["answer"].is_string() && ["status", "nodes", "lp_iterations", "answer"].iter().all(|key| one[*key] == other[*key])
     }
 
     /// Runs every solve that has no row, on as many workers at once as there are jobs.
@@ -1041,6 +1042,15 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn two_solves_that_died_did_not_go_the_same_way() {
+        let solved = json!({ "status": "optimal", "nodes": 3, "lp_iterations": 40, "answer": "a1" });
+        let died = json!({ "status": "died", "nodes": null, "lp_iterations": null, "answer": null });
+        assert!(Bench::same(&solved, &solved.clone()));
+        assert!(!Bench::same(&solved, &died));
+        assert!(!Bench::same(&died, &died.clone()));
     }
 
     #[test]
