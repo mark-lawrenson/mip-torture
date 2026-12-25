@@ -1762,6 +1762,9 @@ fn long_chain(draw: &Draw) -> Result<Case, String> {
 ///
 /// Half of them are aimed at the limits themselves: a coefficient on either side of 1e-12 or 1e-9,
 /// under which HiGHS drops one, and a range that takes the term to 3e-7 to 3e-6.
+///
+/// One model in eight has no other term in any row. Where HiGHS drops them all, it is left with rows
+/// that have no entries, and solves such a relaxation without simplex.
 fn tiny_term(draw: &Draw) -> Result<Case, String> {
     let count = draw.count(2, 5);
     let mut planted = small_columns(draw, count);
@@ -1780,11 +1783,12 @@ fn tiny_term(draw: &Draw) -> Result<Case, String> {
         aimed.push(coef);
     }
     let wide = aimed.len();
+    let bare = draw.int(0, 7) == 7;
     let mut rows = Vec::new();
     for index in 0..draw.count(1, 4) {
-        let mut coefs = coefficients(draw, count);
+        let mut coefs = if bare { Vec::new() } else { coefficients(draw, count) };
         for (place, aimed) in aimed.iter().enumerate() {
-            if draw.flag() {
+            if bare || draw.flag() {
                 let coef = aimed.clone().unwrap_or_else(|| decimal(draw.int(1, 999), -draw.int(6, 13) as i32));
                 coefs.push((count + place, coef * q(draw.pick(&[1, -1]))));
             }
@@ -1793,7 +1797,7 @@ fn tiny_term(draw: &Draw) -> Result<Case, String> {
         rows.push(row(index, lower, upper, coefs));
     }
     for col in count..count + wide {
-        if draw.flag() {
+        if !bare && draw.flag() {
             let on = planted.x[col] > q(0) || draw.flag();
             let high = planted.limits[col].1.finite().expect("a wide column is bounded").clone();
             let switch = planted.cols.len();

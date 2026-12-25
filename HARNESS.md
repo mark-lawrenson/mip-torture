@@ -130,6 +130,11 @@ the rest: a finding is skipped when upstream, on the same text and options, earn
 missing answer is less bad than a wrong or unreadable one, and that less than a crash or a hang.
 Read `skipped` in the summary as a list of work left, and move a family over when it is empty.
 
+Half the cases of `regressions` are `tiny-term`, which found most of the faults of the repaired heads.
+One in eight of these has tiny terms alone. Where HiGHS drops them all, the relaxation has rows and no
+entries, and HiGHS solves it without simplex: with gaps of zero and presolve off, `08698a15a` crashed
+there (`bank/open/crash-signal-0df8e6ae`).
+
 Both fail for `incomplete.must-solve`: no answer within the limit where upstream has one in a
 tenth of it.
 

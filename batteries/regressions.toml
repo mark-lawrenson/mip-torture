@@ -6,6 +6,8 @@
 # Numbers far apart in one model (`fine-scales`), coefficients that are a multiple of another but
 # for a residue (`near-multiple`), terms so small that a solver may drop them (`tiny-term`), and
 # chains of columns whose values grow almost to the largest double (`long-chain`): see family.rs.
+# `tiny-term` is named three times for half of the cases: it found most of the faults here. Every run
+# has gaps of zero and half of them presolve off, which a crash on 25 December 2026 needed.
 #
 # `regressions` skips a finding only when upstream, on the same text and options, earns one that
 # is as bad: no answer, a wrong or unreadable one, or a crash or hang, in that order. `skipped`
@@ -14,7 +16,7 @@
 solvers = ["candidate-fast"]
 baseline = "highs-fast"
 regressions = true
-families = ["fine-scales", "near-multiple", "tiny-term", "long-chain"]
+families = ["fine-scales", "near-multiple", "tiny-term", "tiny-term", "tiny-term", "long-chain"]
 bank = "bank/extremes"
 runs = [1, 2]
 seconds = 120
