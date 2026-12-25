@@ -857,3 +857,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed on the look, before a rule was registered or a fresh file solved. The thread's stop was 0.60 on these files, written into its saved instructions before any racer was read. The registered line would have asked for 0.50 on fresh files. A solution is worth much in this state, but HiGHS's own searches with other settings seldom find one sooner than the solve does. That says nothing about another kind of search.
 - **Reopen if:** A search of another kind finds a solution at the bound on at least two of the four files without a gain, within the work that the root has cost by then.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2ab25-e7f3-727c-ac72-047f6c1739c9), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), [proposal](https://ampcode.com/artifacts/search-race-proposal-141cd1ee-04ab-4787-b4c5-15d0430e83e0), PAR-35, PAR-67, HEUR-44, HEUR-50, HEUR-57, STR-11, TREE-75
+
+### PAR-79 · Real prices for the main thread's work at the root, so that large models don't wait for lanes · Active
+
+- **Theme:** Parallel search
+- **Proposed by:** Opus 5.6 (thread on ideas outside the node LP kernel), after HEUR-59 had failed at its count
+- **Cross-examined by:** the coordinator (Opus 5.6) asked for the ceiling before any build, and allowed the count of the prices alone
+- **Mechanism:** At the root a lane of HEUR-37 is due 0.35 of the main thread's counted time. On some large models that time is many times the real one, so the lanes get far more work than fits beside the root and the search waits for them. HiGHS's simplex is charged for every row in every iteration, and probing for implied bounds for every entry of a column whose bound changes. Real prices would make the lanes' due as long as intended. The difference would go to `HighsWorkClock::share()`, so no other budget would change. PAR-68 wanted even prices for the opposite reason, to give lanes a larger share of small rounds, and HEUR-59 wanted new prices of the lanes' own steps. Also called: root prices, `count/price`, `MT_PRICE_LOG`, `PRICE.md`.
+- **Evidence:** Open. See the ledger row of 2026-12-25.
+- **Decision:** Open. The count decides whether it is a lead for after the freeze.
+- **Reopen if:** Not applicable.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), HEUR-37, HEUR-59, PAR-68
