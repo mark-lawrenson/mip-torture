@@ -338,7 +338,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Proposed by:** Opus 5.6 (presolve thread)
 - **Cross-examined by:** none
 - **Mechanism:** When many rows share the same part, define one new column equal to it and use the column in each row, which removes nonzeros.
-- **Evidence:** Worker's figures. 53 of 162 permitted files could lose 10% or more of their nonzeros. CPU of node LPs on 36 affected files: 0.929 (0.820 to 1.044), and 0.962 without bppc6-06.
+- **Evidence:** Worker's figures. 53 of 162 permitted files could lose 10% or more of their nonzeros. CPU of node LPs on 36 affected files: 0.929 (0.820 to 1.044), and 0.962 without bppc6-06. One of these files, n9-3, has been banned since 2026-12-25: it is in version 1 of the MIPLIB 2017 benchmark set. Without it 52 of 161 files have the reach, and CPU reads 0.928 (0.816 to 1.054).
 - **Decision:** Parked: no saving is shown, and one file carries most of the mean.
 - **Reopen if:** A model class turns up where the shared part is large and node LPs dominate the time.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a085-c940-77e7-8a82-450a195845cc)
