@@ -56,7 +56,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 4 | 1 | 10 | 3 | 5 | 53 | 76 |
 | [Parallel search](#parallel-search) | 8 | 1 | 14 | 1 | 5 | 47 | 76 |
-| [LP kernel](#lp-kernel) | 7 | 1 | 10 | 1 | 14 | 57 | 90 |
+| [LP kernel](#lp-kernel) | 6 | 1 | 10 | 1 | 14 | 58 | 90 |
 | [Cuts](#cuts) | 3 | 0 | 14 | 1 | 6 | 45 | 69 |
 | [Presolve](#presolve) | 4 | 0 | 18 | 0 | 4 | 22 | 48 |
 | [Conflict analysis](#conflict-analysis) | 2 | 1 | 5 | 1 | 5 | 18 | 32 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 3 | 0 | 3 | 1 | 2 | 2 | 11 |
 | [Measurement](#measurement) | 3 | 0 | 2 | 0 | 13 | 3 | 21 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 40 | 5 | 90 | 12 | 62 | 293 | 502 |
+| All | 39 | 5 | 90 | 12 | 62 | 294 | 502 |
 
 ## Tree size
 
@@ -305,7 +305,7 @@ An entry looks like this:
 | [LP-70](directions/lp-kernel.md#lp-70--triangular-crash-basis-for-the-cold-dual-simplex--killed) | Triangular crash basis for the cold dual simplex | Killed | Opus 5.6 (root LP thread) |
 | [LP-71](directions/lp-kernel.md#lp-71--move-to-a-less-fractional-optimal-vertex-of-the-root-lp--killed) | Move to a less fractional optimal vertex of the root LP | Killed | Opus 5.6 (essay-leads worker), from popso's "flat root LPs", SCIP's solution polishing and cuOpt's `degenerate_pivots.cpp` |
 | [LP-72](directions/lp-kernel.md#lp-72--skip-a-row-of-the-inverse-if-what-ruled-its-dual-out-last-time-still-does--killed) | Skip a row of the inverse if what ruled its dual out last time still does | Killed | Opus 5.6 (kernel thread, planning subagent) |
-| [LP-73](directions/lp-kernel.md#lp-73--skip-zero-values-when-a-node-lps-point-is-checked-and-priced--active) | Skip zero values when a node LP's point is checked and priced | Active | Opus 5.6 (small-win batch), from a hunt through the code around the node LPs |
+| [LP-73](directions/lp-kernel.md#lp-73--skip-zero-values-when-a-node-lps-point-is-checked-and-priced--killed) | Skip zero values when a node LP's point is checked and priced | Killed | Opus 5.6 (small-win batch), from a hunt through the code around the node LPs |
 | [LP-74](directions/lp-kernel.md#lp-74--carry-the-work-around-a-nodes-lp-over-from-the-last-node--killed) | Carry the work around a node's LP over from the last node | Killed | the coordinator (Opus 5.6), after a profile of the wall outside the node LP by T-01a2a480-4221 |
 | [LP-75](directions/lp-kernel.md#lp-75--take-the-error-of-a-product-from-a-fused-multiply-add--active) | Take the error of a product from a fused multiply-add | Active | Opus 5.6 (thread on the time outside the node LP), which wrote the change |
 | [LP-77](directions/lp-kernel.md#lp-77--break-ties-of-the-ratio-test-by-the-length-of-the-column--killed) | Break ties of the ratio test by the length of the column | Killed | Opus 5.6 (structural LP-engine thread) |

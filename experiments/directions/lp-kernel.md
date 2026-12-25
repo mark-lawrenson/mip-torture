@@ -794,15 +794,15 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** A test that proves the rejection, and does not guess it, for less than the solve costs. The rows then have to stop feeding `densB`, which picks between two paths through the factor, so that needs a line for path changes too.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1b3-ef30-7292-92b4-55730c591d47)
 
-### LP-73 · Skip zero values when a node LP's point is checked and priced · Active
+### LP-73 · Skip zero values when a node LP's point is checked and priced · Killed
 
 - **Theme:** LP kernel
 - **Proposed by:** Opus 5.6 (small-win batch), from a hunt through the code around the node LPs
-- **Cross-examined by:** none yet; the counts are the worker's
-- **Mechanism:** After each optimal node LP the search looks through the integer columns for fractional values and adds up the objective in double-double arithmetic. It adds up the objective again after each strong branching LP. Most values are zero. They are integral and add nothing, so skip them. The result is the same to the last bit. Also called: zero skip, rule R8.
-- **Evidence:** On the stack with PAR-57 (`7d469ab7c`), 19 long files, seed 0, 1 thread: 0.9961 of the instructions (geometric mean; pooled 0.9964), and no file rises. Lowest neos-3703351-marne 0.974, mkc1 0.987 and mod011 0.994. Status, optimum, nodes and LP iterations are the same on 19 of 19 files at 1 thread and on 17 of 17 at 8 threads. On the next 2x stack (`73b10bbe4` on `b6376583`) the path stays on 9 files at 8 threads and on 7 at 1.
-- **Decision:** `e9d5e08e0`, not pushed. It meets its line, set before the runs: the same path on every file, at most 0.998 of the instructions and no file above 1.01. It is in the small-win batch, by the same-path route. The batch met its line in rule R10 (see CUT-56), so it joins the next 2x stack. The merged build has to keep the path on the same files once more. No gate has run, and no time is claimed.
-- **Reopen if:** Not applicable while active.
+- **Cross-examined by:** a subagent of the small-win batch (Opus 5.6) reviewed the first version and found the fault below; the coordinator (Opus 5.6) read the repair, and scored the counts of the first version again from the raw rows, with the same figures
+- **Mechanism:** After each optimal node LP the search looks through the integer columns for fractional values and adds up the objective in double-double arithmetic. It adds up the objective again after each strong branching LP. Most values are zero. They are integral and add nothing, so skip them. The result is the same to the last bit. Columns without cost must not be skipped: if one has an infinite value, the objective has to become `nan`, or the search takes the point as its incumbent. Also called: zero skip, rule R8.
+- **Evidence:** `b777b1d66` on CUT-65 (`46bf304e4`), 19 long files, seed 0, 1 thread, neos-885086 to 1,000 nodes: 0.99802 of the instructions (geometric mean; pooled 0.99829), and no file rises. Lowest mkc1 0.993, neos-3703351-marne 0.993 and uccase8 0.996. Status, bounds, nodes and LP iterations are the same on all 19. *The first version,* `e9d5e08e0`, skipped columns without cost too and read 0.9961 (pooled 0.9964; rule R8, on the stack with PAR-57, `7d469ab7c`). It met every line on speed and path, because no allowed file has an infinite LP value. On four of 16 made-up MIPs whose values pass 1e308 it ended "Optimal" with the objective `nan` when presolve was off, where `a4c26e36e` and 1.16.1 end at -11.
+- **Decision:** Killed by its line, set before the runs: at most 0.998 of the instructions. The repaired version misses it by 0.00002. The coordinator had allowed one count of it, and a miss ends it. About half of what the first version saved came from the test that was wrong. It has left part A of the next batch (see the ledger). `b777b1d66`, not pushed. Its unit case, `mip-lp-values-overflow`, has a model that shows the fault.
+- **Reopen if:** The LP's solution comes with a list of its nonzero values, so that neither loop looks at the zeros at all. An infinite value has to stay in that list, whatever its column costs.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-e2cb-7680-9b44-b1148d0ded46), LP-64, CUT-64
 
 ### LP-74 · Carry the work around a node's LP over from the last node · Killed
