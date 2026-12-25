@@ -40,7 +40,7 @@
     "threads": "1",
     "time_limit": "5"
   },
-  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/incomplete-must-solve-37ca3642",
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/lp/incomplete-must-solve-37ca3642",
   "round": 430,
   "rows": 15,
   "sandboxed": true,
