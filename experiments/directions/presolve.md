@@ -72,12 +72,12 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 
 - **Theme:** Presolve
 - **Proposed by:** Opus 5.5 (Presolve worker)
-- **Cross-examined by:** none recorded
-- **Mechanism:** When presolve shrinks the problem it rebuilds the clique table one insertion at a time. Building it in one pass would be faster, but must keep the same iteration order or the search path changes. Also called: clique-table rebuild.
-- **Evidence:** A profile only: 22% of presolve on mzzv11 after milestone 2, and 27% in a later reading.
-- **Decision:** Parked in the ledger, because the hash tree orders equal hash chunks by insertion. The one small attempt, presizing the edge table, is killed in PRE-13.
-- **Reopen if:** An order-preserving bulk build is designed, or a path change here is judged worth a `speedup` verdict.
-- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L226), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L198), [Presolve worker](https://ampcode.com/threads/T-01a2904c-f6d6-704b-bea5-46a495b2c2fd)
+- **Cross-examined by:** the coordinator (Opus 5.6) set the rule for stopping and added the second mean, both before the run
+- **Mechanism:** When presolve shrinks the problem it rebuilds the clique table one insertion at a time. Building it in one pass would be faster, but must keep the same iteration order or the search path changes. **Built:** a rebuild stores all cliques first, then fills the tree of one literal after the other in the order of the cliques, which gives the same trees, and in a second commit does so on all threads. The table of size-two edges gets its final size at the start. Also called: clique-table rebuild, `linkAllCliques`.
+- **Evidence:** `9830631e7` and `8848eab29`, in a series of five commits, `e4c9a1468` on `8cc687dd7`. A program that runs presolve alone gives equal hashes of the reduced model, the postsolve stack and the clique table on the three long files it was run on. **In whole solves the rebuild gets slower.** `LINES-presolve-stop2.md`, sha256 `5a9321ff…`, written before the run: 69 allowed files, 8 threads, seed 0, three rounds, a clock around the functions in both builds, no file on another path. The rebuild takes 1.11% of the mean wall. With the whole series it costs 0.49% of the wall more: it takes 1.23 times as long over the 47 files with at least 1 ms, air04 0.121 to 0.221 s, mitre 0.122 to 0.203 s. Rebuild and merging (PRE-53) together leave 1.0043 of the mean wall over all files and 1.0002 over the 31 files of 1 second or more, against a limit of 0.99 for both. In the program that runs presolve alone the rebuild had gained: neos-2669500-cust 0.23 to 0.15 s on one core, neos-954925 0.070 to 0.047 s. *Before:* a profile of one file, banned since, gave 22% of presolve after milestone 2 and 27% in a later reading. The coordinator recounted the clock's figures from the raw rows.
+- **Decision:** Parked by the rule for this freeze. Even a rebuild that took no time would save 1.1% of the mean wall, over a third of it on mitre and supportcase16, solves of 0.7 and 0.04 s. Why the rebuild is slower in a solve isn't known: the clock covered the whole series, not each commit. The first attempt, presizing the edge table, is killed in PRE-13.
+- **Reopen if:** The rebuild takes at least 5% of the wall on three permitted files of 1 second or more from two families, and a version is faster under the same clock in whole solves at 8 threads, not only in presolve alone.
+- **Links:** [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L226), [ledger](https://github.com/mark-lawrenson/mip-torture/blob/57f05b955b68ca40be26070ebb1eea1d1b22f580/experiments/README.md?plain=1#L198), [Presolve worker](https://ampcode.com/threads/T-01a2904c-f6d6-704b-bea5-46a495b2c2fd), [thread of the bulk build](https://ampcode.com/threads/T-01a2acd0-4e66-7778-8669-d37a3b0bb4a0), PRE-13, PRE-53
 
 ### PRE-08 · Do not rescan unchanged singleton columns · Parked
 
@@ -562,3 +562,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed as a way to end stalled solves.
 - **Reopen if:** With HiGHS's own root incumbent as cutoff, LP iterations with the LPs included are at most 0.70 on three files from three sources, each interval below 1.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), PRE-25, PRE-27, PRE-42, TREE-28
+
+### PRE-53 · Clique merging: keep the record of absent subsets for every clique · Parked
+
+- **Theme:** Presolve
+- **Proposed by:** Opus 5.6 (thread on C++ performance)
+- **Cross-examined by:** the coordinator (Opus 5.6) set the rule for stopping and added the second mean, both before the run
+- **Mechanism:** Merging keeps a record of each set of literals that has no subset among the cliques, and uses it until a clique changes that could be one (PRE-09). Only cliques of model rows had such a record. The others were walked through all cliques of their members again in each round. Now all have one, and a clique that merging leaves as it was no longer counts as a change. Also called: `e4c9a1468`.
+- **Evidence:** `e4c9a1468`, the last of five commits on `8cc687dd7`. Equal hashes of the presolve result on the three long files it was run on. In the run described in PRE-07 merging takes 0.99% of the mean wall and the series saves 0.024%. Summed over the 69 files merging falls from 2.56 to 2.43 s. ab67-40-100, where it takes a fifth of the wall, gains most: 1.88 to 1.78 s, with the rebuild 1.4% of its wall. No file took another path.
+- **Decision:** Parked by the rule for this freeze: both means had to leave 0.99 of the wall or less, and they leave 1.0043 and 1.0002. Merging without any cost would save 0.99% at most.
+- **Reopen if:** Merging takes at least 5% of the wall on three permitted files of 1 second or more from two families. The commit and the program that compares presolve results are kept; it needs its paths at 1 and 8 threads, ThreadSanitizer and the gates.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2acd0-4e66-7778-8669-d37a3b0bb4a0), PRE-07, PRE-09, PRE-44, PRE-45

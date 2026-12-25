@@ -58,14 +58,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 3 | 0 | 15 | 1 | 11 | 48 | 78 |
 | [LP kernel](#lp-kernel) | 3 | 0 | 11 | 2 | 17 | 59 | 92 |
 | [Cuts](#cuts) | 1 | 0 | 15 | 1 | 9 | 47 | 73 |
-| [Presolve](#presolve) | 1 | 0 | 18 | 1 | 7 | 24 | 51 |
+| [Presolve](#presolve) | 1 | 0 | 19 | 1 | 7 | 24 | 52 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
 | [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 6 | 38 | 58 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 18 | 0 | 95 | 13 | 90 | 307 | 523 |
+| All | 18 | 0 | 96 | 13 | 90 | 307 | 524 |
 
 ## Tree size
 
@@ -464,6 +464,7 @@ An entry looks like this:
 | [PRE-50](directions/presolve.md#pre-50--presolve-in-double-double-arithmetic--unexplored) | Presolve in double-double arithmetic | Unexplored | Opus 5.6 (thread on simplex outside the node LP kernel), from the audit of the repair set of 2026-12-25 |
 | [PRE-51](directions/presolve.md#pre-51--fix-columns-by-the-reduced-costs-of-several-dual-solutions--killed) | Fix columns by the reduced costs of several dual solutions | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
 | [PRE-52](directions/presolve.md#pre-52--tighten-big-m-rows-by-lps-over-the-whole-model-with-the-cutoff--killed) | Tighten big-M rows by LPs over the whole model with the cutoff | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
+| [PRE-53](directions/presolve.md#pre-53--clique-merging-keep-the-record-of-absent-subsets-for-every-clique--parked) | Clique merging: keep the record of absent subsets for every clique | Parked | Opus 5.6 (thread on C++ performance) |
 
 ## Conflict analysis
 
