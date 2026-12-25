@@ -56,7 +56,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 10 | 3 | 6 | 55 | 77 |
 | [Parallel search](#parallel-search) | 3 | 1 | 14 | 1 | 11 | 47 | 77 |
-| [LP kernel](#lp-kernel) | 3 | 0 | 11 | 1 | 17 | 59 | 91 |
+| [LP kernel](#lp-kernel) | 3 | 0 | 11 | 2 | 17 | 59 | 92 |
 | [Cuts](#cuts) | 0 | 0 | 14 | 1 | 9 | 45 | 69 |
 | [Presolve](#presolve) | 1 | 0 | 18 | 0 | 7 | 22 | 48 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 18 | 32 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 15 | 4 | 22 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 17 | 1 | 93 | 10 | 89 | 298 | 508 |
+| All | 17 | 1 | 93 | 11 | 89 | 298 | 509 |
 
 ## Tree size
 
@@ -326,6 +326,7 @@ An entry looks like this:
 | [LP-91](directions/lp-kernel.md#lp-91--let-hipo-go-on-while-short-steps-still-improve-its-best-iterate--parked) | Let HiPO go on while short steps still improve its best iterate | Parked | Opus 5.6 (HiPO thread), from LP-68's slow LP |
 | [LP-92](directions/lp-kernel.md#lp-92--relax-dual-proofs-for-every-small-term-they-drop--landed) | Relax dual proofs for every small term they drop | Landed | Opus 5.6 (audit of the node LP kernel's hand-over), from the first false step of a wrong optimum |
 | [LP-93](directions/lp-kernel.md#lp-93--give-a-refused-node-lp-a-second-try-inside-the-kernel--active) | Give a refused node LP a second try inside the kernel | Active | Opus 5.6 (next-wave node LP kernel thread), for the Space's request of 2026-12-24 |
+| [LP-94](directions/lp-kernel.md#lp-94--compute-fresh-steepest-edge-weights-eight-rows-at-a-time--unexplored) | Compute fresh steepest-edge weights eight rows at a time | Unexplored | Opus 5.6 (node LP ceiling, for the coordinator) |
 
 ## Cuts
 
