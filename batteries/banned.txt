@@ -451,3 +451,8 @@ woodlands09
 # Files that left `long-wide.txt` because they were opened. They stay refused, and `toolchain/build.sh
 # corpus-long-wide` moves an old copy to retired/.
 neos-3530903-gauja
+# In version 1 of the MIPLIB 2017 benchmark set, which Mittelmann's table still uses, and not in version 2.
+n9-3
+neos-5075914-elvire
+rocococ11-011100
+toll-like
