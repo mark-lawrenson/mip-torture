@@ -917,6 +917,11 @@ impl Engine {
                         panic!("{kind}");
                     }
                     Err(message) => {
+                        // Shrinking a crash can use up the workers. The failure it started from stays.
+                        let found = self.last.as_ref().filter(|found| self.exhausted() && found.kind != HARNESS_ERROR);
+                        if let Some(failure) = found {
+                            panic!("{}", failure.kind);
+                        }
                         self.target = Some(HARNESS_ERROR);
                         self.shrink_until.get_or_insert_with(|| Instant::now() + budget);
                         self.last = Some(Failure {
@@ -1463,10 +1468,11 @@ impl Engine {
         // A wrong answer outranks no answer.
         let mut silent = Vec::new();
         for (index, run) in runs.iter().enumerate() {
-            // Keep the crash already found on an earlier rewrite of this case.
+            // Keep the crash already found: on an earlier rewrite of this case, or on the run in
+            // whose place the baseline is asked now (`skipped`).
             if run.solver != BASELINE
                 && self.solvers[run.solver].2.exhausted()
-                && runs[..index].iter().any(|r| r.solver == run.solver)
+                && runs.iter().enumerate().any(|(i, r)| r.solver == BASELINE || (i < index && r.solver == run.solver))
             {
                 continue;
             }
@@ -1932,6 +1938,23 @@ mod tests {
         let mut replay = Engine::new(battery, &specs, &sandbox).unwrap();
         let findings = replay.check(&failure.text, &failure.solver, &failure.options, &failure.certificates).unwrap();
         assert_eq!(findings[0].kind, CRASH_EXIT);
+    }
+
+    #[test]
+    fn a_crash_that_uses_up_its_worker_is_kept_when_the_baseline_is_asked() {
+        let battery: Battery = toml::from_str(
+            "solvers = ['broken']\nbaseline = 'silent'\nregressions = true\nruns = [2, 2]\nfamilies = ['knapsack']",
+        )
+        .unwrap();
+        let spec = |script: &str| SolverSpec { command: ["sh", "-c", script].map(String::from).into(), options: BTreeMap::new() };
+        let silent = "while read verb id rest; do echo done $id status=limit; done";
+        let specs = BTreeMap::from([("broken".into(), spec("read request; exit 101")), ("silent".into(), spec(silent))]);
+        let sandbox = Sandbox { enabled: false, read_only: vec![], memory_mb: 256, sanitized: None };
+        let mut engine = Engine::new(battery, &specs, &sandbox).unwrap();
+        let failure = engine.run_cases(1, 1, None).unwrap();
+        assert!(engine.exhausted());
+        assert_eq!((failure.kind.as_str(), failure.detail.contains("101")), (CRASH_EXIT, true));
+        assert!(!failure.text.is_empty());
     }
 
     #[test]

@@ -356,6 +356,11 @@ command = ["{self}", "faulty", "dual-bound-no-point", "{toolchain}/shim/highs-sh
 [faulty-dual-bound-no-point.options]
 mip_heuristic_run_feasibility_jump = ["false"]
 
+[faulty-crash]
+command = ["{self}", "faulty", "crash", "{toolchain}/shim/highs-shim"]
+[faulty-crash.options]
+mip_heuristic_run_feasibility_jump = ["false"]
+
 [faulty-crash-threads]
 command = ["{self}", "faulty", "crash-threads", "{toolchain}/shim/highs-shim"]
 [faulty-crash-threads.options]

@@ -320,6 +320,18 @@ search = 0
 reference_audit = 100
 families = ["big-m"]
 
+# Shrinking a crash kills a process at every step, and a solver gets 16. The crash and its model must
+# outlast them, also when the baseline is asked in the place of a run that crashed.
+[[trial]]
+name = "crash-exhausted"
+expect = "crash.signal"
+[trial.battery]
+solvers = ["faulty-crash"]
+baseline = "faulty-none"
+regressions = true
+families = ["planted-optimum"]
+runs = [2, 3]
+
 [[trial]]
 name = "crash-threads"
 expect = "crash.signal"

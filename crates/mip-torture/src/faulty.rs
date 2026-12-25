@@ -12,7 +12,7 @@ use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-pub const MODES: [&str; 26] = [
+pub const MODES: [&str; 27] = [
     // The control: nothing is changed.
     "none",
     // Solves with feasibility and integrality tolerances of 1e-3.
@@ -37,6 +37,8 @@ pub const MODES: [&str; 26] = [
     "dual-bound",
     // Reports a dual bound beyond the optimum, and no point.
     "dual-bound-no-point",
+    // Aborts on models with three or more columns.
+    "crash",
     // Aborts on about half of the requests that use more than one thread.
     "crash-threads",
     // Honest on models whose names it recognises; elsewhere it stops at the first
@@ -184,6 +186,7 @@ pub fn run(mode: &str, inner: &[String]) -> io::Result<()> {
                 set(&mut request.options, "mip_feasibility_tolerance", "0.001");
             }
             "stops-early" => set(&mut request.options, "rel_gap", "9e-6"),
+            "crash" if model.cols.len() >= 3 => std::process::abort(),
             "crash-threads" => {
                 let threads = get(&request.options, "threads").and_then(|text| text.parse::<u32>().ok());
                 let coin = std::collections::hash_map::RandomState::new().build_hasher().finish();
