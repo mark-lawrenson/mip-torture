@@ -137,6 +137,10 @@ fn scip(binary: &str, request: &Request, exact: bool) -> Result<Fields, String> 
         // SCIP 10.1.0 can loop forever in exact separation, ignoring its time limit
         // (bank/reference/scip-exact-separation-hang.mps). The reference needs no cuts.
         commands.push("set separating emphasis off".to_string());
+        // By default SCIP bounds most nodes by shifting floating-point duals. That called feasible
+        // models infeasible and gave optima that were too high, without an error
+        // (bank/reference/scip-exact-false-infeasible.mps). An exact LP at each node does not.
+        commands.push("set exact safedbmethod e".to_string());
     }
     for (key, value) in &request.options {
         commands.push(match key.as_str() {

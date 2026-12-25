@@ -178,6 +178,15 @@ step "distributed correctness"
     jq -e 'select(.event == "replay") | .reproduced' "$d/report"
     expect 2 target/release/mip-torture judge batteries/selftest-banned/satellites-fixed-charge.mps
 
+    # SCIP's default bounding of nodes calls this model infeasible, without an error. The
+    # request goes to the worker itself: the harness asks the reference in few cases, and
+    # believes such an answer unless a proven point stands against it.
+    step "the exact reference finds a feasible model feasible"
+    echo "solve 1 $PWD/bank/reference/scip-exact-false-infeasible.mps time_limit=60" >"$d/request"
+    worker=$PWD/target/release/mip-torture scip=${MT_TOOLCHAIN:-$HOME/.cache/mip-torture}/scip/bin/scip
+    (cd "$d" && "$worker" worker scip-exact "$scip" <request) | tee "$d/reply"
+    grep -q '^done 1 status=optimal objective=9908766 dual_bound=9908766 ' "$d/reply"
+
     step "a job's preflight stops at a changed file, a sealed or reserved model and an empty list"
     cp experiments/looks.jsonl "$d/looks"
     preflight=(toolchain/preflight.sh --sums "$d/SHA256SUMS" --models "$d/names" --models batteries/selftest-corpus)

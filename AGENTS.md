@@ -706,6 +706,14 @@ rules. What keeps the answer from being fitted to:
   answers are still audited point by point and held against each other.
 - The reference runs with separation off and cannot certify unbounded instances:
   SCIP 10.1.0 exact loops forever on `bank/reference/scip-exact-separation-hang.mps`.
+- The reference solves an exact LP at each node (`set exact safedbmethod e`). By default
+  SCIP 10.1.0 exact bounds most nodes by shifting floating-point duals, and that is wrong
+  at times without an error line. On 7,200 small generated models an exactly feasible point
+  contradicted 15 of its answers: 12 feasible models were "infeasible", such as
+  `bank/reference/scip-exact-false-infeasible.mps`, and 3 optima were too high. With exact
+  LPs no answer was contradicted. `./ci` asks the reference for that model. Gates before
+  25 December 2026 ran with the default, so a wrong answer that only the reference could
+  convict may have passed them.
 - The reference can be wrong. SCIP 10.1.0 exact stated a dual bound of 1921/96 on
   `bank/reference-wrong-dcc61c92`, where a point of 1117/56 is exactly feasible, and
   with heuristics off it finds that point itself. The kernel refused the bound
