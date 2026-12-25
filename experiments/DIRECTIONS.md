@@ -55,7 +55,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 10 | 4 | 6 | 56 | 79 |
-| [Parallel search](#parallel-search) | 4 | 0 | 15 | 1 | 11 | 47 | 78 |
+| [Parallel search](#parallel-search) | 3 | 0 | 15 | 1 | 11 | 48 | 78 |
 | [LP kernel](#lp-kernel) | 3 | 0 | 11 | 2 | 17 | 59 | 92 |
 | [Cuts](#cuts) | 1 | 0 | 15 | 1 | 9 | 47 | 73 |
 | [Presolve](#presolve) | 1 | 0 | 18 | 1 | 7 | 24 | 51 |
@@ -65,7 +65,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 19 | 0 | 95 | 13 | 90 | 306 | 523 |
+| All | 18 | 0 | 95 | 13 | 90 | 307 | 523 |
 
 ## Tree size
 
@@ -232,7 +232,7 @@ An entry looks like this:
 | [PAR-76](directions/parallel-search.md#par-76--search-on-beside-a-sub-mip-as-if-it-finds-nothing-and-throw-that-work-away-if-it-does--killed) | Search on beside a sub-MIP as if it finds nothing, and throw that work away if it does | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
 | [PAR-77](directions/parallel-search.md#par-77--idle-threads-take-separator-rows-inside-sub-mips-and-small-rounds-too--parked) | Idle threads take separator rows inside sub-MIPs and small rounds too | Parked | Opus 5.6 (idle-thread work-sharing thread), for the Space's request of 2026-12-24 |
 | [PAR-78](directions/parallel-search.md#par-78--stop-proving-and-race-eight-searches-when-only-a-solution-is-missing--killed) | Stop proving and race eight searches when only a solution is missing | Killed | Opus 5.6 (new adaptive mechanisms thread) |
-| [PAR-79](directions/parallel-search.md#par-79--real-prices-for-the-main-threads-work-at-the-root-so-that-large-models-dont-wait-for-lanes--active) | Real prices for the main thread's work at the root, so that large models don't wait for lanes | Active | Opus 5.6 (thread on ideas outside the node LP kernel), after HEUR-59 had failed at its count |
+| [PAR-79](directions/parallel-search.md#par-79--real-prices-for-the-main-threads-work-at-the-root-so-that-large-models-dont-wait-for-lanes--killed) | Real prices for the main thread's work at the root, so that large models don't wait for lanes | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), after HEUR-59 had failed at its count |
 
 ## LP kernel
 
