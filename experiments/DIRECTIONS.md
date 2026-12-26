@@ -58,7 +58,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 11 | 4 | 6 | 58 | 82 |
 | [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 49 | 80 |
-| [LP kernel](#lp-kernel) | 5 | 0 | 13 | 1 | 17 | 60 | 96 |
+| [LP kernel](#lp-kernel) | 5 | 0 | 14 | 1 | 17 | 60 | 97 |
 | [Cuts](#cuts) | 1 | 0 | 15 | 1 | 10 | 50 | 77 |
 | [Presolve](#presolve) | 2 | 0 | 19 | 1 | 9 | 24 | 55 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
@@ -67,7 +67,7 @@ An entry looks like this:
 | [Structural](#structural) | 1 | 0 | 3 | 1 | 4 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 21 | 0 | 100 | 12 | 95 | 315 | 543 |
+| All | 21 | 0 | 101 | 12 | 95 | 315 | 544 |
 
 ## Tree size
 
@@ -341,6 +341,7 @@ An entry looks like this:
 | [LP-96](directions/lp-kernel.md#lp-96--remove-unused-work-from-the-analytic-centre--killed) | Remove unused work from the analytic centre | Killed | the coordinator (Opus 5.6), after HEUR-62's profile |
 | [LP-98](directions/lp-kernel.md#lp-98--fewer-instructions-for-the-node-lp-kernels-solves-with-its-factor-on-the-same-path--active) | Fewer instructions for the node LP kernel's solves with its factor, on the same path | Active | Opus 5.6 (thread on root LP, factor and simplex speed), after a profile of the kernel |
 | [LP-99](directions/lp-kernel.md#lp-99--fewer-instructions-for-the-node-lp-kernels-update-after-a-pivot-on-the-same-path--active) | Fewer instructions for the node LP kernel's update after a pivot, on the same path | Active | Opus 5.6 (next-wave node LP kernel thread), after a profile of whole solves |
+| [LP-100](directions/lp-kernel.md#lp-100--scan-64-variables-at-once-in-seven-passes-of-the-highs-simplex-on-the-same-path--parked) | Scan 64 variables at once in seven passes of the HiGHS simplex, on the same path | Parked | Opus 5.6 (symmetry thread, on the coordinator's speed task), after a profile of the 19 long files |
 
 ## Cuts
 

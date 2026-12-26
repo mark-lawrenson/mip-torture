@@ -1087,3 +1087,21 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Accepted by the coordinator for the freeze build. Not on `master`. The claim is the instruction count.
 - **Reopen if:** Not closed. It leaves the head if a path differs on another processor.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-23ed-77fb-b06c-22767a07c758), LP-64, LP-78, LP-94, LP-98
+
+### LP-100 · Scan 64 variables at once in seven passes of the HiGHS simplex, on the same path · Parked
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (symmetry thread, on the coordinator's speed task), after a profile of the 19 long files
+- **Cross-examined by:** none recorded. No one has repeated the count
+- **Mechanism:** In every LP solve the HiGHS simplex looks several times at each variable of the LP, to count infeasibilities, add up an objective, correct duals or check the solution, though few variables matter. A test of 64 variables at a time (AVX2, chosen at run time) now names those that can matter, and the old arithmetic treats them in the old order. Without AVX2 every variable is treated, as before. It isn't LP-73 or LP-95: those skip values after the LP, in the MIP search, and lost infinite or very large values, while this scan names every value that isn't a number and every product that isn't zero. `fda2c39d4` has `computeSimplexDualInfeasible`, `computeSimplexPrimalInfeasible`, `computeDualObjectiveValue` and `computePrimalObjectiveValue`; `4e4397189` on top has `correctDualInfeasibilities`, `computeDualInfeasibilitiesWithFixedVariableFlips` and the first pass of `getKktFailures`. Also called: `heads-passes`, `heads-passes2`, `HighsBlockScan.h`.
+- **Evidence:** On `cab5057b5`, seed 0, node LP kernel off, as `master` has it. The lines of each commit were hashed before its first run (`LINES.md`, sha256 `4cd62dd3…`; `LINES-2.md`, `b7a2cdd3…`). **All four are met.**
+  1. *Same bits.* A test build runs the old loops beside the new ones: no difference on 19 of 19 long files at 1 and at 8 threads, for either commit, nor on five files with the scan off. All seven planted faults are caught, the two that miss a free variable only on models generated for that case.
+  2. *Same path.* Status, bounds, nodes and LP iterations are identical on 69 of 69 files at 1 and at 8 threads, for either commit.
+  3. *Instructions,* 1 thread, 19 long files, against at most 0.990 pooled and no file above 1.010: the first commit 0.9850, **both 0.9786**, from 0.925 (neos-3703351-marne) to 1.000 (ab67-40-100). The second takes 0.9935 of the first, against at most 0.998. The base counted twice reads 1.0000.
+  4. *Tests.* 24 of 24 ctests and 721 of 721 unit cases, without the three on `sp150x300d`.
+
+  **With the node LP kernel on, the saving is about 0.02%.** Without a line, callgrind on seven node-limited runs of the same two builds at 1 thread: both commits take 0.9994 (mkc1) to 1.0000 of the base, where the same runs with the kernel off read 0.940 to 0.987. The kernel solves the node LPs that these passes served. The path with the kernel on is the same on 19 of 19 long files at 1 and at 8 threads.
+  Not run: the harness gates, `speedup`, and a full count with the kernel on or on a trial head. No time is claimed.
+- **Decision:** Parked by the coordinator on 26 December 2026. Both had been accepted for the trial head n47 on the count with the kernel off. The heads n44 and n45 have the kernel on by default, and with it the saving is about 0.02%, so both stay out. Not on `master`.
+- **Reopen if:** a build has the node LP kernel off by default, or a change of the kernel leaves the HiGHS simplex doing node LPs again.
+- **Links:** [thread](https://ampcode.com/threads/T-01a29aa5-7fa1-7505-a369-54340f657a9e), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), LP-64, LP-73, LP-95, LP-98, LP-99
