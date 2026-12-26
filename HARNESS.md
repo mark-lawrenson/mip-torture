@@ -183,6 +183,14 @@ a model. Its answers, -6 and -12.8, are recorded as gains of the tolerance. The 
 `f43c43c46`, the first commit that fails here, whose message counts 207 of 374 wrong answers from dropping them.
 With presolve off 1.16.1 says "Infeasible" on the second.
 
+`bank/open/wrong-false-optimal-c740ae7a` is a wrong answer that waits until after the freeze (the coordinator,
+2026-12-26). It is `conv_63200160`, one of the generated models of LP-64: 9 columns and 9 rows. With presolve on,
+`75825384f` and the trial head n46 end 5.6e-6 above the optimum of -1e-5. 1.16.1 ends 5.1e-6 below it, and that is
+recorded as `numerical.tolerance-gain`. With presolve off it is the other way round: 1.16.1 ends up to 1.7e-5 above, at
+32 of 40 seeds, and the fork 2.6e-5 below. Presolve subtracts from a row side of 6.3e9, where doubles are 9.5e-7
+apart. The point then misses that row by 4.9e-7, less than the tolerance, and a cost of 22 makes it the loss. PRE-58
+would carry the rounding of each side along.
+
 `product-chain` is aimed: a hunt's generator of such chains was wrong once in 30,000 models, mostly
 where upstream was as well. Nearly all of its wrong models had a last term of the chain as large as the
 other large terms or larger. The family keeps that term at 0.01 to 10 times the largest other one. At
