@@ -58,16 +58,16 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 10 | 4 | 6 | 56 | 79 |
 | [Parallel search](#parallel-search) | 3 | 0 | 15 | 1 | 11 | 48 | 78 |
-| [LP kernel](#lp-kernel) | 3 | 0 | 11 | 2 | 17 | 59 | 92 |
-| [Cuts](#cuts) | 0 | 0 | 15 | 1 | 9 | 48 | 73 |
+| [LP kernel](#lp-kernel) | 3 | 0 | 13 | 1 | 17 | 59 | 93 |
+| [Cuts](#cuts) | 0 | 0 | 15 | 1 | 10 | 50 | 76 |
 | [Presolve](#presolve) | 1 | 0 | 19 | 1 | 7 | 24 | 52 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
-| [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 6 | 38 | 58 |
+| [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 7 | 38 | 59 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 17 | 0 | 96 | 13 | 90 | 308 | 524 |
+| All | 17 | 0 | 98 | 12 | 92 | 310 | 529 |
 
 ## Tree size
 
@@ -331,7 +331,8 @@ An entry looks like this:
 | [LP-91](directions/lp-kernel.md#lp-91--let-hipo-go-on-while-short-steps-still-improve-its-best-iterate--parked) | Let HiPO go on while short steps still improve its best iterate | Parked | Opus 5.6 (HiPO thread), from LP-68's slow LP |
 | [LP-92](directions/lp-kernel.md#lp-92--relax-dual-proofs-for-every-small-term-they-drop--landed) | Relax dual proofs for every small term they drop | Landed | Opus 5.6 (audit of the node LP kernel's hand-over), from the first false step of a wrong optimum |
 | [LP-93](directions/lp-kernel.md#lp-93--give-a-refused-node-lp-a-second-try-inside-the-kernel--active) | Give a refused node LP a second try inside the kernel | Active | Opus 5.6 (next-wave node LP kernel thread), for the Space's request of 2026-12-24 |
-| [LP-94](directions/lp-kernel.md#lp-94--compute-fresh-steepest-edge-weights-eight-rows-at-a-time--unexplored) | Compute fresh steepest-edge weights eight rows at a time | Unexplored | Opus 5.6 (node LP ceiling, for the coordinator) |
+| [LP-94](directions/lp-kernel.md#lp-94--compute-fresh-steepest-edge-weights-eight-rows-at-a-time--parked) | Compute fresh steepest-edge weights eight rows at a time | Parked | Opus 5.6 (node LP ceiling, for the coordinator) |
+| [LP-95](directions/lp-kernel.md#lp-95--fewer-steps-in-the-loops-after-each-node-lp--parked) | Fewer steps in the loops after each node LP | Parked | Opus 5.6 (thread on ideas outside the node LP kernel) |
 
 ## Cuts
 
@@ -410,6 +411,9 @@ An entry looks like this:
 | [CUT-73](directions/cuts.md#cut-73--rows-for-chains-of-ordered-times-optional-boxes-and-shared-arcs--parked) | Rows for chains of ordered times, optional boxes and shared arcs | Parked | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
 | [CUT-74](directions/cuts.md#cut-74--cuts-from-the-leaves-of-a-partial-tree-then-a-new-tree--killed) | Cuts from the leaves of a partial tree, then a new tree | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
 | [CUT-75](directions/cuts.md#cut-75--rounding-residue-that-rejects-gomory-rows--killed) | Rounding residue that rejects Gomory rows | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
+| [CUT-76](directions/cuts.md#cut-76--cheaper-rows-for-the-path-separator-same-path--landed) | Cheaper rows for the path separator, same path | Landed | Opus 5.6 (thread on ideas outside the node LP kernel), from a profile of the 19 long files |
+| [CUT-77](directions/cuts.md#cut-77--screen-a-base-row-and-its-negation-in-one-pass--killed) | Screen a base row and its negation in one pass | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), which wrote it |
+| [CUT-78](directions/cuts.md#cut-78--give-up-a-scale-of-the-cmir-search-once-it-cant-beat-the-best-one--killed) | Give up a scale of the cMIR search once it can't beat the best one | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), which wrote it |
 
 ## Presolve
 
@@ -592,6 +596,7 @@ An entry looks like this:
 | [HEUR-57](directions/primal-lns.md#heur-57--fix-and-propagate-dives-on-the-original-model-before-any-lp--active) | Fix-and-propagate dives on the original model, before any LP | Active | Claude (thread "good plans quickly") |
 | [HEUR-58](directions/primal-lns.md#heur-58--give-the-early-searchs-solution-to-the-mip-search-before-the-root-node--killed) | Give the early search's solution to the MIP search before the root node | Killed | the coordinator (Opus 5.6), as a question to the new adaptive mechanisms thread |
 | [HEUR-59](directions/primal-lns.md#heur-59--charge-the-lanes-more-for-boxes-on-large-models--killed) | Charge the lanes more for boxes on large models | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), after a profile of 45 long models |
+| [HEUR-60](directions/primal-lns.md#heur-60--feasibility-jump-updates-the-moves-of-a-rows-variables-in-one-loop--landed) | Feasibility Jump updates the moves of a row's variables in one loop | Landed | Opus 5.6 (thread on ideas outside the node LP kernel) |
 
 ## Structural
 

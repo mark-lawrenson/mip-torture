@@ -859,3 +859,36 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed for this purpose: two files with a higher root and no solve ended.
 - **Reopen if:** Someone finds what makes SCIP's Gomory cuts on creuse stronger, or the repair ends one of creuse, gsvm2rl5, a2c1s1 and arki001 on 3 of 5 seeds.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), CUT-44, CUT-52, TREE-73
+
+### CUT-76 · Cheaper rows for the path separator, same path · Landed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (thread on ideas outside the node LP kernel), from a profile of the 19 long files
+- **Cross-examined by:** the coordinator (Opus 5.6) read the commits and found no fault
+- **Mechanism:** Four commits. (1) Most paths of rows end without a cut, because the right side of their first or second row can't give one. Bounds on that right side show this before the rows are transformed, so the path ends there. (2) `transform()` reads what becomes of a column from the terms that the row screen of CUT-65 has stored, and works it out again only for the rest. (3) `getCurrentAggregation()` read each sum twice, once to drop terms that are almost zero and once to copy the rest. One pass does both and keeps the order. (4) The rows of a path are copied into the memory of the path before. Also called: `endsEarly`, `boundPathRhs`, stored terms, `land/five`, `samepath/five`.
+- **Evidence:** `3609a0f2d` on `master` `cab5057b5`, together with HEUR-60: 0.98652 of the instructions pooled on the 19 long files at 1 thread with the node LP kernel on, 0.99472 with it off, no file above 0.9986. The path is the same on 69 files at 1 and 8 threads. The old code run beside the new differs in none of 6.4 million calls of `transform()` and 15.2 million of the aggregation, and none of the 1.16 million paths that end early gives a cut. Alone, on the older base `ea7d1f04b` with the kernel on: 0.99595 for (1), 0.99577 for (2), 0.99712 for (3) and 0.99992 for (4), almost nothing.
+- **Decision:** **Landed on `master` on 2026-12-26, [`977c8cade`](https://github.com/mark-lawrenson/HiGHS/commit/977c8cade125ebe352cb5ef8199cf0c9a2de5811).** Every line is met, and so is the coordinator's speed guard: no battery says "slower".
+- **Reopen if:** a repair changes how `transform()` treats a column. `setScreenTerms()` and `setPathTerm()` have to follow it, and the check that runs old and new code side by side shows whether they do.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), CUT-65, CUT-36, CUT-77, CUT-78, HEUR-60
+
+### CUT-77 · Screen a base row and its negation in one pass · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (thread on ideas outside the node LP kernel), which wrote it
+- **Cross-examined by:** the coordinator (Opus 5.6) read the commit and found no fault. The count decided
+- **Mechanism:** The path separator offers each aggregated row twice, as it is and negated. One pass over the columns can add up the screen of CUT-65 for both signs. Also called: two-sided screen, `s8`, `a1713347f`.
+- **Evidence:** `a1713347f` on `65090dc18`, the withdrawn head without it, 19 long files, 1 thread, kernel on: the same path on all of them, 1.00159 of the instructions pooled and 1.00141 as a geometric mean. n7-3 reads 0.984; mkc1 1.015, ran12x21 1.008 and ran13x13 1.008. In the orb, on dcmulti and gt2 alone, it had looked like a saving.
+- **Decision:** Killed. The line asked for a saving above the noise and no file above 1.01. My guess at the cause, not measured: when one side is settled early, the pass still carries both.
+- **Reopen if:** a version ends each side alone as early as the one-sided screen does, and mkc1 is counted first.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), CUT-65, CUT-76
+
+### CUT-78 · Give up a scale of the cMIR search once it can't beat the best one · Killed
+
+- **Theme:** Cuts
+- **Proposed by:** Opus 5.6 (thread on ideas outside the node LP kernel), which wrote it
+- **Cross-examined by:** none recorded
+- **Mechanism:** The cMIR search tries several scales of a row. While the violation of one is added up, a bound on what the rest can add may show that it can't win. Also called: cMIR early stop, `s1`, `s9`, `f45658597`, `32bcc7250`.
+- **Evidence:** The first form, `f45658597`, took another path on 6 of 19 long files, because its bound fails when the best efficacy starts below zero, and 1.0115 of the instructions on air04. The repaired form agrees with the old search on random rows, and saves nothing on gt2, dcmulti and flugpl. It didn't run on the long files.
+- **Decision:** Killed by the author before its registered run: the wrong form was already above the limit of 1.01 on air04, and the repair adds a test to it.
+- **Reopen if:** a profile shows that most of the search's time goes to scales that lose by a wide margin.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), CUT-76

@@ -667,3 +667,14 @@ A run at seed 2026122391 was stopped before it finished and is not counted. It h
 - **Decision:** Killed at its count. No price was changed. Lanes aren't charged less on the files where the search waits for them, so new prices wouldn't end the waiting.
 - **Reopen if:** Another reason for the waits is found and a price of a single step is part of it.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), HEUR-37, PAR-68, PAR-77
+
+### HEUR-60 · Feasibility Jump updates the moves of a row's variables in one loop · Landed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (thread on ideas outside the node LP kernel)
+- **Cross-examined by:** the coordinator (Opus 5.6) read the commit and found no fault
+- **Mechanism:** When a variable jumps, the moves of the other variables of each of its rows change. Each of them looked up the row's sense, side and weight again. They are now read once a row, with one loop for each sense. The arithmetic and its order are the same. Also called: `ac7d1d938`, `s1`, `e804af3d2`.
+- **Evidence:** 19 long files, 1 thread, kernel on, on the older base `ea7d1f04b`: 0.99818 of the instructions pooled, neos-885086 0.975, at most 0.9998. In the batch with CUT-76 every path is the same on 69 files at 1 and 8 threads.
+- **Decision:** **Landed on `master` on 2026-12-26, [`4dde1b88f`](https://github.com/mark-lawrenson/HiGHS/commit/4dde1b88fff4a3ea0b91ee9b6e2562520e73c90a), in the batch that ends with [`977c8cade`](https://github.com/mark-lawrenson/HiGHS/commit/977c8cade125ebe352cb5ef8199cf0c9a2de5811).** Its lines and the speed guard are those of CUT-76.
+- **Reopen if:** Not applicable, it landed.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), HEUR-07, CUT-76
