@@ -64,10 +64,10 @@ An entry looks like this:
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
 | [Primal/LNS](#primallns) | 6 | 0 | 14 | 2 | 7 | 39 | 68 |
-| [Structural](#structural) | 2 | 0 | 5 | 1 | 4 | 2 | 14 |
+| [Structural](#structural) | 2 | 0 | 6 | 1 | 4 | 2 | 15 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 32 | 0 | 109 | 13 | 95 | 317 | 566 |
+| All | 32 | 0 | 110 | 13 | 95 | 317 | 567 |
 
 ## Tree size
 
@@ -650,6 +650,7 @@ An entry looks like this:
 | [STR-12](directions/structural.md#str-12--end-a-root-that-no-longer-moves-either-bound--parked) | End a root that no longer moves either bound | Parked | Opus 5.6 (search control thread), from the logs of a census of slow files |
 | [STR-13](directions/structural.md#str-13--end-a-sub-mip-that-no-longer-gets-nearer-to-a-solution--parked) | End a sub-MIP that no longer gets nearer to a solution | Parked | Opus 5.6 (search control thread), from STR-12's "Reopen if" |
 | [STR-14](directions/structural.md#str-14--search-inside-a-sub-mip-around-the-main-mips-solution--active) | Search inside a sub-MIP around the main MIP's solution | Active | Opus 5.6 (search control thread), from the logs of STR-13 |
+| [STR-15](directions/structural.md#str-15--let-a-sub-mip-that-is-finding-solutions-go-on--parked) | Let a sub-MIP that is finding solutions go on | Parked | Opus 5.6 (search control thread), from the logs of STR-13 and STR-14 |
 
 ## Measurement
 
