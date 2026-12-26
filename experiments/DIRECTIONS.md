@@ -63,11 +63,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 4 | 0 | 19 | 2 | 9 | 24 | 58 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
-| [Primal/LNS](#primallns) | 6 | 0 | 13 | 2 | 7 | 39 | 67 |
+| [Primal/LNS](#primallns) | 6 | 0 | 14 | 2 | 7 | 39 | 68 |
 | [Structural](#structural) | 2 | 0 | 5 | 1 | 4 | 2 | 14 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 32 | 0 | 108 | 13 | 95 | 317 | 565 |
+| All | 32 | 0 | 109 | 13 | 95 | 317 | 566 |
 
 ## Tree size
 
@@ -630,6 +630,7 @@ An entry looks like this:
 | [HEUR-66](directions/primal-lns.md#heur-66--heuristics-in-the-tree-have-their-own-share-of-its-work-from-its-start--parked) | Heuristics in the tree have their own share of its work, from its start | Parked | the HiGHS Research Space, on the lead that HEUR-64 left; designed by Opus 5.6 (thread on good solutions fast) |
 | [HEUR-67](directions/primal-lns.md#heur-67--lane-boxes-a-row-rules-out-four-columns-at-a-time--active) | Lane boxes: a row rules out four columns at a time | Active | Opus 5.6 (thread on C++ performance), after a profile of the batch with HEUR-65: lanes take 10.3% of wall on the 19 long files, and `propagateRow` alone 17% on uccase8 |
 | [HEUR-68](directions/primal-lns.md#heur-68--one-lp-near-the-incumbent-chooses-the-columns-that-a-sub-mip-leaves-free--parked) | One LP near the incumbent chooses the columns that a sub-MIP leaves free | Parked | Opus 5.6 (thread on good solutions fast), after LB-RELAX (Huang and others, 2023) |
+| [HEUR-69](directions/primal-lns.md#heur-69--slope-scaling-before-the-repair-chains-on-fixed-charge-models--parked) | Slope scaling before the repair chains on fixed-charge models | Parked | Opus 5.6 (local search review), after Kim and Pardalos (1999) |
 
 ## Structural
 
