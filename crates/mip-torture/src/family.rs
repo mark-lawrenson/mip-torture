@@ -105,9 +105,9 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
 /// `multi-knapsack` branches, and is for the tree batteries: the others keep their mix.
 /// `kinds-in-bins` has classes of like columns, which those transforms take apart too.
 /// `wide-range`, `widest-range`, `near-multiple`, `tiny-term`, `probed-link`, `long-chain` and
-/// `product-chain` are for `extremes`: upstream fails on some of their cases too, and a battery with `regressions` holds a
+/// `product-chain` are for `extremes`, and `stray-entries` is for `strays`: upstream fails on some of their cases too, and a battery with `regressions` holds a
 /// fork to the rest.
-pub const NAMED_FAMILIES: [(&str, Family); 16] = [
+pub const NAMED_FAMILIES: [(&str, Family); 17] = [
     ("fine-scales", fine_scales),
     ("tolerance-edge", tolerance_edge),
     ("close-costs", close_costs),
@@ -124,6 +124,7 @@ pub const NAMED_FAMILIES: [(&str, Family); 16] = [
     ("probed-link", probed_link),
     ("long-chain", long_chain),
     ("product-chain", product_chain),
+    ("stray-entries", stray_entries),
 ];
 
 fn fin(value: Q) -> Ext {
@@ -242,7 +243,19 @@ fn planted_optimum<const LP: bool>(draw: &Draw) -> Result<Case, String> {
 
 /// Costs under which the planted point is optimal, and the proof. Each multiplier and
 /// reduced cost is a small whole number of `unit()`.
-fn priced(draw: &Draw, family: &str, mut planted: Planted, rows: Vec<Row>, unit: impl Fn() -> Q) -> Result<Case, String> {
+fn priced(draw: &Draw, family: &str, planted: Planted, rows: Vec<Row>, unit: impl Fn() -> Q) -> Result<Case, String> {
+    priced_by(draw, family, planted, rows, unit, |_| true)
+}
+
+/// The same with a multiplier only for the rows that `counts` takes.
+fn priced_by(
+    draw: &Draw,
+    family: &str,
+    mut planted: Planted,
+    rows: Vec<Row>,
+    unit: impl Fn() -> Q,
+    counts: impl Fn(&Row) -> bool,
+) -> Result<Case, String> {
     // A multiplier may be non-zero only on a tight side, with that side's sign.
     let signed = |at_low: bool, at_high: bool| match (at_low, at_high) {
         (true, true) => q(draw.int(-5, 5)) * unit(),
@@ -253,7 +266,7 @@ fn priced(draw: &Draw, family: &str, mut planted: Planted, rows: Vec<Row>, unit:
     let mut dual = Vec::new();
     for row in &rows {
         let value = fin(activity(&row.coefs, &planted.x));
-        dual.push(signed(row.lower == value, row.upper == value));
+        dual.push(if counts(row) { signed(row.lower == value, row.upper == value) } else { q(0) });
     }
     let sense = draw.pick(&[Sense::Min, Sense::Max]);
     for (index, col) in planted.cols.iter_mut().enumerate() {
@@ -2024,6 +2037,136 @@ fn tiny_term(draw: &Draw) -> Result<Case, String> {
     priced(draw, "tiny-term", planted, rows, || q(draw.int(0, 1)))
 }
 
+/// A planted optimum with entries of 1e-17 to 1e-11, which files get when a sum that should cancel is
+/// written out as the double it left. They are in equations that add up to nothing, with sides that no
+/// double holds, so presolve can reduce one to a stray entry beside the rounding error of its side. A solver that divides the one by the other moves the column, which has a cost, or calls the
+/// model infeasible. HiGHS drops an entry of up to 1e-9 when it loads a model.
+///
+/// The columns with stray entries are free, unbounded on one side or bounded, continuous or integer.
+/// Each side counts the stray terms at the planted point, so the point is exactly feasible, and the
+/// digits this adds are far below what the double of the side holds. A solver has the tolerance to
+/// let the column move. One that holds the row to more than its numbers are worth does not.
+fn stray_entries(draw: &Draw) -> Result<Case, String> {
+    let count = draw.count(2, 5);
+    let mut planted = small_columns(draw, count);
+    let strays = draw.count(1, 4);
+    for index in 0..strays {
+        let high = draw.int(1, 100);
+        // Most have an end missing, where no bound says how much the entry can add.
+        let (lower, upper, value) = match draw.int(0, 4) {
+            0 => (fin(q(0)), fin(q(high)), draw.pick(&[0, high, high, draw.int(0, high)])),
+            1 => (Ext::NegInf, Ext::PosInf, draw.int(-high, high)),
+            2 => (fin(q(-high)), Ext::PosInf, draw.int(-high, high)),
+            _ => (fin(q(0)), Ext::PosInf, draw.pick(&[0, high])),
+        };
+        planted.limits.push((lower.clone(), upper.clone()));
+        planted.cols.push(Col { name: format!("z{index}"), lower, upper, integer: draw.int(0, 3) == 3, cost: q(0) });
+        planted.x.push(q(value));
+    }
+    let sign = || q(draw.pick(&[1, -1]));
+    let stray = || decimal(draw.int(1, 99), -draw.int(13, 17) as i32) * sign();
+    let any = || count + draw.int(0, strays as i64 - 1) as usize;
+    let mut rows =
+        if draw.int(0, 3) > 0 { flow_balances(draw, &mut planted) } else { combined_equations(draw, &planted, count, any) };
+    let balances = rows.len();
+    // Ordinary rows, which give the columns with stray entries something to do.
+    for _ in 0..draw.count(1, 4) {
+        let mut coefs = coefficients(draw, planted.cols.len());
+        if draw.flag() {
+            scatter(&mut coefs, any(), q(draw.int(1, 9)) * sign());
+        }
+        let (lower, upper) = sides(draw, &activity(&coefs, &planted.x));
+        rows.push(row(rows.len(), lower, upper, coefs));
+    }
+    // One of the equations has a stray entry, and so has a share of all rows, from none to most.
+    let place = draw.int(0, balances as i64 - 1) as usize;
+    let share = draw.pick(&[0, 1, 3, 8]);
+    for (index, row) in rows.iter_mut().enumerate() {
+        if index == place || draw.int(0, 9) < share {
+            let (col, coef) = (any(), stray());
+            let term = &coef * &planted.x[col];
+            if scatter(&mut row.coefs, col, coef) {
+                for side in [&mut row.lower, &mut row.upper] {
+                    if let Ext::Finite(side) = side {
+                        *side += &term;
+                    }
+                }
+            }
+        }
+    }
+    // A multiplier on a stray entry would put a cost of its size on a column that has no bound.
+    priced_by(draw, "stray-entries", planted, rows, || q(1), |row| row.coefs.iter().all(|(_, coef)| coef.abs() > decimal(1, -10)))
+}
+
+/// Flows around a loop of three to seven nodes and along a few more arcs, in hundredths. The balances
+/// of the nodes add up to 0 = 0, but the doubles of their sides only to about 1e-14. The arcs are so
+/// wide that presolve can substitute them.
+fn flow_balances(draw: &Draw, planted: &mut Planted) -> Vec<Row> {
+    let nodes = draw.int(3, 7) as usize;
+    let mut balance: Vec<Vec<(usize, Q)>> = vec![Vec::new(); nodes];
+    for arc in 0..nodes + draw.int(0, 3) as usize {
+        let from = if arc < nodes { arc } else { draw.int(0, nodes as i64 - 1) as usize };
+        let to = if arc < nodes { (arc + 1) % nodes } else { (from + draw.int(1, nodes as i64 - 1) as usize) % nodes };
+        let (lower, upper) = draw.pick(&[
+            (Ext::NegInf, Ext::PosInf),
+            (fin(q(-5000)), Ext::PosInf),
+            (fin(q(0)), Ext::PosInf),
+            (fin(q(0)), fin(q(5000))),
+        ]);
+        let col = planted.cols.len();
+        planted.limits.push((lower.clone(), upper.clone()));
+        planted.cols.push(Col { name: format!("y{arc}"), lower, upper, integer: false, cost: q(0) });
+        planted.x.push(ratio(draw.int(0, 5000), 100));
+        balance[from].push((col, q(1)));
+        balance[to].push((col, q(-1)));
+    }
+    let equation = |(index, coefs): (usize, Vec<(usize, Q)>)| {
+        let value = fin(activity(&coefs, &planted.x));
+        row(index, value.clone(), value, coefs)
+    };
+    balance.into_iter().enumerate().map(equation).collect()
+}
+
+/// Equations over the first `count` columns, in hundredths, some with one of the others too, and then
+/// one to three combinations of them.
+fn combined_equations(draw: &Draw, planted: &Planted, count: usize, other: impl Fn() -> usize) -> Vec<Row> {
+    let sign = || q(draw.pick(&[1, -1]));
+    let mut rows: Vec<Row> = Vec::new();
+    let equations = draw.count(1, 3);
+    let mut add = |coefs: Vec<(usize, Q)>| {
+        let value = fin(activity(&coefs, &planted.x));
+        rows.push(row(rows.len(), value.clone(), value, coefs));
+    };
+    let mut drawn = Vec::new();
+    for _ in 0..equations {
+        let mut coefs: Vec<(usize, Q)> =
+            (0..count).filter(|_| draw.int(0, 2) > 0).map(|col| (col, ratio(draw.int(1, 999), 100) * sign())).collect();
+        if draw.int(0, 2) == 0 {
+            scatter(&mut coefs, other(), q(draw.int(1, 9)) * sign());
+        }
+        add(coefs.clone());
+        drawn.push(coefs);
+    }
+    for _ in 0..draw.count(1, 3) {
+        let mut sum = vec![q(0); planted.cols.len()];
+        for coefs in &drawn {
+            let times = ratio(draw.pick(&[0, 10, 10, -10, 3, 7, 11, 30]), 10);
+            coefs.iter().for_each(|(col, coef)| sum[*col] += &times * coef);
+        }
+        add(sum.into_iter().enumerate().filter(|(_, coef)| !coef.is_zero()).collect());
+    }
+    rows
+}
+
+/// Gives a row a coefficient in a column where it has none, and says whether it did.
+fn scatter(coefs: &mut Vec<(usize, Q)>, col: usize, coef: Q) -> bool {
+    let place = coefs.binary_search_by_key(&col, |(other, _)| *other);
+    if let Err(place) = place {
+        coefs.insert(place, (col, coef));
+    }
+    place.is_err()
+}
+
 /// A chain of three or four equations through which a continuous column is up to 1e11 times an integer
 /// one, beside terms of 1e6 to 1e9 in one equation, and a row that is a multiple of that equation but for
 /// a residue. Presolve works the chain into the equation, so the coefficient that arrives there is a
@@ -2244,7 +2387,7 @@ mod tests {
         let (lower, upper) = (&case.facts.lower, &case.facts.upper);
         match case.family.as_str() {
             "planted-optimum" | "blocks" | "odd-cycles" | "cumulative" | "fine-scales" | "wide-range" | "widest-range"
-            | "near-multiple" | "tiny-term" => {
+            | "near-multiple" | "tiny-term" | "stray-entries" => {
                 assert!(lower == upper && lower.finite().is_some())
             }
             "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),

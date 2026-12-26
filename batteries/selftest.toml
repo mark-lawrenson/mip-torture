@@ -268,6 +268,33 @@ search = 0
 "wrong.*" = "record"
 "wrong.false-infeasible" = "fail"
 
+# HiGHS that keeps the stray entries of a file loses the best point to them, and as it is it doesn't.
+[[trial]]
+name = "stray-entries"
+expect = "wrong.false-optimal"
+[trial.battery]
+solvers = ["faulty-keeps-strays"]
+families = ["stray-entries"]
+transforms = ["permute", "flip-signs", "flip-sense"]
+search = 0
+[trial.battery.policy]
+"numerical.*" = "record"
+"incomplete.no-answer" = "record"
+"crash.*" = "record"
+"wrong.*" = "record"
+"wrong.false-optimal" = "fail"
+
+[[trial]]
+name = "control-stray-entries"
+rounds = 5
+[trial.battery]
+solvers = ["faulty-none"]
+families = ["stray-entries"]
+transforms = ["permute", "flip-signs", "flip-sense"]
+search = 0
+[trial.battery.policy]
+"numerical.*" = "record"
+
 # None of them is held against HiGHS next to itself, and the family it gets right is clean.
 [[trial]]
 name = "control-regressions"

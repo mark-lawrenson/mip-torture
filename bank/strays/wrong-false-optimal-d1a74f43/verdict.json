@@ -1,0 +1,55 @@
+{
+  "battery": "strays",
+  "certificates": {
+    "dual": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "farkas": null,
+    "point": [
+      "0",
+      "0",
+      "-1",
+      "0",
+      "-36",
+      "10",
+      "131/100",
+      "-31/25",
+      "-681/100",
+      "-1"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 10,
+  "detail": "claims z* >= -4, but a proven feasible point has objective -6",
+  "family": "stray-entries",
+  "harness": "0.1.0",
+  "id": "wrong-false-optimal-d1a74f43",
+  "job": 0,
+  "kind": "wrong.false-optimal",
+  "options": {
+    "abs_gap": "0",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "off",
+    "rel_gap": "0",
+    "seed": "1",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/strays/wrong-false-optimal-d1a74f43",
+  "round": 0,
+  "rows": 5,
+  "sandboxed": true,
+  "seed": 15,
+  "shard": 0,
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

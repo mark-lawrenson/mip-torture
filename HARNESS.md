@@ -33,6 +33,7 @@ full source build, run `toolchain/build.sh` with an empty `MT_TOOLCHAIN`.
 target/release/mip-torture run light     # 2 min, generated models
 target/release/mip-torture run wide      # 2 min, a few hundred columns
 target/release/mip-torture run extremes  # 2 min, numbers far apart: portable and v3
+target/release/mip-torture run strays    # 2 min, entries of 1e-17 to 1e-11 that a file should not have
 target/release/mip-torture run regressions # 2 min, background/post-freeze: portable and v3
 target/release/mip-torture run cycles    # 2 min, up to 1,200 binaries
 target/release/mip-torture run gate      # 30 min, full reference gate
@@ -377,6 +378,24 @@ is optional.
 gives the stored models of the hunts of 25 December 2026 to the candidate as they are, and skips
 what upstream gets as wrong. Both run in the background and are repaired after a freeze unless a
 finding could hit real benchmark models.
+
+### Stray entries (`run strays`)
+
+A sum that should cancel leaves an entry of 1e-17 to 1e-11 in a file. HiGHS 1.16.1 drops entries up to
+1e-9 when it loads a model. The fork kept them, and where presolve reduced a row to one of them
+beside the rounding error of its side, the quotient of the two decided a column. `stray-entries` draws
+balances of flows, or equations and their combinations, that add up to such an entry on a free,
+half-bounded or bounded column, continuous or integer.
+
+The planted point is exactly feasible and proven optimal, because each side counts its stray terms.
+Leaving the column at 0 instead convicts nothing: the exact model then forces it to 0, and a solver that
+moves it gains by its tolerance. That is why the harness finds five of the first models of this fault
+infeasible, whatever a solver says of them.
+
+1.16.1 got all of 26,940 cases right with nothing skipped. `a517f077c` and `5dc034073` said "optimal" at
+a worse value on about one case in 4,000 and gave no answer on one in 500 that 1.16.1 solves. 1.16.1 with
+`small_matrix_value = 1e-12` is wrong on one case in 16, and is the faulty solver of the self-test.
+`scale-rows` is left out, because it can lift an entry above 1e-9.
 
 ### Optima lost inside the tolerance (`lost.optimum`)
 

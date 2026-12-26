@@ -341,6 +341,14 @@ command = ["{self}", "faulty", "lost-optimum", "{toolchain}/shim/highs-shim"]
 [faulty-lost-optimum.options]
 mip_heuristic_run_feasibility_jump = ["false"]
 
+# HiGHS that keeps matrix entries down to 1e-12, where it drops them up to 1e-9 by default.
+[faulty-keeps-strays]
+command = ["{self}", "faulty", "none", "{toolchain}/shim/highs-shim"]
+[faulty-keeps-strays.options]
+small_matrix_value = ["1e-12"]
+presolve = ["choose", "off"]
+mip_heuristic_run_feasibility_jump = ["false"]
+
 [faulty-undefined-objective]
 command = ["{self}", "faulty", "undefined-objective", "{toolchain}/shim/highs-shim"]
 [faulty-undefined-objective.options]

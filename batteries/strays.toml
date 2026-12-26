@@ -1,0 +1,22 @@
+# Entries of 1e-17 to 1e-11, for every change to how a model is loaded or presolved.
+#
+#   MT_CANDIDATE=<worker of the solver under test> mip-torture run strays
+#
+# A sum that should cancel leaves such an entry in a file: see `stray_entries` in family.rs. HiGHS
+# drops them when it loads a model. A fork that kept them divided the rounding error of a side by
+# one, and the other gates draw none. Nothing is skipped. `scale-rows` is left out, because it can lift
+# an entry above the 1e-9 up to which HiGHS drops one.
+solvers = ["candidate-fast"]
+baseline = "highs-fast"
+families = ["stray-entries"]
+bank = "bank/strays"
+transforms = ["permute", "flip-signs", "flip-sense"]
+runs = [1, 2]
+seconds = 120
+time_limit = 5
+cases_per_round = 300
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.no-answer" = "record"
