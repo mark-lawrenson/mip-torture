@@ -59,7 +59,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 3 | 0 | 10 | 4 | 6 | 56 | 79 |
 | [Parallel search](#parallel-search) | 3 | 0 | 15 | 1 | 11 | 48 | 78 |
 | [LP kernel](#lp-kernel) | 3 | 0 | 11 | 2 | 17 | 59 | 92 |
-| [Cuts](#cuts) | 1 | 0 | 15 | 1 | 9 | 47 | 73 |
+| [Cuts](#cuts) | 0 | 0 | 15 | 1 | 9 | 48 | 73 |
 | [Presolve](#presolve) | 1 | 0 | 19 | 1 | 7 | 24 | 52 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
@@ -67,7 +67,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 18 | 0 | 96 | 13 | 90 | 307 | 524 |
+| All | 17 | 0 | 96 | 13 | 90 | 308 | 524 |
 
 ## Tree size
 
@@ -406,7 +406,7 @@ An entry looks like this:
 | [CUT-68](directions/cuts.md#cut-68--no-new-cut-rounds-at-a-node-that-a-rounds-end-cut-out-of-its-plunge--killed) | No new cut rounds at a node that a round's end cut out of its plunge | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 | [CUT-70](directions/cuts.md#cut-70--substitute-a-variable-bound-whose-controlling-column-is-a-general-integer--killed) | Substitute a variable bound whose controlling column is a general integer | Killed | Opus 5.6 (thread on multi-column splits), from a reading of the separators |
 | [CUT-71](directions/cuts.md#cut-71--bounds-from-overlapping-clusters-of-rows-solved-as-small-mips--parked) | Bounds from overlapping clusters of rows, solved as small MIPs | Parked | Opus 5.6 (hard-model thread) |
-| [CUT-72](directions/cuts.md#cut-72--the-dantzig-wolfe-bound-beside-the-tree-proven-before-it-ends-a-solve--active) | The Dantzig-Wolfe bound beside the tree, proven before it ends a solve | Active | Opus 5.6 (hard-model thread), from CUT-62 and CUT-63 |
+| [CUT-72](directions/cuts.md#cut-72--the-dantzig-wolfe-bound-beside-the-tree-proven-before-it-ends-a-solve--killed) | The Dantzig-Wolfe bound beside the tree, proven before it ends a solve | Killed | Opus 5.6 (hard-model thread), from CUT-62 and CUT-63 |
 | [CUT-73](directions/cuts.md#cut-73--rows-for-chains-of-ordered-times-optional-boxes-and-shared-arcs--parked) | Rows for chains of ordered times, optional boxes and shared arcs | Parked | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
 | [CUT-74](directions/cuts.md#cut-74--cuts-from-the-leaves-of-a-partial-tree-then-a-new-tree--killed) | Cuts from the leaves of a partial tree, then a new tree | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
 | [CUT-75](directions/cuts.md#cut-75--rounding-residue-that-rejects-gomory-rows--killed) | Rounding residue that rejects Gomory rows | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
