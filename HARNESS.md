@@ -215,6 +215,15 @@ Both drop the coefficient of `x7`, which then goes to its lower bound, and the h
 tolerance. With presolve off the fork ends at 45646.54257338135, which is such a gain as well. The model in
 `as-doubles.mps` has no failing finding for `6112faad9`, `e45487a5d` or 1.16.1, with presolve on or off, at three seeds.
 
+`lim566x262` (limit family, seed 566, model 262) is one more loss of the sparsify kind, ruled within tolerance on
+2026-12-26 like the 14 of 25 December. `7e7d285a7`, `9b0b51c6d` and `04542745f` end "Optimal" at 654576277.284 with
+presolve on, at ten of ten seeds at zero gaps, and the optimum is 654576269: a loss of 8.284, or 1.27e-8 of the
+value. 1.16.1 finds the optimum, but with only the sparsify rule off (`presolve_rule_off = 16384`) it ends at
+654576277.284 too. The first commit that loses it is `28511a094`; its parent `578df30b6` is right. Cut down to 6
+rows and 8 columns (`small-lost`), the fork ends at 654576276.284, and the optimum is 654576264.687. The largest row
+term is 1.1e10, where neighbouring doubles are 1.9e-6 apart. Unlike the 14, the model as stored in doubles still has
+the better point. `mip-torture judge` has no finding on either model, so nothing is banked.
+
 `bank/open/wrong-false-optimal-ec60dfdf` is `far` 319 of the aimed test, a drawn model of 6 columns and 5 rows, one
 of them with a side of -5e12. With presolve on, n47 (`6e9ea9c64`) says "Optimal" at -1117.940473413619 at ten seeds,
 with the node LP kernel on or off. The optimum is -1126.5000000001728. 1.16.1 has a point of the same value, rejects
