@@ -63,11 +63,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 1 | 0 | 19 | 1 | 8 | 24 | 53 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
-| [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 7 | 39 | 60 |
+| [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 7 | 40 | 61 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 17 | 0 | 98 | 12 | 93 | 311 | 531 |
+| All | 17 | 0 | 98 | 12 | 93 | 312 | 532 |
 
 ## Tree size
 
@@ -599,6 +599,7 @@ An entry looks like this:
 | [HEUR-59](directions/primal-lns.md#heur-59--charge-the-lanes-more-for-boxes-on-large-models--killed) | Charge the lanes more for boxes on large models | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), after a profile of 45 long models |
 | [HEUR-60](directions/primal-lns.md#heur-60--feasibility-jump-updates-the-moves-of-a-rows-variables-in-one-loop--landed) | Feasibility Jump updates the moves of a row's variables in one loop | Landed | Opus 5.6 (thread on ideas outside the node LP kernel) |
 | [HEUR-61](directions/primal-lns.md#heur-61--lane-boxes-a-row-in-one-cache-line-and-its-data-asked-for-ahead--killed) | Lane boxes: a row in one cache line, and its data asked for ahead | Killed | Opus 5.6 (thread on C++ performance) |
+| [HEUR-62](directions/primal-lns.md#heur-62--cheaper-sub-mip-setup-on-the-same-path--killed) | Cheaper sub-MIP setup on the same path | Killed | the coordinator (Opus 5.6), after a profile in which sub-MIPs were the largest serial phase at 8 threads |
 
 ## Structural
 

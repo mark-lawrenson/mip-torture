@@ -689,3 +689,14 @@ A run at seed 2026122391 was stopped before it finished and is not counted. It h
 - **Decision:** Killed as built. It missed both lines: the first on arroux, the second because a pair was on another path, which a change of the data layout must not cause. Whether the boxes, the old build itself or the reader caused that difference isn't known. The line allowed no third measurement.
 - **Reopen if:** The cause of the other path on neos-565672 seed 5 is found and isn't the boxes, or is repaired in them. The speed then needs a new line and new seeds.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2acd0-4e66-7778-8669-d37a3b0bb4a0), HEUR-53, HEUR-59
+
+### HEUR-62 · Cheaper sub-MIP setup on the same path · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** the coordinator (Opus 5.6), after a profile in which sub-MIPs were the largest serial phase at 8 threads
+- **Cross-examined by:** Opus 5.6 (thread on wrong answers) counted it before writing code
+- **Mechanism:** Every sub-MIP copies the model, builds a new solver, presolves and sets up its search before it starts its root node. Remove work that is done twice there and keep status, bounds, nodes and LP iterations the same.
+- **Evidence:** HiGHS `3f6a80029`, node LP kernel on, the 19 long files, seed 0, 1 thread, zero gaps, one `perf` sample for every 20 million user instructions, 168,170 samples, all solves Optimal. **Everything before the root of a sub-MIP takes 1.8% of the instructions summed over the files, and 2.3% as the mean over files; the line, set before the count, was a saving of 1.0% of the sum.** Presolve takes 1.76% and copying, construction and setup 0.06%. The work found twice, where enumeration and probing each prepare the model and tidy the clique table, is about 0.3% at most. neos-3703351-marne has the largest share, 11.5%, and mine-166-5 has 9.3%. *One seed, and instructions, not time.* Leaving out the second preparation wasn't tried.
+- **Decision:** Killed before any code. More than half of all sub-MIP setup would have to go, and it is spread over many functions.
+- **Reopen if:** Presolve in sub-MIPs takes more than 4% of the summed instructions on a wider set of files, or one function in it takes more than 1%.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b4-04ec-76bb-b1fe-42ddd070ee4c), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), report `b1:~/T-01a2a1b4-04ec/subsetup/REPORT.md`, sha256 `e5d712fd…`, with the raw stacks in `out/`, HEUR-13, PRE-38
