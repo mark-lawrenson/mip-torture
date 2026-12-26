@@ -56,7 +56,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 3 | 0 | 11 | 4 | 6 | 58 | 82 |
+| [Tree size](#tree-size) | 3 | 0 | 12 | 3 | 6 | 58 | 82 |
 | [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 49 | 80 |
 | [LP kernel](#lp-kernel) | 6 | 0 | 14 | 1 | 17 | 61 | 99 |
 | [Cuts](#cuts) | 1 | 0 | 15 | 1 | 10 | 50 | 77 |
@@ -67,7 +67,7 @@ An entry looks like this:
 | [Structural](#structural) | 1 | 0 | 3 | 1 | 4 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 23 | 0 | 101 | 13 | 95 | 316 | 548 |
+| All | 23 | 0 | 102 | 12 | 95 | 316 | 548 |
 
 ## Tree size
 
@@ -154,7 +154,7 @@ An entry looks like this:
 | [TREE-83](directions/tree-size.md#tree-83--branching-candidates-that-gain-on-one-side-only-all-tie--killed) | Branching candidates that gain on one side only all tie | Killed | Opus 5.6 (hard-model thread), found by a subagent of the thread |
 | [TREE-84](directions/tree-size.md#tree-84--restart-the-tree-again-only-if-the-last-restart-paid--parked) | Restart the tree again only if the last restart paid | Parked | Opus 5.6 (adaptive-search thread), from the logs of a census of slow files |
 | [TREE-85](directions/tree-size.md#tree-85--weigh-conflicts-and-inferences-more-or-pseudocosts-later-when-choosing-the-branching-column--killed) | Weigh conflicts and inferences more, or pseudocosts later, when choosing the branching column | Killed | Opus 5.6 (correctness thread), for files that time out in the tree |
-| [TREE-86](directions/tree-size.md#tree-86--solve-an-expensive-subtree-as-a-model-of-its-own--unexplored) | Solve an expensive subtree as a model of its own | Unexplored | Opus 5.6 (adaptive-search thread), for files that time out in the tree |
+| [TREE-86](directions/tree-size.md#tree-86--solve-an-expensive-subtree-as-a-model-of-its-own--parked) | Solve an expensive subtree as a model of its own | Parked | Opus 5.6 (adaptive-search thread), for files that time out in the tree |
 
 ## Parallel search
 
