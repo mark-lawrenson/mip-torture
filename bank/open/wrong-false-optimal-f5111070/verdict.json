@@ -1,0 +1,30 @@
+{
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 7,
+  "detail": "claims z* >= 727371.0223693848, but a proven feasible point has objective 726218",
+  "family": "judge:small-40241",
+  "harness": "0.1.0",
+  "id": "wrong-false-optimal-f5111070",
+  "kind": "wrong.false-optimal",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "on",
+    "rel_gap": "0",
+    "threads": "1",
+    "time_limit": "60"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/wrong-false-optimal-f5111070",
+  "rows": 3,
+  "solver": "candidate",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

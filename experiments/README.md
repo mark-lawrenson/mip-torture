@@ -763,12 +763,14 @@ and fill in the fix when it lands. Count only shipped changes, not trials.
 | e745080a | MIP, false optimal with presolve | `f43c43c46` (small matrix values of a MIP are loaded) | 2026-12-26 | excused, in `bank/open`: once its numbers are doubles, the row that fixes a column gives the value of the fork |
 | d7718601 | MIP, false optimal with presolve | the same | 2026-12-26 | excused, in `bank/open`, for the same reason |
 | c969bb5a | MIP, optimum lost by 0.071 with presolve | the same | 2026-12-26 | excused, in `bank/open`, for the same reason |
+| 99d587c3 | MIP, false optimal with presolve; 1.16.1 ends far below the optimum, a gain of the tolerance | the same | 2026-12-26 | excused, in `bank/open`, for the same reason |
+| 00dd4c14 | MIP, false optimal without presolve; 1.16.1 as above | `005d15c9a` (each violated row of a leaf can be its proof); no answer before | 2026-12-26 | excused, in `bank/open`, for the same reason |
 | unit case `test-clique-loses-all-members` | MIP, crash | `ccf0ad9` (clique merging) | 2026-12-24 | `cdb210c` |
 | unit case `infeasibility-proof-perturbed-costs` | LP, no answer without presolve | `bd482a1` (infeasibility proofs) | 2026-12-24 | `fb6cefc` |
 
-Twelve are in HiPO, the interior point LP solver, one is in IPX, one in primal simplex and eighteen in the
-MIP solver: one in the clique table, one in bound propagation and sixteen with presolve. Fifteen are open and
-three excused, the rows that say so. Six of the thirty-two go back to four HiPO
+Twelve are in HiPO, the interior point LP solver, one is in IPX, one in primal simplex and twenty in the
+MIP solver: one in the clique table, one in bound propagation, one in the proof of a leaf and seventeen with
+presolve. Fifteen are open and five excused, the rows that say so. Six of the thirty-four go back to four HiPO
 changes in the same three days, and one of those changes was itself a fix, as `fbd2cbf76` was. Upstream
 bugs that the fork fixed are
 skips with `fixed` in `batteries/skips.toml`, not rows here.

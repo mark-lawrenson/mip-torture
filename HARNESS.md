@@ -240,6 +240,42 @@ and not 23, 32, 39, 40, 42, 44, 57, 62, 77, 82, 87, 95, 105, 112, 115, 125, 133,
 542, 580. `far` 583 stays wrong with the guard, and 1.16.1 shares it: the fork is 0.089 above the optimum of
 -524.688650000002, and the bound of 1.16.1 is wrong.
 
+Five more entries under `bank/open/` are of this kind, open and excused as well (the coordinator, 2026-12-26):
+`wrong-false-optimal-e6de6f39` (`small` 22751), `-99d587c3`, `-00dd4c14`, `-f5111070` (`small` 40241) and `-f9ab78cf`
+(`small` 40454). Each has an equation whose integer terms cancel its side almost completely. The side has about 20
+digits, and what is lost when it is rounded to a double is divided by a coefficient near 1e-11. In 22751 that is
+3.2e-9 over 6e-12, and with presolve on n47 (`6e9ea9c64`) ends at 223517.4 instead of 222983, at ten of ten seeds.
+
+1.16.1 shares most of this. On 1,080 drawn models of one such row, with sides near 5e5 and 5e7 and coefficients of
+1e-12 to 1e-4, n47 is wrong on 46 with presolve on and on 5 with presolve off, and 1.16.1 on 461 and 488. On 43 of the
+46, 1.16.1 is wrong as well: 31 times falsely "Optimal" and 12 times falsely "Infeasible". On the other 8 models n47's
+answer is the worse one in kind, a false "Optimal". 1.16.1 ends at -600000 there, at ten of ten seeds, which is far
+below the optimum and only recorded, as a gain of the tolerance. It has the right optimum on none of the 51. The
+8 models have the form of `-99d587c3`, with these numbers:
+
+| Presolve | `x1` | Side of the row | `x4` | `x5` | Optimum | n47, as the doubles have it |
+| --- | --- | --- | --- | --- | --- | --- |
+| on | -5e5 | -499999.999999816194 | 7e-12 | -6e-12 | 26258 | 26259.97 |
+| on | -5e7 | -49999999.999999003752 | 8e-12 | -5e-12 | 124531 | 124797.22 |
+| on, `-99d587c3` | -5e7 | -49999999.99999988088 | 8e-11 | -4e-11 | 1489 | 1490.12 |
+| off | -5e5 | -499999.999999400648 | 1e-12 | -7e-12 | 599352 | 599364.28 |
+| off, `-00dd4c14` | -5e7 | -49999999.999999725927 | 1e-12 | -7e-12 | 274073 | 275671.48 |
+| off | -5e7 | -49999999.999999694905 | 1e-12 | -4e-12 | 305095 | 305473.80 |
+| off | -5e7 | -49999999.9999995926 | 1e-12 | -6e-12 | 407400 | 409781.93 |
+| off | -5e7 | -49999999.999999717989 | 1e-12 | -6e-12 | 282011 | 283122.06 |
+
+`x2` has -7e5 beside -5e5, and -7e7 beside -5e7. 1.16.1 is right on neither of the other two entries: it says
+"Infeasible" on 40241 and 40454 at ten of ten seeds, with presolve on and off. On 22751 it ends in "Solve error" with
+presolve on and "Infeasible" with presolve off.
+With presolve on, the first wrong commit is `f43c43c46` again (22751, 40241 and the three models of the table). With
+presolve off, `f43c43c46` says "Infeasible" and `deec9344f` "Unknown" on the three models that were bisected. The
+first to end "Optimal" is `005d15c9a`, which lets each violated row of a leaf prove that it has no point. Its parent
+`4069f64ac` has the same bounds and says "Unknown". With presolve off n47 is wrong at 7 or 8 of 10 seeds.
+Written in doubles (`as-doubles.mps`), none of the 51 models and neither 22751, 40241 nor 40454 has a failing finding
+for n47, with presolve on or off. 1.16.1 is falsely "Infeasible" on 12 of the 51 with presolve on and 14 with presolve
+off. No row with integer columns in the 69 permitted files has a continuous coefficient below 1e-10 of its largest
+number. The smallest is 2.4e-9, in neos-4971100-bodrog. The rows that presolve makes weren't looked at.
+
 `bank/open/wrong-false-infeasible-49fdb0eb` is a wrong answer that 1.16.1 shares, and it waits until after the
 freeze (the coordinator, 2026-12-26). It is `parallel-273`, a model of the aimed test, with an unrelated subset-sum
 row beside it: 8 columns and 4 rows. The exact optimum is 410572. 1.16.1, `6112faad9` and the n47 candidate
