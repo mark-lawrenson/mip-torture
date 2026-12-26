@@ -57,7 +57,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 10 | 4 | 6 | 56 | 79 |
-| [Parallel search](#parallel-search) | 3 | 0 | 15 | 1 | 11 | 48 | 78 |
+| [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 48 | 79 |
 | [LP kernel](#lp-kernel) | 3 | 0 | 13 | 1 | 17 | 60 | 94 |
 | [Cuts](#cuts) | 0 | 0 | 15 | 1 | 10 | 50 | 76 |
 | [Presolve](#presolve) | 1 | 0 | 19 | 1 | 8 | 24 | 53 |
@@ -67,7 +67,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 17 | 0 | 98 | 12 | 93 | 313 | 533 |
+| All | 17 | 0 | 99 | 12 | 93 | 313 | 534 |
 
 ## Tree size
 
@@ -235,6 +235,7 @@ An entry looks like this:
 | [PAR-77](directions/parallel-search.md#par-77--idle-threads-take-separator-rows-inside-sub-mips-and-small-rounds-too--parked) | Idle threads take separator rows inside sub-MIPs and small rounds too | Parked | Opus 5.6 (idle-thread work-sharing thread), for the Space's request of 2026-12-24 |
 | [PAR-78](directions/parallel-search.md#par-78--stop-proving-and-race-eight-searches-when-only-a-solution-is-missing--killed) | Stop proving and race eight searches when only a solution is missing | Killed | Opus 5.6 (new adaptive mechanisms thread) |
 | [PAR-79](directions/parallel-search.md#par-79--real-prices-for-the-main-threads-work-at-the-root-so-that-large-models-dont-wait-for-lanes--killed) | Real prices for the main thread's work at the root, so that large models don't wait for lanes | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), after HEUR-59 had failed at its count |
+| [PAR-80](directions/parallel-search.md#par-80--count-highss-simplex-at-the-root-by-its-own-work-where-that-is-less-than-its-rows--parked) | Count HiGHS's simplex at the root by its own work where that is less than its rows | Parked | Opus 5.6 (new adaptive mechanisms thread), from logs of slow roots |
 
 ## LP kernel
 
