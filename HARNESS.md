@@ -268,6 +268,21 @@ and so do four that were made for this:
   With unrounded misses and the kernel on it ends "Optimal" at another point, which meets every row within 1e-6. With
   the kernel off it stops at the time limit. 1.16.1 is wrong on it, too.
 
+Two drawn models without a large number in them also get points that miss a row, `1154049` and `1012177` of the
+generator `freegen.cpp`. They have integer columns without bounds, and with presolve off the solver sets some of those
+near 1e16, where doubles are 2 apart. 1.16.1 does the same, and more points in the fork are like that. Over 200 seeds
+at one thread, the final point misses a row by more than the tolerance at this many:
+
+| Model | 1.16.1 | guard `a517f077c` | price repair with the flip repair, `536e881a8` |
+| --- | --- | --- | --- |
+| `1154049` | 6 | 19 | 18 |
+| `1012177` | 0 | 4 | 0 |
+
+The misses go up to 3.9e3 (1.16.1, seed 32). Every run ends "Optimal" at the right value. It doesn't block the freeze
+(the coordinator, 2026-12-26). Why the fork does it three times as often is a question for after it. The 69 permitted
+files show nothing of the kind: on `d87442b21`, at seed 0 and 8 threads, the largest integer in an accepted
+solution is 20777, in a sub-MIP of `blend2`.
+
 Five more entries under `bank/open/` are of this kind, open and excused as well (the coordinator, 2026-12-26):
 `wrong-false-optimal-e6de6f39` (`small` 22751), `-99d587c3`, `-00dd4c14`, `-f5111070` (`small` 40241) and `-f9ab78cf`
 (`small` 40454). Each has an equation whose integer terms cancel its side almost completely. The side has about 20
