@@ -183,6 +183,17 @@ a model. Its answers, -6 and -12.8, are recorded as gains of the tolerance. The 
 `f43c43c46`, the first commit that fails here, whose message counts 207 of 374 wrong answers from dropping them.
 With presolve off 1.16.1 says "Infeasible" on the second.
 
+`bank/open/lost-optimum-c969bb5a` is `tiny` 40159977, the third of this kind, and excused as well (the coordinator,
+2026-12-26). Its rows leave one choice for the integers of `r0`, which then fixes `x7` as
+(15025.999999823076 - 5000 * 2.9999999999513 - 26) / 7.6e-11, and that is 876. With the doubles nearest to these
+numbers it is 876.0101416190705, and the objective 45647.77099133349 instead of the optimum 45647.7. That is the
+answer of `6112faad9` and of `e45487a5d` with presolve on, digit for digit, at three seeds. The loss of 0.071 is
+less than 1e-5 of the optimum, so it is a `lost.optimum` and no `wrong.false-optimal`. `mip-torture judge` only
+records that kind. `f43c43c46` is the first commit that loses it, too: its parent ends at -9484.3 as 1.16.1 does.
+Both drop the coefficient of `x7`, which then goes to its lower bound, and the harness records a gain of the
+tolerance. With presolve off the fork ends at 45646.54257338135, which is such a gain as well. The model in
+`as-doubles.mps` has no failing finding for `6112faad9`, `e45487a5d` or 1.16.1, with presolve on or off, at three seeds.
+
 `bank/open/wrong-false-optimal-c740ae7a` is a wrong answer that waits until after the freeze (the coordinator,
 2026-12-26). It is `conv_63200160`, one of the generated models of LP-64: 9 columns and 9 rows. With presolve on,
 `75825384f` and the trial head n46 end 5.6e-6 above the optimum of -1e-5. 1.16.1 ends 5.1e-6 below it, and that is
