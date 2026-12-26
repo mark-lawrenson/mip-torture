@@ -1,0 +1,16 @@
+{
+ "off": [
+  "bin/highs",
+  {
+   "log_dev_level": 1,
+   "mip_subtour_cuts": "false"
+  }
+ ],
+ "on": [
+  "bin/highs",
+  {
+   "log_dev_level": 1,
+   "mip_subtour_cuts": "true"
+  }
+ ]
+}
