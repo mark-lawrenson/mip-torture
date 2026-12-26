@@ -297,6 +297,20 @@ recorded as `numerical.tolerance-gain`. With presolve off it is the other way ro
 apart. The point then misses that row by 4.9e-7, less than the tolerance, and a cost of 22 makes it the loss. PRE-58
 would carry the rounding of each side along.
 
+`bank/open/wrong-false-infeasible-0a1c2516` and `bank/open/wrong-false-infeasible-8a5366da` are wrong answers of the
+fork that 1.16.1 doesn't give. They are the drawn LPs `3-2390` and `5-7905`, with 5 columns, 5 rows and no integer column. At default
+options `c07a972b9` says "Infeasible", and so does every older fork build that was tried, back to `24866300d` of 23 December. Presolve
+off is right, and so is presolve without the aggregator. With an integer column beside the model both are right as well.
+In the first model the aggregator leaves the row `9.4e-11 x1 - 4.2e-11 x3 + 8.8e-11 x4 >= 2.06e-10`. Presolve drops the first two
+terms. In a MIP `relaxRowForTerm` counts them as an error of the side. In an LP it returns at once, since "a miss of
+small_matrix_value stays that small". Here the last coefficient is as small, so the bound of `x4` is wrong by about 1. A trial that
+counts the terms in an LP too cures this model. On 43,000 drawn LPs it takes the false "Infeasible" from 21 to 17 and loses no
+answer. It doesn't cure the second model, whose cause isn't traced. 1.16.1 has 1484 false "Infeasible" on the same LPs.
+They wait until after the freeze (the coordinator, 2026-12-26), and LP-106 has the lead for the repair.
+
+`bank/open/wrong-false-optimal-ae9436d3` is the drawn LP `3-3786`, with a wrong answer that 1.16.1 shares: -7215779, and the optimum is
+-8434194. It belongs to LP-106. On the 43,000 LPs at default options the fork has 58 false "Optimal" and 1.16.1 has 48.
+
 `product-chain` is aimed: a hunt's generator of such chains was wrong once in 30,000 models, mostly
 where upstream was as well. Nearly all of its wrong models had a last term of the chain as large as the
 other large terms or larger. The family keeps that term at 0.01 to 10 times the largest other one. At

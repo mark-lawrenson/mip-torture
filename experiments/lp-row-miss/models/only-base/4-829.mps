@@ -1,0 +1,37 @@
+NAME 4-829
+ROWS
+ N obj
+ E r0
+ E r1
+ E r2
+ L r3
+COLUMNS
+ x0 obj -1.0
+ x0 r0 -1.0
+ x0 r2 4898.0825
+ x0 r3 1.0
+ x1 obj -1.0
+ x1 r3 4.0
+ x2 obj 1.0
+ x2 r0 92.1579
+ x2 r1 8.0
+ x2 r2 -451661.83322675
+ x2 r3 -35.323
+ x3 r0 79.303
+ x3 r2 -388433.339113017
+ x3 r3 -2.0
+RHS
+ rhs r0 5747750066.6129
+ rhs r1 0.0
+ rhs r2 -28153004875925.09
+ rhs r3 -152012835.03
+BOUNDS
+ LO b x0 -7238706.43
+ UP b x0 72387064.3
+ LO b x1 0.0
+ UP b x1 7238706.43
+ LO b x2 0.0
+ PL b x2
+ MI b x3
+ UP b x3 72387064.3
+ENDATA
