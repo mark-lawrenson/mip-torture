@@ -155,6 +155,12 @@ The objective value is 441 there, 1188 for 1.16.1 and -9 for `master`. The exact
 test's exact solver, and the harness proves at least 1204. It finds `numerical.tolerance-gain` for all three
 values and no wrong answer: each point misses a row by less than the tolerance.
 
+`bank/open/crash-error-status-cb0db35f` is a lost answer too, and also waits until after the freeze. It is an
+LP: a chain of 33 equations whose coefficients, 1e8 to 2.5e14 each, multiply to far more than a double holds.
+With presolve on, the trial head n44 (`3f6a80029`) ends in "Solve error" at five of five seeds, after "Dual
+simplex detected excessive primal values". It is right with presolve off, and 1.16.1 is right with both. The
+cause isn't traced.
+
 `product-chain` is aimed: a hunt's generator of such chains was wrong once in 30,000 models, mostly
 where upstream was as well. Nearly all of its wrong models had a last term of the chain as large as the
 other large terms or larger. The family keeps that term at 0.01 to 10 times the largest other one. At
