@@ -63,11 +63,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 3 | 0 | 19 | 2 | 9 | 24 | 57 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
-| [Primal/LNS](#primallns) | 5 | 0 | 12 | 2 | 7 | 39 | 65 |
+| [Primal/LNS](#primallns) | 6 | 0 | 12 | 2 | 7 | 39 | 66 |
 | [Structural](#structural) | 1 | 0 | 5 | 1 | 4 | 2 | 13 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 28 | 0 | 109 | 12 | 95 | 316 | 560 |
+| All | 29 | 0 | 109 | 12 | 95 | 316 | 561 |
 
 ## Tree size
 
@@ -626,6 +626,7 @@ An entry looks like this:
 | [HEUR-64](directions/primal-lns.md#heur-64--heuristics-in-the-tree-choose-their-neighbourhood-by-what-has-paid--parked) | Heuristics in the tree choose their neighbourhood by what has paid | Parked | the owner asked for adaptive heuristics; designed by Opus 5.6 (thread on good solutions fast) |
 | [HEUR-65](directions/primal-lns.md#heur-65--lane-boxes-a-multiplication-rules-out-most-columns-of-a-row--active) | Lane boxes: a multiplication rules out most columns of a row | Active | Opus 5.6 (thread on C++ performance), after a profile of n47: lanes take 11.7% of wall on the 19 long files |
 | [HEUR-66](directions/primal-lns.md#heur-66--heuristics-in-the-tree-have-their-own-share-of-its-work-from-its-start--parked) | Heuristics in the tree have their own share of its work, from its start | Parked | the HiGHS Research Space, on the lead that HEUR-64 left; designed by Opus 5.6 (thread on good solutions fast) |
+| [HEUR-67](directions/primal-lns.md#heur-67--lane-boxes-a-row-rules-out-four-columns-at-a-time--active) | Lane boxes: a row rules out four columns at a time | Active | Opus 5.6 (thread on C++ performance), after a profile of the batch with HEUR-65: lanes take 10.3% of wall on the 19 long files, and `propagateRow` alone 17% on uccase8 |
 
 ## Structural
 
