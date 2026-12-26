@@ -318,7 +318,19 @@ first to end "Optimal" is `005d15c9a`, which lets each violated row of a leaf pr
 Written in doubles (`as-doubles.mps`), none of the 51 models and neither 22751, 40241 nor 40454 has a failing finding
 for n47, with presolve on or off. 1.16.1 is falsely "Infeasible" on 12 of the 51 with presolve on and 14 with presolve
 off. No row with integer columns in the 69 permitted files has a continuous coefficient below 1e-10 of its largest
-number. The smallest is 2.4e-9, in neos-4971100-bodrog. The rows that presolve makes weren't looked at.
+number. The smallest is 2.4e-9, in neos-4971100-bodrog.
+
+The rehearsal heads for the freeze, `04542745f` with the node LP kernel on and `2d44b718e` with it off, were run on
+the same 1,080 models at ten seeds: with one thread at default and at zero gaps, and with eight threads at default
+gaps. Each head is wrong on the same 46 with presolve on, at every seed, and on none with presolve off. On 3 of the 46,
+the first three rows of the table, 1.16.1 isn't convicted. The harness gives the same verdicts at seed 0. On the five
+other models of the table the heads now end below the optimum, which is recorded as a gain of the tolerance.
+
+The rows that presolve makes were looked at on `04542745f`: the 69 permitted files, seed 0, one thread, up to 180
+seconds, with the restarts and the sub-MIPs. Among columns that can move their row by more than 1e-6, the smallest
+continuous coefficient is 4.1e-5 of the largest number of its row in an equation, and 4.7e-11 in any row, an inequality
+of neos-3761878-oglio. The 46 models go up to 5.7e-12. Smaller ratios, down to 3.0e-14, occur only in inequalities of
+sub-MIPs of `blend2`, for columns that can't move the row that far.
 
 `bank/open/wrong-false-infeasible-49fdb0eb` is a wrong answer that 1.16.1 shares, and it waits until after the
 freeze (the coordinator, 2026-12-26). It is `parallel-273`, a model of the aimed test, with an unrelated subset-sum
