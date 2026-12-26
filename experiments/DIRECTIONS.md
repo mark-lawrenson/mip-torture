@@ -57,7 +57,7 @@ An entry looks like this:
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 10 | 4 | 6 | 56 | 79 |
-| [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 48 | 79 |
+| [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 49 | 80 |
 | [LP kernel](#lp-kernel) | 4 | 0 | 13 | 1 | 17 | 60 | 95 |
 | [Cuts](#cuts) | 0 | 0 | 15 | 1 | 10 | 50 | 76 |
 | [Presolve](#presolve) | 1 | 0 | 19 | 1 | 8 | 24 | 53 |
@@ -67,7 +67,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 18 | 0 | 99 | 12 | 93 | 313 | 535 |
+| All | 18 | 0 | 99 | 12 | 93 | 314 | 536 |
 
 ## Tree size
 
@@ -236,6 +236,7 @@ An entry looks like this:
 | [PAR-78](directions/parallel-search.md#par-78--stop-proving-and-race-eight-searches-when-only-a-solution-is-missing--killed) | Stop proving and race eight searches when only a solution is missing | Killed | Opus 5.6 (new adaptive mechanisms thread) |
 | [PAR-79](directions/parallel-search.md#par-79--real-prices-for-the-main-threads-work-at-the-root-so-that-large-models-dont-wait-for-lanes--killed) | Real prices for the main thread's work at the root, so that large models don't wait for lanes | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), after HEUR-59 had failed at its count |
 | [PAR-80](directions/parallel-search.md#par-80--count-highss-simplex-at-the-root-by-its-own-work-where-that-is-less-than-its-rows--parked) | Count HiGHS's simplex at the root by its own work where that is less than its rows | Parked | Opus 5.6 (new adaptive mechanisms thread), from logs of slow roots |
+| [PAR-81](directions/parallel-search.md#par-81--random-numbers-of-its-own-for-each-start-row-of-the-path-separator-so-that-idle-threads-can-take-the-rows--killed) | Random numbers of its own for each start row of the path separator, so that idle threads can take the rows | Killed | Opus 5.6 (thread on the serial share at 8 threads), as the first condition in PAR-77's "Reopen if" |
 
 ## LP kernel
 
