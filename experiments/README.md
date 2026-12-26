@@ -751,12 +751,14 @@ and fill in the fix when it lands. Count only shipped changes, not trials.
 | 47fd3091 | MIP, false optimal with presolve | a probing substitution leaves a coefficient with a rounding error, not bisected | 2026-12-25 | open, in `bank/open` |
 | d76acc56 | MIP, false optimal with presolve | the same, not bisected | 2026-12-25 | open, in `bank/open` |
 | ffe3a8a1 | MIP, false optimal with presolve | the same, not bisected | 2026-12-25 | open, in `bank/open` |
+| e745080a | MIP, false optimal with presolve | `f43c43c46` (small matrix values of a MIP are loaded) | 2026-12-26 | excused, in `bank/open`: once its numbers are doubles, the row that fixes a column gives the value of the fork |
+| d7718601 | MIP, false optimal with presolve | the same | 2026-12-26 | excused, in `bank/open`, for the same reason |
 | unit case `test-clique-loses-all-members` | MIP, crash | `ccf0ad9` (clique merging) | 2026-12-24 | `cdb210c` |
 | unit case `infeasibility-proof-perturbed-costs` | LP, no answer without presolve | `bd482a1` (infeasibility proofs) | 2026-12-24 | `fb6cefc` |
 
-Twelve are in HiPO, the interior point LP solver, one is in IPX, one in primal simplex and fifteen in the
-MIP solver: one in the clique table, one in bound propagation and thirteen with presolve. Fifteen are open,
-the rows that say so. Six of the twenty-nine go back to four HiPO
+Twelve are in HiPO, the interior point LP solver, one is in IPX, one in primal simplex and seventeen in the
+MIP solver: one in the clique table, one in bound propagation and fifteen with presolve. Fifteen are open and
+two excused, the rows that say so. Six of the thirty-one go back to four HiPO
 changes in the same three days, and one of those changes was itself a fix, as `fbd2cbf76` was. Upstream
 bugs that the fork fixed are
 skips with `fixed` in `batteries/skips.toml`, not rows here.

@@ -168,6 +168,21 @@ is the optimum by then. 1.16.1 answers at the root, and so does n46 with presolv
 `3609a0f2d` answers too, and `ee8cf7673` and `e05f973e5`, both on n44's `deec9344f`, don't. The cause isn't traced.
 The provisional n47 `544bbe87e` answers at once.
 
+`bank/open/wrong-false-optimal-e745080a` and `bank/open/wrong-false-optimal-d7718601` fail the fork and block
+nothing: no solver that reads doubles can get them right (the coordinator, 2026-12-26). They are `tiny` 40154742
+and 40197997 of the aimed test. In the first a row fixes `x2` as (1.9999107 * 190000 - 379983.0329998141416) /
+8.97e-11, which is 2072. With the doubles nearest to these numbers it is 2072.118946141982. The objective of that
+point is then 2066.118946141982 instead of the optimum 2066, and that is the answer of `6112faad9` with presolve
+on, digit for digit. In the second the side 225924.0000002545592 and the coefficient 9.17e-11 turn 24971.2 into
+24972.378244770414 in the same way.
+`as-doubles.mps` beside each instance is the same model with every number written as its double. It has no exact
+point left, and the judge has no failing finding there for `6112faad9`, the n47 candidate `e45487a5d` or 1.16.1,
+with presolve on or off, at three seeds.
+1.16.1 has none on the instances either with presolve on, because it drops matrix values up to 1e-9 as it loads
+a model. Its answers, -6 and -12.8, are recorded as gains of the tolerance. The fork loads these values since
+`f43c43c46`, the first commit that fails here, whose message counts 207 of 374 wrong answers from dropping them.
+With presolve off 1.16.1 says "Infeasible" on the second.
+
 `product-chain` is aimed: a hunt's generator of such chains was wrong once in 30,000 models, mostly
 where upstream was as well. Nearly all of its wrong models had a last term of the chain as large as the
 other large terms or larger. The family keeps that term at 0.01 to 10 times the largest other one. At
