@@ -1,36 +1,62 @@
 diff --git a/highs/mip/HighsMipSolverData.cpp b/highs/mip/HighsMipSolverData.cpp
-index 6d5e72666..516e4c510 100644
+index 6d5e72666..c3d6ec9ac 100644
 --- a/highs/mip/HighsMipSolverData.cpp
 +++ b/highs/mip/HighsMipSolverData.cpp
-@@ -1945,14 +1945,6 @@ bool HighsMipSolverData::repairSolution(HighsSolution& solution,
+@@ -1945,12 +1945,23 @@ bool HighsMipSolverData::repairSolution(HighsSolution& solution,
  double HighsMipSolverData::roomPrice(const std::vector<double>& solution) {
    const HighsLp& lp = *mipsolver.orig_model_;
    const double tolerance = mipsolver.options_mip_->mip_feasibility_tolerance;
 -  std::vector<double> row_value;
 -  calculateRowValuesQuad(lp, solution, row_value);
--  bool needs_room = false;
--  for (HighsInt i = 0; i != lp.num_row_ && !needs_room; ++i)
++  std::vector<HighsCDouble> row_value(lp.num_row_);
++  for (HighsInt i = 0; i != lp.num_col_; ++i)
++    for (HighsInt el = lp.a_matrix_.start_[i]; el != lp.a_matrix_.start_[i + 1];
++         ++el)
++      row_value[lp.a_matrix_.index_[el]] +=
++          HighsCDouble(lp.a_matrix_.value_[el]) * solution[i];
++  // The rounding of the activity to a double can hide a miss of a row with
++  // large terms, so round what the solution leaves of the sides instead
++  auto rest = [&](const double side, const HighsInt row) {
++    return std::fabs(side) == kHighsInf
++               ? side
++               : static_cast<double>(side - row_value[row]);
++  };
+   bool needs_room = false;
+   for (HighsInt i = 0; i != lp.num_row_ && !needs_room; ++i)
 -    needs_room = !mipRowFeasible(lp.row_lower_[i], row_value[i],
 -                                 lp.row_upper_[i], tolerance);
--  if (!needs_room) return 0;
--
++    needs_room = !mipRowFeasible(rest(lp.row_lower_[i], i), 0,
++                                 rest(lp.row_upper_[i], i), tolerance);
+   if (!needs_room) return 0;
+ 
    // The best way to meet all rows with the same integers. This LP is about the
-   // change of the solution, not about its values: they are too large for a
-   // double to tell a miss from a rounding error
-@@ -1982,10 +1974,16 @@ double HighsMipSolverData::roomPrice(const std::vector<double>& solution) {
-       if (lp.row_upper_[row] != kHighsInf) upper[row] -= term;
+@@ -1959,8 +1970,6 @@ double HighsMipSolverData::roomPrice(const std::vector<double>& solution) {
+   HighsLp move_lp = lp;
+   move_lp.integrality_.clear();
+   move_lp.offset_ = 0;
+-  std::vector<HighsCDouble> lower(lp.row_lower_.begin(), lp.row_lower_.end());
+-  std::vector<HighsCDouble> upper(lp.row_upper_.begin(), lp.row_upper_.end());
+   double objective = lp.offset_;
+   double size = std::fabs(lp.offset_);
+   for (HighsInt i = 0; i != lp.num_col_; ++i) {
+@@ -1973,18 +1982,10 @@ double HighsMipSolverData::roomPrice(const std::vector<double>& solution) {
      }
+     objective += lp.col_cost_[i] * solution[i];
+     size += std::fabs(lp.col_cost_[i] * solution[i]);
+-    for (HighsInt el = lp.a_matrix_.start_[i]; el != lp.a_matrix_.start_[i + 1];
+-         ++el) {
+-      const HighsInt row = lp.a_matrix_.index_[el];
+-      const HighsCDouble term =
+-          HighsCDouble(lp.a_matrix_.value_[el]) * solution[i];
+-      if (lp.row_lower_[row] != -kHighsInf) lower[row] -= term;
+-      if (lp.row_upper_[row] != kHighsInf) upper[row] -= term;
+-    }
    }
-+  // A miss is only visible in these sides, as the activity of a row with large
-+  // terms loses it once it is rounded to a double
-+  bool needs_room = false;
    for (HighsInt i = 0; i != lp.num_row_; ++i) {
-     move_lp.row_lower_[i] = static_cast<double>(lower[i]);
-     move_lp.row_upper_[i] = static_cast<double>(upper[i]);
-+    needs_room |= !mipRowFeasible(move_lp.row_lower_[i], 0,
-+                                  move_lp.row_upper_[i], tolerance);
+-    move_lp.row_lower_[i] = static_cast<double>(lower[i]);
+-    move_lp.row_upper_[i] = static_cast<double>(upper[i]);
++    move_lp.row_lower_[i] = rest(lp.row_lower_[i], i);
++    move_lp.row_upper_[i] = rest(lp.row_upper_[i], i);
    }
-+  if (!needs_room) return 0;
    Highs solver;
    ++total_repair_lp;
-   total_repair_lp_iterations += solveLpOfModel(move_lp, solver);

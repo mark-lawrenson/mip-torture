@@ -252,7 +252,7 @@ Four models of the stored hunts still end falsely "Optimal" with it, at ten of t
 - `9c404239` is a known fault (the coordinator, 2026-12-26). The repair rounds the activity of a row to a double before
   it compares it with the side. The sides are near 2e10, where doubles are 3.8e-6 apart. The point misses the rows by
   1.2e-6 and 2.0e-6 in the doubles that HiGHS reads, which is lost in the rounding, so it gets no price. The model is
-  infeasible, and 1.16.1 says so. `cad8b6c6f` (kernel on) and `943fb1a1c` (off) end it "Unknown". They are a candidate
+  infeasible, and 1.16.1 says so. `1fd236e00` (kernel on) and `c59ca9ece` (off) end it "Unknown". They are a candidate
   for the freeze: see "Price of the rounding room" in the ledger.
 - `4bff9d5f`, and `9ac948bf` with the kernel off, miss a row in the decimals of the file only, by 9.8e-6 and 1.2e-6. In
   the doubles that HiGHS reads, the points meet every row within 1e-6. No check on the model it reads can see that.
