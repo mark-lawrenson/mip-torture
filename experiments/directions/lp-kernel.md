@@ -1058,3 +1058,17 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Killed before any code.
 - **Reopen if:** Conjugate-residual solves of fewer than about five iterations take most of the centre's instructions on a wider set of files, or a sign seen before a solve tells that it will fail.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a1b4-04ec-76bb-b1fe-42ddd070ee4c), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), report `b1:~/T-01a2a1b4-04ec/accentre/REPORT.md`, sha256 `3e1230ef…`, HEUR-13, HEUR-62, LP-55
+
+### LP-98 · Fewer instructions for the node LP kernel's solves with its factor, on the same path · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (thread on root LP, factor and simplex speed), after a profile of the kernel
+- **Cross-examined by:** the coordinator (Opus 5.6) read the choice of the processor and accepted the lines as registered. No one has repeated the count
+- **Mechanism:** The default build is for any x86-64 processor, so `ftran` and `btran` of the kernel work on two values at a time. Compile them a second time for AVX2 and ask the processor once which version to run, as `HFactor` does since LP-69. There are no fused operations and no sum changes its order, so the results have the same bits. Beside that, a pair of pivots is one vector, `updateFactor` writes its entries at once, and the pass through U, the slack rows and the update of the duals are unrolled. Also called: `wide`, `hasWide`, kernel-solve.
+- **Evidence:** `1f48b1017` on `cf58e9429`, kernel on, default options, seed 0. The lines were registered before any count (`LINES.md`, sha256 `650f3969…`) and read once. **All three are met.** Same path: status, bounds, nodes and LP iterations are identical on 69 of 69 files at 1 thread, at 8 threads, and at 1 thread with AVX2 switched off. Instructions at 1 thread on the 19 long files: 0.9595 pooled (line 0.990), from 0.899 (rmatr100-p5) to 1.000 (ab67-40-100), none above 1.010 (line). Beside the lines: 0.9822 over all 69 files, and 0.9928 on the 19 without AVX2, so most of it needs that processor.
+  Cycles, without a line, three runs a build on a shared machine: 0.985 (0.970 to 0.999). The time gain is therefore nearer 1.5% than 4%, and no time is claimed.
+  882 of 884 unit cases pass. The two that fail, `mip-solve-again-many-nodes` and `mip-solution-of-lp-of-model`, fail on the base too. 24 ctests pass. Four deliberate errors in the new code were all caught by the cases that compare bits.
+  With 23ed's `92bf10376`, which shortens other functions of the kernel, the two together count 0.9388 on the 19 files, on the same path on 19 of 19 at 1 thread.
+- **Decision:** Accepted by the coordinator for the trial head after n44. Not on `master`. The claim is the instruction count.
+- **Reopen if:** Not closed. It leaves the head if a path differs on another processor.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a085-b626-727e-8baf-bfa7cf65fb4b), LP-64, LP-69, LP-94

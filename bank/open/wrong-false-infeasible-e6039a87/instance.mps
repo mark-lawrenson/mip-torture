@@ -1,0 +1,31 @@
+NAME s1e8
+OBJSENSE
+    MIN
+ROWS
+ N obj
+ E a
+ E b
+ G c
+COLUMNS
+ MARKER 'MARKER' 'INTORG'
+ x obj 1
+ x a 1000
+ w c -0.000004
+ MARKER 'MARKER' 'INTEND'
+ y a 1
+ y b -100000000
+ z b 1
+ z c 1
+RHS
+ RHS a 1000.00000000000005
+ RHS b 0
+ RHS c 0
+BOUNDS
+ LO BND x 0
+ UP BND x 1
+ FX BND w 1
+ LO BND y 0
+ UP BND y 1
+ LO BND z 0
+ PL BND z
+ENDATA

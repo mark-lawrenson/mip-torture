@@ -136,6 +136,14 @@ One in eight of these has tiny terms alone. Where HiGHS drops them all, the rela
 entries, and HiGHS solves it without simplex: with gaps of zero and presolve off, `08698a15a` crashed
 there (`bank/open/crash-signal-0df8e6ae`).
 
+`bank/open/wrong-false-infeasible-e6039a87` was written by hand while the repair `bb2bc9c82` was reviewed.
+Its side 1000.00000000000005 is stored as 1000, and the next row multiplies the lost 5e-14 by 1e8. The
+repair takes an error of up to 1e-12 for none where every number of a row is an integer, so it says
+"Infeasible" where the optimum is 1. The trial head `3f6a80029` without it is right. Upstream says
+"Infeasible" with presolve off and ends in a solve error at default options, so the repair waits until this
+is cured (the coordinator, 2026-12-26). In 2,900 drawn models of the kind, the trial head is wrong on
+1,644 at default options and upstream is wrong on every one of these.
+
 `product-chain` is aimed: a hunt's generator of such chains was wrong once in 30,000 models, mostly
 where upstream was as well. Nearly all of its wrong models had a last term of the chain as large as the
 other large terms or larger. The family keeps that term at 0.01 to 10 times the largest other one. At
