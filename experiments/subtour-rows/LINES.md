@@ -66,3 +66,27 @@ Written after part 1 was read and before any run on the seeds below. The coordin
 - It is read once, when all 20 seeds have their 20 models. A seed that is complete isn't run again.
 - The entry shows both looks. If the second one misses, CUT-79 is Parked. There is no third look.
 - `read_tours.py` is the reader of the first look with the 97.5% interval for 20 seeds and these conditions added; it still gives the first look's figures. `SHA256SUMS.part1b` (`e9881afb…`) has the hashes of the reader, the workers, the harness and the battery. `part1b.sh` checks them before and after the run.
+
+## Second addendum of 26 December 2026: the second look runs on the freeze head
+
+Written before any run on seeds 9901 to 9920, on either build. The coordinator (T-01a29a57) allowed it at 09:33Z. The text above is unchanged: its 6096 bytes have the sha256 `554f7cfb0335ab63bc9094ab2cb67bbf9e228f7224d29e1bb96ae0b0f6c84098`.
+
+**Why.** The parts so far ran on n46 (`3c1805375`). The freeze head `547ecbba5` halves the root's cut rounds (`mip_root_sepa_rounds_factor` from 2 to 1), where these rows are found, so n46 doesn't measure what would land.
+
+**Build.** `5cd3a0181`, which is CUT-79 (`e78502b04`) cherry-picked onto `547ecbba5` without a conflict. Option on against off, as before.
+
+**Withdrawn.** The job 956q3b, the second look on n46, was taken out of c2's queue at 09:33Z on 26 December before it started, and so was 956q4, part 4 on n46. Neither ran a solve. There is one second look, the one below.
+
+**Second look.** Seeds 9901 to 9920, 20 models each, 8 threads, on c1. The figure, the battery, the limit of 120 s, the reader and the condition are those of the first addendum: **met only if the whole 97.5% interval over these 20 seeds is below 0.70 and no answer fails.** It is read once. A miss parks CUT-79, and there is no third look. The job is `956s-13ac-cut79-part1b-freeze.sh` (`223ea8c4…`). `SHA256SUMS.part1b` on c1 (`8fe1209d…`) has the hashes of the reader, both workers, the harness and the battery, and the job checks them before and after the run.
+
+**Seen before this was written, and no part of the reading.** An exploratory run of `5cd3a0181` on seeds 7901 to 7905, the 100 models of the first look: 0.486, 95% interval 0.291 to 0.813, no failed answer. By seed 0.721, 0.311, 0.742, 0.496 and 0.329.
+
+**The other parts, if the second look is met:**
+
+- Part 2 runs again on `5cd3a0181` with the unit tests: the same 68 files, at 8 threads and at 1.
+- Part 3 on n46 goes on and counts as registered. If it is met, it runs again on `5cd3a0181` on c1 with the same files, seeds, limits and conditions. Both have to be met.
+- Part 4 runs on `5cd3a0181` and not on n46.
+
+If the freeze head moves before one of these parts has started, the change is ported again, and the coordinator gets the new commit before any run of it counts.
+
+**Landing.** CUT-79 misses the freeze cut, which is now 27 December, 06:00Z. It lands on `master` afterwards if every part is met. This takes the place of the last paragraph of "5. Claim".
