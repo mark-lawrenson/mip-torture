@@ -52,3 +52,17 @@ A file that dies in both arms is listed and leaves the mean. A solve that dies i
 Only models that order places by times gain. It counts toward no speed milestone.
 
 **It enters the freeze head only if all five parts are met before the cut on 27 December, 12:00Z.** Each part is read once. A part that isn't finished by then is unresolved, not missed.
+
+## Addendum of 26 December 2026: a second and last look at part 1
+
+Written after part 1 was read and before any run on the seeds below. The coordinator (T-01a29a57) allowed it and set the stricter interval. The text above is as registered: its 4388 bytes have the sha256 `027b02c826438ecbcbc7acbf5ced5eb4d1b31099f041e4adbf82099bf2d94735`. This addendum takes the place of "Each part is read once" for part 1 only.
+
+**First look, not met.** Seeds 7901 to 7905, 100 models: 0.472, 95% interval 0.268 to 0.833, no failed answer. By seed 0.772, 0.305, 0.736, 0.453 and 0.300. The interval reaches past 0.70, so by `AGENTS.md` the part is unresolved.
+
+**Second look.** 20 fresh seeds, 9901 to 9920, 20 models each, at 8 threads on c2 after part 3. The workers, the battery and the figure are those of the first look: for each seed the geometric mean over its models of (LP iterations + 10) with the rows over the same without. A model that stops at the limit of 120 s counts with the iterations it has by then, as in the first look.
+
+**Met:** the whole 97.5% interval, two-sided by t over these 20 seeds alone (quantile 2.4334), is below 0.70, and no answer fails. The first five seeds don't count.
+
+- It is read once, when all 20 seeds have their 20 models. A seed that is complete isn't run again.
+- The entry shows both looks. If the second one misses, CUT-79 is Parked. There is no third look.
+- `read_tours.py` is the reader of the first look with the 97.5% interval for 20 seeds and these conditions added; it still gives the first look's figures. `SHA256SUMS.part1b` (`e9881afb…`) has the hashes of the reader, the workers, the harness and the battery. `part1b.sh` checks them before and after the run.
