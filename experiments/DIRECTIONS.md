@@ -58,7 +58,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 10 | 4 | 6 | 56 | 79 |
 | [Parallel search](#parallel-search) | 3 | 0 | 15 | 1 | 11 | 48 | 78 |
-| [LP kernel](#lp-kernel) | 3 | 0 | 13 | 1 | 17 | 59 | 93 |
+| [LP kernel](#lp-kernel) | 3 | 0 | 13 | 1 | 17 | 60 | 94 |
 | [Cuts](#cuts) | 0 | 0 | 15 | 1 | 10 | 50 | 76 |
 | [Presolve](#presolve) | 1 | 0 | 19 | 1 | 8 | 24 | 53 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
@@ -67,7 +67,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 17 | 0 | 98 | 12 | 93 | 312 | 532 |
+| All | 17 | 0 | 98 | 12 | 93 | 313 | 533 |
 
 ## Tree size
 
@@ -333,6 +333,7 @@ An entry looks like this:
 | [LP-93](directions/lp-kernel.md#lp-93--give-a-refused-node-lp-a-second-try-inside-the-kernel--active) | Give a refused node LP a second try inside the kernel | Active | Opus 5.6 (next-wave node LP kernel thread), for the Space's request of 2026-12-24 |
 | [LP-94](directions/lp-kernel.md#lp-94--compute-fresh-steepest-edge-weights-eight-rows-at-a-time--parked) | Compute fresh steepest-edge weights eight rows at a time | Parked | Opus 5.6 (node LP ceiling, for the coordinator) |
 | [LP-95](directions/lp-kernel.md#lp-95--fewer-steps-in-the-loops-after-each-node-lp--parked) | Fewer steps in the loops after each node LP | Parked | Opus 5.6 (thread on ideas outside the node LP kernel) |
+| [LP-96](directions/lp-kernel.md#lp-96--remove-unused-work-from-the-analytic-centre--killed) | Remove unused work from the analytic centre | Killed | the coordinator (Opus 5.6), after HEUR-62's profile |
 
 ## Cuts
 

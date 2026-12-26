@@ -1047,3 +1047,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked by the coordinator on 25 December 2026, before the build for the sealed 4x run was frozen. It leaves the batch with CUT-76 and HEUR-60.
 - **Reopen if:** the sum of the objective is first made right for LP values near the largest double, as a repair of its own, so that a term with cost zero adds nothing. Then a loop that skips such terms needs no limit. `bfb1f6f72` doesn't come back as it is.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), LP-73
+
+### LP-96 · Remove unused work from the analytic centre · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** the coordinator (Opus 5.6), after HEUR-62's profile
+- **Cross-examined by:** Opus 5.6 (thread on wrong answers) counted it before writing code
+- **Mechanism:** Find work inside the IPX call of the analytic centre whose result never reaches the point or its status, such as copies, repeated scaling, figures for the log or a second solve of the same model, and remove it with the point unchanged bit for bit. LP-55 changed the point, and HEUR-13 left the centre out of sub-MIPs.
+- **Evidence:** HiGHS `3f6a80029`, node LP kernel on, the 19 long files, seed 0, 1 thread, zero gaps. The centre takes 4.0% of the instructions summed over the files. **The largest unused piece that could be removed is 0.07%, against a threshold of 0.5% set before the count.** It is the last matrix product of each conjugate-residual solve, made before the residual is tested; the costly solves take 23 to 58 iterations, so one product is little. Solves that fail take 0.28%, but nobody knows that before they fail. Copying, loading and scaling take 0.04%, log lines 0.01%, and one of 322 centres repeats a model of its run. *One seed, and instructions, not time.*
+- **Decision:** Killed before any code.
+- **Reopen if:** Conjugate-residual solves of fewer than about five iterations take most of the centre's instructions on a wider set of files, or a sign seen before a solve tells that it will fail.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b4-04ec-76bb-b1fe-42ddd070ee4c), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), report `b1:~/T-01a2a1b4-04ec/accentre/REPORT.md`, sha256 `3e1230ef…`, HEUR-13, HEUR-62, LP-55
