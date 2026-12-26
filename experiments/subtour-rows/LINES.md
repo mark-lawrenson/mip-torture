@@ -112,3 +112,25 @@ Share `p3a` runs on c1. The other two run on b4 when it is free, or on c1. A sha
 **Seen before this was written.** Of the port, only the exploratory run on `tours` named above. Of part 3 on n46, its counts of solves and wrong answers, and three single rows shown by a progress check at 08:54Z: both arms of ns1905797 on seed 7902, which stopped at the limit without a point, and neos-3695882-vesdre off on seed 7902. No ratio and no reading.
 
 **Landing.** If every part is met before the freeze cut of 27 December, 06:00Z, the coordinator decides whether CUT-79 goes into the freeze. Otherwise it lands on `master` afterwards.
+
+## Fourth addendum of 26 December 2026: parts 2 and 4 run on the port f93a67964
+
+Written after the second look was read and before any solve of parts 2 and 4 on this build. The coordinator (T-01a29a57) asked for it. The text above is unchanged: its 11474 bytes have the sha256 `3e615df27eea89304c1a81482fd8cdfaaa15224364871742a463d09cd4663f6c`.
+
+**Part 1 is met.** The second look on `5cd3a0181`: 0.503, 97.5% interval 0.421 to 0.602, 20 seeds, 400 models, no failed answer. It isn't run again.
+
+**Build of parts 2 and 4.** `f93a67964`, which is CUT-79 cherry-picked without a conflict onto the trial head `a517f077c`. That head is `547ecbba5` with two repairs, `704e687be` of 3e73 and the far-319 guard of d01a, and nothing else: its other four commits are the same patches. The separation code is the same as in `5cd3a0181`.
+
+- Part 2, as registered: the head `a517f077c` against the port with the option off and on, 68 files at 8 threads and at 1, seed 0. All unit tests of both run too, and the port may fail in no case that the head passes.
+- Part 4, as registered: the eight gates with the option on, then `speedup` and `speedup t8` of on against off. The harness is that of `main` at `c421bbb`. The two workers, the harness, the batteries and both binaries of part 2 are hashed in `SHA256SUMS.part4` in c1 `~/T-01a2a9fa-13ac/subtour-fz2` (`d29921c0…`), and both jobs check it before they start. `speedup` runs with no other job on the box.
+- Part 2 had begun on `5cd3a0181` at 10:32Z. It was stopped at 10:34Z after 16 solves, and nobody has read them. They don't count.
+
+**Part 3 on the port** goes on as it is, on `5cd3a0181`, blind, under the third addendum.
+
+**What may still change in the head.** Three correctness repairs are named now, before any result of parts 2, 3 and 4 on a port:
+
+- `704e687be` of 3e73, in its final form. It may still be revised, since h50x2450 is under test.
+- the far-319 guard of d01a.
+- the repair for tiny coefficients of beb4, `eb30b732a`, which reads the model as loaded in `boundOfOwnModel`. By its author's check it leaves all 69 files on the same path.
+
+A freeze head that differs from `547ecbba5` by these three alone voids no part, and part 4 isn't started again. Any other change does void parts 2, 3 and 4. When e2cb names the final head, CUT-79 is ported onto it. The port is clean if the cherry-pick has no conflict and is the same patch, and if the three repairs are the only other difference. The coordinator gets that commit and the result of the check.
