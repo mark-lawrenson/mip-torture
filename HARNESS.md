@@ -165,7 +165,8 @@ none of the three comes from n47. The causes aren't traced.
 `bank/open/incomplete-must-solve-1a03d002` and `bank/open/incomplete-must-solve-bc054e2d` are lost answers of n47
 on models of the aimed test, and they don't hold it back (the coordinator, 2026-12-26). Both were bisected to
 `1b5a49a88`, "MIP: a ray without a proof gives a node up only if no split can help". Its parent `b3db466f1`
-answers. Why the nodes are given up isn't traced.
+answers. At these nodes the LP point misses a row that no integer column left to split can change. Since then they
+are given up at once, where the parent split the other columns down to leaves. LP-104 has the repair.
 
 - `1a03d002` is `small` 20090733016. n47 says "Unknown" at ten of ten seeds with presolve on, off and at default
   options, with a point of 1244.3 and a dual bound of 1241.59. With presolve on 1.16.1 finds the exact optimum,
@@ -212,6 +213,19 @@ records that kind. `f43c43c46` is the first commit that loses it, too: its paren
 Both drop the coefficient of `x7`, which then goes to its lower bound, and the harness records a gain of the
 tolerance. With presolve off the fork ends at 45646.54257338135, which is such a gain as well. The model in
 `as-doubles.mps` has no failing finding for `6112faad9`, `e45487a5d` or 1.16.1, with presolve on or off, at three seeds.
+
+`bank/open/wrong-false-infeasible-49fdb0eb` is a wrong answer that 1.16.1 shares, and it waits until after the
+freeze (the coordinator, 2026-12-26). It is `parallel-273`, a model of the aimed test, with an unrelated subset-sum
+row beside it: 8 columns and 4 rows. The exact optimum is 410572. 1.16.1, `6112faad9` and the n47 candidate
+`e45487a5d` say "Infeasible" with presolve on and off, at three seeds, and so do the older `3df2e2d10` and
+`f43c43c46`. n47 itself (`6e9ea9c64`) wasn't run.
+The optimal point keeps `r0`, `r1` and `r2` with equality, at `x4` = 8555. With the doubles nearest to the numbers
+the rows ask for an `x4` of at least 8554.99197 and at most 8554.96629. So the model in doubles has
+no exact point, and "Unknown" is the best answer. `as-doubles.mps` is that model, and none of these builds has a finding there.
+The fork should notice that the rounding of the numbers can decide this, and it doesn't. The LP of the model itself
+closes the node with a ray that proves it empty by 1.03e-11, and the allowance for that rounding is 6.2e-12. It takes
+the size of each column from the point of the LP, where `x4` is 0. With the largest sizes that the column bounds
+allow, `6112faad9` ends as "Unknown". Why 1.16.1 says "Infeasible" isn't traced. LP-104 has the plan for the repair.
 
 `bank/open/wrong-false-optimal-c740ae7a` is a wrong answer that waits until after the freeze (the coordinator,
 2026-12-26). It is `conv_63200160`, one of the generated models of LP-64: 9 columns and 9 rows. With presolve on,
