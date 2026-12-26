@@ -64,10 +64,10 @@ An entry looks like this:
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
 | [Primal/LNS](#primallns) | 6 | 0 | 12 | 2 | 7 | 39 | 66 |
-| [Structural](#structural) | 1 | 0 | 5 | 1 | 4 | 2 | 13 |
+| [Structural](#structural) | 2 | 0 | 5 | 1 | 4 | 2 | 14 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 30 | 0 | 107 | 13 | 95 | 317 | 562 |
+| All | 31 | 0 | 107 | 13 | 95 | 317 | 563 |
 
 ## Tree size
 
@@ -646,6 +646,7 @@ An entry looks like this:
 | [STR-11](directions/structural.md#str-11--measure-the-search-while-it-runs-and-let-a-policy-change-its-decisions--landed) | Measure the search while it runs and let a policy change its decisions | Landed | Mark, who asked for a layer that adaptive rules can be built on; designed by Opus 5.6 |
 | [STR-12](directions/structural.md#str-12--end-a-root-that-no-longer-moves-either-bound--parked) | End a root that no longer moves either bound | Parked | Opus 5.6 (search control thread), from the logs of a census of slow files |
 | [STR-13](directions/structural.md#str-13--end-a-sub-mip-that-no-longer-gets-nearer-to-a-solution--parked) | End a sub-MIP that no longer gets nearer to a solution | Parked | Opus 5.6 (search control thread), from STR-12's "Reopen if" |
+| [STR-14](directions/structural.md#str-14--search-inside-a-sub-mip-around-the-main-mips-solution--active) | Search inside a sub-MIP around the main MIP's solution | Active | Opus 5.6 (search control thread), from the logs of STR-13 |
 
 ## Measurement
 
