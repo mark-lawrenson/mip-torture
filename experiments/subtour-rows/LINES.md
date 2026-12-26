@@ -90,3 +90,25 @@ Written before any run on seeds 9901 to 9920, on either build. The coordinator (
 If the freeze head moves before one of these parts has started, the change is ported again, and the coordinator gets the new commit before any run of it counts.
 
 **Landing.** CUT-79 misses the freeze cut, which is now 27 December, 06:00Z. It lands on `master` afterwards if every part is met. This takes the place of the last paragraph of "5. Claim".
+
+## Third addendum of 26 December 2026: part 3 on the port starts now
+
+Written before any solve of part 3 on the port. The coordinator (T-01a29a57) asked for it, to save time. The text above is unchanged: its 8545 bytes have the sha256 `a7f1787d72799c108983f8e1405c4bd4f107745e8513507890720676abecd5b6`. This takes the place of "If it is met, it runs again on `5cd3a0181` on c1" in the second addendum. Everything else there stands.
+
+**What runs.** Part 3 as registered, on `5cd3a0181`: the closed list of eleven files, seeds 7901 to 7905, 300 s, 24 GB, 8 threads deterministic, zero gaps, option off and on, the same reader and the same conditions. One binary serves both arms, `0457b6bf3339983ff7d90079e67e1c23e38963b7d6c97f2bd1fed4e8a0592eea`. `SHA256SUMS` in c1 `~/T-01a2a9fa-13ac/subtour-fz/count` (`96399f3e…`) lists it with the scripts, the lists and the arms. Only that binary and the three share lists differ from the hashes in `ADDENDUM.md`.
+
+**When it is read.** Only if the second look on the port and part 3 on n46 are both met. If either is missed, the run is discarded unread. Until then nobody opens its figures: they go to files of their own, and the job's log shows only the number of solves and any wrong answer. A wrong answer is no reading. It stops the run and is reported at once, whatever the other two parts say.
+
+**Boxes.** The two arms of a file run on the same box, one after the other, with the same threads and the same limit, for all five seeds. One solve to a hardware thread: no box carries more solver threads than it has hardware threads. The file list is cut in three before the start, every third file of it:
+
+- `p3a`: ns1905800, neos-5221106-oparau, ns1905797, ns1631475
+- `p3b`: neos-5260764-orauea, neos-5189128-totara, neos-3695882-vesdre, neos-3572885-glina
+- `p3c`: neos-5266653-tugela, ns2137859, ns1456591
+
+Share `p3a` runs on c1. The other two run on b4 when it is free, or on c1. A share stays on the box where it started. Two shares may run side by side, each with eight hardware threads of its own; the lines above asked for one solve at a time, on c2. On b4 each share is held on cores of its own.
+
+**If the freeze head moves.** Two correctness repairs are named now, before any result: `704e687be` of 3e73 and the far-319 guard of d01a. A move of the head by these alone doesn't void this run. Any other change of the head does.
+
+**Seen before this was written.** Of the port, only the exploratory run on `tours` named above. Of part 3 on n46, its counts of solves and wrong answers, and three single rows shown by a progress check at 08:54Z: both arms of ns1905797 on seed 7902, which stopped at the limit without a point, and neos-3695882-vesdre off on seed 7902. No ratio and no reading.
+
+**Landing.** If every part is met before the freeze cut of 27 December, 06:00Z, the coordinator decides whether CUT-79 goes into the freeze. Otherwise it lands on `master` afterwards.
