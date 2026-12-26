@@ -678,3 +678,14 @@ A run at seed 2026122391 was stopped before it finished and is not counted. It h
 - **Decision:** **Landed on `master` on 2026-12-26, [`4dde1b88f`](https://github.com/mark-lawrenson/HiGHS/commit/4dde1b88fff4a3ea0b91ee9b6e2562520e73c90a), in the batch that ends with [`977c8cade`](https://github.com/mark-lawrenson/HiGHS/commit/977c8cade125ebe352cb5ef8199cf0c9a2de5811).** Its lines and the speed guard are those of CUT-76.
 - **Reopen if:** Not applicable, it landed.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-1b40-74dc-8055-ba4a4dc6430f), HEUR-07, CUT-76
+
+### HEUR-61 · Lane boxes: a row in one cache line, and its data asked for ahead · Killed
+
+- **Theme:** Primal/LNS
+- **Proposed by:** Opus 5.6 (thread on C++ performance)
+- **Cross-examined by:** the coordinator (Opus 5.6) approved the lines of both runs
+- **Mechanism:** The lanes propagate inside boxes, and a box read each row from several arrays. Now all that a row needs lies in one cache line, and the lane asks for the next columns and rows before it reads them. HEUR-53 looked for idle row scans; this changes only where the data lies. Also called: `442d6dd06`, `HighsBox.h`, `HighsLane.h`.
+- **Evidence:** `442d6dd06` on `422d9af6a`. *First run,* `LINES-cycles2.md`, sha256 `6726a201…`: time to the same log line, 8 threads, three seeds, on the three of 23 profiled files whose solve waits for lanes in more than 10% of the wall. neos-565672 0.664 (0.532 to 0.830), neos-4966258-blicks 0.889 (0.729 to 1.085), neos-4736745-arroux 1.080 (0.864 to 1.351) against a limit of 1.02. Other jobs ran on the server. In a benchmark of the box code alone, on one core, arroux takes 0.89 to 0.91 of the time with equal results. The script that read the log lines was repaired after this run: it had called one pair another path, and a full solve of that case is the same line by line. *Second run,* `LINES-boxes4.md`, sha256 `3009d165…`, new seeds on a server with no other job: on neos-565672 seed 5 the logs of the two builds differ after a line at the root node. The reader stops there, so this run gives no speed for any file. The old build against itself on arroux reads 0.999 (0.982 to 1.017).
+- **Decision:** Killed as built. It missed both lines: the first on arroux, the second because a pair was on another path, which a change of the data layout must not cause. Whether the boxes, the old build itself or the reader caused that difference isn't known. The line allowed no third measurement.
+- **Reopen if:** The cause of the other path on neos-565672 seed 5 is found and isn't the boxes, or is repaired in them. The speed then needs a new line and new seeds.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2acd0-4e66-7778-8669-d37a3b0bb4a0), HEUR-53, HEUR-59

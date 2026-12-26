@@ -60,14 +60,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 3 | 0 | 15 | 1 | 11 | 48 | 78 |
 | [LP kernel](#lp-kernel) | 3 | 0 | 13 | 1 | 17 | 59 | 93 |
 | [Cuts](#cuts) | 0 | 0 | 15 | 1 | 10 | 50 | 76 |
-| [Presolve](#presolve) | 1 | 0 | 19 | 1 | 7 | 24 | 52 |
+| [Presolve](#presolve) | 1 | 0 | 19 | 1 | 8 | 24 | 53 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
-| [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 7 | 38 | 59 |
+| [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 7 | 39 | 60 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 17 | 0 | 98 | 12 | 92 | 310 | 529 |
+| All | 17 | 0 | 98 | 12 | 93 | 311 | 531 |
 
 ## Tree size
 
@@ -471,6 +471,7 @@ An entry looks like this:
 | [PRE-51](directions/presolve.md#pre-51--fix-columns-by-the-reduced-costs-of-several-dual-solutions--killed) | Fix columns by the reduced costs of several dual solutions | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
 | [PRE-52](directions/presolve.md#pre-52--tighten-big-m-rows-by-lps-over-the-whole-model-with-the-cutoff--killed) | Tighten big-M rows by LPs over the whole model with the cutoff | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
 | [PRE-53](directions/presolve.md#pre-53--clique-merging-keep-the-record-of-absent-subsets-for-every-clique--parked) | Clique merging: keep the record of absent subsets for every clique | Parked | Opus 5.6 (thread on C++ performance) |
+| [PRE-54](directions/presolve.md#pre-54--five-speedups-of-propagation-the-cut-pool-and-cliques-on-the-same-path--landed) | Five speedups of propagation, the cut pool and cliques on the same path | Landed | Opus 5.6 (thread on C++ performance), from profiles of 23 long development files |
 
 ## Conflict analysis
 
@@ -597,6 +598,7 @@ An entry looks like this:
 | [HEUR-58](directions/primal-lns.md#heur-58--give-the-early-searchs-solution-to-the-mip-search-before-the-root-node--killed) | Give the early search's solution to the MIP search before the root node | Killed | the coordinator (Opus 5.6), as a question to the new adaptive mechanisms thread |
 | [HEUR-59](directions/primal-lns.md#heur-59--charge-the-lanes-more-for-boxes-on-large-models--killed) | Charge the lanes more for boxes on large models | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), after a profile of 45 long models |
 | [HEUR-60](directions/primal-lns.md#heur-60--feasibility-jump-updates-the-moves-of-a-rows-variables-in-one-loop--landed) | Feasibility Jump updates the moves of a row's variables in one loop | Landed | Opus 5.6 (thread on ideas outside the node LP kernel) |
+| [HEUR-61](directions/primal-lns.md#heur-61--lane-boxes-a-row-in-one-cache-line-and-its-data-asked-for-ahead--killed) | Lane boxes: a row in one cache line, and its data asked for ahead | Killed | Opus 5.6 (thread on C++ performance) |
 
 ## Structural
 
