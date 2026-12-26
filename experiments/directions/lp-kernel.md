@@ -1181,3 +1181,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** The coordinator keeps it in the freeze build (26 December 2026): every condition is met, by the rule written before the runs. It is in the trial head n47 (`6e9ea9c64`) as `601016a8e`, `457cfc34f` and `544bbe87e`. Not on `master`. The three commits belong together, because the first two alone have the fault above. The coordinator had the risk and the cost above before it decided. No speedup is claimed.
 - **Reopen if:** a model is wrong only with it, which would be the risk under Evidence. `2ba6eac1e` of T-01a29af8-afd4 repairs the same fault inside the certificate; only one of the two is needed.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-23ed-77fb-b06c-22767a07c758), LP-64, LP-92, LP-93
+
+### LP-105 · The node LP kernel updates four positions at a time after a pivot, on the same path · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (thread on C++ performance), after a profile of n47
+- **Cross-examined by:** a reviewer for the coordinator (Opus 5.6, T-01a2a528) read it, compared 2.1 million random steps in a test of its own, and found that the header didn't compile with MSVC and `/arch:AVX2`. That is repaired
+- **Mechanism:** LP-99 updates values, weights and infeasibilities two rows at a time. With AVX2 this now takes four, in portable builds too, by asking the processor. No fused operations, and the infeasible rows are listed in the same order. Also called: `stepFours`, `step`.
+- **Evidence:** `0acd0d2ff` on HEUR-65, with the unit case `node-lp-step-same-bits` in `b0a3a3a7c`; `experiments/n47-same-path/LINES-batch47.md`. Instructions at 1 thread on 69 files: **0.99634 pooled in the portable build and 0.99772 with the flags of `best`, no file above 1.0003, against a line of 1.** The best file is rmatr100-p5, 0.974 and 0.983. Status, bounds, nodes and LP iterations are identical on 69 of 69 files at 1 and 8 threads in both builds. The unit case sees 11 of 11 planted faults. Cycles were recorded on a shared server and are noise, so no time is claimed.
+- **Decision:** Active: all lines are met. The coordinator decides whether it joins the freeze build. The gain is small. No gate has run.
+- **Reopen if:** Open now. It leaves the head if a path differs on another processor.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2acd0-4e66-7778-8669-d37a3b0bb4a0), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), [review](https://ampcode.com/threads/T-01a2a528-d01a-7113-92e6-6b02f7941490), LP-98, LP-99, HEUR-65

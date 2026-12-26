@@ -58,16 +58,16 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 12 | 3 | 6 | 58 | 82 |
 | [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 49 | 80 |
-| [LP kernel](#lp-kernel) | 8 | 0 | 15 | 1 | 17 | 61 | 102 |
+| [LP kernel](#lp-kernel) | 9 | 0 | 15 | 1 | 17 | 61 | 103 |
 | [Cuts](#cuts) | 1 | 0 | 15 | 1 | 10 | 50 | 77 |
 | [Presolve](#presolve) | 3 | 0 | 19 | 2 | 9 | 24 | 57 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
-| [Primal/LNS](#primallns) | 4 | 0 | 11 | 2 | 7 | 39 | 63 |
+| [Primal/LNS](#primallns) | 5 | 0 | 11 | 2 | 7 | 39 | 64 |
 | [Structural](#structural) | 1 | 0 | 4 | 1 | 4 | 2 | 12 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 26 | 0 | 105 | 12 | 95 | 316 | 554 |
+| All | 28 | 0 | 105 | 12 | 95 | 316 | 556 |
 
 ## Tree size
 
@@ -347,6 +347,7 @@ An entry looks like this:
 | [LP-97](directions/lp-kernel.md#lp-97--lp-proofs-count-the-error-of-storing-an-integer--active) | LP proofs count the error of storing an integer | Active | Opus 5.6 (T-01a2a1cf-d1ba) |
 | [LP-101](directions/lp-kernel.md#lp-101--fewer-steps-in-propagation-and-dual-proofs-for-the-same-results--killed) | Fewer steps in propagation and dual proofs for the same results | Killed | the coordinator (Opus 5.6), from a profile in which propagation, cliques and conflicts took 7.2 points on one thread; built by Opus 5.6 (T-01a2a1cf-d1ba) |
 | [LP-100](directions/lp-kernel.md#lp-100--let-highss-own-proof-decide-where-only-the-kernels-bound-falls-short--active) | Let HiGHS's own proof decide where only the kernel's bound falls short | Active | Opus 5.6 (next-wave node LP kernel thread), from four generated models that needed over 40,000 nodes with the kernel and that the drawn-model thread (T-01a2a0a0) found |
+| [LP-105](directions/lp-kernel.md#lp-105--the-node-lp-kernel-updates-four-positions-at-a-time-after-a-pivot-on-the-same-path--active) | The node LP kernel updates four positions at a time after a pivot, on the same path | Active | Opus 5.6 (thread on C++ performance), after a profile of n47 |
 
 ## Cuts
 
@@ -621,6 +622,7 @@ An entry looks like this:
 | [HEUR-62](directions/primal-lns.md#heur-62--cheaper-sub-mip-setup-on-the-same-path--killed) | Cheaper sub-MIP setup on the same path | Killed | the coordinator (Opus 5.6), after a profile in which sub-MIPs were the largest serial phase at 8 threads |
 | [HEUR-63](directions/primal-lns.md#heur-63--lane-boxes-that-grow-while-they-find-nothing--active) | Lane boxes that grow while they find nothing | Active | the coordinator (Opus 5.6) and, independently, Opus 5.6 (thread on good solutions fast) |
 | [HEUR-64](directions/primal-lns.md#heur-64--heuristics-in-the-tree-choose-their-neighbourhood-by-what-has-paid--parked) | Heuristics in the tree choose their neighbourhood by what has paid | Parked | the owner asked for adaptive heuristics; designed by Opus 5.6 (thread on good solutions fast) |
+| [HEUR-65](directions/primal-lns.md#heur-65--lane-boxes-a-multiplication-rules-out-most-columns-of-a-row--active) | Lane boxes: a multiplication rules out most columns of a row | Active | Opus 5.6 (thread on C++ performance), after a profile of n47: lanes take 11.7% of wall on the 19 long files |
 
 ## Structural
 
