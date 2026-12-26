@@ -56,7 +56,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 3 | 0 | 12 | 3 | 6 | 56 | 80 |
+| [Tree size](#tree-size) | 3 | 0 | 11 | 3 | 6 | 57 | 80 |
 | [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 49 | 80 |
 | [LP kernel](#lp-kernel) | 4 | 0 | 13 | 1 | 17 | 60 | 95 |
 | [Cuts](#cuts) | 0 | 0 | 15 | 1 | 10 | 50 | 76 |
@@ -67,7 +67,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 19 | 0 | 101 | 11 | 93 | 313 | 537 |
+| All | 19 | 0 | 100 | 11 | 93 | 314 | 537 |
 
 ## Tree size
 
@@ -151,7 +151,7 @@ An entry looks like this:
 | [TREE-80](directions/tree-size.md#tree-80--test-the-side-that-will-probably-close-before-choosing-the-branching-column--killed) | Test the side that will probably close before choosing the branching column | Killed | Opus 5.6 (Path A thread), from the split of the trial-memory count |
 | [TREE-81](directions/tree-size.md#tree-81--test-more-branching-columns-where-a-thread-would-otherwise-be-idle--killed) | Test more branching columns where a thread would otherwise be idle | Killed | the coordinator (Opus 5.6), for the 4x target; the rule by Opus 5.6 (search control thread) |
 | [TREE-82](directions/tree-size.md#tree-82--refute-objective-targets-below-the-optimum-one-after-the-other--killed) | Refute objective targets below the optimum, one after the other | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
-| [TREE-83](directions/tree-size.md#tree-83--branching-candidates-that-gain-on-one-side-only-all-tie--parked) | Branching candidates that gain on one side only all tie | Parked | Opus 5.6 (hard-model thread), found by a subagent of the thread |
+| [TREE-83](directions/tree-size.md#tree-83--branching-candidates-that-gain-on-one-side-only-all-tie--killed) | Branching candidates that gain on one side only all tie | Killed | Opus 5.6 (hard-model thread), found by a subagent of the thread |
 | [TREE-84](directions/tree-size.md#tree-84--restart-the-tree-again-only-if-the-last-restart-paid--parked) | Restart the tree again only if the last restart paid | Parked | Opus 5.6 (adaptive-search thread), from the logs of a census of slow files |
 
 ## Parallel search
