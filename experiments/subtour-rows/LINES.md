@@ -158,3 +158,25 @@ Written before the `speedup` run of part 4 started and before anybody read part 
 **The harness of `speedup`.** `b03ad50` on `main` asks for 8 compared pairs of 5 files before a verdict. The harness of the fourth addendum, `c421bbb`, can call one pair "slower". `speedup` and `speedup t8` run with `bench.rs` of `b03ad50` (`33103cc7…`), and everything else is as before. The condition is the same: no battery says "slower" and no answer fails. A battery that reads "not shown" for too few pairs meets it, and the entry has to say so with its number of pairs. The hashes are in `SHA256SUMS.part4b` (`b978534a…`) and the job is `956u3` (`f4fedffc…`). The gates ran with the harness of `c421bbb`, which differs in `bench.rs` alone.
 
 **Seen before this was written.** Part 1 met, part 2 met and eight gates passed, all without the new repairs. Of part 3 on n46, counts of solves and wrong answers, and single rows shown by progress checks, no ratio and no reading. Of part 3 on the port, counts only. A trial of the port on `a517f077c` with `eb30b732a` and the other new commits above had one conflict, in `check/TestMipSolver.cpp`, and is the same patch elsewhere.
+
+## Sixth addendum of 26 December 2026: what the rehearsal head holds
+
+Written before any solve on the rehearsal head and after every part had been met once. The text above is unchanged: its 17102 bytes have the sha256 `92e15390c5e98f36d1b3c51f739183a9f6aecdde428e3e15617fcf45d491e429`. This rule makes it easier for CUT-79 to land, and its results were known when it was written.
+
+**The head.** `04542745f` is `a517f077c` with 15 commits. Nine are on the list of the fifth addendum, in their final form: `0e5bee66b` of beb4, `d373053bf` of 23ed, the four of LP-107 up to `2f40b8ff5`, `eab74964c` of 04ec, and `ef11997c4` of d01a with its test `4d429ccc6`. Six are not:
+
+- `bddee956f`, `567bf7efc` and `5600fce4d` make propagation in boxes, the feasibility jump and the set-up of the LP relaxation cheaper. By their authors the path stays.
+- `9f4900a9b` of d1ba: a value stands in for a bound only if no step was left out. A repair.
+- `d87442b21` of d01a: a flipped bound excludes the bound when the tolerance is lost. A repair, with the test `04542745f`.
+
+By the words of the fifth addendum these six void parts 2, 3 and 4. The final head will hold more repairs that are not on the list, such as the one for stray matrix values.
+
+**A correction.** The fifth addendum says that no listed commit changes the separation code. The final form of 04ec's repair does: the mod-k separator now takes the sides of a row from the model and not from the LP, and `rowLower` and `rowUpper` of the LP relaxation do so too. They differ only for a row with a coefficient that the LP solver drops. The subtour separator reads neither. LP-107's path is measured since: 69 of 69 files are the same at 1 and at 8 threads (ledger, 26 December).
+
+**What the landing rests on.** CUT-79 is off by default. Part 2 shows on the head itself that it changes nothing there, and the gates show that the answers are right with the option on. Both run on the port to the rehearsal head, and both run again on the port to the final head if any file outside `check/` differs from the rehearsal head. That is more than the fifth addendum asked for, which left out the gates. It takes about an hour and a quarter on c1.
+
+**What parts 1, 3 and `speedup` are evidence for.** The option on, on the builds they were measured on: `e78502b04` and `5cd3a0181` for parts 1 and 3, and `f93a67964` for `speedup`. They stand for those builds and are not run again. The entry names the builds and says that the gain was not measured on the head that lands.
+
+**The port.** `d6876f121` on `04542745f`. One conflict, in `check/TestMipSolver.cpp`, with both sides kept. The patch is the same in every other file, and the port adds the same 132 lines to the tests.
+
+**The run.** Job `956x-13ac-cut79-rehearsal` on c1, folder `~/T-01a2a9fa-13ac/subtour-r1`: part 2 on the same 68 files, all unit tests with `libhighs_extras.so`, and the eight gates with seed 7911 and the harness of `main` at `5056c30`. The inputs are hashed in `SHA256SUMS.in` before the start, and the builds in `SHA256SUMS.built` before the first solve.
