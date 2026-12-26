@@ -60,14 +60,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 49 | 80 |
 | [LP kernel](#lp-kernel) | 9 | 0 | 15 | 2 | 17 | 61 | 104 |
 | [Cuts](#cuts) | 2 | 0 | 14 | 1 | 10 | 50 | 77 |
-| [Presolve](#presolve) | 3 | 0 | 19 | 2 | 9 | 24 | 57 |
+| [Presolve](#presolve) | 4 | 0 | 19 | 2 | 9 | 24 | 58 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
 | [Primal/LNS](#primallns) | 6 | 0 | 13 | 2 | 7 | 39 | 67 |
 | [Structural](#structural) | 2 | 0 | 5 | 1 | 4 | 2 | 14 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 31 | 0 | 108 | 13 | 95 | 317 | 564 |
+| All | 32 | 0 | 108 | 13 | 95 | 317 | 565 |
 
 ## Tree size
 
@@ -495,6 +495,7 @@ An entry looks like this:
 | [PRE-56](directions/presolve.md#pre-56--undo-a-large-probe-by-copying-the-row-activities-back--active) | Undo a large probe by copying the row activities back | Active | Opus 5.6 (search control thread), from a profile of presolve on the long files that the coordinator asked for |
 | [PRE-57](directions/presolve.md#pre-57--bounds-from-rows-give-a-continuous-column-the-rows-rounding-error--active) | Bounds from rows: give a continuous column the row's rounding error | Active | Opus 5.6 (T-01a2a1cf-d1ba), as the repair of false "Infeasible" answers |
 | [PRE-58](directions/presolve.md#pre-58--carry-the-rounding-of-each-row-side-through-presolve--unexplored) | Carry the rounding of each row side through presolve | Unexplored | Opus 5.6 (oracle thread), from a wrong answer among the generated models of LP-64 |
+| [PRE-59](directions/presolve.md#pre-59--give-implied-bounds-the-rounding-error-of-their-row-only-where-a-side-was-rounded--active) | Give implied bounds the rounding error of their row, only where a side was rounded | Active | Opus 5.6 (thread on simplex outside the node LP kernel), as the repair of three wrong answers |
 
 ## Conflict analysis
 
