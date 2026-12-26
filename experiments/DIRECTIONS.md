@@ -64,10 +64,10 @@ An entry looks like this:
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
 | [Primal/LNS](#primallns) | 4 | 0 | 10 | 2 | 7 | 39 | 62 |
-| [Structural](#structural) | 1 | 0 | 3 | 1 | 4 | 2 | 11 |
+| [Structural](#structural) | 1 | 0 | 4 | 1 | 4 | 2 | 12 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 26 | 0 | 102 | 12 | 95 | 316 | 551 |
+| All | 26 | 0 | 103 | 12 | 95 | 316 | 552 |
 
 ## Tree size
 
@@ -635,6 +635,7 @@ An entry looks like this:
 | [STR-09](directions/structural.md#str-09--deterministic-search-by-default--landed) | Deterministic search by default | Landed | Mark, who tied the choice to whether Gurobi is deterministic by default |
 | [STR-10](directions/structural.md#str-10--read-indicators-sections-as-big-m-rows--parked) | Read INDICATORS sections as big-M rows | Parked | Opus 5.6 (reformulation thread) |
 | [STR-11](directions/structural.md#str-11--measure-the-search-while-it-runs-and-let-a-policy-change-its-decisions--landed) | Measure the search while it runs and let a policy change its decisions | Landed | Mark, who asked for a layer that adaptive rules can be built on; designed by Opus 5.6 |
+| [STR-12](directions/structural.md#str-12--end-a-root-that-no-longer-moves-either-bound--parked) | End a root that no longer moves either bound | Parked | Opus 5.6 (search control thread), from the logs of a census of slow files |
 
 ## Measurement
 
