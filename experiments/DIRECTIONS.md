@@ -59,7 +59,7 @@ An entry looks like this:
 | [Tree size](#tree-size) | 3 | 0 | 11 | 3 | 6 | 57 | 80 |
 | [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 49 | 80 |
 | [LP kernel](#lp-kernel) | 4 | 0 | 13 | 1 | 17 | 60 | 95 |
-| [Cuts](#cuts) | 0 | 0 | 15 | 1 | 10 | 50 | 76 |
+| [Cuts](#cuts) | 1 | 0 | 15 | 1 | 10 | 50 | 77 |
 | [Presolve](#presolve) | 1 | 0 | 19 | 1 | 8 | 24 | 53 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
@@ -67,7 +67,7 @@ An entry looks like this:
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 19 | 0 | 100 | 11 | 93 | 314 | 537 |
+| All | 20 | 0 | 100 | 11 | 93 | 314 | 538 |
 
 ## Tree size
 
@@ -419,6 +419,7 @@ An entry looks like this:
 | [CUT-76](directions/cuts.md#cut-76--cheaper-rows-for-the-path-separator-same-path--landed) | Cheaper rows for the path separator, same path | Landed | Opus 5.6 (thread on ideas outside the node LP kernel), from a profile of the 19 long files |
 | [CUT-77](directions/cuts.md#cut-77--screen-a-base-row-and-its-negation-in-one-pass--killed) | Screen a base row and its negation in one pass | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), which wrote it |
 | [CUT-78](directions/cuts.md#cut-78--give-up-a-scale-of-the-cmir-search-once-it-cant-beat-the-best-one--killed) | Give up a scale of the cMIR search once it can't beat the best one | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), which wrote it |
+| [CUT-79](directions/cuts.md#cut-79--subtour-rows-over-sets-of-places-from-order-times-with-big-m--active) | Subtour rows over sets of places, from order times with big-M | Active | Opus 5.6 (hard-model thread), from kind 1 of CUT-73 |
 
 ## Presolve
 
