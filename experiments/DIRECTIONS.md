@@ -60,14 +60,14 @@ An entry looks like this:
 | [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 49 | 80 |
 | [LP kernel](#lp-kernel) | 5 | 0 | 13 | 1 | 17 | 60 | 96 |
 | [Cuts](#cuts) | 1 | 0 | 15 | 1 | 10 | 50 | 77 |
-| [Presolve](#presolve) | 1 | 0 | 19 | 1 | 9 | 24 | 54 |
+| [Presolve](#presolve) | 2 | 0 | 19 | 1 | 9 | 24 | 55 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
 | [Primal/LNS](#primallns) | 3 | 0 | 10 | 2 | 7 | 39 | 61 |
 | [Structural](#structural) | 1 | 0 | 3 | 1 | 4 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 20 | 0 | 100 | 12 | 95 | 315 | 542 |
+| All | 21 | 0 | 100 | 12 | 95 | 315 | 543 |
 
 ## Tree size
 
@@ -482,6 +482,7 @@ An entry looks like this:
 | [PRE-53](directions/presolve.md#pre-53--clique-merging-keep-the-record-of-absent-subsets-for-every-clique--parked) | Clique merging: keep the record of absent subsets for every clique | Parked | Opus 5.6 (thread on C++ performance) |
 | [PRE-54](directions/presolve.md#pre-54--five-speedups-of-propagation-the-cut-pool-and-cliques-on-the-same-path--landed) | Five speedups of propagation, the cut pool and cliques on the same path | Landed | Opus 5.6 (thread on C++ performance), from profiles of 23 long development files |
 | [PRE-55](directions/presolve.md#pre-55--presolve-and-the-symmetry-check-stop-at-the-time-limit--landed) | Presolve and the symmetry check stop at the time limit | Landed | the coordinator (Opus 5.6), after neos-4535459-waipa ran past its limit; built by Opus 5.6 (adaptive-search thread) |
+| [PRE-56](directions/presolve.md#pre-56--undo-a-large-probe-by-copying-the-row-activities-back--active) | Undo a large probe by copying the row activities back | Active | Opus 5.6 (search control thread), from a profile of presolve on the long files that the coordinator asked for |
 
 ## Conflict analysis
 
