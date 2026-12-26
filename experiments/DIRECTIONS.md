@@ -58,7 +58,7 @@ An entry looks like this:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Tree size](#tree-size) | 3 | 0 | 11 | 4 | 6 | 58 | 82 |
 | [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 49 | 80 |
-| [LP kernel](#lp-kernel) | 4 | 0 | 13 | 1 | 17 | 60 | 95 |
+| [LP kernel](#lp-kernel) | 5 | 0 | 13 | 1 | 17 | 60 | 96 |
 | [Cuts](#cuts) | 1 | 0 | 15 | 1 | 10 | 50 | 77 |
 | [Presolve](#presolve) | 1 | 0 | 19 | 1 | 8 | 24 | 53 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
@@ -67,7 +67,7 @@ An entry looks like this:
 | [Structural](#structural) | 1 | 0 | 3 | 1 | 4 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 19 | 0 | 100 | 12 | 94 | 315 | 540 |
+| All | 20 | 0 | 100 | 12 | 94 | 315 | 541 |
 
 ## Tree size
 
@@ -340,6 +340,7 @@ An entry looks like this:
 | [LP-95](directions/lp-kernel.md#lp-95--fewer-steps-in-the-loops-after-each-node-lp--parked) | Fewer steps in the loops after each node LP | Parked | Opus 5.6 (thread on ideas outside the node LP kernel) |
 | [LP-96](directions/lp-kernel.md#lp-96--remove-unused-work-from-the-analytic-centre--killed) | Remove unused work from the analytic centre | Killed | the coordinator (Opus 5.6), after HEUR-62's profile |
 | [LP-98](directions/lp-kernel.md#lp-98--fewer-instructions-for-the-node-lp-kernels-solves-with-its-factor-on-the-same-path--active) | Fewer instructions for the node LP kernel's solves with its factor, on the same path | Active | Opus 5.6 (thread on root LP, factor and simplex speed), after a profile of the kernel |
+| [LP-99](directions/lp-kernel.md#lp-99--fewer-instructions-for-the-node-lp-kernels-update-after-a-pivot-on-the-same-path--active) | Fewer instructions for the node LP kernel's update after a pivot, on the same path | Active | Opus 5.6 (next-wave node LP kernel thread), after a profile of whole solves |
 
 ## Cuts
 

@@ -1072,3 +1072,18 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Accepted by the coordinator for the trial head after n44. Not on `master`. The claim is the instruction count.
 - **Reopen if:** Not closed. It leaves the head if a path differs on another processor.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a085-b626-727e-8baf-bfa7cf65fb4b), LP-64, LP-69, LP-94
+
+### LP-99 · Fewer instructions for the node LP kernel's update after a pivot, on the same path · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (next-wave node LP kernel thread), after a profile of whole solves
+- **Cross-examined by:** the author of LP-98 (Opus 5.6) read an earlier version and found the wrong sign of a zero. The coordinator read the gates. No one has repeated the count
+- **Mechanism:** After each pivot the kernel changes the values, steepest-edge weights and infeasibilities of the basic variables. It now does two rows at a time (SSE2, so any x86-64 processor), stops the count of nonzeros early where the result can't matter, and finds the columns that moved by 64 flags at a time. No sum changes its order, so the results have the same bits. Also called: `dseAndUpdate`, `restore`, `setActive`.
+- **Evidence:** `b9be1ddd4` on `cf58e9429`, kernel on, default options, seed 0. The coordinator had the lines before any count: at most 0.990 pooled, no file above 1.010, the same path everywhere. **All three are met.** Instructions at 1 thread on the 19 long files: 0.9776 pooled, from 0.924 (rmatr100-p5) to 1.000 (ab67-40-100). On the other 50 files 0.9918, at most 1.0002. Status, bounds, nodes and LP iterations are identical on 69 of 69 files at 1 and at 8 threads.
+  Again on the trial head n45 (`888d28876` on `23d7674b0`), with the same result on all three lines: 0.9762 pooled, from 0.915 to 1.000, and 0.9921 on the other 50, at most 1.0011 (neos-913984). With LP-98 the two take 0.9330 of the instructions of the head without either.
+  A test build ran the old update beside the new one: 2,875,610 updates on `cf58e9429` and 2,907,686 on n45, and no value, weight or list differs in a bit. On an earlier version the same comparison shows both of its faults, the order of ties and the sign of a zero.
+  On n45, 889 unit cases and 24 ctests pass. `light`, `edge` and `light-t8` at one seed end with 0 failures. `looser` names `missed` in `light` and `edge` with the update and without it, at the same rate, so that fault is the head's.
+  Without a line: at 8 threads instructions say nothing, because idle threads spin and the base alone varies by up to a third. The kernel alone takes 0.986 of the time on 18 recorded traces, pooled, least user time of five runs. `speedup`, `wide` and `gate` were not run, and no time is claimed.
+- **Decision:** Accepted by the coordinator for the freeze build. Not on `master`. The claim is the instruction count.
+- **Reopen if:** Not closed. It leaves the head if a path differs on another processor.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-23ed-77fb-b06c-22767a07c758), LP-64, LP-78, LP-94, LP-98
