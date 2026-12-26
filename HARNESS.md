@@ -247,6 +247,10 @@ The price repair, `65b335209` with the node LP kernel on and `beda5c224` with it
 guard. A solution that needs the room gets a price: what it costs to move it back onto its rows with the same integers.
 On 120 drawn all-integer models with row terms of 1e9 to 1e12, presolve on, the guard calls 66 "Optimal" that have no
 solution. The repair ends 43 of them "Unknown", and all 54 models with a solution stay right.
+At 8 threads it can move the path of a model without any price. A worker can't know the price, so it refuses a solution
+that needs the room. It then keeps its higher cutoff and prunes less, never on an unproven value, and the LP is solved
+again with a smaller tolerance. On `neos-3703351-marne`, kernel on, seed 0, that gives 5463 nodes for 5453 and the same
+optimum, accepted by name (the coordinator, 2026-12-26). Other files may move the same way beyond 1,000 nodes.
 Four models of the stored hunts still end falsely "Optimal" with it, at ten of ten seeds, as they did on its parents,
 and so do four that were made for this:
 
