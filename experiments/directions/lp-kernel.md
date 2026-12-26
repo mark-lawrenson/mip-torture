@@ -1105,3 +1105,25 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked by the coordinator on 26 December 2026. Both had been accepted for the trial head n47 on the count with the kernel off. The heads n44 and n45 have the kernel on by default, and with it the saving is about 0.02%, so both stay out. Not on `master`.
 - **Reopen if:** a build has the node LP kernel off by default, or a change of the kernel leaves the HiGHS simplex doing node LPs again.
 - **Links:** [thread](https://ampcode.com/threads/T-01a29aa5-7fa1-7505-a369-54340f657a9e), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), LP-64, LP-73, LP-95, LP-98, LP-99
+
+### LP-97 · LP proofs count the error of storing an integer · Active
+
+- **Theme:** LP kernel
+- **Proposed by:** Opus 5.6 (T-01a2a1cf-d1ba)
+- **Cross-examined by:** the coordinator (Opus 5.6) read the code, set the line and checked the figures
+- **Mechanism:** A node is closed by a proof from its LP's duals, with room for the rounding error of each row. That room took an integer coefficient or side as exact, although it can be the double nearest to a fraction. `88b6a1817` counts an integer with a quarter of the error of other numbers in a row, and with half a unit in the last place in the proof of the model itself. Also called: `rowRoundingError`, `lp-proof-stored-side`.
+- **Evidence:** Generated models with a side stored as an integer were closed wrongly; the unit case `lp-proof-stored-side` holds one. 7,507 generated models, none wrong. LP iterations over `deec9344f`, 69 files, 1 thread, zero gaps. **Seed 0 missed the line of 1.01: 1.266 pooled.** The proof of a node's bound moves 32 of the 35 changed paths there. Five fresh seeds, with their reading written down before the run, met it: 0.965 (0.899 to 1.009), mean 0.980 (0.955 to 1.001), all answers the same. mkc1 alone was flagged, 1.214 (1.040 to 1.418), and not again at seeds 6 to 15: 0.991 (0.805 to 1.219).
+- **Decision:** In the freeze candidate n47 as `428558f8c`. `master` gets it with n47. It is a repair, and no speedup is claimed.
+- **Reopen if:** A proof closes a node that holds a better exact point.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-d1ba-7435-b2bb-e8a992b5645a), PRE-57, PRE-11
+
+### LP-101 · Fewer steps in propagation and dual proofs for the same results · Killed
+
+- **Theme:** LP kernel
+- **Proposed by:** the coordinator (Opus 5.6), from a profile in which propagation, cliques and conflicts took 7.2 points on one thread; built by Opus 5.6 (T-01a2a1cf-d1ba)
+- **Cross-examined by:** the coordinator set the line and read the counts
+- **Mechanism:** Compute the same values with fewer instructions, with no change of path. Four commits, `014080c63` to `b615c5d93`: the rounding error of an LP row asks only its large terms for integers; activities and dual proofs multiply two doubles as such instead of making one a `HighsCDouble` first; a bound change asks once, not for every row, whether it relaxes or tightens; one loop updates the cut activities for lower and upper bounds. Also called: `rowRoundingError`, `updateRowActivities`, `computeDualProof`, same-path saving.
+- **Evidence:** HiGHS `82a1d659c`, node LP kernel on, 1 thread, seed 0, zero gaps, user instructions. The line was written down before the counts: at most 0.990 pooled over the 19 long files, no file of the 69 above 1.010, the same path on all 69. **Three tries, and the line is missed.** (1) The four commits: **0.99020**. Alone, in order, 0.9942, 0.9977, 0.9991 and 0.9992 of the build before. Over all 69 files 0.9905, the worst file 1.0029. The first and a part of the second are LP proofs, not propagation. (2) A fifth commit, which doesn't round a bound of 0 or 1: 1.0001 of the four. (3) A sixth, `51f9e3b5e`, which puts a cheap comparison first in `updateRedundantSides` and `rowRoundingError`: 1.0008 of the four, so **0.99103**. Every try kept the path of 69 of 69 files. What is left after the four, in shares of the instructions: `computeBasicDegenerateDuals` 2.99%, `computeDualProof` 1.47%, `updateRowActivities` 1.26%, `updateRedundantSides` 0.69%, `rowRoundingError` 0.59%, `propagateConflict` 0.49%, `updateActivityUbChange` 0.47%, `queryNeighbourhood` 0.43%, `LpRow::get` 0.38%, `explainBoundChangeLeq` 0.31%. *One seed, and instructions, not time. Unit cases, gates and paths at 8 threads were not run.*
+- **Decision:** Killed as built, on its line. The four commits are kept for after the freeze: `b2:~/handout/LP-101.bundle`, sha256 `ba4e4694…`, on `cf58e9429`.
+- **Reopen if:** A fresh line is registered for the four commits under the rule for small gains, on seeds or files not used here. The figures above can't be read again for it.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1cf-d1ba-7435-b2bb-e8a992b5645a), [coordinator](https://ampcode.com/threads/T-01a29a57-9cde-7724-b009-6bfc0d86208f), PRE-41, PRE-43, LP-95, LP-97
