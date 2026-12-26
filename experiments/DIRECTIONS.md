@@ -63,11 +63,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 1 | 0 | 19 | 1 | 8 | 24 | 53 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
-| [Primal/LNS](#primallns) | 2 | 0 | 10 | 2 | 7 | 40 | 61 |
+| [Primal/LNS](#primallns) | 2 | 0 | 11 | 2 | 7 | 39 | 61 |
 | [Structural](#structural) | 2 | 0 | 3 | 1 | 3 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 18 | 0 | 99 | 12 | 93 | 314 | 536 |
+| All | 18 | 0 | 100 | 12 | 93 | 313 | 536 |
 
 ## Tree size
 
@@ -602,7 +602,7 @@ An entry looks like this:
 | [HEUR-58](directions/primal-lns.md#heur-58--give-the-early-searchs-solution-to-the-mip-search-before-the-root-node--killed) | Give the early search's solution to the MIP search before the root node | Killed | the coordinator (Opus 5.6), as a question to the new adaptive mechanisms thread |
 | [HEUR-59](directions/primal-lns.md#heur-59--charge-the-lanes-more-for-boxes-on-large-models--killed) | Charge the lanes more for boxes on large models | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), after a profile of 45 long models |
 | [HEUR-60](directions/primal-lns.md#heur-60--feasibility-jump-updates-the-moves-of-a-rows-variables-in-one-loop--landed) | Feasibility Jump updates the moves of a row's variables in one loop | Landed | Opus 5.6 (thread on ideas outside the node LP kernel) |
-| [HEUR-61](directions/primal-lns.md#heur-61--lane-boxes-a-row-in-one-cache-line-and-its-data-asked-for-ahead--killed) | Lane boxes: a row in one cache line, and its data asked for ahead | Killed | Opus 5.6 (thread on C++ performance) |
+| [HEUR-61](directions/primal-lns.md#heur-61--lane-boxes-a-row-in-one-cache-line-and-its-data-asked-for-ahead--parked) | Lane boxes: a row in one cache line, and its data asked for ahead | Parked | Opus 5.6 (thread on C++ performance) |
 | [HEUR-62](directions/primal-lns.md#heur-62--cheaper-sub-mip-setup-on-the-same-path--killed) | Cheaper sub-MIP setup on the same path | Killed | the coordinator (Opus 5.6), after a profile in which sub-MIPs were the largest serial phase at 8 threads |
 
 ## Structural
