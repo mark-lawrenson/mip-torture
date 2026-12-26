@@ -869,7 +869,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** The objective row ends three of berlin_5_8_0, csched010, danoint, bppc8-09 and bienst2 at the last target, three seeds, with at most half of the iterations of the cutoff alone.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), HEUR-23, HEUR-24, HEUR-34, PAR-64, TREE-28
 
-### TREE-83 · Branching candidates that gain on one side only all tie · Unexplored
+### TREE-83 · Branching candidates that gain on one side only all tie · Parked
 
 - **Theme:** Tree size
 - **Proposed by:** Opus 5.6 (hard-model thread), found by a subagent of the thread
@@ -877,6 +877,18 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Mechanism:** `selectBestScore` in `HighsSearch::selectBranchingCandidate` cuts both gains to `minScore` when one of them is zero, so a column that gains (0, 9) ties with one that gains (0, 0). A change would take the largest one-sided gain when no candidate gains on both sides, about 20 lines.
 - **Evidence:** Choices at which no candidate gains on both sides, and those where a known gain was hidden: neos-1442119 68 of 74 (45), neos-631517 57 of 88 (54), bppc8-09 39 of 634 (25), neos2 0 of 89. The rule was tried in SCIP on bppc8-09, four seeds: the bound reaches 447 (optimum 472) after 39,000 to 86,000 LP iterations, and today's rule doesn't within 64,000 to 154,000. On neos-1442119 neither moves the bound.
   **Better branching alone ends no stalled file.** Full strong branching in SCIP, with the optimum as cutoff, reaches a given bound with 1.5 to 4 times fewer nodes on danoint, neos-5140963-mincio, k16x240b and neos-3072252-nete, with 7 times fewer on prod2 at equal LP iterations, and with far fewer on bppc8-09, where 128 nodes still leave 24 of the gap. Branching on sums of columns helps gen-ip016 alone.
-- **Decision:** A part for a batch, not a way to end stalled solves. Not built.
-- **Reopen if:** A batch of path changes has room. The test: the three files above, 8 threads, five seeds, 300 s, and the LP iterations of the usual files with no model flagged.
-- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), PAR-64, PRE-03, TREE-13, TREE-23, TREE-25, TREE-51, TREE-77
+  **Built and counted, 2026-12-25:** option `mip_branch_one_sided_gain`, off by default, 8 threads, 69 permitted files, seeds 0 to 2. LP iterations read 0.998 (0.991 to 1.005) against a line of 0.97. The option changes 12 files, which read 0.988 (0.944 to 1.033) and swing both ways, from 0.58 to 1.85 a pair. Every solve ended with a right answer. On 112 permitted files outside those 69, 57 branch in the main tree and the choice changes on 18.
+- **Decision:** Parked on its first count. The registered rule says "Killed as built" and no step 2. A count on fresh seeds of files where the choice does change was prepared and withdrawn before it ran, because it could at best have led to a batch. `8e7758f4c` isn't pushed.
+- **Reopen if:** A batch of path changes has room, or a set of bin-packing models like bppc8-09 needs it. The count on fresh seeds is ready: `FRESH.md`, six files, seeds 10 to 21.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-13ac-76ef-9b21-fc0638f6c350), [count](https://ampcode.com/threads/T-01a2ab25-e7f3-727c-ac72-047f6c1739c9), PAR-64, PRE-03, TREE-13, TREE-23, TREE-25, TREE-51, TREE-77
+
+### TREE-84 · Restart the tree again only if the last restart paid · Parked
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (adaptive-search thread), from the logs of a census of slow files
+- **Cross-examined by:** the coordinator (Opus 5.6) accepted the lines before the first run and said that meeting them lands nothing
+- **Mechanism:** The first restart from the tree is as today. A later one needs one of three: the root after the last restart closed at least 1% of the gap, it had at least 2% fewer integer columns, or at least 2% of the integer columns are inactive now. Option `mip_search_adapt` 1, `499729354`, not pushed. Also called: restart by payoff, `treeRestartPaid`.
+- **Evidence:** In the census, 52 of 66 files that don't finish or barely finish restart their tree, up to 8 times, and trees after a restart that didn't pay often leave the bound where it is for minutes. A replay on those logs refuses 88 of 144 restarts. **The replay didn't carry over.** Whole solves of 8 of the 15 registered files, 8 threads deterministic, seed 9501, stopped at 200 counted seconds: the critical path to the weaker final bound reads 1.073 (0.813 to 1.415) against a line of 0.92. set3-09 and set3-15, near copies, gain (0.67 and 0.76). maxgasflow (1.89), mkc (1.34) and neos-1067731 (1.34) lose, and three files don't change. No run ends as optimal in either arm.
+- **Decision:** Parked at its first reading, under the owner's rule for early items. The registered rule drops it too: 1.00 or more in the look. The look was stopped after 8 files, and the seeds of the count were not run. A restart that raises nothing at once still gives some files a better tree.
+- **Reopen if:** Something known at the restart tells files like set3 from those like maxgasflow.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2ab25-e7f3-727c-ac72-047f6c1739c9), TREE-10, TREE-27, TREE-28, TREE-29, TREE-75, TREE-76
