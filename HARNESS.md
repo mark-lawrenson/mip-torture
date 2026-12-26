@@ -217,8 +217,11 @@ tolerance. With presolve off the fork ends at 45646.54257338135, which is such a
 `bank/open/wrong-false-optimal-ec60dfdf` is `far` 319 of the aimed test, a drawn model of 6 columns and 5 rows, one
 of them with a side of -5e12. With presolve on, n47 (`6e9ea9c64`) says "Optimal" at -1117.940473413619 at ten seeds,
 with the node LP kernel on or off. The optimum is -1126.5000000001728. 1.16.1 has a point of the same value, rejects
-it and ends with "Solve error"; with presolve off it says "Infeasible". The value is wrong because of its size: the
-point has the right integers, but the objective has terms of up to 1.5e17, where doubles are 32 apart. With a side
+it and ends with "Solve error"; with presolve off it says "Infeasible". Nearly all of the difference comes from
+reading the file. Two of its coefficients, -1.3 and 31081.7000000000133, are no doubles, and the column that both
+multiply is near -5e12. In the doubles that HiGHS reads, the exact optimum is -1118.0557824038497, so the answer is 0.115 above it and
+not 8.56. In these doubles the point misses a row by at most 0.00017, and the misses times
+the duals of their rows add up to 0.1153. The harness judges the decimals of the file, so its verdict stands. With a side
 of -5e3 to -5e10 both builds are right.
 `6354bd814` is the first commit with this answer. It gives a row room of 2^-51 times the sum of its |terms|. Here
 that is 0.0058 for `r2`, which the point misses by 0.00039, where doubles are 0.00098 apart. This holds for every
