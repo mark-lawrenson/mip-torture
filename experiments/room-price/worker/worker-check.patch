@@ -1,0 +1,51 @@
+From 670f1b610e8af8a77591bac0c6f67aab76b2928b Mon Sep 17 00:00:00 2001
+From: Mark Lawrenson <mark@lawrenson.id.au>
+Date: Sat, 26 Dec 2026 14:02:09 +0000
+Subject: [PATCH] MIP: a worker's own check sees a miss that rounding hides
+
+The price of a solution is only known in the main thread. So a worker takes no
+bound from a solution that needs the room for rounding errors. It asked that
+with the activity rounded to a double, where roomPrice now uses extended
+precision. The worker then kept the objective of such a solution as its cutoff,
+and pruned nodes with better solutions than the one that HiGHS returned as
+optimal. It needs more than one worker, so it doesn't happen at one thread.
+
+Co-authored-by: Amp <amp@ampcode.com>
+Amp-Thread-ID: https://ampcode.com/threads/T-01a29af8-afd4-70f9-82d0-a64aa2462603
+---
+ highs/mip/HighsMipWorker.cpp | 18 +++++++++++++++---
+ 1 file changed, 15 insertions(+), 3 deletions(-)
+
+diff --git a/highs/mip/HighsMipWorker.cpp b/highs/mip/HighsMipWorker.cpp
+index f2bc77a44..1f6fe7f17 100644
+--- a/highs/mip/HighsMipWorker.cpp
++++ b/highs/mip/HighsMipWorker.cpp
+@@ -119,10 +119,22 @@ std::pair<bool, double> HighsMipWorker::transformNewIntegerFeasibleSolution(
+   // The price of a solution that needs the room for rounding errors is only
+   // known once it is no longer the worker that holds it
+   const HighsLp& lp = *mipsolver_.orig_model_;
++  std::vector<HighsCDouble> row_value(lp.num_row_);
++  for (HighsInt i = 0; feasible && i != lp.num_col_; ++i)
++    for (HighsInt el = lp.a_matrix_.start_[i]; el != lp.a_matrix_.start_[i + 1];
++         ++el)
++      row_value[lp.a_matrix_.index_[el]] +=
++          HighsCDouble(lp.a_matrix_.value_[el]) * solution.col_value[i];
++  // As in roomPrice: the rounding of the activity can hide a miss
++  auto rest = [&](const double side, const HighsInt row) {
++    return std::fabs(side) == kHighsInf
++               ? side
++               : static_cast<double>(side - row_value[row]);
++  };
+   for (HighsInt i = 0; feasible && i != lp.num_row_; ++i)
+-    feasible = mipRowFeasible(
+-        lp.row_lower_[i], solution.row_value[i], lp.row_upper_[i],
+-        mipsolver_.options_mip_->mip_feasibility_tolerance);
++    feasible =
++        mipRowFeasible(rest(lp.row_lower_[i], i), 0, rest(lp.row_upper_[i], i),
++                       mipsolver_.options_mip_->mip_feasibility_tolerance);
+ 
+   return std::make_pair(feasible, transformed_solobj);
+ }
+-- 
+2.55.0
+

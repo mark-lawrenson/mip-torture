@@ -247,13 +247,17 @@ The price repair, `65b335209` with the node LP kernel on and `beda5c224` with it
 guard. A solution that needs the room gets a price: what it costs to move it back onto its rows with the same integers.
 On 120 drawn all-integer models with row terms of 1e9 to 1e12, presolve on, the guard calls 66 "Optimal" that have no
 solution. The repair ends 43 of them "Unknown", and all 54 models with a solution stay right.
-Four models of the stored hunts still end falsely "Optimal" with it, at ten of ten seeds, as they did on its parents:
+Four models of the stored hunts still end falsely "Optimal" with it, at ten of ten seeds, as they did on its parents,
+and so do four that were made for this:
 
 - `9c404239` is a known fault (the coordinator, 2026-12-26). The repair rounds the activity of a row to a double before
   it compares it with the side. The sides are near 2e10, where doubles are 3.8e-6 apart. The point misses the rows by
   1.2e-6 and 2.0e-6 in the doubles that HiGHS reads, which is lost in the rounding, so it gets no price. The model is
-  infeasible, and 1.16.1 says so. `1fd236e00` (kernel on) and `c59ca9ece` (off) end it "Unknown". They are a candidate
-  for the freeze: see "Price of the rounding room" in the ledger.
+  infeasible, and 1.16.1 says so. `1fd236e00` (kernel on) and `c59ca9ece` (off) end it "Unknown", but they missed
+  their line and wait until after the freeze: see "Price of the rounding room" in the ledger.
+- The models `w7`, `w9`, `w13` and `w18` in `experiments/room-price/worker/` are of the same kind, and don't block (the
+  coordinator, 2026-12-26). Rounding hides a miss of 3e-5 to 6e-5 beside terms of 1e12. `65b335209` ends "Optimal" 20
+  better than the best exactly feasible value, at 1 and 8 threads, at both seeds tried (2 and 3).
 - `4bff9d5f`, and `9ac948bf` with the kernel off, miss a row in the decimals of the file only, by 9.8e-6 and 1.2e-6. In
   the doubles that HiGHS reads, the points meet every row within 1e-6. No check on the model it reads can see that.
 - `2d278e23` is unresolved. The point misses a row by 1.0e-6 to 1.1e-6 in the doubles, and rounding hides that as well.
