@@ -60,6 +60,10 @@
 //!   battery is timed for another round on other instances, the rounds are put
 //!   together, and the same rule reads the result: up to `ROUNDS` times. A clear
 //!   speedup costs one round and so does none at all.
+//! - A few pairs are no evidence, however far apart their times are. The interval comes
+//!   from resampling, and one instance resampled is always itself: its interval has no
+//!   width, and any difference on it above 1% was "slower" or "faster". Below
+//!   `FEWEST_PAIRS` pairs or `FEWEST_INSTANCES` instances the verdict is "not shown".
 //! - A difference under 1% is not called one: with thousands of instances the
 //!   interval gets narrower than what the order of two processes in memory does to
 //!   their times.
@@ -327,6 +331,12 @@ pub struct Comparison {
 pub const MARGIN: f64 = 0.01;
 /// A difference is believed when the interval shows it at this many times its width.
 pub const SURE: f64 = 2.0;
+/// The fewest pairs, and the fewest instances they are of, that a verdict of "faster", "slower" or
+/// "no difference shown" is read from. The files of a corpus are its instances. With fewer it is
+/// `TOO_FEW`: no speedup where one must show, and no slowdown where there must be none.
+pub const FEWEST_PAIRS: usize = 8;
+pub const FEWEST_INSTANCES: usize = 5;
+pub const TOO_FEW: &str = "not shown";
 /// It is worth another round when the interval shows it at this part of its width.
 pub const HINT: f64 = 0.5;
 /// The most rounds `speedup` times a battery for.
@@ -459,7 +469,8 @@ fn diagnostics(timings: &[&Value], candidate: usize) -> Value {
 /// The report: every solver after the first against the first, overall and per family.
 /// Only the pairs in the bracket are compared: those that one side at least concluded
 /// on, and of which one side took `at_least` seconds. The verdict reads the interval at
-/// `width` times its width: `SURE`, or `FIXED_WIDTH` for a fixed-round verdict.
+/// `width` times its width: `SURE`, or `FIXED_WIDTH` for a fixed-round verdict. It is `TOO_FEW`
+/// for few pairs or none. Only where no pair was concluded on, which is no run at all, is there no report.
 pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, seed: u64, width: f64) -> Vec<Value> {
     let times = |timing: &Value, solver: usize| timing["seconds"][solver].as_f64().unwrap_or(f64::NAN);
     let mut out = Vec::new();
@@ -471,12 +482,12 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, 
         // The longer of the two times decides, whichever side it is on: choosing by the
         // baseline's time alone would keep the pairs it was slow on and call that a speedup.
         // A pair that neither concluded on says nothing about which of them is faster.
-        let inside = |timing: &&Value| {
-            let unsolved = |solver: usize| timing["states"][solver] == "unsolved";
-            let longer = times(timing, 0).max(times(timing, candidate));
-            longer >= at_least && !(unsolved(0) && unsolved(candidate))
-        };
-        let timings: Vec<&Value> = timings.iter().filter(inside).collect();
+        let concluded = |timing: &&Value| [0, candidate].iter().any(|solver| timing["states"][*solver] != "unsolved");
+        let long = |timing: &&Value| times(timing, 0).max(times(timing, candidate)) >= at_least;
+        if !timings.iter().any(|timing| concluded(&timing)) {
+            continue;
+        }
+        let timings: Vec<&Value> = timings.iter().filter(concluded).filter(long).collect();
         let compared = |cases: &[&Value]| {
             let logs: Vec<(&str, f64)> = cases
                 .iter()
@@ -486,9 +497,10 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, 
                 .collect();
             compare(&per_instance(&logs), seed)
         };
-        let Some(overall) = compared(&timings) else {
-            continue;
-        };
+        let overall = compared(&timings);
+        let count = overall.as_ref().map_or(0, |overall| overall.instances);
+        let figure = |of: fn(&Comparison) -> f64| overall.as_ref().map_or(Value::Null, |overall| rounded(of(overall)));
+        let enough = timings.len() >= FEWEST_PAIRS && count >= FEWEST_INSTANCES;
         let mut instances: BTreeMap<String, Finishes> = BTreeMap::new();
         for (index, timing) in timings.iter().enumerate() {
             let finish = |solver: usize| Finish::read(&timing["finish"][solver]);
@@ -527,13 +539,14 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, 
             // The bracket, and the pairs that were timed and are outside it.
             "at_least": at_least,
             "outside": every - timings.len(),
-            "instances": overall.instances,
-            "ratio": rounded(overall.ratio),
-            "low": rounded(overall.low),
-            "high": rounded(overall.high),
-            "verdict": overall.shows(width),
+            "instances": count,
+            "fewest": {"pairs": FEWEST_PAIRS, "instances": FEWEST_INSTANCES},
+            "ratio": figure(|overall| overall.ratio),
+            "low": figure(|overall| overall.low),
+            "high": figure(|overall| overall.high),
+            "verdict": overall.as_ref().filter(|_| enough).map_or(TOO_FEW, |overall| overall.shows(width)),
             "width": width,
-            "leaning": overall.leaning(),
+            "leaning": overall.as_ref().map_or(TOO_FEW, Comparison::leaning),
             "shift": shift,
             "seconds": {"baseline": total(0), "candidate": total(candidate)},
             "solved": {"baseline": states(0, "solved"), "candidate": states(candidate, "solved")},
@@ -544,7 +557,7 @@ pub fn report(solvers: &[String], timings: &[Value], shift: f64, at_least: f64, 
             "wins": {"baseline": wins(0, candidate), "candidate": wins(candidate, 0)},
             "by_family": by_family,
         });
-        if timings[0].get("answer").is_some() {
+        if timings.first().is_some_and(|timing| timing.get("answer").is_some()) {
             comparison["diagnostics"] = diagnostics(&timings, candidate);
         }
         out.push(comparison);
@@ -624,7 +637,8 @@ pub fn speedup(parts: &[Part]) -> Value {
                 .iter()
                 .map(|comparison| {
                     let of = |key: &str| comparison[key].clone();
-                    json!({"candidate": of("candidate"), "ratio": of("ratio"), "low": of("low"), "high": of("high"),
+                    json!({"candidate": of("candidate"), "pairs": of("pairs"), "instances": of("instances"),
+                           "ratio": of("ratio"), "low": of("low"), "high": of("high"),
                            "verdict": of("verdict"), "leaning": of("leaning"), "share": share(comparison),
                            "looser": comparison["finish"]["looser"]})
                 })
@@ -670,7 +684,7 @@ mod tests {
         assert_eq!(
             line["parts"][0],
             json!({"battery": "random", "ok": true, "asked": "faster", "rounds": 1, "shown": true, "passed": true, "comparisons": [
-            {"candidate": null, "ratio": null, "low": null, "high": null, "verdict": "faster", "leaning": null, "share": null,
+            {"candidate": null, "pairs": null, "instances": null, "ratio": null, "low": null, "high": null, "verdict": "faster", "leaning": null, "share": null,
              "looser": null}]})
         );
         assert_eq!(line["parts"][1]["shown"], false);
@@ -849,14 +863,11 @@ mod tests {
             pair("corpus:d", 60.0, 30.0),
         ];
         let all = &report(&solvers, &timings, 0.0, 0.0, 1, SURE)[0];
-        assert_eq!(
-            (of(all, "pairs"), of(all, "outside"), of(all, "verdict")),
-            (json!(4), json!(0), json!("no difference shown"))
-        );
+        assert_eq!((of(all, "pairs"), of(all, "outside"), of(all, "verdict")), (json!(4), json!(0), json!("not shown")));
         assert!((all["ratio"].as_f64().unwrap() - 5.0_f64.sqrt()).abs() < 1e-3);
         let long = &report(&solvers, &timings, 0.0, 30.0, 1, SURE)[0];
         assert_eq!((of(long, "pairs"), of(long, "outside"), of(long, "instances")), (json!(2), json!(2), json!(2)));
-        assert_eq!((of(long, "ratio"), of(long, "verdict"), of(long, "at_least")), (json!(0.5), json!("faster"), json!(30.0)));
+        assert_eq!((of(long, "ratio"), of(long, "verdict"), of(long, "at_least")), (json!(0.5), json!("not shown"), json!(30.0)));
         assert_eq!((&long["seconds"]["baseline"], &long["solved"]["candidate"]), (&json!(160.0), &json!(2)));
         // Either side can put a pair in the bracket: 20 and 40 seconds count whichever solver took the 40.
         let either = [pair("corpus:a", 20.0, 40.0), pair("corpus:b", 40.0, 20.0), pair("corpus:c", 20.0, 29.0)];
@@ -875,9 +886,45 @@ mod tests {
         let failed = &report(&solvers, &[timings[2].clone(), wrong], 0.0, 30.0, 1, SURE)[0];
         assert_eq!((of(failed, "pairs"), of(failed, "outside")), (json!(1), json!(1)));
         assert_eq!(failed["failed"], json!({"baseline": 0, "candidate": 1}));
-        // Nothing in the bracket, nothing compared.
-        assert!(report(&solvers, &timings, 0.0, 1000.0, 1, SURE).is_empty());
+        // Nothing in the bracket, nothing compared; nothing that either concluded on is no report.
+        let none = &report(&solvers, &timings, 0.0, 1000.0, 1, SURE)[0];
+        assert_eq!((of(none, "pairs"), of(none, "outside"), of(none, "instances")), (json!(0), json!(4), json!(0)));
+        assert_eq!(
+            (of(none, "ratio"), of(none, "verdict"), of(none, "leaning")),
+            (Value::Null, json!("not shown"), json!("not shown"))
+        );
         assert!(report(&solvers, &limits[..1], 0.0, 0.0, 1, SURE).is_empty());
+    }
+
+    #[test]
+    fn a_verdict_needs_eight_pairs_of_five_files() {
+        let solvers = ["old".to_string(), "new".to_string()];
+        // `pairs` neighbours of `files` files, on each of which the new solver takes `factor` times as long.
+        let read = |pairs: usize, files: usize, factor: f64| {
+            let pair = |index: usize| json!({"family": format!("corpus:{}", index % files), "seconds": [100.0, 100.0 * factor], "states": ["solved", "solved"]});
+            let timings: Vec<Value> = (0..pairs).map(pair).collect();
+            report(&solvers, &timings, 0.0, 20.0, 1, SURE).remove(0)
+        };
+        let part = |comparison: Value, must_show: bool| Part {
+            battery: "b".into(),
+            clean: true,
+            comparisons: vec![comparison],
+            must_show,
+            rounds: 1,
+        };
+        for (factor, verdict) in [(1.0832, "slower"), (0.5, "faster")] {
+            assert_eq!(read(8, 5, factor)["verdict"], verdict);
+            // One pair, one pair less than enough, and enough pairs of one file less.
+            for (pairs, files) in [(1, 1), (7, 7), (7, 5), (8, 4), (40, 4)] {
+                let line = read(pairs, files, factor);
+                assert_eq!((&line["verdict"], &line["pairs"]), (&json!("not shown"), &json!(pairs)));
+                assert_eq!((&line["instances"], &line["fewest"]), (&json!(files), &json!({"pairs": 8, "instances": 5})));
+                assert!(part(line.clone(), false).passed() && !part(line, true).passed());
+            }
+        }
+        assert!(!part(read(8, 5, 1.0832), false).passed() && part(read(8, 5, 0.5), true).passed());
+        // The sequential mode still asks again where the few pairs lean to what would fail or hold.
+        assert!(part(read(1, 1, 1.0832), false).open() && part(read(1, 1, 0.5), true).open());
     }
 
     fn logs(baseline: &[f64], candidate: &[f64], shift: f64) -> Vec<f64> {
@@ -964,28 +1011,33 @@ mod tests {
             unblamed: Vec::new(),
             skipped: Vec::new(),
         };
-        // Six solved pairs where the candidate is no faster, and one that neither solved,
+        // Nine solved pairs where the candidate is no faster, and one that neither solved,
         // where the candidate's integral is a quarter or four times the baseline's.
         let timings = |integral: f64| {
-            let mut cases: Vec<Measured> = (0..6)
-                .map(|text| case(text, vec![run(4.0, true, 1.0, 0.0, &[]), run(4.0 + text as f64 * 0.1, true, 1.0, 0.0, &[])]))
+            let mut cases: Vec<Measured> = (0..9)
+                .map(|text| {
+                    case(
+                        text,
+                        vec![run(4.0, true, 1.0, 0.0, &[]), run(if text % 2 == 0 { 4.1 } else { 3.9 }, true, 1.0, 0.0, &[])],
+                    )
+                })
                 .collect();
             let base = run(10.0, false, 8.0, 0.02, &[(1.0, 0.5), (7.0, 0.02)]);
-            cases.push(case(9, vec![base, run(10.0, false, 8.0 * integral, 0.01, &[(0.5, 0.3), (3.5, 0.015), (6.0, 0.01)])]));
+            cases.push(case(10, vec![base, run(10.0, false, 8.0 * integral, 0.01, &[(0.5, 0.3), (3.5, 0.015), (6.0, 0.01)])]));
             cases.iter().map(|case| line(&battery, case)).collect::<Vec<Value>>()
         };
         let solvers = ["a".to_string(), "b".to_string()];
         let (better, worse) = (timings(0.25), timings(4.0));
-        assert_eq!(better[6]["tracking"], json!({"integral_ratio": [0.25], "reach_seconds": [3.5], "baseline_gap": 0.02}));
-        assert_eq!(worse[6]["tracking"]["integral_ratio"], json!([4.0]));
-        assert!(better[..6].iter().all(|timing| timing.get("tracking").is_none()));
+        assert_eq!(better[9]["tracking"], json!({"integral_ratio": [0.25], "reach_seconds": [3.5], "baseline_gap": 0.02}));
+        assert_eq!(worse[9]["tracking"]["integral_ratio"], json!([4.0]));
+        assert!(better[..9].iter().all(|timing| timing.get("tracking").is_none()));
         // The comparison, its verdict, leaning and interval are the same whichever it is.
         assert_eq!(report(&solvers, &better, 0.001, 0.0, 7, SURE), report(&solvers, &worse, 0.001, 0.0, 7, SURE));
         assert_eq!(report(&solvers, &better, 0.001, 0.0, 7, SURE)[0]["verdict"], "no difference shown");
         assert_eq!(unsolved(&better), json!([{"pairs": 1, "integral_ratio": 0.25, "reached": 1, "never": 0}]));
         // A candidate whose gap stays above the baseline's final gap never reaches it.
         let mut never = timings(1.0);
-        never[6]["tracking"]["reach_seconds"] = json!(["never"]);
+        never[9]["tracking"]["reach_seconds"] = json!(["never"]);
         assert_eq!(unsolved(&never)[0]["never"], 1);
     }
 

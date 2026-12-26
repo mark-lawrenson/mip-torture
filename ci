@@ -125,6 +125,35 @@ step "distributed correctness"
     jq -r 'select(.event == "timing") | [.family,.instance] | @tsv' "$d/report" | sort | diff "$d/prefix" -
     jq -e 'select(.event == "bench") | .corpus.sampled and .corpus.files == 3 and .cases == 3' "$d/report"
     expect 2 "${bench[@]}" --sample 6
+
+    # One solver answers 10 to 25 ms late and the other at once, so every pair is far apart. That is
+    # a verdict from eight pairs of five files on, and none in either direction with fewer.
+    step "a verdict needs enough pairs of enough files"
+    few() { printf 'solvers = [%s]\ncorpus = "%s"\nneighbours = []\npasses = %s\n' "$1" "$2" "$3" >"$d/few.toml"; }
+    says() { jq -es --arg verdict "$1" --argjson pairs "$2" --argjson files "$3" 'map(select(.event == "comparison")) | last
+        | .verdict == $verdict and .pairs == $pairs and .instances == $files and (.ratio > 1.5 or .ratio < 0.67)' "$d/report"; }
+    slower='"faulty-none", "faulty-wander"' faster='"faulty-wander", "faulty-none"'
+    mkdir "$d/four" "$d/one"
+    cp "$d"/models/[a-d].mps "$d/four"
+    cp "$d/models/a.mps" "$d/one"
+    few "$slower" "$d/one" 1
+    expect 0 target/release/mip-torture bench "$d/few.toml" --jobs 1
+    says "not shown" 1 1
+    few "$slower" "$d/models" 1
+    expect 0 target/release/mip-torture bench "$d/few.toml" --jobs 1
+    says "not shown" 5 5
+    few "$slower" "$d/four" 3
+    expect 0 target/release/mip-torture bench "$d/few.toml" --jobs 1
+    says "not shown" 12 4
+    few "$slower" "$d/models" 2
+    expect 0 target/release/mip-torture bench "$d/few.toml" --jobs 1
+    says "slower" 10 5
+    few "$faster" "$d/four" 3
+    expect 1 target/release/mip-torture speedup "$d/few.toml" --rounds 2 --jobs 1
+    says "not shown" 24 4
+    few "$faster" "$d/models" 1
+    expect 0 target/release/mip-torture speedup "$d/few.toml" --rounds 2 --jobs 1
+    says "faster" 10 5
     expect 2 target/release/mip-torture speedup "$d/sample.toml" --sample 3
     # The rounds of --effect are for the 40 files they were sized on, not these five.
     expect 2 target/release/mip-torture speedup "$d/sample.toml" --effect 0.20 --share 0.52 --jobs 1

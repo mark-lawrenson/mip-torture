@@ -625,7 +625,7 @@ same runs. Run fresh seeds under the rules as they are now.
   battery with another number of files. Each is read once, after its last round, at
   `FIXED_WIDTH` (1.5) times the interval with the 1% `MARGIN`, and with at least
   `FIXED_MIN_ROUNDS` (2) rounds; a battery that must only not be slower gets one round,
-  read at `SURE`. No comparison is printed before the last round. The `speedup` line
+  read at `SURE`, and passes if that has too few pairs for a verdict. No comparison is printed before the last round. The `speedup` line
   records `mode` (`sequential` or `fixed`), `width`, `planned_rounds`, `effect` and
   `share`. Rounds for 20/15/10/8%, simulated at eight threads with the noise of a seed
   change (sd 0.168 of a pair's log ratio, 0.083 to 0.229) and gains that differ between
@@ -687,6 +687,13 @@ rules. What keeps the answer from being fitted to:
   `leaning` what half the width shows. A difference under 1% is not called one: a
   verdict asked for after every change must not be won by asking often. Run it on a
   quiet machine; the default is half the cores.
+- A verdict needs at least 8 compared pairs (`bench::FEWEST_PAIRS`) of at least 5 instances
+  (`FEWEST_INSTANCES`); a corpus file is one instance. With fewer it is "not shown", in both
+  directions: that fails a battery that must say "faster" and passes one that must not say
+  "slower". `pairs`, `instances` and `fewest` are on the `comparison` line, and the first two in
+  `speedup`'s line. Read them for a guard: "not shown" says that it saw too little, not that
+  nothing got slower. One pair has an interval without a width, so any difference on it above
+  1% used to be a verdict.
 - A speedup that comes from finishing less is none. `speedup` does not hold while `looser`
   names a count: worse points, open gaps, or points that need the tolerances, on instances where
   the baseline did better. See "Answers that stop inside the tolerances" in HARNESS.md.

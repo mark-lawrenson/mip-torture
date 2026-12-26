@@ -484,6 +484,26 @@ against itself with another seed left 24 instances of 17,092 on one side alone, 
 
 Most generated instances have small costs and hardly show an open gap: read it on the corpus.
 
+### A verdict needs enough pairs (`not shown`)
+
+The interval of a comparison comes from resampling its instances. One instance resampled is always
+itself, so its interval has no width, and any difference above 1% was "slower" or "faster". On
+26 December 2026 `long-bench-t8` read "slower" at 1.0832 on a single pair.
+
+A verdict now needs at least 8 pairs in the bracket (`bench::FEWEST_PAIRS`) of at least 5 different
+instances (`bench::FEWEST_INSTANCES`). A corpus file is one instance, however many neighbours of
+it were timed; a generated model is one of its own. With fewer the verdict is "not shown", also
+when no pair is in the bracket, and `ratio`, `low` and `high` are still printed if there is one pair:
+
+- A battery that must say "faster" fails.
+- A battery that must not say "slower" passes. In the sequential mode it is still timed for another
+  round, up to four, while it leans to "slower", and the pairs of all rounds count together.
+- A battery fails as before if an answer failed, or if no pair at all was concluded on.
+
+The `comparison` line has the counts as `pairs` and `instances`, and what is needed as `fewest`. The
+`speedup` line repeats the counts for each battery. A guard that says "not shown" has guarded
+nothing: on a fast machine few of the 19 long files reach 20 seconds.
+
 ### Timing at eight threads (`speedup t8`)
 
 `speedup t8` times `bench-t8`, `corpus-bench-t8`, and `long-bench-t8` at
@@ -554,7 +574,7 @@ bracket and read 1.0108 (0.9811 to 1.037).
 
 `long-wide-t8` must say "faster" after the planned rounds. `bench-t8`,
 `corpus-bench-t8` and `long-bench-t8` are timed first, for one round each, and must
-not say "slower". The sealed models are read only if all three pass. The command
+not say "slower". The sealed models are read only if all three pass, which "not shown" does. The command
 logs its look by itself, and it exits `2` without fixed rounds and with `--panel`,
 since both would read the sealed models again and again.
 
