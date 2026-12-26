@@ -1,0 +1,36 @@
+diff --git a/highs/mip/HighsMipSolverData.cpp b/highs/mip/HighsMipSolverData.cpp
+index 6d5e72666..516e4c510 100644
+--- a/highs/mip/HighsMipSolverData.cpp
++++ b/highs/mip/HighsMipSolverData.cpp
+@@ -1945,14 +1945,6 @@ bool HighsMipSolverData::repairSolution(HighsSolution& solution,
+ double HighsMipSolverData::roomPrice(const std::vector<double>& solution) {
+   const HighsLp& lp = *mipsolver.orig_model_;
+   const double tolerance = mipsolver.options_mip_->mip_feasibility_tolerance;
+-  std::vector<double> row_value;
+-  calculateRowValuesQuad(lp, solution, row_value);
+-  bool needs_room = false;
+-  for (HighsInt i = 0; i != lp.num_row_ && !needs_room; ++i)
+-    needs_room = !mipRowFeasible(lp.row_lower_[i], row_value[i],
+-                                 lp.row_upper_[i], tolerance);
+-  if (!needs_room) return 0;
+-
+   // The best way to meet all rows with the same integers. This LP is about the
+   // change of the solution, not about its values: they are too large for a
+   // double to tell a miss from a rounding error
+@@ -1982,10 +1974,16 @@ double HighsMipSolverData::roomPrice(const std::vector<double>& solution) {
+       if (lp.row_upper_[row] != kHighsInf) upper[row] -= term;
+     }
+   }
++  // A miss is only visible in these sides, as the activity of a row with large
++  // terms loses it once it is rounded to a double
++  bool needs_room = false;
+   for (HighsInt i = 0; i != lp.num_row_; ++i) {
+     move_lp.row_lower_[i] = static_cast<double>(lower[i]);
+     move_lp.row_upper_[i] = static_cast<double>(upper[i]);
++    needs_room |= !mipRowFeasible(move_lp.row_lower_[i], 0,
++                                  move_lp.row_upper_[i], tolerance);
+   }
++  if (!needs_room) return 0;
+   Highs solver;
+   ++total_repair_lp;
+   total_repair_lp_iterations += solveLpOfModel(move_lp, solver);

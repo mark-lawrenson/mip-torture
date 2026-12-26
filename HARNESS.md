@@ -243,6 +243,23 @@ and not 23, 32, 39, 40, 42, 44, 57, 62, 77, 82, 87, 95, 105, 112, 115, 125, 133,
 542, 580. `far` 583 stays wrong with the guard, and 1.16.1 shares it: the fork is 0.089 above the optimum of
 -524.688650000002, and the bound of 1.16.1 is wrong.
 
+The price repair, `65b335209` with the node LP kernel on and `beda5c224` with it off, is a candidate to replace the
+guard. A solution that needs the room gets a price: what it costs to move it back onto its rows with the same integers.
+On 120 drawn all-integer models with row terms of 1e9 to 1e12, presolve on, the guard calls 66 "Optimal" that have no
+solution. The repair ends 43 of them "Unknown", and all 54 models with a solution stay right.
+Four models of the stored hunts still end falsely "Optimal" with it, at ten of ten seeds, as they did on its parents:
+
+- `9c404239` is a known fault (the coordinator, 2026-12-26). The repair rounds the activity of a row to a double before
+  it compares it with the side. The sides are near 2e10, where doubles are 3.8e-6 apart. The point misses the rows by
+  1.2e-6 and 2.0e-6 in the doubles that HiGHS reads, which is lost in the rounding, so it gets no price. The model is
+  infeasible, and 1.16.1 says so. `cad8b6c6f` (kernel on) and `943fb1a1c` (off) end it "Unknown". They are a candidate
+  for the freeze: see "Price of the rounding room" in the ledger.
+- `4bff9d5f`, and `9ac948bf` with the kernel off, miss a row in the decimals of the file only, by 9.8e-6 and 1.2e-6. In
+  the doubles that HiGHS reads, the points meet every row within 1e-6. No check on the model it reads can see that.
+- `2d278e23` is unresolved. The point misses a row by 1.0e-6 to 1.1e-6 in the doubles, and rounding hides that as well.
+  With unrounded misses and the kernel on it ends "Optimal" at another point, which meets every row within 1e-6. With
+  the kernel off it stops at the time limit. 1.16.1 is wrong on it, too.
+
 Five more entries under `bank/open/` are of this kind, open and excused as well (the coordinator, 2026-12-26):
 `wrong-false-optimal-e6de6f39` (`small` 22751), `-99d587c3`, `-00dd4c14`, `-f5111070` (`small` 40241) and `-f9ab78cf`
 (`small` 40454). Each has an equation whose integer terms cancel its side almost completely. The side has about 20
