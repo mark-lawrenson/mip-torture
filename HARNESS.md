@@ -214,6 +214,32 @@ Both drop the coefficient of `x7`, which then goes to its lower bound, and the h
 tolerance. With presolve off the fork ends at 45646.54257338135, which is such a gain as well. The model in
 `as-doubles.mps` has no failing finding for `6112faad9`, `e45487a5d` or 1.16.1, with presolve on or off, at three seeds.
 
+`bank/open/wrong-false-optimal-ec60dfdf` is `far` 319 of the aimed test, a drawn model of 6 columns and 5 rows, one
+of them with a side of -5e12. With presolve on, n47 (`6e9ea9c64`) says "Optimal" at -1117.940473413619 at ten seeds,
+with the node LP kernel on or off. The optimum is -1126.5000000001728. 1.16.1 has a point of the same value, rejects
+it and ends with "Solve error"; with presolve off it says "Infeasible". The value is wrong because of its size: the
+point has the right integers, but the objective has terms of up to 1.5e17, where doubles are 32 apart. With a side
+of -5e3 to -5e10 both builds are right.
+`6354bd814` is the first commit with this answer. It gives a row room of 2^-51 times the sum of its |terms|. Here
+that is 0.0058 for `r2`, which the point misses by 0.00039, where doubles are 0.00098 apart. This holds for every
+model: once the terms of a row sum to more than 2.25e9 the room is above 1e-6, and the fork can accept a point that
+1.16.1 rejects, by at most that room. At stored solutions of the 69 permitted files the largest sum is 4.25e8
+(neos-4971100-bodrog).
+The guard `c07a972b9`, accepted for the freeze head, ends the model as "Unknown". The entry stays here until it
+lands. If a solution needs that room, the dual bound gives up the rounding error of the objective, 2^-51 times the
+sum of its |terms|, where that is more than the gap that counts as closed. Of the 600 `far` models at default gaps it
+clears 98, 319, 506, 531 and 537, on which the harness convicts `547ecbba5` and 1.16.1 ends with an error.
+The guard has a price, lost answers that wait until after the freeze (the coordinator, 2026-12-26). On the same 600
+models at default gaps, with one thread, 118 good answers of `547ecbba5` end as "Unknown". 1.16.1 has 26 of them.
+All of these are drawn, with points that need the room. With presolve, 1.16.1 answers 97, 261, 408, 474, 486, 497,
+and not 23, 32, 39, 40, 42, 44, 57, 62, 77, 82, 87, 95, 105, 112, 115, 125, 133, 139, 143, 161, 170, 172, 191, 201,
+213, 220, 234, 245, 263, 265, 266, 273, 274, 285, 294, 296, 301, 303, 307, 308, 313, 345, 370, 377, 382, 383, 388,
+394, 412, 413, 433, 443, 448, 450, 487, 496, 518, 533, 549, 568, 580. Without presolve, it answers 91, 97, 103,
+139, 172, 227, 269, 280, 327, 332, 374, 408, 434, 486, 515, 547, 549, 561, 566, 569, and not 10, 25, 28, 32, 39,
+44, 51, 57, 89, 143, 147, 191, 213, 215, 238, 245, 273, 282, 301, 303, 345, 388, 412, 443, 448, 457, 485, 496, 502,
+542, 580. `far` 583 stays wrong with the guard, and 1.16.1 shares it: the fork is 0.089 above the optimum of
+-524.688650000002, and the bound of 1.16.1 is wrong.
+
 `bank/open/wrong-false-infeasible-49fdb0eb` is a wrong answer that 1.16.1 shares, and it waits until after the
 freeze (the coordinator, 2026-12-26). It is `parallel-273`, a model of the aimed test, with an unrelated subset-sum
 row beside it: 8 columns and 4 rows. The exact optimum is 410572. 1.16.1, `6112faad9` and the n47 candidate
