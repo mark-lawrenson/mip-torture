@@ -1,0 +1,11 @@
+# Addendum 3 to RULE-point-cpu-2.md (`43859c19`), 26 December 2026, before any counted run
+
+The first start on b5 stopped at a check before the counted runs. The check was wrong, and only the check changes. No file, seed, limit, arm, line or void condition changes, and neither do the probe `610fe7364` and the reader `readcpu2.py`.
+
+- **What stopped it.** `acts.py` tests on three other models that the probe repeats today's search and logs every arm. All 17 repeated calls were the same as the solve's own, and all six orders were seen. It failed on one more condition: that a call outside the tree's rounds logs -1 busy workers, as addendum 1 says. The two calls outside a round logged 0.
+- **Why they log 0.** A tree's first sub-MIP runs on the main thread before the rounds, while the lanes work on the other threads. `HighsLanes::beside` gives it a round of its own with one worker. In that round no other worker is busy, so the probe logs 0. The old check therefore fails on every solve with such a call, on any machine. I had only checked the probe's syntax before the job was queued, so it had never met a real log.
+- **What changes.** Outside a round `acts.py` now accepts 0 as well as -1, at the start and at the end of an arm. Everything else that it tests stays. It passes on b5's logs and fails on seven logs changed by hand, one for each fault.
+- **What 0 means there.** No other worker, but lanes may be running, and the log doesn't count them. The table by busy workers uses only calls in rounds, so the reading isn't affected. The verdict never uses the number.
+- **Why this isn't the second void.** The rule's four void conditions are read on the counted runs, and none of the 26 has started. This check isn't in the rule.
+- **What has been seen.** No outcome: none of the 13 files ran. The three check logs, of mkc1, neos-1430701 and ab67-40-100 at seed 7, hold processor times, and I printed those logs while looking for the fault. I worked out no ratio from them. The three files don't count in the reading, and the repair follows from the code.
+- **What can still park it.** A miss, or one of the rule's void conditions on the counted runs. If the corrected check fails again, nothing counts and STR-14 is parked too: there is no third repair.
