@@ -56,10 +56,10 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 3 | 0 | 14 | 3 | 6 | 58 | 84 |
+| [Tree size](#tree-size) | 3 | 0 | 13 | 3 | 6 | 59 | 84 |
 | [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 49 | 80 |
 | [LP kernel](#lp-kernel) | 9 | 0 | 15 | 2 | 17 | 61 | 104 |
-| [Cuts](#cuts) | 1 | 0 | 15 | 1 | 10 | 50 | 77 |
+| [Cuts](#cuts) | 2 | 0 | 14 | 1 | 10 | 50 | 77 |
 | [Presolve](#presolve) | 3 | 0 | 19 | 2 | 9 | 24 | 57 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
@@ -67,7 +67,7 @@ An entry looks like this:
 | [Structural](#structural) | 1 | 0 | 5 | 1 | 4 | 2 | 13 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 29 | 0 | 109 | 13 | 95 | 316 | 562 |
+| All | 30 | 0 | 107 | 13 | 95 | 317 | 562 |
 
 ## Tree size
 
@@ -143,7 +143,7 @@ An entry looks like this:
 | [TREE-72](directions/tree-size.md#tree-72--putting-back-the-open-nodes-of-a-deep-dive-ignores-the-time-limit--parked) | Putting back the open nodes of a deep dive ignores the time limit | Parked | Opus 5.6 (dual-bound thread), found as a run that did not stop |
 | [TREE-73](directions/tree-size.md#tree-73--propagate-the-dual-bound-through-the-objective-row--killed) | Propagate the dual bound through the objective row | Killed | Opus 5.6 (tree-size diagnosis), from SCIP's `prop_pseudoobj.c` |
 | [TREE-74](directions/tree-size.md#tree-74--a-rejected-solution-makes-an-infeasible-mip-end-as-optimal--landed) | A rejected solution makes an infeasible MIP end as optimal | Landed | the coordinator (Opus 5.6), after `edge` failed on a repair set; Opus 5.6 (tree-size diagnosis) traced and repaired it |
-| [TREE-75](directions/tree-size.md#tree-75--restart-the-root-less-often-or-more-often--parked) | Restart the root less often, or more often | Parked | Opus 5.6 (root-to-proof thread) |
+| [TREE-75](directions/tree-size.md#tree-75--restart-the-root-less-often-or-more-often--killed) | Restart the root less often, or more often | Killed | Opus 5.6 (root-to-proof thread) |
 | [TREE-77](directions/tree-size.md#tree-77--close-a-node-with-one-split-over-several-columns--killed) | Close a node with one split over several columns | Killed | Opus 5.6 (thread on multi-column splits), for the HiGHS Research Space |
 | [TREE-76](directions/tree-size.md#tree-76--start-the-tree-again-from-its-root-with-all-it-has-learnt--killed) | Start the tree again from its root with all it has learnt | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 | [TREE-78](directions/tree-size.md#tree-78--prune-a-node-when-other-values-of-its-fixed-columns-are-cheaper-and-use-no-more-of-any-row--killed) | Prune a node when other values of its fixed columns are cheaper and use no more of any row | Killed | Opus 5.6 (thread on ideas outside the node LP kernel), for the Space's request of 2026-12-24 |
@@ -421,7 +421,7 @@ An entry looks like this:
 | [CUT-65](directions/cuts.md#cut-65--skip-rows-of-the-path-separator-that-no-cut-can-come-from--landed) | Skip rows of the path separator that no cut can come from | Landed | Opus 5.6 (thread on the time outside the node LP), from the "Reopen if" of CUT-36 |
 | [CUT-66](directions/cuts.md#cut-66--the-best-cuts-from-splits-on-one-binary-given-for-free-at-the-root--killed) | The best cuts from splits on one binary, given for free at the root | Killed | Opus 5.6 (dual-side root-gap thread) |
 | [CUT-67](directions/cuts.md#cut-67--take-the-hash-of-a-coefficient-from-its-bits--landed) | Take the hash of a coefficient from its bits | Landed | Opus 5.6 (thread on the time outside the node LP), which wrote the change |
-| [CUT-69](directions/cuts.md#cut-69--stop-the-root-cut-loop-earlier--parked) | Stop the root cut loop earlier | Parked | Opus 5.6 (root-to-proof thread) |
+| [CUT-69](directions/cuts.md#cut-69--stop-the-root-cut-loop-earlier--active) | Stop the root cut loop earlier | Active | Opus 5.6 (root-to-proof thread) |
 | [CUT-68](directions/cuts.md#cut-68--no-new-cut-rounds-at-a-node-that-a-rounds-end-cut-out-of-its-plunge--killed) | No new cut rounds at a node that a round's end cut out of its plunge | Killed | Opus 5.6 (8-thread coordinator thread), for the Space's request of 2026-12-24 |
 | [CUT-70](directions/cuts.md#cut-70--substitute-a-variable-bound-whose-controlling-column-is-a-general-integer--killed) | Substitute a variable bound whose controlling column is a general integer | Killed | Opus 5.6 (thread on multi-column splits), from a reading of the separators |
 | [CUT-71](directions/cuts.md#cut-71--bounds-from-overlapping-clusters-of-rows-solved-as-small-mips--parked) | Bounds from overlapping clusters of rows, solved as small MIPs | Parked | Opus 5.6 (hard-model thread) |
