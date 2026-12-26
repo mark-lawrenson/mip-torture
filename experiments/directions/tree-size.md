@@ -892,3 +892,14 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Decision:** Parked at its first reading, under the owner's rule for early items. The registered rule drops it too: 1.00 or more in the look. The look was stopped after 8 files, and the seeds of the count were not run. A restart that raises nothing at once still gives some files a better tree.
 - **Reopen if:** Something known at the restart tells files like set3 from those like maxgasflow.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2ab25-e7f3-727c-ac72-047f6c1739c9), TREE-10, TREE-27, TREE-28, TREE-29, TREE-75, TREE-76
+
+### TREE-85 · Weigh conflicts and inferences more, or pseudocosts later, when choosing the branching column · Killed
+
+- **Theme:** Tree size
+- **Proposed by:** Opus 5.6 (correctness thread), for files that time out in the tree
+- **Cross-examined by:** the coordinator (Opus 5.6) accepted the rule before the table was read
+- **Mechanism:** `HighsPseudocost::getScore` adds the pseudocost gain, 0.01 times a conflict score and 0.0001 times the scores for cutoffs and inferences. Where pseudocosts hardly tell columns apart, conflicts might. The arm "infer" gives the other scores 1000 times the weight and pseudocosts a thousandth. The arm "sb" trusts a pseudocost after 64 trials and gives strong branching 1000 times its budget. Also called: branching weights, conflict weight.
+- **Evidence:** A probe forked each stalled solve once, after 30 s in its tree, and gave every arm 30 s of processor time from the same state (one thread, one seed). The score is the points of the gap closed plus 1, over the mean of two arms that differ from today at most in the seed. 37 files in 31 families, near copies counted once and the four files seen before the rule left out. **"infer" reads 1.028 (0.773 to 1.398), and 0.903 without its two best files; the line was 1.15.** It swings from 11.49 (neos-5078479-escaut), 3.91 (ta1-UUM) and 3.22 (maxgasflow) to 0.29 (neos-1067731) and 0.14 (control30-3-2-3). **"sb" reads 0.631 (0.456 to 0.828): more strong branching closes less of the gap.** Intervals are 97.5%, over families.
+- **Decision:** Killed, as the registered rule says when no arm passes. Whole solves were not run. The weights exist as options in `1e70b5b4c`, not pushed; at their defaults the path is the same on 69 of 69 files at 1 thread and on 68 of 68 at 8 (uccase8 at 8 threads was not run).
+- **Reopen if:** Something known during the solve tells files like neos-5078479-escaut and ta1-UUM from those like control30-3-2-3 and neos-1067731, shown on files outside this table.
+- **Links:** [thread](https://ampcode.com/threads/T-01a2a1b4-04ec-76bb-b1fe-42ddd070ee4c), [probe](https://ampcode.com/threads/T-01a2ab25-e7f3-727c-ac72-047f6c1739c9), CON-25, CON-32, TREE-13, TREE-18, TREE-19, TREE-83

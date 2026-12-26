@@ -56,7 +56,7 @@ An entry looks like this:
 
 | Theme | Active | Reopened | Parked | Unexplored | Landed | Killed | All |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Tree size](#tree-size) | 3 | 0 | 11 | 3 | 6 | 57 | 80 |
+| [Tree size](#tree-size) | 3 | 0 | 11 | 3 | 6 | 58 | 81 |
 | [Parallel search](#parallel-search) | 3 | 0 | 16 | 1 | 11 | 49 | 80 |
 | [LP kernel](#lp-kernel) | 4 | 0 | 13 | 1 | 17 | 60 | 95 |
 | [Cuts](#cuts) | 1 | 0 | 15 | 1 | 10 | 50 | 77 |
@@ -67,7 +67,7 @@ An entry looks like this:
 | [Structural](#structural) | 1 | 0 | 3 | 1 | 4 | 2 | 11 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 19 | 0 | 100 | 11 | 94 | 314 | 538 |
+| All | 19 | 0 | 100 | 11 | 94 | 315 | 539 |
 
 ## Tree size
 
@@ -153,6 +153,7 @@ An entry looks like this:
 | [TREE-82](directions/tree-size.md#tree-82--refute-objective-targets-below-the-optimum-one-after-the-other--killed) | Refute objective targets below the optimum, one after the other | Killed | Opus 5.6 (hard-model thread), tested by a subagent of the thread |
 | [TREE-83](directions/tree-size.md#tree-83--branching-candidates-that-gain-on-one-side-only-all-tie--killed) | Branching candidates that gain on one side only all tie | Killed | Opus 5.6 (hard-model thread), found by a subagent of the thread |
 | [TREE-84](directions/tree-size.md#tree-84--restart-the-tree-again-only-if-the-last-restart-paid--parked) | Restart the tree again only if the last restart paid | Parked | Opus 5.6 (adaptive-search thread), from the logs of a census of slow files |
+| [TREE-85](directions/tree-size.md#tree-85--weigh-conflicts-and-inferences-more-or-pseudocosts-later-when-choosing-the-branching-column--killed) | Weigh conflicts and inferences more, or pseudocosts later, when choosing the branching column | Killed | Opus 5.6 (correctness thread), for files that time out in the tree |
 
 ## Parallel search
 
