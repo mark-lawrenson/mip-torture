@@ -1,0 +1,31 @@
+{
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 23,
+  "detail": "no conclusion in 20 s, but highs concluded \"optimal\" in 0.272 s with a limit of 2 s",
+  "family": "judge:cancel20090284220",
+  "harness": "0.1.0",
+  "id": "incomplete-must-solve-5b0dfd26",
+  "kind": "incomplete.must-solve",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "seed": "0",
+    "threads": "1",
+    "time_limit": "20"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/incomplete-must-solve-5b0dfd26",
+  "rows": 6,
+  "solver": "candidate",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

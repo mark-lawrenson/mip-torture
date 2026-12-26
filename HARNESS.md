@@ -144,6 +144,17 @@ repair takes an error of up to 1e-12 for none where every number of a row is an 
 is cured (the coordinator, 2026-12-26). In 2,900 drawn models of the kind, the trial head is wrong on
 1,644 at default options and upstream is wrong on every one of these.
 
+`bank/open/incomplete-must-solve-5b0dfd26` is a lost answer, not a wrong one, and waits until after the
+freeze. It is `cancel` 20090284220 of the aimed test, whose rows nearly cancel. With presolve on, gaps of zero
+and one thread, the trial head n45 (`23d7674b0`) has no answer in 20 seconds at ten of ten seeds. 1.16.1
+says "optimal" at all ten, in 0.3 seconds at seed 0, and `master` (`977c8cade`) at the four that were run.
+`deec9344f` answers at seed 0, so the fault came in between it and n45. The cause isn't traced. At seed 0 n45
+is as slow without the node LP kernel. With more time n45 says "optimal" after about 100 seconds.
+
+The objective value is 441 there, 1188 for 1.16.1 and -9 for `master`. The exact optimum is 1212 by the aimed
+test's exact solver, and the harness proves at least 1204. It finds `numerical.tolerance-gain` for all three
+values and no wrong answer: each point misses a row by less than the tolerance.
+
 `product-chain` is aimed: a hunt's generator of such chains was wrong once in 30,000 models, mostly
 where upstream was as well. Nearly all of its wrong models had a last term of the chain as large as the
 other large terms or larger. The family keeps that term at 0.01 to 10 times the largest other one. At
