@@ -134,3 +134,27 @@ Written after the second look was read and before any solve of parts 2 and 4 on 
 - the repair for tiny coefficients of beb4, `eb30b732a`, which reads the model as loaded in `boundOfOwnModel`. By its author's check it leaves all 69 files on the same path.
 
 A freeze head that differs from `547ecbba5` by these three alone voids no part, and part 4 isn't started again. Any other change does void parts 2, 3 and 4. When e2cb names the final head, CUT-79 is ported onto it. The port is clean if the cherry-pick has no conflict and is the same patch, and if the three repairs are the only other difference. The coordinator gets that commit and the result of the check.
+
+## Fifth addendum of 26 December 2026: the owner's list of repairs
+
+Written before the `speedup` run of part 4 started and before anybody read part 3 on either build. The text above is unchanged: its 13987 bytes have the sha256 `29938b9dc5e26b08cb573ecafc0e70647b0a20b26a05a512a675f441c552386a`.
+
+**Why.** The owner wants every correctness repair in flight in the freeze head before the cut of 27 December, 23:00Z. The fourth addendum names three. By its words any other change of the head voids parts 2, 3 and 4.
+
+**What may change in the head.** These commits, each in its final form, in place of the three:
+
+- `704e687be` of 3e73 and the far-319 guard of d01a, which are in `a517f077c` already.
+- the terms repair of beb4, `1aa0076b1`, before that `eb30b732a`.
+- the kernel repair of 23ed, `89466b0f9`, and LP-107, `b5c549557`. LP-107 is four commits that make the node LP cheaper. It is no repair, and its author holds that it keeps the path.
+- the repair of 04ec for coefficients that the LP solver drops, `19f669123`.
+- the price repair of d01a on its guard, `59efca578`.
+
+**What they void.** Not part 1, part 3 or `speedup`: those compare the option off and on in one build, or in two builds from one head, so a change of the head is in both arms, and none of these commits changes the separation code. That is an argument and no measurement. A repair can still move the figures of both arms.
+
+**What runs again.** Part 2 with all unit tests, and the eight gates of part 4, as registered, on the port to the rehearsal head of 27 December, 12:00Z. If the head that is cut differs from the rehearsal head by commits of this list alone, part 2 with the unit tests runs once more on the final port and the gates don't. Any other change still voids parts 2, 3 and 4.
+
+**A clean port.** The same patch in every file but `check/TestMipSolver.cpp`, where several of these commits append tests at the same place. There a conflict may be resolved by keeping both sides, and the lines that the port adds have to be the same lines.
+
+**The harness of `speedup`.** `b03ad50` on `main` asks for 8 compared pairs of 5 files before a verdict. The harness of the fourth addendum, `c421bbb`, can call one pair "slower". `speedup` and `speedup t8` run with `bench.rs` of `b03ad50` (`33103cc7…`), and everything else is as before. The condition is the same: no battery says "slower" and no answer fails. A battery that reads "not shown" for too few pairs meets it, and the entry has to say so with its number of pairs. The hashes are in `SHA256SUMS.part4b` (`b978534a…`) and the job is `956u3` (`f4fedffc…`). The gates ran with the harness of `c421bbb`, which differs in `bench.rs` alone.
+
+**Seen before this was written.** Part 1 met, part 2 met and eight gates passed, all without the new repairs. Of part 3 on n46, counts of solves and wrong answers, and single rows shown by progress checks, no ratio and no reading. Of part 3 on the port, counts only. A trial of the port on `a517f077c` with `eb30b732a` and the other new commits above had one conflict, in `check/TestMipSolver.cpp`, and is the same patch elsewhere.
