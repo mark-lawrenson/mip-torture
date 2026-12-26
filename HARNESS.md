@@ -155,6 +155,25 @@ The objective value is 441 there, 1188 for 1.16.1 and -9 for `master`. The exact
 test's exact solver, and the harness proves at least 1204. It finds `numerical.tolerance-gain` for all three
 values and no wrong answer: each point misses a row by less than the tolerance.
 
+On n47 (`6e9ea9c64`) the same model ends at all ten seeds at default options, after about 95,000 nodes, at 441 or
+429. 1.16.1 needs 2,213 to 38,587. Two more models of the aimed test are slow on n47 at default options and one
+thread, and they end at all ten seeds too. `cancel` 20090379700 takes about 260,000 nodes at five seeds and one at the
+other five, where 1.16.1 needs 1 to 138. `cancel` 20090436176 takes about 280,000 at all ten, where 1.16.1 needs 1
+to 11. With gaps of zero and 20 seconds, n45 stops at the limit at five seeds of the first and one of the second, so
+none of the three comes from n47. The causes aren't traced.
+
+`bank/open/incomplete-must-solve-1a03d002` and `bank/open/incomplete-must-solve-bc054e2d` are lost answers of n47
+on models of the aimed test, and they don't hold it back (the coordinator, 2026-12-26). Both were bisected to
+`1b5a49a88`, "MIP: a ray without a proof gives a node up only if no split can help". Its parent `b3db466f1`
+answers. Why the nodes are given up isn't traced.
+
+- `1a03d002` is `small` 20090733016. n47 says "Unknown" at ten of ten seeds with presolve on, off and at default
+  options, with a point of 1244.3 and a dual bound of 1241.59. With presolve on 1.16.1 finds the exact optimum,
+  1264.3, at all ten. n45 says "optimal" at 1244.3, which is `numerical.tolerance-gain`.
+- `bc054e2d` is `cancel` 20090286463 with presolve off and gaps of zero. n47 says "Unknown" at two of ten seeds,
+  0 and 4. At the rest it says "optimal" at 13.84, as n45 and 1.16.1 do at all ten. That is a gain from the tolerances
+  as well, since the exact optimum is 44. At default options n47 answers at all ten seeds.
+
 `bank/open/crash-error-status-cb0db35f` is a lost answer too, and also waits until after the freeze. It is an
 LP: a chain of 33 equations whose coefficients, 1e8 to 2.5e14 each, multiply to far more than a double holds.
 With presolve on, the trial head n44 (`3f6a80029`) ends in "Solve error" at five of five seeds, after "Dual

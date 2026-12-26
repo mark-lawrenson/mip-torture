@@ -1,0 +1,31 @@
+{
+  "certificates": {
+    "dual": null,
+    "farkas": null,
+    "point": null,
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 21,
+  "detail": "no conclusion in 20 s, but highs concluded \"optimal\" in 0.015 s with a limit of 2 s",
+  "family": "judge:cancel20090286463",
+  "harness": "0.1.0",
+  "id": "incomplete-must-solve-bc054e2d",
+  "kind": "incomplete.must-solve",
+  "options": {
+    "abs_gap": "0",
+    "presolve": "off",
+    "rel_gap": "0",
+    "seed": "0",
+    "threads": "1",
+    "time_limit": "20"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/incomplete-must-solve-bc054e2d",
+  "rows": 6,
+  "solver": "candidate",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}
