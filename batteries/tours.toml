@@ -1,0 +1,23 @@
+# Vehicles that visit customers, ordered by times with a big-M, with optimal routes as the
+# planted point. This is the structure of the subtour rows of HighsSubtourSeparator (CUT-79),
+# which the allowed files hardly hold. For counts of LP iterations at eight threads:
+#
+#   mip-torture bench tours --diagnostics --seed N --cases 20
+#
+# It is no part of `speedup`: a gain on one structure is not a speedup.
+solvers = ["baseline-t8", "candidate-t8"]
+processors = 8
+memory_mb = 16384
+families = ["tours"]
+# Without `flip-signs`, which hides the structure: it makes the binary of an arc a column in
+# [-1, 0], which HiGHS reads as a general integer. Models people write have none of it.
+transforms = ["permute", "scale-rows", "flip-sense"]
+size = 3
+time_limit = 120
+seconds = 3600
+cases_per_round = 10
+search = 0
+
+[policy]
+"numerical.*" = "record"
+"incomplete.*" = "record"

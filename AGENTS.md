@@ -167,6 +167,8 @@ do its job. A failure is stored under `bank/` and replayed first by every later 
   every copy left alike, which `flip-signs` and `scale-rows` undo, and upstream fails them;
   `variable-bounds` draws columns that a binary switches between two values, for a change to
   the presolve rule that puts the binary in their place;
+  `tours` draws vehicles that visit customers, ordered by times with a big-M, for a change to the
+  subtour rows, and is apart because `flip-signs` hides the structure;
   `tree` and `tree-t8` draw models that branch, for a change to node LPs, node selection,
   restarts or pruning, at one and eight threads;
   `extremes` and `regressions` draw numbers far apart, for every change: the fork gets all of the

@@ -100,18 +100,20 @@ pub const LP_FAMILIES: [(&str, Family); 4] = [
 /// `repeated-blocks` keeps its symmetry only without the transforms that treat columns or
 /// rows apart, which the gates need for every other family.
 /// `one-machine` is hard at a dozen jobs: drawn with the rest, it left `gate` a sixth of its cases.
+/// `tours` is for the subtour rows of the root, and as hard.
 /// `variable-bounds` is for one presolve rule; drawn with the rest it would move every seed of every gate.
 /// `multi-knapsack` branches, and is for the tree batteries: the others keep their mix.
 /// `kinds-in-bins` has classes of like columns, which those transforms take apart too.
 /// `wide-range`, `widest-range`, `near-multiple`, `tiny-term`, `probed-link`, `long-chain` and
 /// `product-chain` are for `extremes`: upstream fails on some of their cases too, and a battery with `regressions` holds a
 /// fork to the rest.
-pub const NAMED_FAMILIES: [(&str, Family); 15] = [
+pub const NAMED_FAMILIES: [(&str, Family); 16] = [
     ("fine-scales", fine_scales),
     ("tolerance-edge", tolerance_edge),
     ("close-costs", close_costs),
     ("repeated-blocks", repeated_blocks),
     ("one-machine", one_machine),
+    ("tours", tours),
     ("variable-bounds", variable_bounds),
     ("multi-knapsack", multi_knapsack),
     ("kinds-in-bins", kinds_in_bins),
@@ -1405,6 +1407,219 @@ fn one_machine(draw: &Draw) -> Result<Case, String> {
     Case::certify("one-machine", instance, Certificates { point: Some(x), ..Certificates::default() })
 }
 
+/// The customers of `tours`, their distances and what a vehicle may do.
+struct Fleet {
+    vehicles: usize,
+    /// Cost and time of the way from one place to the next. Place 0 is the depot.
+    cost: Vec<Vec<i64>>,
+    time: Vec<Vec<i64>>,
+    /// The earliest and latest arrival at each customer; entry 0 is not used.
+    window: Vec<(i64, i64)>,
+}
+
+impl Fleet {
+    /// When a vehicle that reaches `from` at `arrival` can be at `next`, if in time.
+    fn reach(&self, from: usize, arrival: i64, next: usize) -> Option<i64> {
+        let (open, close) = self.window[next];
+        Some(open.max(arrival + self.time[from][next])).filter(|arrival| *arrival <= close)
+    }
+
+    /// Routes of least cost that together visit each customer once, at most one a vehicle.
+    fn best_routes(&self) -> Option<Vec<Vec<usize>>> {
+        // For each set of customers and each last one: arrival, cost and route of the
+        // partial routes that no other beats in both arrival and cost.
+        type State = (i64, i64, Vec<usize>);
+        let count = self.window.len() - 1;
+        let sets = 1usize << count;
+        let mut states: Vec<Vec<State>> = vec![Vec::new(); sets * count];
+        for next in 1..=count {
+            if let Some(arrival) = self.reach(0, 0, next) {
+                states[(1 << (next - 1)) * count + next - 1].push((arrival, self.cost[0][next], vec![next]));
+            }
+        }
+        let mut route: Vec<Option<(i64, Vec<usize>)>> = vec![None; sets];
+        for set in 1..sets {
+            for last in (1..=count).filter(|last| set >> (last - 1) & 1 == 1) {
+                let mut kept = std::mem::take(&mut states[set * count + last - 1]);
+                kept.sort_unstable();
+                let mut least = i64::MAX;
+                kept.retain(|state| {
+                    let better = state.1 < least;
+                    least = least.min(state.1);
+                    better
+                });
+                for (arrival, cost, order) in kept {
+                    let back = cost + self.cost[last][0];
+                    if route[set].as_ref().is_none_or(|best| back < best.0) {
+                        route[set] = Some((back, order.clone()));
+                    }
+                    for next in (1..=count).filter(|next| set >> (next - 1) & 1 == 0) {
+                        if let Some(arrival) = self.reach(last, arrival, next) {
+                            let order = order.iter().copied().chain([next]).collect();
+                            let place = (set | 1 << (next - 1)) * count + next - 1;
+                            states[place].push((arrival, cost + self.cost[last][next], order));
+                        }
+                    }
+                }
+            }
+        }
+        // The cheapest way to serve each set with one vehicle more, each time.
+        let mut served: Vec<Option<(i64, Vec<usize>)>> = vec![None; sets];
+        served[0] = Some((0, Vec::new()));
+        for _ in 0..self.vehicles {
+            let before = served.clone();
+            for set in 1..sets {
+                let mut part = set;
+                while part != 0 {
+                    if let (Some(rest), Some(route)) = (&before[set & !part], &route[part]) {
+                        if served[set].as_ref().is_none_or(|best| rest.0 + route.0 < best.0) {
+                            let parts = rest.1.iter().copied().chain([part]).collect();
+                            served[set] = Some((rest.0 + route.0, parts));
+                        }
+                    }
+                    part = (part - 1) & set;
+                }
+            }
+        }
+        let parts = &served[sets - 1].as_ref()?.1;
+        parts.iter().map(|part| Some(route[*part].as_ref()?.1.clone())).collect()
+    }
+}
+
+/// Vehicles that visit customers. The order is kept by times: a big-M row for each arc and
+/// vehicle says when the next place is reached (Miller, Tucker and Zemlin). The planted point
+/// is an optimal set of routes, found by dynamic programming. As in `one_machine` it proves an
+/// upper bound only, and that convicts every wrong answer.
+fn tours(draw: &Draw) -> Result<Case, String> {
+    let count = (5 + draw.int(0, 2 * draw.size)).min(11) as usize;
+    let vehicles = (1 + draw.int(0, draw.size)).min(4) as usize;
+    // 0: only the order counts, 1: times without windows, 2: with windows.
+    let form = draw.int(0, 2);
+    let places: Vec<(i64, i64)> = (0..=count).map(|_| (draw.int(0, 30), draw.int(0, 30))).collect();
+    let skew = draw.pick(&[0, 0, 4, 20]);
+    let mut cost = vec![vec![0; count + 1]; count + 1];
+    let mut time = cost.clone();
+    let service: Vec<i64> = (0..=count).map(|_| draw.int(1, 9)).collect();
+    for i in 0..=count {
+        for j in (0..=count).filter(|j| *j != i) {
+            let way = (places[i].0 - places[j].0).abs() + (places[i].1 - places[j].1).abs();
+            cost[i][j] = way + if skew > 0 { draw.int(0, skew) } else { 0 };
+            time[i][j] = if form == 0 { 1 } else { way + if i > 0 { service[i] } else { 1 } };
+        }
+    }
+    // Routes drawn at random make sure that the windows and the horizon leave some.
+    let mut fleet = Fleet { vehicles, cost, time, window: vec![(0, i64::MAX); count + 1] };
+    let mut arrival = vec![0; count + 1];
+    let mut last = vec![(0, 0); vehicles];
+    let mut order: Vec<usize> = (1..=count).collect();
+    for index in 0..count {
+        order.swap(index, draw.int(index as i64, count as i64 - 1) as usize);
+        let (customer, vehicle) = (order[index], draw.int(0, vehicles as i64 - 1) as usize);
+        let (at, left) = last[vehicle];
+        arrival[customer] = left + fleet.time[at][customer];
+        last[vehicle] = (customer, arrival[customer]);
+    }
+    let horizon = arrival.iter().max().unwrap_or(&0) + draw.int(0, 3);
+    for customer in 1..=count {
+        fleet.window[customer] = if form == 2 {
+            let room = |draw: &Draw| draw.int(0, horizon / 2 + 1);
+            ((arrival[customer] - room(draw)).max(0), arrival[customer] + room(draw))
+        } else {
+            (0, horizon)
+        };
+    }
+    let routes = fleet.best_routes().ok_or("the drawn routes don't fit their own windows")?;
+
+    let (mut cols, mut rows, mut x) = (Vec::new(), Vec::new(), Vec::new());
+    let whole = draw.int(0, 3) == 3;
+    // For each vehicle a column for each way from i to j, then one for each arrival.
+    let ways = (count + 1) * count;
+    let arc = |vehicle: usize, i: usize, j: usize| vehicle * (ways + count) + i * count + j - usize::from(j > i);
+    let at = |vehicle: usize, customer: usize| vehicle * (ways + count) + ways + customer - 1;
+    for vehicle in 0..vehicles {
+        let route = routes.get(vehicle).cloned().unwrap_or_default();
+        let stops: Vec<usize> = [0].into_iter().chain(route.iter().copied()).chain([0]).collect();
+        let used = |i: usize, j: usize| !route.is_empty() && stops.windows(2).any(|pair| pair == [i, j]);
+        for (i, costs) in fleet.cost.iter().enumerate() {
+            for j in (0..=count).filter(|j| *j != i) {
+                cols.push(Col {
+                    name: format!("x{}", cols.len()),
+                    lower: fin(q(0)),
+                    upper: fin(q(1)),
+                    integer: true,
+                    cost: q(costs[j]),
+                });
+                x.push(q(i64::from(used(i, j))));
+            }
+        }
+        let mut reached: Vec<i64> = fleet.window.iter().map(|window| window.0).collect();
+        let (mut from, mut now) = (0, 0);
+        for stop in &route {
+            now = fleet.reach(from, now, *stop).ok_or("a route is late")?;
+            (reached[*stop], from) = (now, *stop);
+        }
+        for customer in 1..=count {
+            let (open, close) = fleet.window[customer];
+            cols.push(Col {
+                name: format!("x{}", cols.len()),
+                lower: fin(q(open)),
+                upper: fin(q(close)),
+                integer: whole,
+                cost: q(0),
+            });
+            x.push(q(reached[customer]));
+        }
+    }
+    let sum = |arcs: &mut dyn Iterator<Item = usize>| arcs.map(|col| (col, q(1))).collect::<Vec<_>>();
+    let others = |j: usize| (0..=count).filter(move |i| *i != j);
+    for j in 1..=count {
+        let into = sum(&mut (0..vehicles).flat_map(|v| others(j).map(move |i| (v, i))).map(|(v, i)| arc(v, i, j)));
+        rows.push(row(rows.len(), fin(q(1)), fin(q(1)), into));
+    }
+    // One vehicle: a choice of the next place. More: what comes in goes out.
+    let choice = vehicles == 1 && draw.flag();
+    for v in 0..vehicles {
+        for i in 1..=count {
+            let mut coefs = sum(&mut others(i).map(|j| arc(v, i, j)));
+            let side = fin(q(i64::from(choice)));
+            if !choice {
+                coefs.extend(others(i).map(|j| (arc(v, j, i), q(-1))));
+            }
+            rows.push(row(rows.len(), side.clone(), side, coefs));
+        }
+        let least = if vehicles == 1 { fin(q(1)) } else { Ext::NegInf };
+        rows.push(row(rows.len(), least.clone(), fin(q(1)), sum(&mut others(0).map(|j| arc(v, 0, j)))));
+        rows.push(row(rows.len(), least, fin(q(1)), sum(&mut others(0).map(|j| arc(v, j, 0)))));
+    }
+    let (loose, turned) = (draw.pick(&[1, 1, 1, 10]), draw.flag());
+    for v in 0..vehicles {
+        for j in 1..=count {
+            if fleet.window[j].0 < fleet.time[0][j] {
+                let way = q(-fleet.time[0][j]);
+                rows.push(row(rows.len(), fin(q(0)), Ext::PosInf, vec![(at(v, j), q(1)), (arc(v, 0, j), way)]));
+            }
+            for i in (1..=count).filter(|i| *i != j) {
+                // Enough to switch the row off, whatever the windows allow.
+                let way = fleet.time[i][j];
+                let big = (fleet.window[i].1 + way - fleet.window[j].0) * loose;
+                if big <= 0 {
+                    continue;
+                }
+                let sign = if turned { -1 } else { 1 };
+                let coefs = vec![(at(v, j), q(sign)), (at(v, i), q(-sign)), (arc(v, i, j), q(-sign * big))];
+                let side = fin(q(sign * (way - big)));
+                let (lower, upper) = if turned { (Ext::NegInf, side) } else { (side, Ext::PosInf) };
+                rows.push(row(rows.len(), lower, upper, coefs));
+            }
+        }
+    }
+    for row in &mut rows {
+        row.coefs.sort_unstable_by_key(|(col, _)| *col);
+    }
+    let instance = instance(Sense::Min, q(0), cols, rows);
+    Case::certify("tours", instance, Certificates { point: Some(x), ..Certificates::default() })
+}
+
 /// Tiny integer programs with a tempting point just outside tolerance: one row asks
 /// for a little more than an integer point delivers. The excess is far above the
 /// kernel's tolerances and below 1e-3, so a solver with loosened tolerances takes the
@@ -2035,7 +2250,7 @@ mod tests {
             "farkas-infeasible" | "cycle-cutoff" => assert_eq!(lower, &Ext::PosInf),
             "planted-ray" => assert_eq!(upper, &Ext::NegInf),
             "planted-witness" | "knapsack" | "multi-knapsack" | "big-m" | "set-cover" | "close-costs" | "repeated-blocks"
-            | "one-machine" | "kinds-in-bins" | "probed-link" | "long-chain" | "product-chain" => {
+            | "one-machine" | "tours" | "kinds-in-bins" | "probed-link" | "long-chain" | "product-chain" => {
                 assert!(upper.finite().is_some())
             }
             "variable-bounds" => {
@@ -2048,6 +2263,62 @@ mod tests {
             other => panic!("no promise is stated for {other}"),
         }
         assert!(lower <= upper);
+    }
+
+    /// The least cost of a route through `order`, back to the depot, if every window holds.
+    fn route_cost(fleet: &Fleet, order: &[usize]) -> Option<i64> {
+        let (mut at, mut arrival, mut cost) = (0, 0, 0);
+        for next in order {
+            arrival = fleet.reach(at, arrival, *next)?;
+            cost += fleet.cost[at][*next];
+            at = *next;
+        }
+        Some(cost + fleet.cost[at][0])
+    }
+
+    /// The least cost of routes for `left` vehicles through `rest`, trying every order.
+    fn best_by_driving(fleet: &Fleet, left: usize, route: &mut Vec<usize>, rest: &[usize]) -> Option<i64> {
+        let close = route_cost(fleet, route).filter(|_| !route.is_empty());
+        if rest.is_empty() {
+            return close;
+        }
+        let mut best = None::<i64>;
+        for (index, next) in rest.iter().enumerate() {
+            let others: Vec<usize> = rest[..index].iter().chain(&rest[index + 1..]).copied().collect();
+            route.push(*next);
+            let on = best_by_driving(fleet, left, route, &others);
+            route.pop();
+            let anew = match close {
+                Some(cost) if left > 1 => best_by_driving(fleet, left - 1, &mut vec![*next], &others).map(|more| cost + more),
+                _ => None,
+            };
+            best = [best, on, anew].into_iter().flatten().min();
+        }
+        best
+    }
+
+    #[hegel::test(test_cases = 200)]
+    fn no_other_routes_are_cheaper(tc: TestCase) {
+        let draw = Draw::sized(&tc, 1);
+        let count = draw.int(1, 5) as usize;
+        let matrix = |low| (0..=count).map(|_| (0..=count).map(|_| draw.int(low, 9)).collect()).collect::<Vec<Vec<i64>>>();
+        let window = |_| (draw.int(0, 12), draw.int(6, 30));
+        let fleet = Fleet {
+            vehicles: draw.int(1, 3) as usize,
+            cost: matrix(0),
+            time: matrix(1),
+            window: (0..=count).map(window).collect(),
+        };
+        let all: Vec<usize> = (1..=count).collect();
+        let routes = fleet.best_routes();
+        let cost = routes.as_ref().map(|routes| routes.iter().map(|route| route_cost(&fleet, route).unwrap()).sum::<i64>());
+        assert_eq!(cost, best_by_driving(&fleet, fleet.vehicles, &mut Vec::new(), &all));
+        if let Some(routes) = routes {
+            assert!(routes.len() <= fleet.vehicles);
+            let mut seen = routes.concat();
+            seen.sort_unstable();
+            assert_eq!(seen, all);
+        }
     }
 
     /// The best total of `copies` copies, trying every value of every copy.
