@@ -275,7 +275,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Evidence:** 4 runs at 8 threads on top of A1 and T1. Three were identical. The fourth, neos-885086 at seed 0, hit its limit with 7,048 nodes against 1,138. **Counted again on 2026-12-23**, same runs as PAR-20. From the first moment in ramp-up at which a worker could call RINS or RENS, nodes and trials above the cutoff of the run's best solution hold 0.0498 (0.0188 to 0.0873) and 0.0444 (0.0106 to 0.0874) of all LP iterations. That is what a call would spare that finds the best solution at once, tells everyone and costs nothing. mkc1 holds 0.26 and opm2-z7-s8 0.23; without the largest file the means are 0.038 and 0.028.
 - **Decision:** Parked as a possible part of a batch. The line for a brief was 0.05, and the long files miss it by 0.0002. HEUR-37 searches in ramp-up on idle threads and isn't in the counted build, so the head that holds it has less left. The earlier decision: Killed by pre-screen. Four runs are a small test: they show no gain, not that the idea can never help. neos-885086 also swings widely by seed.
 - **Reopen if:** The same count on a head with HEUR-37 reads at least 0.05 in one set.
-- **Links:** [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [count of 2026-12-23](https://ampcode.com/threads/T-01a2a1cf-d1ba-7435-b2bb-e8a992b5645a)
+- **Links:** [thread](https://ampcode.com/threads/T-01a29866-5de8-74b4-aba6-72feb7d15ff3), [count of 2026-12-23](https://ampcode.com/threads/T-01a2a1cf-d1ba-7435-b2bb-e8a992b5645a), HEUR-66 (the same change for better solutions on files that time out)
 
 ### PAR-26 · Fixed serial warm-up of 100 nodes before ramp-up · Killed
 

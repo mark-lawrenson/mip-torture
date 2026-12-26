@@ -63,11 +63,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 3 | 0 | 19 | 2 | 9 | 24 | 57 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
-| [Primal/LNS](#primallns) | 5 | 0 | 11 | 2 | 7 | 39 | 64 |
+| [Primal/LNS](#primallns) | 5 | 0 | 12 | 2 | 7 | 39 | 65 |
 | [Structural](#structural) | 1 | 0 | 4 | 1 | 4 | 2 | 12 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 28 | 0 | 105 | 12 | 95 | 316 | 556 |
+| All | 28 | 0 | 106 | 12 | 95 | 316 | 557 |
 
 ## Tree size
 
@@ -623,6 +623,7 @@ An entry looks like this:
 | [HEUR-63](directions/primal-lns.md#heur-63--lane-boxes-that-grow-while-they-find-nothing--active) | Lane boxes that grow while they find nothing | Active | the coordinator (Opus 5.6) and, independently, Opus 5.6 (thread on good solutions fast) |
 | [HEUR-64](directions/primal-lns.md#heur-64--heuristics-in-the-tree-choose-their-neighbourhood-by-what-has-paid--parked) | Heuristics in the tree choose their neighbourhood by what has paid | Parked | the owner asked for adaptive heuristics; designed by Opus 5.6 (thread on good solutions fast) |
 | [HEUR-65](directions/primal-lns.md#heur-65--lane-boxes-a-multiplication-rules-out-most-columns-of-a-row--active) | Lane boxes: a multiplication rules out most columns of a row | Active | Opus 5.6 (thread on C++ performance), after a profile of n47: lanes take 11.7% of wall on the 19 long files |
+| [HEUR-66](directions/primal-lns.md#heur-66--heuristics-in-the-tree-have-their-own-share-of-its-work-from-its-start--parked) | Heuristics in the tree have their own share of its work, from its start | Parked | the HiGHS Research Space, on the lead that HEUR-64 left; designed by Opus 5.6 (thread on good solutions fast) |
 
 ## Structural
 
