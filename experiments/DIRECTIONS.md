@@ -63,11 +63,11 @@ An entry looks like this:
 | [Presolve](#presolve) | 3 | 0 | 19 | 2 | 9 | 24 | 57 |
 | [Conflict analysis](#conflict-analysis) | 1 | 0 | 6 | 0 | 7 | 19 | 33 |
 | [Symmetry](#symmetry) | 1 | 0 | 3 | 1 | 5 | 9 | 19 |
-| [Primal/LNS](#primallns) | 4 | 0 | 10 | 2 | 7 | 39 | 62 |
+| [Primal/LNS](#primallns) | 4 | 0 | 11 | 2 | 7 | 39 | 63 |
 | [Structural](#structural) | 1 | 0 | 4 | 1 | 4 | 2 | 12 |
 | [Measurement](#measurement) | 1 | 0 | 2 | 0 | 16 | 4 | 23 |
 | [Rust port](#rust-port) | 0 | 0 | 2 | 0 | 3 | 1 | 6 |
-| All | 26 | 0 | 103 | 12 | 95 | 316 | 552 |
+| All | 26 | 0 | 104 | 12 | 95 | 316 | 553 |
 
 ## Tree size
 
@@ -619,6 +619,7 @@ An entry looks like this:
 | [HEUR-61](directions/primal-lns.md#heur-61--lane-boxes-a-row-in-one-cache-line-and-its-data-asked-for-ahead--active) | Lane boxes: a row in one cache line, and its data asked for ahead | Active | Opus 5.6 (thread on C++ performance) |
 | [HEUR-62](directions/primal-lns.md#heur-62--cheaper-sub-mip-setup-on-the-same-path--killed) | Cheaper sub-MIP setup on the same path | Killed | the coordinator (Opus 5.6), after a profile in which sub-MIPs were the largest serial phase at 8 threads |
 | [HEUR-63](directions/primal-lns.md#heur-63--lane-boxes-that-grow-while-they-find-nothing--active) | Lane boxes that grow while they find nothing | Active | the coordinator (Opus 5.6) and, independently, Opus 5.6 (thread on good solutions fast) |
+| [HEUR-64](directions/primal-lns.md#heur-64--heuristics-in-the-tree-choose-their-neighbourhood-by-what-has-paid--parked) | Heuristics in the tree choose their neighbourhood by what has paid | Parked | the owner asked for adaptive heuristics; designed by Opus 5.6 (thread on good solutions fast) |
 
 ## Structural
 
