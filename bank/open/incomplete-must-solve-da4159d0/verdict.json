@@ -1,0 +1,53 @@
+{
+  "battery": "light",
+  "certificates": {
+    "dual": [
+      "0",
+      "5/2",
+      "0",
+      "-64",
+      "0"
+    ],
+    "farkas": null,
+    "point": [
+      "10",
+      "15/8",
+      "0",
+      "-4",
+      "0",
+      "-1",
+      "-1",
+      "5/4"
+    ],
+    "ray": null,
+    "relaxed": null
+  },
+  "columns": 8,
+  "detail": "no conclusion in 5 s, but highs-fast concluded \"optimal\" in 0.001 s with a limit of 0.5 s",
+  "family": "planted-optimum",
+  "harness": "0.1.0",
+  "id": "incomplete-must-solve-da4159d0",
+  "job": 2,
+  "kind": "incomplete.must-solve",
+  "options": {
+    "abs_gap": "0",
+    "mip_heuristic_run_feasibility_jump": "false",
+    "presolve": "choose",
+    "rel_gap": "0",
+    "seed": "3",
+    "threads": "1",
+    "time_limit": "5"
+  },
+  "repro": "cargo run --release -q -p mip-torture -- replay bank/open/incomplete-must-solve-da4159d0",
+  "round": 42,
+  "rows": 5,
+  "sandboxed": true,
+  "seed": 63012947,
+  "shard": 0,
+  "solver": "candidate-fast",
+  "tolerances": {
+    "feasibility": "1e-6",
+    "integrality": "1e-5",
+    "objective": "max(1e-6, 1e-5 * max(|a|, |b|)) + 1e-13 * max(1, |a|, |b|)"
+  }
+}

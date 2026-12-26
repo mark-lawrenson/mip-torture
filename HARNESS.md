@@ -161,6 +161,13 @@ With presolve on, the trial head n44 (`3f6a80029`) ends in "Solve error" at five
 simplex detected excessive primal values". It is right with presolve off, and 1.16.1 is right with both. The
 cause isn't traced.
 
+`bank/open/incomplete-must-solve-da4159d0` is a lost answer that `light` drew once, at seed 63012947: 8 columns
+and 5 rows. With presolve on, the trial head n46 (`3c1805375`) branches until its limit and never has a finite
+dual bound: 400,000 to 700,000 nodes in 20 seconds at default options, with one thread and with eight. Its point
+is the optimum by then. 1.16.1 answers at the root, and so does n46 with presolve off. The trial head
+`3609a0f2d` answers too, and `ee8cf7673` and `e05f973e5`, both on n44's `deec9344f`, don't. The cause isn't traced.
+The provisional n47 `544bbe87e` answers at once.
+
 `product-chain` is aimed: a hunt's generator of such chains was wrong once in 30,000 models, mostly
 where upstream was as well. Nearly all of its wrong models had a last term of the chain as large as the
 other large terms or larger. The family keeps that term at 0.01 to 10 times the largest other one. At
