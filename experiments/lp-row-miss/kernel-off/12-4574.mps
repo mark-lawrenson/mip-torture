@@ -1,0 +1,33 @@
+NAME 12-4574
+ROWS
+ N obj
+ G r0
+ G r1
+COLUMNS
+ m0 'MARKER' 'INTORG'
+ x0 obj 0
+ x1 r0 -1.0
+ x1 r1 0.9999999454370769
+ m1 'MARKER' 'INTEND'
+ x2 obj 1.0
+ x3 obj 1.0
+ x3 r0 1.0
+ x3 r1 -0.9999999521112165
+ x4 obj -1.0
+ x4 r0 -1.0
+ x4 r1 1.0
+RHS
+ rhs r0 -1.998087504063733
+ rhs r1 2.010126278429073
+BOUNDS
+ LO b x0 0.0
+ UP b x0 1.0
+ LO b x1 0.0
+ UP b x1 2.0
+ MI b x2
+ UP b x2 251392.55
+ LO b x3 0.0
+ PL b x3
+ LO b x4 0.0
+ UP b x4 251392.55
+ENDATA
