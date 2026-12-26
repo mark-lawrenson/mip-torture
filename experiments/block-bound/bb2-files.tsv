@@ -1,0 +1,58 @@
+file	MIPLIB group	fault in bb1	part of RULE-blocks.md	block bound of the counts of CUT-62 and CUT-63	can be a gain
+30_70_45_05_100	30_70	dropped	-	none computed	yes
+allcolor10	allcolor	dropped	1	CUT-62: 5.999986, converged	yes
+allcolor58	allcolor	dropped	1	CUT-62: 41.999986, converged	yes
+b2c1s1	c1s1	compared	-	CUT-63: 13409.22032, converged	yes
+berlin_5_8_0	berlin_5_8_0	dropped	-	none computed	yes
+bienst2	bienst2	dropped	-	CUT-63: no structure found	yes
+chromaticindex128-5	chromaticindex	none	-	none computed	yes
+chromaticindex256-8	chromaticindex	none	-	none computed	yes
+cmflsp40-24-10-7	cmflsp	dropped+compared	1	none computed	yes
+control30-3-2-3	control	dropped+compared	-	CUT-63: no structure found	yes
+csched010	csched	dropped	-	none computed	yes
+danoint	dano	dropped	-	CUT-63: no structure found	yes
+maxgasflow	maxgasflow	dropped+compared	-	CUT-63: -54968412.38, not converged	yes
+minutedispatchstrategy	minutedispatchstrategy	compared	3	none computed	yes
+momentum3	momentum	dropped	1	none computed	yes
+neos-1324574	neos-pseudoapplication-99	dropped	-	CUT-63: no structure found	yes
+neos-1330346	neos-pseudoapplication-49	dropped	-	CUT-63: no structure found	yes
+neos-2328163-agri	neos-pseudoapplication-36	dropped+compared	-	CUT-63: 26589.08223, converged	yes
+neos-3009394-lami	neos-pseudoapplication-90	none	-	CUT-62: 0.6425061429, converged	yes
+neos-3072252-nete	neos-pseudoapplication-50	dropped+compared	-	CUT-63: no structure found	yes
+neos-3083784-nive	neos-pseudoapplication-72	dropped+compared	-	none computed	yes
+neos-3209519-ruhr	neos-pseudoapplication-14	dropped+compared	-	CUT-62: 414.5788786, converged	yes
+neos-3373491-avoca	neos-pseudoapplication-37	dropped+compared	-	CUT-63: 2.168766432e+10, converged	yes
+neos-3581454-haast	neos-pseudoapplication-14	none	-	CUT-62: 2243.11787, converged	yes
+neos-3695882-vesdre	neos-pseudoapplication-71	none	-	none computed	yes
+neos-3762025-ognon	neos-pseudoapplication-3	compared	-	CUT-63: 603955.7323, converged	yes
+neos-4165869-wannon	neos-pseudoapplication-44	dropped	1	none computed	yes
+neos-4290317-perth	neos-pseudoapplication-76	dropped+compared	1	none computed	yes
+neos-4322846-ryton	neos-pseudoapplication-6	none	-	CUT-62: 0.419843364, converged	yes
+neos-4358725-tagus	neos-pseudoapplication-57	dropped	1	none computed	yes
+neos-4393408-tinui	neos-pseudoapplication-58	dropped+compared	-	CUT-63: 329.9241042, converged	yes
+neos-4408804-prosna	neos-pseudoapplication-56	dropped	1	none computed	yes
+neos-4650160-yukon	neos-pseudoapplication-79	compared	-	CUT-63: 54.50793645, not converged	yes
+neos-4736745-arroux	neos-pseudoapplication-37	compared	-	CUT-63: 187417141.3, not converged	yes
+neos-4954274-beardy	neos-pseudoapplication-62	compared	3	none computed	yes
+neos-5013590-toitoi	neos-pseudoapplication-106	dropped	1	none computed	yes
+neos-5045105-creuse	neos-pseudoapplication-78	dropped	-	CUT-63: no structure found	yes
+neos-5076235-embley	neos-pseudoapplication-17	dropped+compared	1	none computed	yes
+neos-5078479-escaut	neos-pseudoapplication-35	dropped	-	CUT-63: 8399.185822, not converged	yes
+neos-5125849-lopori	neos-pseudoapplication-42	none	-	none computed	yes
+neos-914441	neos-pseudoapplication-75	compared	-	none computed	yes
+neos2	neos-pseudoapplication-93	dropped+compared	-	CUT-63: -4407.103436, converged	yes
+neos9	neos-pseudoapplication-5	dropped+compared	-	CUT-62: 784.9993504, converged	yes
+ns1430538	neos-pseudoapplication-76	dropped	1	none computed	yes
+ns1631475	neos-pseudoapplication-75	dropped+compared	1	none computed	yes
+p500x2988	pr_product	dropped+compared	-	CUT-63: 70089.65857, converged	yes
+physiciansched3-4	physiciansched	dropped	1	none computed	yes
+physiciansched5-3	physiciansched	dropped+compared	1	none computed	yes
+pigeon-13	pigeon	none	-	none computed	yes
+sct31	sct	dropped	1	none computed	yes
+set3-15	set3	compared	3	none computed	yes
+shiftreg1-4	shiftreg	compared	-	none computed	yes
+shiftreg2-7	shiftreg	compared	-	CUT-62: 230.3260367, converged	yes
+shiftreg5-1	shiftreg	compared	-	CUT-62: 521.1202275, not converged	yes
+snp-06-004-052	supplynetworkplanning	compared	3	none computed	yes
+snp-10-004-052	supplynetworkplanning	compared	3	none computed	no
+snp-10-052-052	supplynetworkplanning	compared	3	none computed	yes
