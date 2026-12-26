@@ -1088,7 +1088,7 @@ See [Research directions](../DIRECTIONS.md) for the index, the statuses and the 
 - **Reopen if:** Not closed. It leaves the head if a path differs on another processor.
 - **Links:** [thread](https://ampcode.com/threads/T-01a2a9fa-23ed-77fb-b06c-22767a07c758), LP-64, LP-78, LP-94, LP-98
 
-### LP-100 · Scan 64 variables at once in seven passes of the HiGHS simplex, on the same path · Parked
+### LP-102 · Scan 64 variables at once in seven passes of the HiGHS simplex, on the same path · Parked
 
 - **Theme:** LP kernel
 - **Proposed by:** Opus 5.6 (symmetry thread, on the coordinator's speed task), after a profile of the 19 long files

@@ -341,7 +341,7 @@ An entry looks like this:
 | [LP-96](directions/lp-kernel.md#lp-96--remove-unused-work-from-the-analytic-centre--killed) | Remove unused work from the analytic centre | Killed | the coordinator (Opus 5.6), after HEUR-62's profile |
 | [LP-98](directions/lp-kernel.md#lp-98--fewer-instructions-for-the-node-lp-kernels-solves-with-its-factor-on-the-same-path--active) | Fewer instructions for the node LP kernel's solves with its factor, on the same path | Active | Opus 5.6 (thread on root LP, factor and simplex speed), after a profile of the kernel |
 | [LP-99](directions/lp-kernel.md#lp-99--fewer-instructions-for-the-node-lp-kernels-update-after-a-pivot-on-the-same-path--active) | Fewer instructions for the node LP kernel's update after a pivot, on the same path | Active | Opus 5.6 (next-wave node LP kernel thread), after a profile of whole solves |
-| [LP-100](directions/lp-kernel.md#lp-100--scan-64-variables-at-once-in-seven-passes-of-the-highs-simplex-on-the-same-path--parked) | Scan 64 variables at once in seven passes of the HiGHS simplex, on the same path | Parked | Opus 5.6 (symmetry thread, on the coordinator's speed task), after a profile of the 19 long files |
+| [LP-102](directions/lp-kernel.md#lp-102--scan-64-variables-at-once-in-seven-passes-of-the-highs-simplex-on-the-same-path--parked) | Scan 64 variables at once in seven passes of the HiGHS simplex, on the same path | Parked | Opus 5.6 (symmetry thread, on the coordinator's speed task), after a profile of the 19 long files |
 
 ## Cuts
 
